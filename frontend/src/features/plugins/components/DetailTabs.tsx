@@ -195,11 +195,18 @@ function previewContext(ui: ManifestUi): unknown {
   if (ui.slot === 'chat.block') return { block: { lang: ui.fence ?? '', text: '' } }
   // No job is open here: the panel shows what it does without a project.
   if (ui.slot === 'code.panel') return { code: { device: null, project: null, jobId: null } }
+  // A widget as it would start on Home: its default size (the box below is about one slot high).
+  if (ui.slot === 'home.widget') {
+    const [w, h] = ui.sizes?.default ?? [1, 1]
+    return { widget: { w, h, px: { width: 0, height: 0 } } }
+  }
   return {}
 }
 
 /** The slots whose frame fills its box (no height of its own). */
 const fills = (slot: ManifestUi['slot']): boolean => slot === 'page' || slot === 'settings' || slot === 'code.panel'
+/** A Home widget is tried in a box about the size of one of Home's slots. */
+const widgetBox = 'h-40 max-w-sm'
 
 const SLOT_NAMES: Record<ManifestUi['slot'], string> = {
   'object.panel': msg('Panel'),
@@ -208,6 +215,7 @@ const SLOT_NAMES: Record<ManifestUi['slot'], string> = {
   'chat.block': msg('Chat block'),
   overlay: msg('Overlay'),
   'code.panel': msg('Code page tab'),
+  'home.widget': msg('Home widget'),
 }
 
 /**
@@ -240,11 +248,11 @@ export function PreviewPanel({ plugin, version, killed, onClose }: { plugin: Plu
               {t('An overlay draws over Anemo’s window, so it only runs once this version is approved.')}
             </p>
           ) : (
-            <div className={cn(fills(ui.slot) ? 'h-[min(60vh,560px)]' : undefined, 'rounded-control border border-border bg-surface p-2')}>
+            <div className={cn(fills(ui.slot) ? 'h-[min(60vh,560px)]' : ui.slot === 'home.widget' ? widgetBox : undefined, 'rounded-control border border-border bg-surface p-2')}>
               <PluginFrame key={`${version.version}/${ui.id}`} preview active={!killed}
                 plugin={{ id: plugin.id, name: plugin.name, iconUrl: plugin.icon_url, version: version.version }}
                 ui={ui.id} slot={ui.slot} permissions={manifestOf(version).permissions} pages={pages}
-                context={previewContext(ui)} height={ui.height} fill={fills(ui.slot)} />
+                context={previewContext(ui)} height={ui.height} fill={fills(ui.slot) || ui.slot === 'home.widget'} />
             </div>
           )}
         </div>

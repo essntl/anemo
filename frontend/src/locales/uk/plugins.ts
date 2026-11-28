@@ -180,6 +180,8 @@ const messages: Messages = {
   "List the projects on your computers that share Claude Code jobs, and read their git history: branches, commits, authors, the names of changed files and whether there are uncommitted changes. Never file contents or diffs.": "Бачити проєкти на ваших комп’ютерах, які діляться запусками Claude Code, і читати їхню історію git: гілки, коміти, авторів, назви змінених файлів і чи є незакомічені зміни. Ніколи не вміст файлів і не різниці (diff).",
   "An overlay draws over Anemo’s window, so it only runs once this version is approved.": "Накладка малює поверх вікна Anemo, тому вона запускається лише після схвалення цієї версії.",
   "Its own pictures: {n} picture, {size} | Its own pictures: {n} pictures, {size}": "Власні зображення: {n} зображення, {size} | Власні зображення: {n} зображення, {size} | Власні зображення: {n} зображень, {size}",
+  "{name} couldn’t be shown.": "Не вдалося показати {name}.",
+  "Home widget": "Віджет головної",
 }
 
 export default messages

@@ -29,8 +29,10 @@
  *   anemo.files.url('sprites/idle.gif')      // a picture of the package, as a data: URL
  *   anemo.on('code.job', ({ jobId, state }) => refresh())   // a code.panel: a job of its project
  *
- * The slots: "object.panel", "page", "settings", "chat.block", "overlay" and "code.panel"
- * (a tab on the Code page; its context is {code: {device, project, jobId}}).
+ * The slots: "object.panel", "page", "settings", "chat.block", "overlay", "code.panel"
+ * (a tab on the Code page; its context is {code: {device, project, jobId}}) and
+ * "home.widget" (a widget on Home; its context is {widget: {w, h, px}}, and it gets
+ * `widget.visible` when it scrolls out of sight or back).
  *
  * An overlay (slot "overlay") is a transparent layer over Anemo's whole window that lets
  * every click through, except inside the rectangles it names with

@@ -4,7 +4,7 @@ import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { closeHoles, GRID_COLS, moveTo, type Place, type Places, reflow, rowsUsed } from './gridPlaces'
-import { WIDGETS, type WidgetId, type WidgetLayout } from './layout'
+import { type Span, type WidgetId, type WidgetLayout, widgetName } from './layout'
 import { AddWidgets } from './WidgetGrid'
 
 /** A row of the free grid at least; two rows and their gap are one slot of the usual grid
@@ -62,8 +62,11 @@ function nearestRow(rows: { start: number; end: number }[], px: number, edge: 's
  * cells, and the widgets in the way move down. With the keyboard: focus a widget, the
  * arrow keys move it by a cell, Shift and the arrows resize it.
  */
-export function FreeGrid({ layout, places, editing, shown, available = () => true, actions, render }: {
+export function FreeGrid({ layout, places, editing, shown, available = () => true, nameOf = (id) => widgetName(id), limits, actions, render }: {
   layout: WidgetLayout[]
+  nameOf?: (id: WidgetId) => string
+  /** A widget's own size limits in Home's slots (plugin widgets); a slot is 4 columns and 2 rows here. */
+  limits?: (id: WidgetId) => { min: Span; max: Span }
   /** Every widget's place on 12 columns (gridPlaces.placesOf). */
   places: Places
   editing: boolean
@@ -121,12 +124,22 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
     // Rows can be of different heights: go by where the widget's top (or bottom) would be.
     const next = g.kind === 'move'
       ? { ...g.from, x: Math.max(0, Math.min(cols - g.from.w, g.from.x + dx)), y: nearestRow(g.rows, (g.rows[g.from.y]?.start ?? 0) + dyPx, 'start') }
-      : {
+      : sized(g.id, {
           ...g.from,
           w: Math.max(2, Math.min(cols - g.from.x, g.from.w + dx)),
           h: Math.max(2, Math.min(12, nearestRow(g.rows, (g.rows[g.from.y + g.from.h - 1]?.end ?? 0) + dyPx, 'end') - g.from.y + 1)),
-        }
+        })
     if (!preview || next.x !== preview.x || next.y !== preview.y || next.w !== preview.w || next.h !== preview.h) setPreview(next)
+  }
+
+  /** A size kept within the widget's own limits (a slot is 4 columns by 2 rows), if it has any. */
+  function sized(id: WidgetId, p: Place): Place {
+    const own = limits?.(id)
+    if (!own) return p
+    const scale = cols / GRID_COLS
+    const w = Math.max(Math.round(own.min[0] * 4 * scale), Math.min(Math.round(own.max[0] * 4 * scale), p.w))
+    const h = Math.max(own.min[1] * 2, Math.min(own.max[1] * 2, p.h))
+    return { ...p, w: Math.min(w, cols - p.x), h }
   }
 
   function end() {
@@ -144,10 +157,10 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
     if (!p) return
     const moves: Record<string, Place> = matchesShortcut(SHORTCUTS['home.resize'], e)
       ? {
-          ArrowRight: { ...p, w: Math.min(cols - p.x, p.w + 1) },
-          ArrowLeft: { ...p, w: p.w - 1 },
-          ArrowDown: { ...p, h: p.h + 1 },
-          ArrowUp: { ...p, h: p.h - 1 },
+          ArrowRight: sized(item.id, { ...p, w: Math.min(cols - p.x, p.w + 1) }),
+          ArrowLeft: sized(item.id, { ...p, w: p.w - 1 }),
+          ArrowDown: sized(item.id, { ...p, h: p.h + 1 }),
+          ArrowUp: sized(item.id, { ...p, h: p.h - 1 }),
         }
       : matchesShortcut(SHORTCUTS['home.move'], e)
         ? {
@@ -187,7 +200,7 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
         {visible.map((item) => {
           const p = display.get(item.id)
           if (!p) return null
-          const name = t(WIDGETS[item.id].name)
+          const name = nameOf(item.id)
           const active = gesture?.id === item.id
           return (
             <div key={item.id} data-widget={item.id} data-place={`${p.x},${p.y},${p.w},${p.h}`}
@@ -243,7 +256,7 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
         })}
       </div>
 
-      {editing && <AddWidgets hidden={layout.filter((w) => w.hidden && available(w))} onShow={(id) => actions.setHidden(id, false)} />}
+      {editing && <AddWidgets hidden={layout.filter((w) => w.hidden && available(w))} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
     </>
   )
 }

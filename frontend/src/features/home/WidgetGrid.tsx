@@ -5,7 +5,7 @@ import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
-import { MAX_SPAN, WIDGETS, type WidgetId, type WidgetLayout } from './layout'
+import { MAX_SPAN, type WidgetId, type WidgetLayout, widgetName } from './layout'
 
 // Written out in full so Tailwind finds them. Phones are always one column.
 const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 xl:col-span-3']
@@ -29,8 +29,9 @@ export interface GridActions {
   setHidden: (id: WidgetId, hidden: boolean) => void
 }
 
-function WidgetFrame({ item, index, prevIndex, nextIndex, editing, gridRef, actions, children }: {
+function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef, actions, children }: {
   item: WidgetLayout
+  name: string
   index: number
   /** Positions of the neighbouring visible widgets (arrow keys skip hidden ones). */
   prevIndex: number
@@ -47,7 +48,6 @@ function WidgetFrame({ item, index, prevIndex, nextIndex, editing, gridRef, acti
   const resize = useRef<{ x: number; y: number; w: number; h: number; cols: number; colStep: number; rowStep: number } | null>(null)
   const [lifted, setLifted] = useState(false)
   const [resizing, setResizing] = useState(false)
-  const name = t(WIDGETS[item.id].name)
 
   function startResize(e: PointerEvent<HTMLDivElement>) {
     const grid = gridRef.current
@@ -205,8 +205,10 @@ function WidgetFrame({ item, index, prevIndex, nextIndex, editing, gridRef, acti
  * widgets are dragged into place (mouse anywhere on them, touch by the grip),
  * resized from their corner, or moved and resized with the keyboard.
  */
-export function WidgetGrid({ layout, editing, shown, available = () => true, actions, render }: {
+export function WidgetGrid({ layout, editing, shown, available = () => true, nameOf = (id) => widgetName(id), actions, render }: {
   layout: WidgetLayout[]
+  /** The name of a widget (plugin widgets are named by their plugin). */
+  nameOf?: (id: WidgetId) => string
   editing: boolean
   /** Widgets that have something to show (e.g. "Needs you" hides itself when empty). */
   shown: (item: WidgetLayout) => boolean
@@ -225,7 +227,7 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, act
         {visible.map((index, v) => {
           const item = layout[index]
           return (
-            <WidgetFrame key={item.id} item={item} index={index} editing={editing} gridRef={gridRef} actions={actions}
+            <WidgetFrame key={item.id} item={item} name={nameOf(item.id)} index={index} editing={editing} gridRef={gridRef} actions={actions}
               prevIndex={visible[Math.max(0, v - 1)]} nextIndex={visible[Math.min(visible.length - 1, v + 1)]}>
               {render(item)}
             </WidgetFrame>
@@ -233,13 +235,13 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, act
         })}
       </div>
 
-      {editing && <AddWidgets hidden={hidden} onShow={(id) => actions.setHidden(id, false)} />}
+      {editing && <AddWidgets hidden={hidden} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
     </>
   )
 }
 
 /** While editing: the hidden widgets, to put back on the page. */
-export function AddWidgets({ hidden, onShow }: { hidden: WidgetLayout[]; onShow: (id: WidgetId) => void }) {
+export function AddWidgets({ hidden, onShow, nameOf = (id) => widgetName(id) }: { hidden: WidgetLayout[]; onShow: (id: WidgetId) => void; nameOf?: (id: WidgetId) => string }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border-strong px-4 py-3" aria-label={t('Add a widget')} role="group">
       <span className="mr-1 text-[11.5px] font-semibold uppercase tracking-wider text-muted">{t('Add a widget')}</span>
@@ -249,7 +251,7 @@ export function AddWidgets({ hidden, onShow }: { hidden: WidgetLayout[]; onShow:
         hidden.map((w) => (
           <button key={w.id} type="button" onClick={() => onShow(w.id)}
             className="flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-[13px] font-medium hover:bg-surface-hover pointer-coarse:h-10">
-            <Plus className="h-3.5 w-3.5" /> {t(WIDGETS[w.id].name)}
+            <Plus className="h-3.5 w-3.5" /> {nameOf(w.id)}
           </button>
         ))
       )}

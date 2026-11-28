@@ -183,6 +183,14 @@ class PluginDataOut(BaseModel):
     events: int
 
 
+class WidgetSizesOut(BaseModel):
+    """A Home widget's sizes as [columns, rows] in Home's slots (1-3 each)."""
+
+    min: list[int]
+    default: list[int]
+    max: list[int]
+
+
 class ContributedUiOut(BaseModel):
     plugin: str
     plugin_name: str
@@ -198,6 +206,8 @@ class ContributedUiOut(BaseModel):
     fence: str | None
     # The approved manifest's permissions: the host checks a call against them first.
     permissions: list[str]
+    # home.widget: how big it may be (the defaults when the manifest doesn't say).
+    sizes: WidgetSizesOut | None = None
 
 
 class ContributedCommandOut(BaseModel):

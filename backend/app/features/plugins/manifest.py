@@ -283,14 +283,36 @@ class CommandItem(Item):
     action: CommandAction
 
 
+# A Home widget's size in the slots of Home's grid: [columns, rows], each 1 to 3.
+WidgetSize = Annotated[list[Annotated[int, Field(ge=1, le=3)]], Field(min_length=2, max_length=2)]
+
+
+class WidgetSizes(Strict):
+    """How big a `home.widget` may be on Home (columns × rows of the usual grid)."""
+
+    min: WidgetSize = Field(default_factory=lambda: [1, 1])
+    default: WidgetSize = Field(default_factory=lambda: [1, 1])
+    max: WidgetSize = Field(default_factory=lambda: [3, 3])
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "WidgetSizes":
+        for i, side in enumerate(("columns", "rows")):
+            if not self.min[i] <= self.default[i] <= self.max[i]:
+                raise ValueError(f"the {side} must be min ≤ default ≤ max")
+        return self
+
+
 class UiItem(Item):
-    slot: Literal["object.panel", "page", "settings", "chat.block", "overlay", "code.panel"]
+    slot: Literal[
+        "object.panel", "page", "settings", "chat.block", "overlay", "code.panel", "home.widget"
+    ]
     objects: list[ObjectKind] | None = Field(None, min_length=1, max_length=3)
     title: str | None = Field(None, min_length=1, max_length=60)
     icon: IconName | None = None
     entry: PackagePath
     height: int | None = Field(None, ge=40, le=800)
     fence: str | None = Field(None, pattern=FENCE_PATTERN)
+    sizes: WidgetSizes | None = None
 
 
 class Contributes(Strict):
@@ -545,6 +567,14 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
                     f"{at}.title", "A code.panel needs a title (its tab on the Code page shows it)."
                 )
             )
+        if ui.slot == "home.widget" and not ui.title:
+            found.append(
+                ManifestProblem(
+                    f"{at}.title", "A home.widget needs a title (Home's widget tray shows it)."
+                )
+            )
+        if ui.sizes is not None and ui.slot != "home.widget":
+            found.append(ManifestProblem(f"{at}.sizes", "Only a home.widget has sizes."))
         if ui.height is not None and ui.slot not in ("object.panel", "chat.block"):
             found.append(
                 ManifestProblem(f"{at}.height", "Only panels and chat blocks have a height.")

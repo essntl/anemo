@@ -350,6 +350,7 @@ def contributions(manifest: Manifest) -> list[ContributionOut]:
             # reviewed as more than a box of its own (the host's rules: docs, §4).
             "overlay": "Draws over Anemo's window (click-through)",
             "code.panel": f"Adds a tab “{ui.title}” to the Code page",
+            "home.widget": f"Adds a widget “{ui.title}” to Home (you choose whether it shows)",
         }[ui.slot]
         out.append(
             ContributionOut(

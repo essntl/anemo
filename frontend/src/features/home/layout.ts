@@ -7,11 +7,32 @@
  * from the app: unknown widgets are dropped, missing ones are added (with their
  * default size, at the end, or next to a related widget for those in ADDED_AFTER),
  * sizes are clamped, duplicates removed.
+ *
+ * Plugins add widgets too (`home.widget`, docs/specs/27-plugin-platform-gaps.md §1): their
+ * ids are `plugin:<plugin id>/<ui id>`. A plugin widget the layout doesn't have yet is added
+ * hidden, so it waits in "Add a widget" until the user puts it on Home. A saved plugin
+ * widget is kept even while its plugin is off or still loading (it is just not shown), so
+ * switching a plugin off and on again keeps its place.
  */
-import { msg } from '@/lib/i18n'
+import { msg, t } from '@/lib/i18n'
 
 export const WIDGET_IDS = ['focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board'] as const
-export type WidgetId = (typeof WIDGET_IDS)[number]
+export type BuiltinWidgetId = (typeof WIDGET_IDS)[number]
+/** A plugin's Home widget: `plugin:<plugin id>/<ui id>`. */
+export type PluginWidgetId = `plugin:${string}`
+export type WidgetId = BuiltinWidgetId | PluginWidgetId
+
+export const isPluginWidget = (id: string): id is PluginWidgetId => id.startsWith('plugin:')
+
+/** [columns, rows] in Home's slots. */
+export type Span = [number, number]
+
+/** What Home needs to know of a plugin's widget (from the plugin contributions). */
+export interface PluginWidget {
+  id: PluginWidgetId
+  name: string
+  sizes: { min: Span; default: Span; max: Span }
+}
 
 export interface WidgetLayout {
   id: WidgetId
@@ -45,7 +66,7 @@ function gridPlace(raw: unknown): GridPlace | null {
 
 export const MAX_SPAN = 3
 
-export const WIDGETS: Record<WidgetId, { name: string; path: string }> = {
+export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = {
   focus: { name: msg('Focus'), path: '/focus' },
   today: { name: msg('Today'), path: '/tasks' },
   daily: { name: msg('Daily note'), path: '/documents' },
@@ -61,7 +82,7 @@ export const WIDGETS: Record<WidgetId, { name: string; path: string }> = {
 }
 
 /** The pages a widget shows something of: it leaves Home once all of them are turned off (Settings > Pages). */
-const WIDGET_PAGES: Partial<Record<WidgetId, string[]>> = {
+const WIDGET_PAGES: Partial<Record<BuiltinWidgetId, string[]>> = {
   focus: ['focus'],
   week: ['focus'],
   music: ['music'],
@@ -76,6 +97,7 @@ const WIDGET_PAGES: Partial<Record<WidgetId, string[]>> = {
 
 /** Whether a widget has a page left to show, given the pages that are off. */
 export function widgetAvailable(id: WidgetId, offPages: readonly string[]): boolean {
+  if (isPluginWidget(id)) return true
   const pages = WIDGET_PAGES[id]
   return !pages || pages.some((page) => !offPages.includes(page))
 }
@@ -97,23 +119,34 @@ export const DEFAULT_LAYOUT: WidgetLayout[] = [
 
 /** Widgets added in a later version that an existing layout gets next to a related
  *  one rather than at the end (where a widget meant for every day would be missed). */
-const ADDED_AFTER: Partial<Record<WidgetId, WidgetId>> = { daily: 'today' }
+const ADDED_AFTER: Partial<Record<BuiltinWidgetId, BuiltinWidgetId>> = { daily: 'today' }
 
-const clampSpan = (n: unknown) => Math.min(MAX_SPAN, Math.max(1, Math.round(Number(n) || 1)))
+const clampSpan = (n: unknown, min = 1, max = MAX_SPAN) => Math.min(max, Math.max(min, Math.round(Number(n) || min)))
 const known = new Set<string>(WIDGET_IDS)
+/** The server keeps ids of at most 120 characters and at most 80 widgets per layout. */
+const MAX_ID = 120
+const MAX_WIDGETS = 80
 
-export function normalizeLayout(saved: unknown): WidgetLayout[] {
+/** A widget's own limits: a plugin widget's sizes, 1–3 for the others. */
+export function spanLimits(id: WidgetId, plugins: readonly PluginWidget[] = []): { min: Span; max: Span } {
+  const plugin = isPluginWidget(id) ? plugins.find((p) => p.id === id) : undefined
+  return plugin ? { min: plugin.sizes.min, max: plugin.sizes.max } : { min: [1, 1], max: [MAX_SPAN, MAX_SPAN] }
+}
+
+export function normalizeLayout(saved: unknown, plugins: readonly PluginWidget[] = []): WidgetLayout[] {
   const seen = new Set<string>()
   const out: WidgetLayout[] = []
   for (const raw of Array.isArray(saved) ? saved : []) {
     const r = raw as Partial<WidgetLayout> | null
     const id = r?.id
-    if (typeof id !== 'string' || !known.has(id) || seen.has(id)) continue
+    if (typeof id !== 'string' || seen.has(id)) continue
+    if (!known.has(id) && !(isPluginWidget(id) && id.length <= MAX_ID)) continue
     seen.add(id)
+    const { min, max } = spanLimits(id as WidgetId, plugins)
     out.push({
       id: id as WidgetId,
-      w: clampSpan(r!.w),
-      h: clampSpan(r!.h),
+      w: clampSpan(r!.w, min[0], max[0]),
+      h: clampSpan(r!.h, min[1], max[1]),
       hidden: !!r!.hidden,
       pinned: !!r!.pinned,
       options: r!.options && typeof r!.options === 'object' ? { ...r!.options } : {},
@@ -123,18 +156,23 @@ export function normalizeLayout(saved: unknown): WidgetLayout[] {
   for (const w of DEFAULT_LAYOUT) {
     if (seen.has(w.id)) continue
     const added = { ...w, hidden: !!w.hidden, pinned: false, options: {}, grid: null }
-    const after = ADDED_AFTER[w.id]
+    const after = ADDED_AFTER[w.id as BuiltinWidgetId]
     const at = after ? out.findIndex((x) => x.id === after) : -1
     if (at >= 0) out.splice(at + 1, 0, added)
     else out.push(added)
   }
-  return out
+  for (const p of plugins) {
+    if (seen.has(p.id) || out.length >= MAX_WIDGETS) continue
+    seen.add(p.id)
+    out.push({ id: p.id, w: p.sizes.default[0], h: p.sizes.default[1], hidden: true, pinned: false, options: {}, grid: null })
+  }
+  return out.slice(0, MAX_WIDGETS)
 }
 
 /** The layout a screen shows: phones have their own, which follows the wider screens'
  *  one until Home is first edited on a phone. */
-export function layoutFor(home: { layout?: unknown[]; mobile_layout?: unknown[] } | undefined, phone: boolean): WidgetLayout[] {
-  return normalizeLayout(phone && home?.mobile_layout?.length ? home.mobile_layout : home?.layout)
+export function layoutFor(home: { layout?: unknown[]; mobile_layout?: unknown[] } | undefined, phone: boolean, plugins: readonly PluginWidget[] = []): WidgetLayout[] {
+  return normalizeLayout(phone && home?.mobile_layout?.length ? home.mobile_layout : home?.layout, plugins)
 }
 
 /** Move a widget to another position in the list. */
@@ -147,16 +185,25 @@ export function moveWidget(layout: WidgetLayout[], id: WidgetId, toIndex: number
   return next
 }
 
-export function resizeWidget(layout: WidgetLayout[], id: WidgetId, w: number, h: number): WidgetLayout[] {
+export function resizeWidget(layout: WidgetLayout[], id: WidgetId, w: number, h: number, plugins: readonly PluginWidget[] = []): WidgetLayout[] {
   const cur = layout.find((x) => x.id === id)
-  if (!cur || (cur.w === clampSpan(w) && cur.h === clampSpan(h))) return layout
-  return layout.map((x) => (x.id === id ? { ...x, w: clampSpan(w), h: clampSpan(h) } : x))
+  const { min, max } = spanLimits(id, plugins)
+  const nw = clampSpan(w, min[0], max[0])
+  const nh = clampSpan(h, min[1], max[1])
+  if (!cur || (cur.w === nw && cur.h === nh)) return layout
+  return layout.map((x) => (x.id === id ? { ...x, w: nw, h: nh } : x))
 }
 
 export function patchWidget(layout: WidgetLayout[], id: WidgetId, patch: Partial<Omit<WidgetLayout, 'id'>>): WidgetLayout[] {
   return layout.map((x) => (x.id === id ? { ...x, ...patch } : x))
 }
 
-export function resetLayout(): WidgetLayout[] {
-  return normalizeLayout(DEFAULT_LAYOUT)
+export function resetLayout(plugins: readonly PluginWidget[] = []): WidgetLayout[] {
+  return normalizeLayout(DEFAULT_LAYOUT, plugins)
+}
+
+/** The name a widget is shown with (a plugin widget: its title, from the plugin). */
+export function widgetName(id: WidgetId, plugins: readonly PluginWidget[] = []): string {
+  if (isPluginWidget(id)) return plugins.find((p) => p.id === id)?.name ?? id
+  return t(WIDGETS[id].name)
 }
