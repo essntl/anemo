@@ -39,7 +39,7 @@ from app.features.conversations.models import Conversation
 from app.features.documents import service as documents
 from app.features.documents.models import Document
 from app.features.mcp.models import McpServer
-from app.features.plugins import gate, package, permissions, registry, store
+from app.features.plugins import gate, island, package, permissions, registry, store
 from app.features.plugins.calls import CallError
 from app.features.plugins.manifest import (
     MANIFEST_FILE,
@@ -69,6 +69,8 @@ from app.features.plugins.schemas import (
     DiffFileOut,
     FrameFileOut,
     FramePictureOut,
+    IslandActivityOut,
+    IslandStateOut,
     ManifestDiffOut,
     PermissionDiffOut,
     PluginAuthorOut,
@@ -79,6 +81,7 @@ from app.features.plugins.schemas import (
     PluginDiffOut,
     PluginFileOut,
     PluginFrameBundleOut,
+    PluginIslandOut,
     PluginListOut,
     PluginOut,
     PluginResourceOut,
@@ -754,6 +757,8 @@ async def set_enabled(db: AsyncSession, plugin: Plugin, enabled: bool, *, ip: st
                 )
     plugin.enabled = enabled
     await registry.switch(db, plugin, enabled)
+    if not enabled:
+        await island.clear(plugin.plugin_id)
     audit.record(
         db,
         "plugin.enable" if enabled else "plugin.disable",
@@ -858,6 +863,7 @@ async def uninstall(db: AsyncSession, plugin: Plugin, *, keep: bool, ip: str) ->
     plugin_id = plugin.plugin_id
     await db.delete(plugin)
     await db.commit()
+    await island.clear(plugin_id)
     await asyncio.to_thread(store.remove_plugin, plugin_id)
 
 
@@ -994,6 +1000,33 @@ async def contributions(db: AsyncSession) -> PluginContributionsOut:
     return out
 
 
+async def island_activities(db: AsyncSession) -> PluginIslandOut:
+    """The Island states of the enabled plugins with an island UI (none with the kill
+    switch on), for a tab that just opened; later changes come as `plugin.island` events."""
+    if await gate.kill_switch_on(db):
+        return PluginIslandOut(activities=[])
+    out: list[IslandActivityOut] = []
+    for plugin, version in await _running(db):
+        ui = next(
+            (
+                u
+                for u in version.manifest.get("contributes", {}).get("ui", [])
+                if u["slot"] == "island"
+            ),
+            None,
+        )
+        state = await island.state_of(plugin.plugin_id) if ui else None
+        if ui is not None and state is not None:
+            out.append(
+                IslandActivityOut(
+                    plugin=plugin.plugin_id,
+                    ui=ui["id"],
+                    state=IslandStateOut.model_validate(state.model_dump()),
+                )
+            )
+    return PluginIslandOut(activities=out)
+
+
 def _sizes(ui: UiItem) -> WidgetSizesOut | None:
     if ui.slot != "home.widget":
         return None
@@ -1046,7 +1079,7 @@ async def frame_bundle(
     ui = next(
         (u for u in row.manifest.get("contributes", {}).get("ui", []) if u["id"] == ui_id), None
     )
-    if ui is None:
+    if ui is None or not ui.get("entry"):
         raise NotFound(f"The plugin has no UI “{ui_id}”", code="plugin_ui_not_found")
     try:
         html = store.read_file(plugin.plugin_id, row.hash, ui["entry"], row.files).decode("utf-8")

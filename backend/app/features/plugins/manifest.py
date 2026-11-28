@@ -304,12 +304,21 @@ class WidgetSizes(Strict):
 
 class UiItem(Item):
     slot: Literal[
-        "object.panel", "page", "settings", "chat.block", "overlay", "code.panel", "home.widget"
+        "object.panel",
+        "page",
+        "settings",
+        "chat.block",
+        "overlay",
+        "code.panel",
+        "home.widget",
+        "island",
     ]
     objects: list[ObjectKind] | None = Field(None, min_length=1, max_length=3)
     title: str | None = Field(None, min_length=1, max_length=60)
     icon: IconName | None = None
-    entry: PackagePath
+    # Every slot draws a frame from its entry, except an island activity, whose entry (the
+    # view shown when the Island is opened on it) is optional.
+    entry: PackagePath | None = None
     height: int | None = Field(None, ge=40, le=800)
     fence: str | None = Field(None, pattern=FENCE_PATTERN)
     sizes: WidgetSizes | None = None
@@ -520,9 +529,25 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
 
     settings_slots = 0
     overlay_slots = 0
+    island_slots = 0
     for i, ui in enumerate(c.ui):
         at = f"contributes.ui[{i}]"
         found += _file(paths, f"{at}.entry", ui.entry, (".html",), "A UI entry")
+        if ui.entry is None and ui.slot != "island":
+            found.append(ManifestProblem(f"{at}.entry", "This is required."))
+        if ui.slot == "island":
+            island_slots += 1
+            if island_slots > 1:
+                found.append(
+                    ManifestProblem(f"{at}.slot", "A plugin has at most one island activity.")
+                )
+            if not ui.title:
+                found.append(
+                    ManifestProblem(
+                        f"{at}.title",
+                        "An island activity needs a title (Settings > Island lists it).",
+                    )
+                )
         if ui.slot == "object.panel" and not ui.objects:
             found.append(
                 ManifestProblem(
@@ -575,7 +600,7 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
             )
         if ui.sizes is not None and ui.slot != "home.widget":
             found.append(ManifestProblem(f"{at}.sizes", "Only a home.widget has sizes."))
-        if ui.height is not None and ui.slot not in ("object.panel", "chat.block"):
+        if ui.height is not None and ui.slot not in ("object.panel", "chat.block", "island"):
             found.append(
                 ManifestProblem(f"{at}.height", "Only panels and chat blocks have a height.")
             )

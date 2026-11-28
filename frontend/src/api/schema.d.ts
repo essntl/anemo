@@ -664,6 +664,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/island": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Island Settings */
+        put: operations["put_island_settings_api_settings_island_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/devices": {
         parameters: {
             query?: never;
@@ -5635,6 +5652,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugins/island": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Island Activities
+         * @description The plugins' states in the Dynamic Island now (spec 27 §2).
+         */
+        get: operations["island_activities_api_plugins_island_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plugins/bundled": {
         parameters: {
             query?: never;
@@ -6010,6 +6047,7 @@ export interface components {
             code: components["schemas"]["CodeSettings"];
             images: components["schemas"]["ImageSettings"];
             plugins: components["schemas"]["PluginSettings"];
+            island: components["schemas"]["IslandSettings"];
             devices: components["schemas"]["DeviceSettings"];
         };
         /** AppearanceAssetOut */
@@ -7671,7 +7709,7 @@ export interface components {
             /** Icon */
             icon: string | null;
             /** Entry */
-            entry: string;
+            entry: string | null;
             /** Height */
             height: number | null;
             /** Fence */
@@ -9274,6 +9312,52 @@ export interface components {
         ImportModelsIn: {
             /** Model Keys */
             model_keys: string[];
+        };
+        /**
+         * IslandActivityOut
+         * @description A plugin's state in the Dynamic Island (spec 27 §2), for a tab that just opened.
+         */
+        IslandActivityOut: {
+            /** Plugin */
+            plugin: string;
+            /** Ui */
+            ui: string;
+            state: components["schemas"]["IslandStateOut"];
+        };
+        /**
+         * IslandSettings
+         * @description Settings > Island: plugins whose Island activity (state and alerts) is muted
+         *     (docs/specs/27-plugin-platform-gaps.md §2).
+         */
+        IslandSettings: {
+            /** Muted Plugins */
+            muted_plugins?: string[];
+        };
+        /** IslandStateOut */
+        IslandStateOut: {
+            /** Icon */
+            icon: string | null;
+            /** Text */
+            text: string;
+            /** Badge */
+            badge: string | null;
+            /** Progress */
+            progress: number | null;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "accent" | "success" | "info" | "warning" | "error";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** LevelOut */
         LevelOut: {
@@ -10995,6 +11079,11 @@ export interface components {
             hash: string;
             /** Pictures */
             pictures?: components["schemas"]["FramePictureOut"][];
+        };
+        /** PluginIslandOut */
+        PluginIslandOut: {
+            /** Activities */
+            activities: components["schemas"]["IslandActivityOut"][];
         };
         /** PluginListOut */
         PluginListOut: {
@@ -15964,6 +16053,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_island_settings_api_settings_island_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IslandSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IslandSettings"];
                 };
             };
             /** @description Validation Error */
@@ -27168,6 +27292,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginContributionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    island_activities_api_plugins_island_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginIslandOut"];
                 };
             };
             /** @description Validation Error */

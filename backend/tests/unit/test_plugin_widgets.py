@@ -1,5 +1,6 @@
-"""The `home.widget` slot in the manifest and the review (docs/specs/27-plugin-platform-gaps.md
-§1): a plugin's widget names its title and sizes, and the review shows it as low risk."""
+"""The `home.widget` and `island` slots in the manifest and the review
+(docs/specs/27-plugin-platform-gaps.md §1-2): a widget names its title and sizes, an island
+activity its title, and the review shows both as low risk."""
 
 from typing import Any
 
@@ -64,3 +65,22 @@ def test_the_review_shows_a_widget_as_low_risk() -> None:
     (item,) = permissions.contributions(parsed)
     assert (item.kind, item.risk, item.label) == ("ui", "low", "Next departures")
     assert "Home" in item.detail
+
+
+def test_an_island_activity_needs_a_title_but_no_entry() -> None:
+    item = {"id": "island", "slot": "island", "title": "Departures"}
+    assert problems(manifest(contributes={"ui": [item]})) == []
+    found = problems(manifest(contributes={"ui": [{**item, "title": None}]}))
+    assert any("An island activity needs a title" in p for p in found), found
+
+
+def test_other_slots_still_need_an_entry() -> None:
+    found = problems(manifest(contributes={"ui": [{"id": "p", "slot": "page", "title": "P"}]}))
+    assert any("contributes.ui[0].entry: This is required." in p for p in found), found
+
+
+def test_the_review_says_an_island_activity_makes_no_sound() -> None:
+    item = {"id": "island", "slot": "island", "title": "Departures"}
+    parsed = m.Manifest.model_validate(manifest(contributes={"ui": [item]}))
+    (out,) = permissions.contributions(parsed)
+    assert out.risk == "low" and "no sound" in out.detail

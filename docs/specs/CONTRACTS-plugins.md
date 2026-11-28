@@ -175,6 +175,7 @@ server.
 | `chat.block` | In a chat answer, in place of a fenced code block whose language is `fence` | `{block: {lang, text}}` | any |
 | `overlay` | A transparent, window-sized layer over Anemo's pages, mounted once per session outside the routes | `{overlay: true}` | at most 1 |
 | `code.panel` | A tab beside the open job on the **Code** page (labelled with `title`, required, and `icon`), for that job's project | `{code: {device: "<computer name>", project: "<folder name>", jobId: "<id>"\|null}}` | any |
+| `island` | An activity in the **Dynamic Island**: a short state Anemo draws (`island.set`), and an optional `entry` shown when the Island is opened on it (`title` required) | `{island: {state}}` | at most 1 |
 | `home.widget` | A widget on **Home**, offered in its widget tray (`title` required, `icon`, `sizes`) | `{widget: {w, h, px: {width, height}}}` | any |
 
 - A slot is used only if declared; the install review lists each one ("Adds a panel to
@@ -206,6 +207,15 @@ server.
   `plugin:<id>/<ui id>`. Fills its card; `context.changed` on resize; the event
   `widget.visible` (`{visible}`) when it scrolls out of sight or the tab hides, and back.
   A frame that fails shows an error card with the plugin's name. Reviewed as **low** risk.
+
+- `island` (spec 27 §2, additively): the closed Island never shows plugin HTML. Any frame
+  of the plugin, and its scripts (`anemo.api`), call `island.set` / `island.clear` /
+  `island.alert` (§6.3); the state is kept by the server (Valkey, `ttl` 60 s–12 h, default
+  30 min) and reaches every tab as the event `plugin.island`. The Island's own activities
+  (a running timer, music) come first. Alerts: visual only (no sound), one a minute per
+  plugin, deferred during focus. Each plugin can be muted in **Settings → Island**
+  (`island.muted_plugins`; muted: no state shown, alerts dropped by the server). Reviewed
+  as **low** risk. `entry` is optional for this slot only.
 
 ## 4. Permissions
 
@@ -413,7 +423,9 @@ anemo.ui.resize(320)                                       // short forms for th
 | `tools.call` | `{name, args}` → `{content, data?, isError}` | `tools:<name>` |
 | `scripts.run` | `{script, input?}` → `{runId}` (the result comes later in the run log) | the script is this plugin's |
 | `templates.apply` | `{template}` → `{type, id}` of what was created | `documents:write` or `tasks:write` |
-| `ui.resize` | `{height}` → `{}` (40–2000 px; panels and blocks only) | – |
+| `island.set` | `{text, icon?, badge?, progress?, tone?, ttl?}` → `{expiresAt}` (text ≤ 40, badge ≤ 8, progress 0–1) | an `island` UI |
+| `island.clear` / `island.alert` | `{}` / `{text, icon?, tone?}` → `{}` / `{shown}` (one alert a minute, else `rate_limited`) | an `island` UI |
+| `ui.resize` | `{height}` → `{}` (40–2000 px; panels, blocks and the island view) | – |
 | `ui.toast` | `{message, tone?}` → `{}` (plain text, ≤ 200 chars) | – |
 | `ui.open` | `{type: "task"\|"document"\|"event"\|"page", id}` → `{}` (opens it in Anemo) | the matching `:read`, or own page |
 | `assets.get` / `assets.set` / `assets.delete` / `assets.list` | `{key}` / `{key, dataUrl}` / `{key}` / `{}` → `{dataUrl}` or null / `{}` / `{}` / `{assets: [{key, type, size}]}` | – (own pictures: PNG, WebP, GIF, JPEG data: URLs checked by content on the server, ≤ 10 MB each, 25 MB per plugin, deleted with the plugin) |

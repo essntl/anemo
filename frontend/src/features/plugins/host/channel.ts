@@ -271,7 +271,7 @@ export class PluginChannel {
     if (method === 'ui.resize') {
       if (typeof p.height !== 'number' || !Number.isFinite(p.height)) throw invalidParams('ui.resize needs a "height" in pixels.')
       // Pages and the settings tab take the room they are given; panels and blocks can grow.
-      if (o.slot === 'object.panel' || o.slot === 'chat.block') o.resize(clampHeight(p.height))
+      if (o.slot === 'object.panel' || o.slot === 'chat.block' || o.slot === 'island') o.resize(clampHeight(p.height))
       return {}
     }
     if (method === 'ui.toast') {

@@ -106,6 +106,15 @@ export function usePluginContributions() {
   })
 }
 
+/** The plugins' states in the Dynamic Island as the tab opens (later changes come as events). */
+export function usePluginIslandStates() {
+  return useQuery({
+    queryKey: [...pluginsKey, 'island'],
+    queryFn: async () => unwrap(await api.GET('/api/plugins/island')),
+    staleTime: Infinity,
+  })
+}
+
 export function usePluginDiff(id: string, version: string | null, against?: string | null) {
   return useQuery({
     queryKey: [...pluginsKey, 'diff', id, version, against ?? null],

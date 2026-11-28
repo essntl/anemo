@@ -209,6 +209,7 @@ Each item of `contributes.ui` is one frame. `entry` is an HTML file of the packa
 | `chat.block` | In a chat answer, instead of a fenced code block whose language is `fence` | `{block: {lang, text}}` | any |
 | `overlay` | A transparent layer over Anemo's whole window, for the whole session (it stays across pages) | `{overlay: true}` | at most 1 |
 | `code.panel` | A tab beside the job on the Code page, for the project of the job the user has open | `{code: {device, project, jobId}}` | any |
+| `island` | An activity in the Dynamic Island: a short state Anemo draws (`island.set`), and the optional `entry` shown when the user opens the Island on it | `{island: {state}}` (the state it set, or null) | at most 1 |
 | `home.widget` | A widget on Home, in the widget tray like the built-in ones: the user puts it on Home, moves, resizes and hides it | `{widget: {w, h, px: {width, height}}}` | any |
 
 ```jsonc
@@ -258,6 +259,29 @@ anemo.on('widget.visible', ({ visible }) => {
 anemo.on('context.changed', ({ widget }) => layout(widget.px.width))
 poll()
 ```
+
+### The Island
+
+An `island` UI makes the plugin an activity of the Dynamic Island (the pill at the top of
+the page). It needs a `title` (Settings → Island lists it with a switch to mute it); `icon`
+is optional, and so is `entry`: a frame shown only when the user opens the Island on the
+activity (`height` is its starting height).
+
+The closed Island shows no plugin HTML: a plugin sets a **state** that Anemo draws in the
+Island's own style, `island.set({icon, text, badge?, progress?, tone?, ttl?})`. The text is
+plain and at most 40 characters; the icon is a lucide name. Any frame of the plugin can set
+it (a Home widget that just fetched departures) and so can its scripts
+(`await anemo.api('island.set', {...})`), and every open tab shows it. It expires after
+`ttl` seconds (default 30 minutes), or `island.clear()` takes it away.
+
+The Island picks what to show by its own priorities: a running focus timer and the music
+player come first; a plugin's state shows when neither does (the newest one if several
+plugins have one), and the opened Island lists every plugin activity below its controls.
+
+`island.alert({text, icon?, tone?})` grows the Island for a moment ("Bus in 3 min"). It is
+**visual only, never a sound**, at most one a minute per plugin (`rate_limited` otherwise),
+it waits while the user focuses (like Anemo's own "the agent finished"), and a muted
+plugin's alerts are dropped (`{shown: false}`).
 
 ### Overlays
 
@@ -383,7 +407,7 @@ The SDK is the global `window.anemo`:
 
 ```js
 const { plugin, slot, ui, context, theme, locale, timeZone, preview, layout } = await anemo.ready
-// plugin: {id, version}; slot: "object.panel" | "page" | "settings" | "chat.block" | "overlay" | "code.panel"
+// plugin: {id, version}; slot: "object.panel" | "page" | "settings" | "chat.block" | "overlay" | "code.panel" | "home.widget" | "island"
 // ui: the ui item's id; context: see section 4; theme: section 9
 // locale: "en" | "uk" | "ru"; timeZone: the user's IANA zone (Settings > General), use it
 // for "today" so you ask the server for the same day it means; preview: true while the user previews an unapproved version
@@ -415,6 +439,11 @@ await anemo.assets.set('sprite', file.dataUrl)     // = anemo.call('assets.set',
 const saved = await anemo.assets.get('sprite')     // {dataUrl} or null
 const { assets } = await anemo.assets.list()       // [{key, type, size}]
 await anemo.assets.delete('sprite')
+
+// The Dynamic Island (a plugin with an "island" UI; from any of its frames, or a script)
+await anemo.island.set({ icon: 'bus', text: '31 → Tøyen 3 min', badge: '3', tone: 'info' })
+await anemo.island.alert({ text: 'Bus in 3 min', icon: 'bus' })   // at most one a minute
+await anemo.island.clear()
 
 // Where things are, and an overlay's own controls
 const { viewport, anchors, route } = await anemo.layout.get()   // = anemo.call('layout.get', {})
@@ -520,6 +549,9 @@ Params and results are JSON. Fields are **camelCase**, ids are strings, times ar
 | `tools.call` | `{name, args?}` → `{content, data, isError}` (`data` may be `null`) | `tools:<name>` |
 | `scripts.run` | `{script, input?}` → `{runId}` (the result is in the run log later; not in a preview) | the script is this plugin's |
 | `templates.apply` | `{template}` → `{type: "task"\|"document", id}` of what was created | `documents:write` or `tasks:write` |
+| `island.set` | `{text, icon?, badge?, progress?, tone?, ttl?}` → `{expiresAt}` (text ≤ 40, badge ≤ 8, progress 0–1, tone `accent success info warning error`, ttl 60–43200 seconds, default 1800) | an `island` UI |
+| `island.clear` | `{}` → `{}` | an `island` UI |
+| `island.alert` | `{text, icon?, tone?}` → `{shown}` (text ≤ 80; at most one a minute, else `rate_limited`; `shown: false` when the user muted the plugin) | an `island` UI |
 | `ui.resize` | `{height}` → `{}` (40–2000; panels and blocks only, pages and settings fill their box) | – |
 | `ui.toast` | `{message, tone?}` → `{}` (plain text, at most 200 characters; shown with the plugin's name) | – |
 | `ui.open` | `{type: "task"\|"document"\|"event"\|"page", id}` → `{}` | the matching `:read`, or a page of this plugin |

@@ -15,7 +15,10 @@ import { Artwork } from '@/features/music/components/Artwork'
 import { formatSeconds } from '@/features/music/format'
 import { player, usePlayer } from '@/features/music/player/controller'
 import { dismissIslandAlert, useIslandAlerts } from './alerts'
-import { AlertBadge, IslandButton } from './IslandParts'
+import { PluginFrame } from '@/features/plugins/host/PluginFrame'
+import { type IslandActivity, usePluginIslandActivities } from '@/features/plugins/islandActivities'
+import { framePlugin } from '@/features/plugins/slotData'
+import { AlertBadge, IslandButton, PluginGlyph } from './IslandParts'
 import { useIslandVisible } from './islandStore'
 import { useIslandPlace } from './useIslandSide'
 
@@ -39,7 +42,10 @@ const ROOM_SLACK = 6
  *  - compact: the timer (ring, phase, clock) and/or music (cover, bars),
  *  - expanded (click it, or Enter): controls for both; Esc or a click outside closes it,
  *  - an alert for a moment: a finished phase, tracks added, an agent that finished or
- *    needs approval (a click on an approval opens that chat).
+ *    needs approval (a click on an approval opens that chat), or a plugin's alert;
+ *  - a plugin's activity (spec 27 §2) when neither the timer nor music is there: its short
+ *    state, drawn here in the Island's style (never the plugin's HTML). Opened, the Island
+ *    lists every plugin activity below the controls and shows the chosen one's own view.
  *
  * Rendered once in AppLayout, inside the page column, so it is centred on the content
  * and not the window. While it shows, its width is published as --island-w on the
@@ -66,7 +72,10 @@ export function Island() {
 
   const showTimer = timer.active
   const showMusic = p.active
-  const hasActivity = showTimer || showMusic
+  const plugins = usePluginIslandActivities()
+  // The timer and the music come first; a plugin's state shows when neither is there.
+  const showPlugin = !showTimer && !showMusic ? plugins[0] ?? null : null
+  const hasActivity = showTimer || showMusic || plugins.length > 0
   const mode: Mode = alert ? 'alert' : expanded && hasActivity ? 'expanded' : hasActivity ? 'compact' : 'hidden'
   const phaseColor = PHASE_COLOR[timer.phase]
 
@@ -158,6 +167,7 @@ export function Island() {
         : `${t(PHASE_LABEL[timer.phase])}  ${formatClock(timer.remaining)}`
       : '',
     showMusic && p.track ? (p.playing ? t('Playing: {title}', { title: p.track.title }) : t('Paused: {title}', { title: p.track.title })) : '',
+    showPlugin ? `${showPlugin.ui.title ?? showPlugin.ui.plugin_name}: ${showPlugin.state.text}` : '',
   ].filter(Boolean).join(', ')
 
   return (
@@ -189,7 +199,7 @@ export function Island() {
                     if (alert.link) void navigate(alert.link)
                   }}
                   className="flex min-w-[240px] max-w-[min(420px,calc(100vw-1.5rem))] items-center gap-3 py-2 pl-2 pr-5 text-left md:py-2.5">
-                  <AlertBadge icon={alert.icon} image={alert.image} tone={alert.tone} />
+                  <AlertBadge icon={alert.icon} image={alert.image} tone={alert.tone} plugin={alert.plugin} />
                   <span className="min-w-0">
                     <span className="block truncate text-[14px] font-semibold leading-tight">{alert.title}</span>
                     {alert.body && <span className="block truncate text-[12px] leading-tight text-island-muted">{alert.body}</span>}
@@ -222,11 +232,12 @@ export function Island() {
                       <Equalizer playing={p.status === 'playing'} className="text-accent" />
                     </span>
                   )}
+                  {showPlugin && <PluginCompact activity={showPlugin} />}
                 </m.button>
               )}
 
               {mode === 'expanded' && (
-                <m.div key="expanded" {...content} role="group" aria-label={t('Focus and music controls')}
+                <m.div key="expanded" {...content} role="group" aria-label={showTimer || showMusic ? t('Focus and music controls') : t('Plugin activity')}
                   className="flex w-[min(380px,calc(100vw-1.5rem))] flex-col gap-3 p-3.5">
                   {showTimer && (
                     <div className="flex items-center gap-3">
@@ -273,7 +284,9 @@ export function Island() {
                       )}
                     </div>
                   )}
-                  <div className="flex gap-2 text-[12px] font-semibold">
+                  {plugins.length > 0 && (showTimer || showMusic) && <div className="h-px bg-island-control" />}
+                  {plugins.length > 0 && <PluginActivities activities={plugins} />}
+                  {(showTimer || showMusic) && <div className="flex gap-2 text-[12px] font-semibold">
                     {showTimer && (
                       <button type="button" onClick={() => open('/focus')}
                         className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-island-control hover:bg-island-control-hover pointer-coarse:h-10">
@@ -286,13 +299,63 @@ export function Island() {
                         <Maximize2 className="h-3.5 w-3.5" /> {t('Open Music')}
                       </button>
                     )}
-                  </div>
+                  </div>}
                 </m.div>
               )}
             </AnimatePresence>
           </m.div>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+const TONE_TEXT: Record<IslandActivity['state']['tone'], string> = {
+  accent: 'text-accent',
+  success: 'text-success',
+  info: 'text-info',
+  warning: 'text-warning',
+  error: 'text-error',
+}
+
+/** A plugin's state in the closed Island: its icon, its text, a progress ring and a badge. */
+function PluginCompact({ activity }: { activity: IslandActivity }) {
+  const { state, ui } = activity
+  return (
+    <span data-island-plugin={activity.plugin} className="flex min-w-0 items-center gap-2">
+      <PluginGlyph icon={state.icon ?? ui.icon} iconUrl={ui.icon_url} className={cn('h-4 w-4 shrink-0', TONE_TEXT[state.tone])} />
+      <span className="max-w-[180px] truncate text-[13px] font-medium sm:max-w-[260px]">{state.text}</span>
+      {state.progress !== null && <Ring progress={state.progress} size={16} stroke={3} color="var(--accent)" track="var(--island-track)" />}
+      {state.badge && <span className="rounded-full bg-island-control px-1.5 text-[11px] font-semibold tabular-nums">{state.badge}</span>}
+    </span>
+  )
+}
+
+/** The opened Island's plugin part: every activity, and the chosen one's own view (if it has one). */
+function PluginActivities({ activities }: { activities: IslandActivity[] }) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const current = activities.find((a) => a.plugin === chosen) ?? activities[0]
+  const state = current.state
+  return (
+    <div className="flex flex-col gap-2">
+      {activities.map((a) => (
+        <button key={a.plugin} type="button" aria-pressed={a === current} onClick={() => setChosen(a.plugin)}
+          className={cn('flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left', a === current ? 'bg-island-control' : 'hover:bg-island-control')}>
+          <PluginGlyph icon={a.state.icon ?? a.ui.icon} iconUrl={a.ui.icon_url} className={cn('h-4 w-4 shrink-0', TONE_TEXT[a.state.tone])} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-island-muted">{a.ui.title ?? a.ui.plugin_name}</span>
+            <span className="block truncate text-[13.5px] font-medium">{a.state.text}</span>
+          </span>
+          {a.state.badge && <span className="rounded-full bg-island-control-hover px-1.5 text-[11px] font-semibold tabular-nums">{a.state.badge}</span>}
+        </button>
+      ))}
+      {current.ui.entry && (
+        <div className="overflow-hidden rounded-xl bg-surface">
+          <PluginFrame key={current.plugin} plugin={framePlugin(current.ui)} ui={current.ui.id} slot="island" permissions={current.ui.permissions}
+            context={{ island: { state: { icon: state.icon, text: state.text, badge: state.badge, progress: state.progress, tone: state.tone } } }}
+            active height={current.ui.height ?? 120} title={current.ui.title ?? current.ui.plugin_name} />
+        </div>
+      )}
     </div>
   )
 }

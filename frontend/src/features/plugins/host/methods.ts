@@ -82,6 +82,10 @@ export const METHODS: Record<string, Need> = {
   'tools.call': { kind: 'tool' },
   'scripts.run': { kind: 'own' },
   'templates.apply': { kind: 'any', permissions: ['documents:write', 'tasks:write'], what: 'create documents or tasks from templates' },
+  // The plugin's Island activity: the server checks that it has an island UI.
+  'island.set': { kind: 'none' },
+  'island.clear': { kind: 'none' },
+  'island.alert': { kind: 'none' },
   'ui.resize': { kind: 'local' },
   'ui.toast': { kind: 'local' },
   'ui.open': { kind: 'local' },
