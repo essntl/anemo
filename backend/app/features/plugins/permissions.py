@@ -17,6 +17,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from app.features.plugins.manifest import Manifest, ManifestProblem
+from app.features.plugins.manifest import agent_tool_name as m_agent_tool_name
 from app.features.plugins.schemas import ContributionOut, PermissionOut
 from app.policy.models import Policy, Rule
 
@@ -466,6 +467,19 @@ def contributions(manifest: Manifest) -> list[ContributionOut]:
             )
         out.append(
             ContributionOut(kind="triggers", id=trigger.id, label=label, risk="high", detail=detail)
+        )
+    for tool in c.tools:
+        out.append(
+            ContributionOut(
+                kind="tools",
+                id=tool.name,
+                label=m_agent_tool_name(manifest.id, tool.name),
+                # By its declared risk (spec 27 §8), which is also what the policy engine
+                # checks an agent's call with.
+                risk={"safe": "low", "moderate": "medium", "dangerous": "high"}[tool.risk],
+                detail=f"An agent tool ({tool.risk}) that runs the script "
+                f"“{scripts.get(tool.script, tool.script)}”: {tool.description[:200]}",
+            )
         )
     for secret in manifest.secrets:
         out.append(

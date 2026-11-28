@@ -212,6 +212,7 @@ const messages: Messages = {
   "Requests must be signed with the secret (X-Anemo-Signature and X-Anemo-Timestamp). At most {n} an hour.": "Запити мають бути підписані секретом (X-Anemo-Signature і X-Anemo-Timestamp). Не більше {n} на годину.",
   "The new signing secret, shown only now:": "Новий секрет для підпису, показаний лише зараз:",
   "New signing secret": "Новий секрет для підпису",
+  "Agent tools": "Інструменти для агентів",
 }
 
 export default messages

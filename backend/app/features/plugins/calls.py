@@ -107,9 +107,10 @@ HOST_ONLY = frozenset(
         "ui.pickFile",
     }
 )
-# What a plugin's script can't call through anemo.api: it has anemo.call for tools,
-# anemo.fetch for the web, and a script starting scripts would be a loop.
-NOT_FOR_SCRIPTS = frozenset({"tools.call", "http.fetch", "scripts.run"})
+# What a plugin's script can't call through anemo.api: it has anemo.call for tools, and a
+# script starting scripts would be a loop. (http.fetch is open to scripts since spec 27:
+# the JSON answer, with the plugin's secrets filled in, as its frames get it.)
+NOT_FOR_SCRIPTS = frozenset({"tools.call", "scripts.run"})
 # Methods that change something: in a script's run they are in its change list, and one
 # that was running when the worker stopped is not repeated (its outcome is unknown).
 WRITE_METHODS = frozenset(

@@ -50,7 +50,7 @@ from app.runtime.agent_prompt import (
 from app.runtime.chat import (
     SYSTEM_PROMPT as CHAT_SYSTEM_PROMPT,
 )
-from app.tools import mcp_tool
+from app.tools import mcp_tool, plugin_tool
 from app.tools.builtin import computer
 from app.tools.builtin.browser import BROWSER_TOOLS
 from app.tools.builtin.memory import MEMORY_TOOLS
@@ -112,6 +112,10 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
     if not chat and level_for(settings, "mcp.*") != "deny":
         mcp_refs, mcp_rules = await mcp_tool.snapshot(db)
         snap_policy.rules = [*mcp_rules, *snap_policy.rules]
+    # Plugins' agent tools (spec 27 §6): the approved versions of the plugins on now.
+    plugin_refs: list[dict[str, str]] = []
+    if not chat and level_for(settings, "plugins.tool.*") != "deny":
+        plugin_refs = await plugin_tool.snapshot(db)
     # The system prompt is the stable part only (see build_system_prompt); the date,
     # time and the memories that fit this message go into the turn context below.
     system = (
@@ -212,6 +216,7 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
         # The parts of the app that are turned off: their tools are not offered.
         "off": list(navigation.off),
         "mcp_tools": mcp_refs,
+        "plugin_tools": plugin_refs,
         # Browser tools are only offered when the browser container is running.
         "browser": has_browser,
         "my_browser": my_browser,

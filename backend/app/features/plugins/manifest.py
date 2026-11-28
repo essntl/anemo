@@ -399,6 +399,29 @@ class TriggerItem(Item):
     max_per_hour: int = Field(60, ge=1, le=120)
 
 
+MAX_TOOL_NAME = 64  # providers limit tool names to 64 of [a-zA-Z0-9_-]
+MAX_SCHEMA_CHARS = 8000
+
+
+def agent_tool_name(plugin_id: str, name: str) -> str:
+    """The name an agent calls a plugin's tool by: plugin__<id with . as _>__<name>
+    (artem.ruter, next_departures -> plugin__artem_ruter__next_departures). Plugin ids have
+    no underscores, so two plugins never map to the same name."""
+    return f"plugin__{plugin_id.replace('.', '_')}__{name}"
+
+
+class ToolItem(Strict):
+    """An agent tool implemented by one of the plugin's scripts (spec 27 §6): the agent's
+    arguments are the script's `input.input`, what it returns is the tool's result (data
+    for the model, never instructions). Checked by the policy engine with its `risk`."""
+
+    name: str = Field(min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]{0,39}$")
+    description: str = Field(min_length=1, max_length=1000)
+    input_schema: dict[str, Any] = Field(default_factory=lambda: {"type": "object"})
+    script: ItemId
+    risk: Literal["safe", "moderate", "dangerous"] = "moderate"
+
+
 class Contributes(Strict):
     properties: list[PropertyItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     views: list[ViewItem] = Field(default_factory=list, max_length=MAX_ITEMS)
@@ -413,6 +436,7 @@ class Contributes(Strict):
     ui: list[UiItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     oauth: list[OAuthItem] = Field(default_factory=list, max_length=5)
     triggers: list[TriggerItem] = Field(default_factory=list, max_length=10)
+    tools: list[ToolItem] = Field(default_factory=list, max_length=20)
 
 
 class Manifest(Strict):
@@ -570,6 +594,8 @@ def problems_of(exc: ValidationError) -> list[ManifestProblem]:
 def _unique_ids(manifest: Manifest) -> list[ManifestProblem]:
     found: list[ManifestProblem] = []
     for kind in Contributes.model_fields:
+        if kind == "tools":
+            continue  # named by `name`, checked with the tools (check_references)
         items: list[Item] = getattr(manifest.contributes, kind)
         seen: set[str] = set()
         alias = to_camel(kind)
@@ -821,6 +847,29 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
         elif trigger.filter:
             found.append(ManifestProblem(f"{at}.filter", "A webhook trigger has no filter."))
 
+    tool_names: set[str] = set()
+    for i, tool in enumerate(c.tools):
+        at = f"contributes.tools[{i}]"
+        if tool.script not in script_ids:
+            found.append(
+                ManifestProblem(
+                    f"{at}.script", f"There is no script “{tool.script}” in contributes.scripts."
+                )
+            )
+        if tool.name in tool_names:
+            found.append(ManifestProblem(f"{at}.name", f"The tool {tool.name} is declared twice."))
+        tool_names.add(tool.name)
+        full = agent_tool_name(manifest.id, tool.name)
+        if len(full) > MAX_TOOL_NAME:
+            found.append(
+                ManifestProblem(
+                    f"{at}.name",
+                    f"Agents would call it {full}, which is longer than {MAX_TOOL_NAME} "
+                    "characters: choose a shorter name.",
+                )
+            )
+        found += _schema_problems(f"{at}.inputSchema", tool.input_schema)
+
     for i, oauth in enumerate(c.oauth):
         at = f"contributes.oauth[{i}]"
         authorize, token, _ = oauth.urls()
@@ -855,6 +904,26 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
                 )
             )
     return found
+
+
+def _schema_problems(field: str, schema: dict[str, Any]) -> list[ManifestProblem]:
+    """A tool's input schema: a valid JSON Schema of an object, at most 8,000 characters."""
+    from jsonschema import Draft202012Validator
+    from jsonschema.exceptions import SchemaError
+
+    if len(json.dumps(schema)) > MAX_SCHEMA_CHARS:
+        return [
+            ManifestProblem(
+                field, f"The schema is too long: at most {MAX_SCHEMA_CHARS:,} characters."
+            )
+        ]
+    if schema.get("type") != "object":
+        return [ManifestProblem(field, 'A tool\'s input is an object: give "type": "object".')]
+    try:
+        Draft202012Validator.check_schema(schema)
+    except SchemaError as exc:
+        return [ManifestProblem(field, f"This isn't a valid JSON Schema: {exc.message[:200]}.")]
+    return []
 
 
 def parse(raw: bytes, paths: set[str]) -> tuple[Manifest | None, list[ManifestProblem]]:

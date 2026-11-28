@@ -216,7 +216,8 @@ The transition as a sequence (frames taken at a tenth of the speed):
 ## 9. Not in this round
 
 - A marketplace, signatures, automatic update checks.
-- Optional (per-item) permissions; plugin tools implemented by scripts (contract §2.3).
+- Optional (per-item) permissions. (Plugin tools implemented by scripts, Home widgets, the
+  Island, secrets in frames, OAuth and webhooks came later: spec 27.)
 - Plugin slots in other places (the editor's blocks, the home widgets, the run timeline),
   plugin keyboard shortcuts, localisation of plugin texts.
 - e2e (Playwright with Docker) isn't available on the VM this was built on; see the PR.

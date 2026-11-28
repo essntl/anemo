@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import USER, Actor
 from app.core.db import get_sessionmaker
+from app.core.errors import AppError
 from app.events import bus
 from app.features.attachments import service as attachments
 from app.features.attachments.images import PreparedImage
@@ -92,7 +93,7 @@ from app.runtime.streaming import (
     StreamResult,
     stream_with_fallback,
 )
-from app.tools import mcp_tool, registry
+from app.tools import mcp_tool, plugin_tool, registry
 from app.tools.base import COMPACTED_AT, Tool, ToolContext, ToolResult, TriggerAccess
 from app.tools.builtin import computer
 from app.tools.builtin.ask import AskUserInput, clean_options
@@ -1124,6 +1125,9 @@ class AgentRun:
         if tool.name == "run_subagent":
             await self._start_subagent(db, run, row, args)
             return
+        if isinstance(tool, plugin_tool.PluginToolBase):
+            await self._start_plugin_script(db, run, row, tool, args)
+            return
         row.status, row.started_at = "running", datetime.now(UTC)
         await db.commit()  # checkpoint: a crash from here on is detected on resume
         self.current_call = self.ctx.call_id = row.id
@@ -1221,6 +1225,24 @@ class AgentRun:
         await self._emit("tool.started", {"tool_call_id": str(row.id), "tool": "run_subagent"})
         await self._emit("subrun.started", {"tool_call_id": str(row.id), "run_id": str(child.id)})
 
+    async def _start_plugin_script(
+        self, db: AsyncSession, run: Run, row: ToolCall, tool: Any, args: Any
+    ) -> None:
+        """A plugin's agent tool (spec 27 §6): its script runs as a child run and the call
+        waits for it ("waiting_child"), as for a sub-agent; _collect_subagent picks up its
+        result as data."""
+        try:
+            child = await plugin_tool.start(db, run, tool, args)
+        except AppError as exc:
+            await self._finish_row(
+                db, row, "failed", ToolResult(content=exc.message, is_error=True)
+            )
+            return
+        row.status, row.started_at = "waiting_child", datetime.now(UTC)
+        row.result_data = {"child_run_id": str(child.id)}
+        await db.commit()
+        await self._emit("tool.started", {"tool_call_id": str(row.id), "tool": tool.name})
+
     async def _collect_subagent(self, db: AsyncSession, run: Run, row: ToolCall) -> None:
         """If the call's sub-agent has finished, turn its answer into the call's result
         and charge what it used to this run. Otherwise leave the call waiting."""
@@ -1235,6 +1257,10 @@ class AgentRun:
             return
         await db.refresh(child)
         if child.status not in TERMINAL_STATUSES:
+            return
+        if child.kind == "script":  # a plugin tool's script: its result, as data
+            result = plugin_tool.result_for(child, row.tool_name)
+            await self._finish_row(db, row, "failed" if result.is_error else "succeeded", result)
             return
         answer = citations.render(child.totals.get("text", ""), child.options.get("sources"))
         result = subagents.result_for_parent(child, answer.strip())
@@ -1433,7 +1459,8 @@ async def run_tools(
         off=run.policy.get("off") or (),
     )
     if run.kind == "agent":
-        for tool in await mcp_tool.for_run(db, run.policy.get("mcp_tools") or []):
+        plugin_tools = await plugin_tool.for_run(db, run.policy.get("plugin_tools") or [])
+        for tool in [*await mcp_tool.for_run(db, run.policy.get("mcp_tools") or []), *plugin_tools]:
             probe = Action(capability=tool.capability, risk="safe")
             verdict = evaluate(probe, policy, ceiling=ceiling, ancestors=ancestors)
             if verdict.decision != "deny":

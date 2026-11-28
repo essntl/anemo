@@ -597,9 +597,9 @@ async def applies_without_review(db: AsyncSession, plugin: Plugin, version: Plug
         return False
     if _has_overlay(version.manifest) and not _has_overlay(approved.manifest):
         return False
-    # OAuth connections (their providers and scopes) and triggers (what starts its code,
-    # webhooks above all) are always reviewed (spec 27).
-    for key in ("oauth", "triggers"):
+    # OAuth connections (their providers and scopes), triggers (what starts its code,
+    # webhooks above all) and agent tools are always reviewed (spec 27).
+    for key in ("oauth", "triggers", "tools"):
         if version.manifest.get("contributes", {}).get(key, []) != approved.manifest.get(
             "contributes", {}
         ).get(key, []):

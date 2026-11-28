@@ -1,0 +1,5 @@
+body { padding: 12px; }
+.list { list-style: none; margin: 8px 0 0; padding: 0; }
+.list li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+.line { font-weight: 600; min-width: 2.2em; }
+.to { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
