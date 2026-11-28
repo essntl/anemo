@@ -63,6 +63,7 @@ from app.features.documents import search as doc_search
 from app.features.documents import service as documents
 from app.features.documents.models import Document
 from app.features.plugins import gate, island, package, permissions, shapes, store
+from app.features.plugins import secrets as plugin_secrets
 from app.features.plugins.manifest import Manifest, load
 from app.features.plugins.models import (
     Plugin,
@@ -997,28 +998,44 @@ async def http_fetch(call: Call) -> Any:
     if not permissions.host_allowed(host, call.manifest.permissions):
         raise await call.refuse("permission_denied", f"This plugin may not connect to {host}.")
     args = {"method": p.method, "url": p.url, "headers": p.headers, "text_body": p.body}
+    # Checked with the placeholders as they are: the values never reach the policy, a log or
+    # the audit; they are put in only now (spec 27 §3).
     _, _, ctx = await call.check("http_request", args, f"connect to {host}")
     allow = safe_http.parse_allowlist(ctx.web.allowed_private_hosts)
     headers = {k: v for k, v in p.headers.items() if k.lower() not in DROPPED_HEADERS}
+    if p.body and plugin_secrets.PLACEHOLDER.search(p.body):
+        raise CallError("invalid_params", "A secret can only go into a header or the query string.")
     try:
-        async with (
-            safe_http.client(allow, timeout=30.0) as http,
-            http.stream(
-                p.method, p.url, headers=headers, content=p.body.encode() if p.body else None
-            ) as response,
-        ):
-            data, _ = await safe_http.read_limited(response, MAX_HTTP_BYTES)
+        filled = await plugin_secrets.fill(call.db, call.plugin, call.manifest, p.url, headers)
+    except plugin_secrets.PlaceholderError as exc:
+        raise CallError("invalid_params", exc.message) from exc
+    try:
+        async with safe_http.client(allow, timeout=30.0) as http:
+            # A request carrying a secret doesn't follow redirects: the value would go along
+            # to wherever the server points (the plugin gets the 3xx answer instead).
+            http.follow_redirects = not filled.substituted
+            async with http.stream(
+                p.method,
+                filled.url,
+                headers=filled.headers,
+                content=p.body.encode() if p.body else None,
+            ) as response:
+                data, _ = await safe_http.read_limited(response, MAX_HTTP_BYTES)
     except safe_http.BlockedAddress as exc:
         raise CallError("permission_denied", str(exc)) from exc
     except httpx.HTTPError as exc:
         raise CallError("failed", f"The request failed: {type(exc).__name__}") from exc
     if p.method not in ("GET", "HEAD", "OPTIONS") or call.confirmed:
         await call.record("confirmed" if call.confirmed else "written")
-    return {
-        "status": response.status_code,
-        "headers": dict(response.headers),
-        "body": data.decode(response.encoding or "utf-8", errors="replace"),
-    }
+    body = data.decode(response.encoding or "utf-8", errors="replace")
+    answer_headers = dict(response.headers)
+    if filled.substituted:
+        # An answer that echoes a key back gives the plugin the placeholder instead.
+        body = plugin_secrets.redact(body, filled.used)
+        answer_headers = {
+            k: plugin_secrets.redact(v, filled.used) for k, v in answer_headers.items()
+        }
+    return {"status": response.status_code, "headers": answer_headers, "body": body}
 
 
 class ToolParams(Params):

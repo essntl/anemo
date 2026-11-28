@@ -195,8 +195,8 @@ function previewContext(ui: ManifestUi): unknown {
   if (ui.slot === 'chat.block') return { block: { lang: ui.fence ?? '', text: '' } }
   // No job is open here: the panel shows what it does without a project.
   if (ui.slot === 'code.panel') return { code: { device: null, project: null, jobId: null } }
-  // A widget as it would start on Home: its default size (the box below is about one slot high).
   if (ui.slot === 'island') return { island: { state: null } }
+  // A widget as it would start on Home: its default size (the box below is about one slot high).
   if (ui.slot === 'home.widget') {
     const [w, h] = ui.sizes?.default ?? [1, 1]
     return { widget: { w, h, px: { width: 0, height: 0 } } }

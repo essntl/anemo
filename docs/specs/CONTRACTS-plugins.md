@@ -217,6 +217,17 @@ server.
   (`island.muted_plugins`; muted: no state shown, alerts dropped by the server). Reviewed
   as **low** risk. `entry` is optional for this slot only.
 
+- **Secrets and OAuth** (spec 27 §3, §5, additively): top-level `secrets: [{name, label,
+  help?, allowInQuery?}]` (values set by the user, stored encrypted, never readable by
+  the page) and `contributes.oauth: [{id, provider: generic|discord|google|github|spotify,
+  authorizeUrl?, tokenUrl?, revokeUrl?, scopes, clientIdSecret, clientSecretSecret?,
+  pkce = true}]`. `http.fetch` (and a plugin script's fetch) fill `{{secret:NAME}}` /
+  `{{oauth:<id>}}` in header values (a secret with `allowInQuery` also in the query), only
+  for hosts of its `network:` permissions; no redirects are followed then, and the answer is
+  searched for each value put in (replaced by its placeholder). A plugin script's
+  `secrets` must be declared here (they are the plugin's). OAuth: review risk **high** with
+  the scopes; an update that adds or changes a connection always waits for review.
+
 ## 4. Permissions
 
 A permission is a string in `permissions`. Nothing else grants anything: a plugin with no

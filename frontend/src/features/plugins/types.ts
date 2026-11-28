@@ -58,6 +58,8 @@ export interface Manifest {
   icon?: string
   readme?: string
   permissions: string[]
+  /** Keys the user sets in the plugin's settings (spec 27 §3). */
+  secrets?: { name: string; label: string; help?: string; allowInQuery?: boolean }[]
   contributes?: {
     ui?: ManifestUi[]
     themes?: ManifestTheme[]

@@ -78,6 +78,8 @@ METHOD_PREFIX = "plugin:"
 # Capabilities that reach a web address: only the version's declared hosts.
 NET_CAPABILITIES = ("net.fetch", "http.request")
 SECRET = re.compile(r"\{\{secret:([A-Z][A-Z0-9_]*)\}\}")
+# A plugin's script also names its plugin's OAuth tokens ({{oauth:<id>}}, spec 27 §5).
+PLACEHOLDER = re.compile(r"\{\{(?:secret|oauth):[A-Za-z0-9_-]{1,60}\}\}")
 NOT_REPEATED = (
     "The script did not repeat its earlier calls: after waiting it must make the same "
     "calls in the same order (no times or random values in the arguments before an "
@@ -557,14 +559,19 @@ class ScriptRun:
 
     async def _secrets_for(self, db: AsyncSession, tool: Tool, args: Any) -> dict[str, str]:
         """The values of the secrets an http_request names in its headers (only those the
-        version declares; the host was checked against its list before)."""
+        version declares; the host was checked against its list before). A plugin's script
+        uses its plugin's secrets and OAuth tokens (spec 27 §3, §5): {placeholder: value}."""
         if tool.name != "http_request":
             return {}
+        plugin = await plugin_gate.owner_of(db, "automation", self.automation_id)
+        if plugin is not None:
+            return await plugin_script_values(db, plugin, args.headers, set(self.version.secrets))
         names = {m for value in args.headers.values() for m in SECRET.findall(value)}
         names &= set(self.version.secrets)
         if not names:
             return {}
-        return await scripts.secret_values(db, self.automation_id, sorted(names))
+        found = await scripts.secret_values(db, self.automation_id, sorted(names))
+        return {f"{{{{secret:{name}}}}}": value for name, value in found.items()}
 
     async def _finish(
         self, db: AsyncSession, row: ToolCall, status: str, result: ToolResult
@@ -822,9 +829,37 @@ class ScriptRun:
                 await subagents.wake_parent(db, run.id)  # it may have finished already
 
 
+async def plugin_script_values(
+    db: AsyncSession, plugin: Any, headers: dict[str, str], declared: set[str]
+) -> dict[str, str]:
+    """{placeholder: value} for its plugin's secrets (those the script declares) and OAuth
+    tokens that a request's headers name. One that can't be filled (not set, not connected)
+    stays a placeholder, so the request goes without it."""
+    from app.features.plugins import secrets as plugin_secrets
+    from app.features.plugins.manifest import load
+    from app.features.plugins.models import PluginVersion
+
+    version = await db.get(PluginVersion, plugin.approved_version_id)
+    if version is None:
+        return {}
+    manifest = load(version.manifest)
+    found: dict[str, str] = {}
+    for kind, name in sorted(plugin_secrets.names_in(*headers.values())):
+        if kind == "secret" and name not in declared:
+            continue
+        try:
+            one = await plugin_secrets.fill(
+                db, plugin, manifest, "https://plugin.invalid/", {"h": f"{{{{{kind}:{name}}}}}"}
+            )
+        except plugin_secrets.PlaceholderError:
+            continue
+        found.update(one.used)
+    return found
+
+
 def _with_secrets(args: Any, values: dict[str, str]) -> Any:
     def fill(text: str) -> str:
-        return SECRET.sub(lambda m: values.get(m.group(1), m.group(0)), text)
+        return PLACEHOLDER.sub(lambda m: values.get(m.group(0), m.group(0)), text)
 
     return args.model_copy(update={"headers": {k: fill(v) for k, v in args.headers.items()}})
 
@@ -833,9 +868,9 @@ def _without_secrets(result: ToolResult, values: dict[str, str]) -> ToolResult:
     """A response that echoes a secret back gives the script the placeholder instead."""
 
     def scrub(text: str) -> str:
-        for name, value in values.items():
+        for placeholder, value in values.items():
             if value:
-                text = text.replace(value, f"{{{{secret:{name}}}}}")
+                text = text.replace(value, placeholder)
         return text
 
     data = json.loads(scrub(json.dumps(result.data))) if result.data else result.data

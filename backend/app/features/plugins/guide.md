@@ -545,7 +545,7 @@ Params and results are JSON. Fields are **camelCase**, ids are strings, times ar
 | `code.gitGraph` | `{device, project \| repo, limit?, all?, fetch?}` → `GitGraph` (below). `project`: a folder of `code.projects`; or `repo`: the `repo` (`owner/name`) of one with `cloned: false`, read from a cache on the computer (Anemo Desktop 1.6.0). `limit` 1–1000 commits (default 300); `all` (default `true`): the history of every local and remote-tracking branch, `false`: of HEAD only; `fetch` (default `false`): `git fetch --prune` first, so the remote branches are current (slower; 1.6.0) | `code:read` |
 | `code.gitCommit` | `{device, project \| repo, hash}` → `GitCommit` (below); `hash` is 7 to 40 lower-case hex digits | `code:read` |
 | `notifications.send` | `{title, body?}` → `{}` (title at most 120 characters) | `notifications:send` |
-| `http.fetch` | `{url, method?, headers?, body?}` → `{status, headers, body}`; `method` one of `GET HEAD POST PUT PATCH DELETE OPTIONS` (default `GET`), `body` is text; the answer's body comes back as text, at most 1 MB | `network:<host of url>` |
+| `http.fetch` | `{url, method?, headers?, body?}` → `{status, headers, body}`; `method` one of `GET HEAD POST PUT PATCH DELETE OPTIONS` (default `GET`), `body` is text; the answer's body comes back as text, at most 1 MB. `{{secret:NAME}}` and `{{oauth:<id>}}` in a header (a secret with `allowInQuery` also in the query) are filled in by the server (section 7) | `network:<host of url>` |
 | `tools.call` | `{name, args?}` → `{content, data, isError}` (`data` may be `null`) | `tools:<name>` |
 | `scripts.run` | `{script, input?}` → `{runId}` (the result is in the run log later; not in a preview) | the script is this plugin's |
 | `templates.apply` | `{template}` → `{type: "task"\|"document", id}` of what was created | `documents:write` or `tasks:write` |
@@ -740,6 +740,58 @@ count" as its author, and every write is in the security log.
 **Preview.** While the user previews an unapproved version (`preview: true`), the read
 permissions it asks for work; every other call (writes, notifications, network, tools)
 asks for confirmation each time. Contributions of a draft are not created by a preview.
+
+### Keys and accounts (secrets and OAuth)
+
+A frame never holds a key. Declare what the plugin needs at the top level of the manifest,
+and the user sets the values on the plugin's Settings tab (stored encrypted; never shown
+again, not even to the plugin):
+
+```jsonc
+"secrets": [
+  { "name": "ENTUR_CLIENT", "label": "Client name", "help": "Your app's name, e.g. artem-ruter" },
+  { "name": "MAPS_KEY", "label": "Maps key", "allowInQuery": true }
+]
+```
+
+Name a value in a request and the **server** puts it in: `{{secret:NAME}}` in a header
+value, or in the query string when the secret says `allowInQuery`. Nowhere else (not the
+host, the path or the body). Only for a host a `network:` permission covers. A request
+that carries a secret does not follow redirects (you get the 3xx answer), and if the
+answer echoes the value back, you get the placeholder instead:
+
+```js
+const r = await anemo.call('http.fetch', {
+  url: 'https://api.entur.io/journey-planner/v3/graphql', method: 'POST',
+  headers: { 'ET-Client-Name': '{{secret:ENTUR_CLIENT}}', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ query }),
+})
+```
+
+A plugin's **scripts** use the same values by the same names (`secrets` of a script must be
+declared here): `anemo.fetch(url, {headers: {Authorization: 'Bearer {{secret:API_KEY}}'}})`.
+
+**OAuth.** `contributes.oauth` declares a sign-in the user makes from the plugin's
+settings; Anemo gets the callback at `<your Anemo address>/api/plugins/<id>/oauth/<oauth
+id>/callback` (register that with the provider; the settings show it), keeps the tokens
+encrypted and refreshes them before they expire. `{{oauth:<id>}}` names the access token
+in a header (frames and scripts). "Disconnect" revokes it where the provider can.
+
+```jsonc
+"contributes": { "oauth": [
+  { "id": "discord", "provider": "discord", "scopes": ["identify", "guilds"],
+    "clientIdSecret": "DISCORD_CLIENT_ID", "clientSecretSecret": "DISCORD_CLIENT_SECRET" },
+  { "id": "acct", "provider": "generic", "authorizeUrl": "https://auth.example.com/authorize",
+    "tokenUrl": "https://auth.example.com/token", "revokeUrl": "https://auth.example.com/revoke",
+    "scopes": ["read"], "clientIdSecret": "CLIENT_ID", "pkce": true }
+] }
+```
+
+`provider` is `generic` (give `authorizeUrl` and `tokenUrl`, https) or a preset:
+`discord`, `google`, `github`, `spotify`. The client id (and secret, if the provider gives
+one) are secrets of the plugin, so declare them in `secrets`. PKCE is on by default. The
+review shows a connection as **high** risk with its scopes; an update that adds or changes
+one always waits for a review.
 
 ## 8. What a frame can't do
 

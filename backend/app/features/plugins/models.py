@@ -145,3 +145,44 @@ class PluginChat(Base, IdMixin, TimestampMixin):
     conversation_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="CASCADE")
     )
+
+
+class PluginSecret(Base, IdMixin, TimestampMixin):
+    """The value the user set for one of a plugin's declared secrets (manifest `secrets`;
+    docs/specs/27-plugin-platform-gaps.md §3), encrypted in `secrets`. The plugin's frames
+    and scripts only ever name it (`{{secret:NAME}}`): the server puts the value in, never
+    a frame, a log or a model."""
+
+    __tablename__ = "plugin_secrets"
+    __table_args__ = (UniqueConstraint("plugin_id", "name", name="uq_plugin_secrets_name"),)
+
+    plugin_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("plugins.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(60))
+    secret_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("secrets.id", ondelete="CASCADE")
+    )
+
+
+class PluginOAuthToken(Base, IdMixin, TimestampMixin):
+    """The tokens of one of a plugin's OAuth connections (manifest `oauth`, spec 27 §5),
+    encrypted in `secrets`. Refreshed before they expire; `{{oauth:<id>}}` names the access
+    token in a request, and only the server ever sees it."""
+
+    __tablename__ = "plugin_oauth_tokens"
+    __table_args__ = (UniqueConstraint("plugin_id", "oauth_id", name="uq_plugin_oauth_tokens"),)
+
+    plugin_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("plugins.id", ondelete="CASCADE"), index=True
+    )
+    oauth_id: Mapped[str] = mapped_column(String(40))
+    access_secret_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("secrets.id", ondelete="CASCADE")
+    )
+    refresh_secret_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("secrets.id", ondelete="SET NULL")
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The scopes the provider granted (it may grant fewer than were asked for).
+    scopes: Mapped[list[str]] = mapped_column(JSONB, default=list)

@@ -324,6 +324,66 @@ class UiItem(Item):
     sizes: WidgetSizes | None = None
 
 
+class SecretItem(Strict):
+    """A key the user gives the plugin after install (spec 27 §3): stored encrypted, named
+    in requests as {{secret:NAME}} and put in by the server, never shown to a frame."""
+
+    name: SecretName
+    label: str = Field(min_length=1, max_length=80)
+    help: str = Field("", max_length=500)
+    # Whether {{secret:NAME}} may also go into a request's query string (some APIs take a
+    # key as ?key=...); headers only otherwise.
+    allow_in_query: bool = False
+
+
+OAUTH_PRESETS: dict[str, dict[str, str]] = {
+    "discord": {
+        "authorize_url": "https://discord.com/oauth2/authorize",
+        "token_url": "https://discord.com/api/oauth2/token",
+        "revoke_url": "https://discord.com/api/oauth2/token/revoke",
+    },
+    "google": {
+        "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+        "token_url": "https://oauth2.googleapis.com/token",
+        "revoke_url": "https://oauth2.googleapis.com/revoke",
+    },
+    "github": {
+        "authorize_url": "https://github.com/login/oauth/authorize",
+        "token_url": "https://github.com/login/oauth/access_token",
+    },
+    "spotify": {
+        "authorize_url": "https://accounts.spotify.com/authorize",
+        "token_url": "https://accounts.spotify.com/api/token",
+    },
+}
+HttpsUrl = Annotated[str, StringConstraints(min_length=9, max_length=500, pattern=r"^https://")]
+Scope = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"^[!#-\[\]-~]+$")]
+
+
+class OAuthItem(Item):
+    """An OAuth 2 connection the user makes from the plugin's settings (spec 27 §5): Anemo
+    gets the callback, keeps the tokens encrypted and refreshes them; {{oauth:<id>}} names
+    the access token in a request. The client id (and secret) are secrets of the plugin."""
+
+    provider: Literal["generic", "discord", "google", "github", "spotify"] = "generic"
+    authorize_url: HttpsUrl | None = None
+    token_url: HttpsUrl | None = None
+    revoke_url: HttpsUrl | None = None
+    scopes: list[Scope] = Field(default_factory=list, max_length=30)
+    client_id_secret: SecretName
+    client_secret_secret: SecretName | None = None
+    pkce: bool = True
+
+    def urls(self) -> tuple[str, str, str | None]:
+        """(authorize, token, revoke): the manifest's, or the provider preset's."""
+        preset = OAUTH_PRESETS.get(self.provider, {})
+        return (
+            self.authorize_url or preset.get("authorize_url", ""),
+            self.token_url or preset.get("token_url", ""),
+            self.revoke_url or preset.get("revoke_url"),
+        )
+
+
 class Contributes(Strict):
     properties: list[PropertyItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     views: list[ViewItem] = Field(default_factory=list, max_length=MAX_ITEMS)
@@ -336,6 +396,7 @@ class Contributes(Strict):
     themes: list[ThemeItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     commands: list[CommandItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     ui: list[UiItem] = Field(default_factory=list, max_length=MAX_ITEMS)
+    oauth: list[OAuthItem] = Field(default_factory=list, max_length=5)
 
 
 class Manifest(Strict):
@@ -352,6 +413,7 @@ class Manifest(Strict):
         Annotated[str, StringConstraints(max_length=300, pattern=PERMISSION_PATTERN)]
     ] = Field(default_factory=list, max_length=50)
     contributes: Contributes = Field(default_factory=Contributes)
+    secrets: list[SecretItem] = Field(default_factory=list, max_length=20)
 
     def as_json(self) -> dict[str, Any]:
         """The manifest as stored (camelCase, defaults left out)."""
@@ -690,6 +752,47 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
                     f"There is no template “{action.template}” in contributes.templates.",
                 )
             )
+
+    declared = [s.name for s in manifest.secrets]
+    for i, secret in enumerate(manifest.secrets):
+        if secret.name in declared[:i]:
+            found.append(
+                ManifestProblem(
+                    f"secrets[{i}].name", f"The secret {secret.name} is declared twice."
+                )
+            )
+    for i, script in enumerate(c.scripts):
+        for j, name in enumerate(script.secrets):
+            if name not in declared:
+                found.append(
+                    ManifestProblem(
+                        f"contributes.scripts[{i}].secrets[{j}]",
+                        f"There is no secret {name} in secrets: a plugin's scripts use the "
+                        "plugin's secrets, so declare it there.",
+                    )
+                )
+    for i, oauth in enumerate(c.oauth):
+        at = f"contributes.oauth[{i}]"
+        authorize, token, _ = oauth.urls()
+        if not authorize or not token:
+            found.append(
+                ManifestProblem(
+                    at, "A generic provider needs authorizeUrl and tokenUrl (https:// addresses)."
+                )
+            )
+        named: list[tuple[str, str | None]] = [
+            ("clientIdSecret", oauth.client_id_secret),
+            ("clientSecretSecret", oauth.client_secret_secret),
+        ]
+        for key, secret_name in named:
+            if secret_name is not None and secret_name not in declared:
+                found.append(
+                    ManifestProblem(
+                        f"{at}.{key}",
+                        f"There is no secret {secret_name} in secrets: declare it "
+                        "there, so the user can enter it in the plugin's settings.",
+                    )
+                )
 
     # A view's property keys that aren't declared here must exist in Anemo: checked at
     # install (view_keys below), where the database is at hand.

@@ -291,6 +291,15 @@ document), so drawing one can't do more than show a picture:
 
 ## Plugins
 
+**Plugin secrets and OAuth tokens** (spec 27): stored encrypted (`secrets`), write-only from
+the page (a last-four hint), filled in by the server into header values (or the query, per
+secret) of requests to the plugin's `network:` hosts only, never into the body, host or
+path; such a request follows no redirects, and the answer is scrubbed of every value put
+in. Values are never in the security or activity log (names only), never in a model's
+context, never in a frame. OAuth: one-time `state` bound to the plugin and connection,
+PKCE, the callback behind the login, tokens refreshed under a lock, revoked on disconnect,
+deleted with the plugin.
+
 A plugin (Settings → Plugins, spec `docs/specs/12-plugins.md`) is code and settings
 someone else wrote, so it gets nothing by default:
 
