@@ -370,3 +370,22 @@ class PluginOAuthOut(BaseModel):
 
 class PluginOAuthStartOut(BaseModel):
     url: str
+
+
+class PluginWebhookOut(BaseModel):
+    """One of a plugin's webhooks (spec 27 §4): its address; the signing secret is shown
+    only when a new one is made."""
+
+    id: str
+    url: str
+    max_per_hour: int
+    fire_count: int
+    last_fired_at: datetime | None
+
+
+class PluginWebhooksOut(BaseModel):
+    webhooks: list[PluginWebhookOut]
+
+
+class PluginWebhookSecretOut(BaseModel):
+    secret: str

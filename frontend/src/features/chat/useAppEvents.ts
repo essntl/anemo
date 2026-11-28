@@ -13,6 +13,7 @@ import { type NotificationEvent, notificationToast } from '@/features/notificati
 import { isQuiet } from '@/features/island/alerts'
 import { type PluginIslandStateIn, setPluginIslandState } from '@/features/island/pluginActivityStore'
 import { pluginIslandAlert } from '@/features/plugins/islandActivities'
+import { deliverServerEvent } from '@/features/plugins/host/frames'
 import { showDesktopNotification } from '@/features/notifications/desktop'
 import { t } from '@/lib/i18n'
 import { alertApproval, alertRunStatus, type RunStatusEvent } from './agentAlerts'
@@ -77,6 +78,15 @@ export function useAppEvents() {
       if (typeof data.plugin === 'string') setPluginIslandState(data.plugin, data.state ?? null)
     }) as EventListener)
     source.addEventListener('plugin.island.alert', ((e: MessageEvent<string>) => pluginIslandAlert(qc, JSON.parse(e.data) as Record<string, unknown>)) as EventListener)
+    // A plugin's script or frame broadcast to its frames, or its script wrote its storage.
+    source.addEventListener('plugin.event', ((e: MessageEvent<string>) => {
+      const d = JSON.parse(e.data) as { plugin?: unknown; event?: unknown; data?: unknown }
+      if (typeof d.plugin === 'string' && typeof d.event === 'string') deliverServerEvent(d.plugin, 'plugin.event', { event: d.event, data: d.data ?? null })
+    }) as EventListener)
+    source.addEventListener('plugin.storage', ((e: MessageEvent<string>) => {
+      const d = JSON.parse(e.data) as { plugin?: unknown; key?: unknown }
+      if (typeof d.plugin === 'string' && typeof d.key === 'string') deliverServerEvent(d.plugin, 'storage.changed', { key: d.key })
+    }) as EventListener)
     // Memories changed (a tool saved one, or background extraction found some).
     source.addEventListener('memory.changed', () => void qc.invalidateQueries({ queryKey: ['memories'] }))
     // A document was saved (here, in another tab, or by an agent).

@@ -552,6 +552,7 @@ Params and results are JSON. Fields are **camelCase**, ids are strings, times ar
 | `island.set` | `{text, icon?, badge?, progress?, tone?, ttl?}` → `{expiresAt}` (text ≤ 40, badge ≤ 8, progress 0–1, tone `accent success info warning error`, ttl 60–43200 seconds, default 1800) | an `island` UI |
 | `island.clear` | `{}` → `{}` | an `island` UI |
 | `island.alert` | `{text, icon?, tone?}` → `{shown}` (text ≤ 80; at most one a minute, else `rate_limited`; `shown: false` when the user muted the plugin) | an `island` UI |
+| `ui.broadcast` | `{event, data?}` → `{}`: `plugin.event` to every open frame of the plugin (event: 1–40 letters, digits, `_ . : -`; data ≤ 16 KB of JSON; at most 60 a minute); scripts too | – |
 | `ui.resize` | `{height}` → `{}` (40–2000; panels and blocks only, pages and settings fill their box) | – |
 | `ui.toast` | `{message, tone?}` → `{}` (plain text, at most 200 characters; shown with the plugin's name) | – |
 | `ui.open` | `{type: "task"\|"document"\|"event"\|"page", id}` → `{}` | the matching `:read`, or a page of this plugin |
@@ -740,6 +741,60 @@ count" as its author, and every write is in the security log.
 **Preview.** While the user previews an unapproved version (`preview: true`), the read
 permissions it asks for work; every other call (writes, notifications, network, tools)
 asks for confirmation each time. Contributions of a draft are not created by a preview.
+
+### Triggers and webhooks
+
+`contributes.triggers` runs one of the plugin's scripts when something happens. It goes
+through Anemo's trigger engine (the same as Automations > triggers): its loop protection, a
+limit per hour (`maxPerHour`, 1–120, default 60) and the activity log.
+
+```jsonc
+"triggers": [
+  { "id": "new-task", "event": "task.created", "filter": { "tags": "bus" }, "script": "sync" },
+  { "id": "inbox", "webhook": true, "script": "receive" }
+]
+```
+
+- `event`: one of Anemo's event types (`task.created`, `task.updated`, `document.saved`,
+  `code_job.ended`, …; the Automations page lists them) with an optional `filter` of that
+  type's fields. The script gets `input.event`: `{type, at, subject, coalesced, data}`.
+- `webhook: true`: the plugin gets an address, `<your Anemo address>/api/hooks/<id>`, shown
+  on its Settings tab with a button for a new **signing secret** (shown once; the plugin
+  never sees it). A request must carry `X-Anemo-Timestamp` (Unix seconds, within 5 minutes)
+  and `X-Anemo-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>" with the
+  secret>`; a replay is refused, the body is at most 64 KB (JSON is parsed). The script gets
+  the body as `input.event.data.body`: **untrusted data**, check it like any input. What the
+  script **returns** (JSON, at most 4 KB) is the response body (200), if it finishes within
+  about 8 seconds; otherwise the answer is 202 `{"accepted": true}`.
+
+```js
+// scripts/receive.ts: a sender posts {unread, mentions}; the widget follows live
+export default async function main(input) {
+  const body = input.event?.data?.body ?? {}
+  const unread = Number.isInteger(body.unread) ? body.unread : 0
+  await anemo.api('storage.set', { key: 'unread', value: unread })
+  await anemo.api('ui.broadcast', { event: 'unread', data: { unread } })
+  return { ok: true }
+}
+```
+
+Signing a request (any language; here Node):
+
+```js
+const ts = Math.floor(Date.now() / 1000).toString()
+const sig = 'sha256=' + crypto.createHmac('sha256', SECRET).update(`${ts}.${body}`).digest('hex')
+fetch(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json',
+  'X-Anemo-Timestamp': ts, 'X-Anemo-Signature': sig } })
+```
+
+Triggers are reviewed as **high** risk, and an update that adds or changes one always
+waits for a review. Switching the plugin off stops them (a webhook then answers 404).
+
+**Live updates and the shared store.** `ui.broadcast({event, data})` (from a script or a
+frame) sends `plugin.event` to every open frame of the plugin, in every tab:
+`anemo.on('plugin.event', ({ event, data }) => …)`. At most 60 a minute, data ≤ 16 KB.
+`storage.*` is one store for the plugin's scripts and frames: when a script writes a key,
+the open frames get `storage.changed` (`{key}`), as they do for another frame's write.
 
 ### Keys and accounts (secrets and OAuth)
 

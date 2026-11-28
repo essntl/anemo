@@ -29,6 +29,7 @@
  *   anemo.files.url('sprites/idle.gif')      // a picture of the package, as a data: URL
  *   anemo.on('code.job', ({ jobId, state }) => refresh())   // a code.panel: a job of its project
  *   anemo.island.set({ icon: 'bus', text: '31 → Tøyen 3 min' }); anemo.island.alert({ text: 'Bus in 3 min' })
+ *   anemo.on('plugin.event', ({ event, data }) => update(data))   // its script's ui.broadcast
  *
  * The slots: "object.panel", "page", "settings", "chat.block", "overlay", "code.panel"
  * (a tab on the Code page; its context is {code: {device, project, jobId}}) and
@@ -192,6 +193,10 @@
       },
       pickFile: function (options) {
         return call('ui.pickFile', options || {})
+      },
+      /** An event for every open frame of this plugin, in every tab (anemo.on('plugin.event')). */
+      broadcast: function (event, data) {
+        return call('ui.broadcast', { event: event, data: data === undefined ? null : data })
       },
     }),
     layout: Object.freeze({

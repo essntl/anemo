@@ -668,6 +668,9 @@
               }
             }
           },
+          "200": {
+            "description": "A plugin's webhook: what its script returned (JSON)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -24710,6 +24713,133 @@
         }
       }
     },
+    "/api/plugins/{plugin}/webhooks": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "List Webhooks",
+        "description": "The addresses of the plugin's webhooks (for its Settings tab).",
+        "operationId": "list_webhooks_api_plugins__plugin__webhooks_get",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginWebhooksOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plugins/{plugin}/webhooks/{hook}/secret": {
+      "post": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "New Webhook Secret",
+        "description": "A new signing secret for the webhook, shown this once (the old one stops working).",
+        "operationId": "new_webhook_secret_api_plugins__plugin__webhooks__hook__secret_post",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "hook",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Hook"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginWebhookSecretOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plugins/{plugin}/chat": {
       "post": {
         "tags": [
@@ -38988,6 +39118,77 @@
           "files"
         ],
         "title": "PluginVersionOut"
+      },
+      "PluginWebhookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "max_per_hour": {
+            "type": "integer",
+            "title": "Max Per Hour"
+          },
+          "fire_count": {
+            "type": "integer",
+            "title": "Fire Count"
+          },
+          "last_fired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Fired At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "max_per_hour",
+          "fire_count",
+          "last_fired_at"
+        ],
+        "title": "PluginWebhookOut",
+        "description": "One of a plugin's webhooks (spec 27 \u00a74): its address; the signing secret is shown\nonly when a new one is made."
+      },
+      "PluginWebhookSecretOut": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "PluginWebhookSecretOut"
+      },
+      "PluginWebhooksOut": {
+        "properties": {
+          "webhooks": {
+            "items": {
+              "$ref": "#/components/schemas/PluginWebhookOut"
+            },
+            "type": "array",
+            "title": "Webhooks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "webhooks"
+        ],
+        "title": "PluginWebhooksOut"
       },
       "PresenceIn": {
         "properties": {

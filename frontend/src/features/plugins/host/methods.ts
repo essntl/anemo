@@ -86,6 +86,8 @@ export const METHODS: Record<string, Need> = {
   'island.set': { kind: 'none' },
   'island.clear': { kind: 'none' },
   'island.alert': { kind: 'none' },
+  // An event for the plugin's own open frames, in every tab (sent by the server).
+  'ui.broadcast': { kind: 'none' },
   'ui.resize': { kind: 'local' },
   'ui.toast': { kind: 'local' },
   'ui.open': { kind: 'local' },

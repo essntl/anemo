@@ -184,10 +184,12 @@ async def receive(
     *,
     ip: str = "unknown",
     now: float | None = None,
-) -> None:
+) -> tuple[Trigger, uuid.UUID | None]:
     """Check a webhook request and turn it into an event. `ip`: the caller's address (for
-    the limit on failed attempts). Raises NotFound (anything the caller got wrong, or too
-    many failed attempts), TooManyRequests or BodyTooLarge. Commits."""
+    the limit on failed attempts). Returns the trigger and the event's id (a plugin's
+    webhook answers with its script's result: features/plugins/hooks.py). Raises NotFound
+    (anything the caller got wrong, or too many failed attempts), TooManyRequests or
+    BodyTooLarge. Commits."""
     now = time.time() if now is None else now
     if len(body) > MAX_BODY:
         raise BodyTooLarge("The body is larger than 64 KB")
@@ -204,7 +206,7 @@ async def receive(
         raise TooManyRequests("Too many requests for this webhook", code="rate_limited")
     content_type = headers.get("content-type", "")[:100]
     with acting_as(EXTERNAL):  # another system, not the user
-        await events.emit(
+        event = await events.emit(
             db,
             WEBHOOK,
             {
@@ -215,3 +217,4 @@ async def receive(
             subject=str(trigger.id),
         )
     await db.commit()
+    return trigger, event.id if event is not None else None

@@ -346,3 +346,23 @@ export function useDisconnectPluginOAuth(id: string) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: pluginSecretsKey(id) }),
   })
 }
+
+// -- webhooks (spec 27 §4) ---------------------------------------------------------------------
+
+export function usePluginWebhooks(id: string, enabled = true) {
+  return useQuery({
+    queryKey: [...pluginsKey, 'webhooks', id],
+    queryFn: async () => unwrap(await api.GET('/api/plugins/{plugin}/webhooks', { params: { path: { plugin: id } } })),
+    enabled,
+  })
+}
+
+/** A new signing secret for a webhook (needs the password), shown once. */
+export function useNewWebhookSecret(id: string) {
+  return useMutation({
+    mutationFn: (hook: string) =>
+      withReauth(async () =>
+        unwrap(await api.POST('/api/plugins/{plugin}/webhooks/{hook}/secret', { params: { path: { plugin: id, hook } } })),
+      ),
+  })
+}

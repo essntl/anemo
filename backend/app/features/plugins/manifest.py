@@ -34,6 +34,8 @@ from pydantic.alias_generators import to_camel
 from app.core.actor import PLUGIN_ID, PLUGIN_VERSION
 from app.features.properties.service import KEY_PATTERN, PropertyType
 from app.features.settings.sections import HEX_COLOUR
+from app.features.triggers import catalogue as trigger_catalogue
+from app.features.triggers import matching as trigger_matching
 
 MANIFEST_FILE = "anemo-plugin.json"
 
@@ -384,6 +386,19 @@ class OAuthItem(Item):
         )
 
 
+class TriggerItem(Item):
+    """Runs one of the plugin's scripts when something happens (spec 27 §4): an event of
+    the trigger engine (spec 16), or a signed request to the plugin's webhook address. The
+    script gets the event as `input.event` (a webhook's body is untrusted data); for a
+    webhook, what the script returns (JSON, at most 4 KB) is the response body."""
+
+    event: str | None = Field(None, min_length=1, max_length=60)
+    webhook: bool = False
+    filter: dict[str, Any] = Field(default_factory=dict, max_length=10)
+    script: ItemId
+    max_per_hour: int = Field(60, ge=1, le=120)
+
+
 class Contributes(Strict):
     properties: list[PropertyItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     views: list[ViewItem] = Field(default_factory=list, max_length=MAX_ITEMS)
@@ -397,6 +412,7 @@ class Contributes(Strict):
     commands: list[CommandItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     ui: list[UiItem] = Field(default_factory=list, max_length=MAX_ITEMS)
     oauth: list[OAuthItem] = Field(default_factory=list, max_length=5)
+    triggers: list[TriggerItem] = Field(default_factory=list, max_length=10)
 
 
 class Manifest(Strict):
@@ -771,6 +787,40 @@ def check_references(manifest: Manifest, paths: set[str]) -> list[ManifestProble
                         "plugin's secrets, so declare it there.",
                     )
                 )
+    script_ids = {s.id for s in c.scripts}
+    for i, trigger in enumerate(c.triggers):
+        at = f"contributes.triggers[{i}]"
+        if trigger.script not in script_ids:
+            found.append(
+                ManifestProblem(
+                    f"{at}.script", f"There is no script “{trigger.script}” in contributes.scripts."
+                )
+            )
+        if trigger.webhook == (trigger.event is not None):
+            found.append(
+                ManifestProblem(
+                    at, "A trigger has either an event (e.g. task.created) or webhook: true."
+                )
+            )
+        elif trigger.event is not None:
+            known = trigger_catalogue.get(trigger.event)
+            if known is None or trigger.event == "webhook.received":
+                found.append(
+                    ManifestProblem(
+                        f"{at}.event",
+                        f"Anemo has no event “{trigger.event}” for a plugin trigger: one of "
+                        + ", ".join(n for n in trigger_catalogue.names() if n != "webhook.received")
+                        + " (for incoming requests use webhook: true).",
+                    )
+                )
+            else:
+                try:
+                    trigger_matching.check_filter(known, trigger.filter)
+                except ValueError as exc:
+                    found.append(ManifestProblem(f"{at}.filter", f"{exc}."))
+        elif trigger.filter:
+            found.append(ManifestProblem(f"{at}.filter", "A webhook trigger has no filter."))
+
     for i, oauth in enumerate(c.oauth):
         at = f"contributes.oauth[{i}]"
         authorize, token, _ = oauth.urls()

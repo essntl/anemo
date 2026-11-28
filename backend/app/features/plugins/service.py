@@ -39,7 +39,7 @@ from app.features.conversations.models import Conversation
 from app.features.documents import service as documents
 from app.features.documents.models import Document
 from app.features.mcp.models import McpServer
-from app.features.plugins import gate, island, oauth, package, permissions, registry, store
+from app.features.plugins import gate, hooks, island, oauth, package, permissions, registry, store
 from app.features.plugins import secrets as plugin_secrets
 from app.features.plugins.calls import CallError
 from app.features.plugins.manifest import (
@@ -89,6 +89,7 @@ from app.features.plugins.schemas import (
     PluginSecretsOut,
     PluginSource,
     PluginVersionOut,
+    PluginWebhookOut,
     WidgetSizesOut,
 )
 from app.features.profiles.models import AgentProfile
@@ -596,8 +597,9 @@ async def applies_without_review(db: AsyncSession, plugin: Plugin, version: Plug
         return False
     if _has_overlay(version.manifest) and not _has_overlay(approved.manifest):
         return False
-    # OAuth connections (their providers and scopes) are always reviewed (spec 27).
-    for key in ("oauth",):
+    # OAuth connections (their providers and scopes) and triggers (what starts its code,
+    # webhooks above all) are always reviewed (spec 27).
+    for key in ("oauth", "triggers"):
         if version.manifest.get("contributes", {}).get(key, []) != approved.manifest.get(
             "contributes", {}
         ).get(key, []):
@@ -1270,3 +1272,26 @@ async def oauth_finish(
 async def oauth_disconnect(db: AsyncSession, plugin: Plugin, oauth_id: str, *, ip: str) -> None:
     manifest = await _manifest_of(db, plugin, approved_only=False)
     await oauth.disconnect(db, plugin, manifest, oauth_id, ip=ip)
+
+
+# -- webhooks (spec 27 §4) -----------------------------------------------------------------------
+
+
+async def webhooks(db: AsyncSession, plugin: Plugin) -> list[PluginWebhookOut]:
+    return await hooks.listing(db, plugin)
+
+
+async def rotate_webhook_secret(db: AsyncSession, plugin: Plugin, hook_id: str, *, ip: str) -> str:
+    """A new signing secret for one of the plugin's webhooks, for the user to copy into the
+    sender. The security log records which webhook, never the secret. Commits."""
+    secret = await hooks.rotate(db, plugin, hook_id)
+    audit.record(
+        db,
+        "plugin.webhook_secret",
+        target_type="plugin",
+        target_id=plugin.plugin_id,
+        ip=ip,
+        details={"plugin": plugin.plugin_id, "webhook": hook_id},
+    )
+    await db.commit()
+    return secret

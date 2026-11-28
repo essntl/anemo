@@ -37,6 +37,8 @@ from app.features.plugins.schemas import (
     PluginPatchIn,
     PluginSecretIn,
     PluginSecretsOut,
+    PluginWebhookSecretOut,
+    PluginWebhooksOut,
 )
 
 router = APIRouter(prefix="/plugins", tags=["plugins"])
@@ -274,3 +276,24 @@ async def oauth_disconnect(plugin: str, oauth_id: str, request: Request, db: Db)
     """Revoke (where the provider can) and forget the connection's tokens."""
     row = await service.get_plugin(db, plugin)
     await service.oauth_disconnect(db, row, oauth_id[:40], ip=client_ip(request))
+
+
+# -- webhooks (spec 27 §4) ---------------------------------------------------------------------
+
+
+@router.get("/{plugin}/webhooks", response_model=PluginWebhooksOut)
+async def list_webhooks(plugin: str, db: Db) -> PluginWebhooksOut:
+    """The addresses of the plugin's webhooks (for its Settings tab)."""
+    return PluginWebhooksOut(
+        webhooks=await service.webhooks(db, await service.get_plugin(db, plugin))
+    )
+
+
+@router.post("/{plugin}/webhooks/{hook}/secret", response_model=PluginWebhookSecretOut)
+async def new_webhook_secret(
+    plugin: str, hook: str, request: Request, db: Db, _: RecentAuth
+) -> PluginWebhookSecretOut:
+    """A new signing secret for the webhook, shown this once (the old one stops working)."""
+    row = await service.get_plugin(db, plugin)
+    secret = await service.rotate_webhook_secret(db, row, hook[:40], ip=client_ip(request))
+    return PluginWebhookSecretOut(secret=secret)

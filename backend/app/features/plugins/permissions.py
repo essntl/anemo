@@ -443,6 +443,30 @@ def contributions(manifest: Manifest) -> list[ContributionOut]:
                 "sees them.",
             )
         )
+    scripts = {s.id: s.name for s in c.scripts}
+    for trigger in c.triggers:
+        script_name = scripts.get(trigger.script, trigger.script)
+        if trigger.webhook:
+            label, detail = (
+                "A webhook",
+                f"Runs the script “{script_name}” when a signed request reaches its webhook "
+                "address (from outside Anemo; the request's body is data for the script, and what "
+                f"the script returns is the answer). At most {trigger.max_per_hour} an hour.",
+            )
+        else:
+            label, detail = (
+                f"When {trigger.event}",
+                f"Runs the script “{script_name}” whenever {trigger.event} happens"
+                + (
+                    f" ({', '.join(f'{k}={v}' for k, v in trigger.filter.items())})"
+                    if trigger.filter
+                    else ""
+                )
+                + f". At most {trigger.max_per_hour} an hour.",
+            )
+        out.append(
+            ContributionOut(kind="triggers", id=trigger.id, label=label, risk="high", detail=detail)
+        )
     for secret in manifest.secrets:
         out.append(
             ContributionOut(

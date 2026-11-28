@@ -46,3 +46,12 @@ export function sendToUi(pluginId: string, ui: string, event: string): boolean {
   frames.forEach((frame) => frame.emit('command', { event }))
   return frames.length > 0
 }
+
+/**
+ * An event from the server for a plugin's open frames (spec 27 §4): `plugin.event` (its
+ * script or another tab's frame called ui.broadcast) or a key its script wrote
+ * (`storage.changed`). Only that plugin's frames hear it.
+ */
+export function deliverServerEvent(pluginId: string, event: 'plugin.event' | 'storage.changed', data: unknown): void {
+  for (const frame of openFrames(pluginId)) frame.emit(event, data)
+}

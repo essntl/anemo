@@ -52,6 +52,8 @@ from app.features.properties.models import PropertyDefinition
 from app.features.settings import service as settings_service
 from app.features.skills import service as skills
 from app.features.skills.models import Skill
+from app.features.triggers import service as triggers
+from app.features.triggers.models import Trigger
 from app.features.views import service as views
 from app.features.views.models import SavedView
 from app.features.views.schemas import ViewIn, ViewPatch, ViewQuery
@@ -66,6 +68,7 @@ OBJECT_TYPES = {
     "automations": "automation",
     "scripts": "automation",
     "mcpServers": "mcp_server",
+    "triggers": "trigger",
 }
 # Things the plugin's switch turns off and on, and their state when the plugin is on.
 SWITCHED = ("automations", "scripts", "mcpServers")
@@ -147,6 +150,12 @@ async def sync(
             )
         for server in c.mcp_servers:
             await _mcp_server(db, plugin, existing.get(("mcpServers", server.id)), server, track)
+        for trigger in c.triggers:
+            script_row = existing.get(("scripts", trigger.script))
+            assert script_row is not None  # the manifest names one of its scripts
+            await _trigger(
+                db, existing.get(("triggers", trigger.id)), trigger, script_row.object_id, track
+            )
         for key, row in list(existing.items()):
             if key not in seen:
                 await remove(db, row)  # the new version no longer has it
@@ -340,6 +349,44 @@ async def _script(
     await track("scripts", item.id, automation.id)
 
 
+async def _trigger(
+    db: AsyncSession,
+    row: PluginResource | None,
+    item: m.TriggerItem,
+    automation_id: uuid.UUID,
+    track: Track,
+) -> None:
+    """The trigger engine's row for a plugin trigger (spec 27 §4): it starts runs of the
+    plugin's script, so the engine's depth caps, its per-hour limit and the activity log
+    apply. A webhook keeps its address and signing secret across updates."""
+    event_type = triggers.WEBHOOK if item.webhook else str(item.event)
+    found = await db.get(Trigger, row.object_id) if row is not None else None
+    if found is not None and (
+        found.event_type != event_type or found.automation_id != automation_id
+    ):
+        await triggers.remove(db, found)
+        found = None
+    if found is not None:
+        found.filter = triggers.check(event_type, item.filter)
+        found.max_per_hour = item.max_per_hour
+        await db.flush()
+        await track("triggers", item.id, found.id)
+        return
+    automation = await db.get(Automation, automation_id)
+    assert automation is not None
+    created, _secret = await triggers.create_for_automation(
+        db,
+        automation,
+        event_type=event_type,
+        filter_=item.filter,
+        max_per_hour=item.max_per_hour,
+        note=f"Plugin trigger {item.id}",
+    )
+    if row is not None:
+        row.object_id = created.id  # the old trigger was replaced
+    await track("triggers", item.id, created.id)
+
+
 async def _mcp_server(
     db: AsyncSession,
     plugin: Plugin,
@@ -412,6 +459,10 @@ async def remove(db: AsyncSession, row: PluginResource) -> None:
             skill = await db.get(Skill, row.object_id)
             if skill is not None:
                 await db.delete(skill)
+        elif row.object_type == "trigger":
+            trigger = await db.get(Trigger, row.object_id)
+            if trigger is not None:
+                await triggers.remove(db, trigger)
     await db.delete(row)
     await db.flush()
 
@@ -470,6 +521,7 @@ async def label_of(db: AsyncSession, row: PluginResource) -> str:
         "mcp_server": McpServer,
         "profile": AgentProfile,
         "skill": Skill,
+        "trigger": Trigger,
     }[row.object_type]
     obj = await db.get(model, row.object_id)
     if obj is None:
