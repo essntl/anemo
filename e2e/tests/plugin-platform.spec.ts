@@ -61,7 +61,7 @@ test('a plugin: Home widget, Island state, a secret it never sees, a webhook tha
     expect(layout.ok(), await layout.text()).toBe(true)
 
     // 1. The widget, in its sandboxed frame.
-    await page.goto('/')
+    await page.goto('/home')
     const card = page.locator(`[data-plugin-widget="${WIDGET}"]`)
     await expect(card.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts')
     const frame = card.frameLocator('iframe')
