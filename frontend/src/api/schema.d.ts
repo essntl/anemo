@@ -5988,6 +5988,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugins/{plugin}/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Webhooks
+         * @description The addresses of the plugin's webhooks (for its Settings tab).
+         */
+        get: operations["list_webhooks_api_plugins__plugin__webhooks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{plugin}/webhooks/{hook}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Webhook Secret
+         * @description A new signing secret for the webhook, shown this once (the old one stops working).
+         */
+        post: operations["new_webhook_secret_api_plugins__plugin__webhooks__hook__secret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plugins/{plugin}/chat": {
         parameters: {
             query?: never;
@@ -11377,6 +11417,33 @@ export interface components {
             /** Files */
             files: components["schemas"]["PluginFileOut"][];
         };
+        /**
+         * PluginWebhookOut
+         * @description One of a plugin's webhooks (spec 27 §4): its address; the signing secret is shown
+         *     only when a new one is made.
+         */
+        PluginWebhookOut: {
+            /** Id */
+            id: string;
+            /** Url */
+            url: string;
+            /** Max Per Hour */
+            max_per_hour: number;
+            /** Fire Count */
+            fire_count: number;
+            /** Last Fired At */
+            last_fired_at: string | null;
+        };
+        /** PluginWebhookSecretOut */
+        PluginWebhookSecretOut: {
+            /** Secret */
+            secret: string;
+        };
+        /** PluginWebhooksOut */
+        PluginWebhooksOut: {
+            /** Webhooks */
+            webhooks: components["schemas"]["PluginWebhookOut"][];
+        };
         /** PresenceIn */
         PresenceIn: {
             /** Tab */
@@ -15371,6 +15438,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description A plugin's webhook: what its script returned (JSON) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Successful Response */
             202: {
                 headers: {
@@ -28182,6 +28256,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_webhooks_api_plugins__plugin__webhooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginWebhooksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_webhook_secret_api_plugins__plugin__webhooks__hook__secret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+                hook: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginWebhookSecretOut"];
+                };
             };
             /** @description Validation Error */
             422: {

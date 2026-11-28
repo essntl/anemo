@@ -207,6 +207,11 @@ const messages: Messages = {
   "Disconnect": "Отключить",
   "Connect": "Подключить",
   "Turn the plugin on to connect.": "Включите плагин, чтобы подключить.",
+  "Webhooks": "Вебхуки",
+  "What starts its scripts": "Что запускает его скрипты",
+  "Requests must be signed with the secret (X-Anemo-Signature and X-Anemo-Timestamp). At most {n} an hour.": "Запросы должны быть подписаны секретом (X-Anemo-Signature и X-Anemo-Timestamp). Не больше {n} в час.",
+  "The new signing secret, shown only now:": "Новый секрет для подписи, показан только сейчас:",
+  "New signing secret": "Новый секрет для подписи",
 }
 
 export default messages

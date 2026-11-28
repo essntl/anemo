@@ -12,14 +12,14 @@
  */
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { KeyRound, Link2, Unlink } from 'lucide-react'
+import { KeyRound, Link2, Unlink, Webhook } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { toast } from '@/components/ui/toast'
 import { t } from '@/lib/i18n'
-import { useClearPluginSecret, useConnectPluginOAuth, useDisconnectPluginOAuth, usePluginSecrets, useSetPluginSecret } from '../api'
+import { useClearPluginSecret, useConnectPluginOAuth, useDisconnectPluginOAuth, useNewWebhookSecret, usePluginSecrets, usePluginWebhooks, useSetPluginSecret } from '../api'
 
 const SECTION = 'text-[11.5px] font-semibold uppercase tracking-wider text-muted'
 
@@ -34,8 +34,9 @@ export function PluginKeys({ pluginId, active }: { pluginId: string; active: boo
     setParams((p) => { p.delete('oauth'); return p }, { replace: true })
   }, [outcome, setParams])
 
+  const hooks = usePluginWebhooks(pluginId).data?.webhooks ?? []
   const data = query.data
-  if (!data || (data.secrets.length === 0 && data.oauth.length === 0)) return null
+  if (!data || (data.secrets.length === 0 && data.oauth.length === 0 && hooks.length === 0)) return null
   return (
     <section aria-label={t('Keys and accounts')} className="flex flex-col gap-3 rounded-card border border-border bg-card p-(--card-x)">
       <div>
@@ -52,6 +53,12 @@ export function PluginKeys({ pluginId, active }: { pluginId: string; active: boo
         <div className="flex flex-col gap-2">
           <h4 className={SECTION}>{t('Accounts')}</h4>
           {data.oauth.map((o) => <OAuthRow key={o.id} pluginId={pluginId} connection={o} active={active} />)}
+        </div>
+      )}
+      {hooks.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h4 className={SECTION}>{t('Webhooks')}</h4>
+          {hooks.map((h) => <WebhookRow key={h.id} pluginId={pluginId} hook={h} />)}
         </div>
       )}
     </section>
@@ -123,6 +130,36 @@ function OAuthRow({ pluginId, connection, active }: { pluginId: string; connecti
         )}
         {!active && !connection.connected && <span className="self-center text-[12px] text-muted">{t('Turn the plugin on to connect.')}</span>}
       </div>
+    </div>
+  )
+}
+
+type Hook = NonNullable<ReturnType<typeof usePluginWebhooks>['data']>['webhooks'][number]
+
+/** A webhook's address, and a new signing secret shown once (the sender signs with it). */
+function WebhookRow({ pluginId, hook }: { pluginId: string; hook: Hook }) {
+  const rotate = useNewWebhookSecret(pluginId)
+  const [secret, setSecret] = useState<string | null>(null)
+  return (
+    <div className="flex flex-col gap-1.5 rounded-control border border-border p-2.5" data-webhook={hook.id}>
+      <div className="flex items-center gap-2">
+        <Webhook className="h-4 w-4 shrink-0 text-muted" />
+        <code className="min-w-0 flex-1 break-all text-[12px]">{hook.url}</code>
+      </div>
+      <p className="text-[12.5px] text-muted">{t('Requests must be signed with the secret (X-Anemo-Signature and X-Anemo-Timestamp). At most {n} an hour.', { n: hook.max_per_hour })}</p>
+      {secret ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-[12.5px] font-medium">{t('The new signing secret, shown only now:')}</p>
+          <code data-webhook-secret className="select-all break-all rounded-control bg-surface-2 px-2 py-1 text-[12px]">{secret}</code>
+        </div>
+      ) : (
+        <div>
+          <Button size="sm" variant="ghost" disabled={rotate.isPending}
+            onClick={() => rotate.mutate(hook.id, { onSuccess: (r) => setSecret(r.secret), onError: (err) => toast({ message: errorMessage(err), level: 'error' }) })}>
+            {t('New signing secret')}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

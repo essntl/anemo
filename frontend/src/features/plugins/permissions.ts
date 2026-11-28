@@ -90,10 +90,11 @@ export const CONTRIBUTION_KINDS: Record<string, string> = {
   views: msg('Saved views'),
   secrets: msg('Keys it asks for'),
   oauth: msg('Accounts it connects to'),
+  triggers: msg('What starts its scripts'),
 }
 
 /** The order of the Contributions list: what you see first, what runs on its own last. */
-const KIND_ORDER = ['ui', 'commands', 'themes', 'templates', 'properties', 'views', 'skills', 'profiles', 'secrets', 'oauth', 'automations', 'scripts', 'mcpServers']
+const KIND_ORDER = ['ui', 'commands', 'themes', 'templates', 'properties', 'views', 'skills', 'profiles', 'secrets', 'oauth', 'triggers', 'automations', 'scripts', 'mcpServers']
 
 export function groupContributions(items: ContributionOut[]): { kind: string; title: string; items: ContributionOut[] }[] {
   const kinds = [...new Set(items.map((i) => i.kind))].sort((a, b) => (KIND_ORDER.indexOf(a) + 1 || 99) - (KIND_ORDER.indexOf(b) + 1 || 99))

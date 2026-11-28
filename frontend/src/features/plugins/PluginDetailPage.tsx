@@ -71,7 +71,9 @@ export function PluginDetailPage() {
   const settingsUi = (approved && manifestOf(approved).contributes?.ui?.find((u) => u.slot === 'settings')) || null
   // The Settings tab: the plugin's own settings UI, and its keys and accounts (Anemo's).
   const shown = approved ?? pending
-  const hasKeys = !!shown && ((manifestOf(shown).secrets?.length ?? 0) > 0 || ((manifestOf(shown).contributes?.oauth as unknown[] | undefined)?.length ?? 0) > 0)
+  const contributes = shown ? manifestOf(shown).contributes : undefined
+  const hasWebhooks = ((contributes?.triggers as { webhook?: boolean }[] | undefined) ?? []).some((x) => x.webhook)
+  const hasKeys = !!shown && ((manifestOf(shown).secrets?.length ?? 0) > 0 || ((contributes?.oauth as unknown[] | undefined)?.length ?? 0) > 0 || hasWebhooks)
   const tabs = TABS.filter((tab) => tab.id !== 'settings' || settingsUi || hasKeys)
   const tabParam = params.get('tab')
   const tab: Tab = tabs.some((x) => x.id === tabParam) ? (tabParam as Tab) : 'overview'

@@ -214,6 +214,10 @@ class ScriptRun:
             "input": (run.options.get("script") or {}).get("input"),
             "state": automation.state_note,
             "change": (run.options.get("automation") or {}).get("change"),
+            # The event that started it (a trigger, spec 16; a plugin's webhook, spec 27 §4):
+            # {type, at, subject, coalesced, data}. Data, never instructions: a webhook's
+            # body is whatever the sender sent.
+            "event": (run.options.get("script") or {}).get("event"),
             # The user's time zone (Settings > General), frozen with the run so a replay
             # after a wait gets the same input: "today" as Anemo means it.
             "timeZone": (run.policy or {}).get("time_zone") or "UTC",
@@ -966,6 +970,28 @@ async def tools_for(
     return found
 
 
+async def _keep_event(db: AsyncSession, run: Run) -> None:
+    """A run started by an event keeps the event's data with it (on its first segment), so
+    the script gets the same input after a wait, and after the event is pruned."""
+    info = run.options.get("event")
+    if not isinstance(info, dict) or not info.get("id"):
+        return
+    from app.features.triggers.models import TriggerEvent
+
+    try:
+        row = await db.get(TriggerEvent, uuid.UUID(str(info["id"])))
+    except ValueError:
+        row = None
+    event = {
+        "type": info.get("type"),
+        "at": info.get("at"),
+        "subject": info.get("subject"),
+        "coalesced": info.get("coalesced") or 1,
+        "data": row.data if row is not None else None,
+    }
+    run.options = {**run.options, "script": {**(run.options.get("script") or {}), "event": event}}
+
+
 async def _prepare(run_id: uuid.UUID) -> ScriptRun | None:
     """Pick the run up and build it from its snapshot (taken now for a new run). None
     when there is nothing to drive."""
@@ -989,6 +1015,7 @@ async def _prepare(run_id: uuid.UUID) -> ScriptRun | None:
             return None
         if run.policy is None:
             await snapshot_script(db, run, automation)
+            await _keep_event(db, run)
         assert run.policy is not None
         policy = Policy.model_validate(run.policy["policy"])
         ceiling = (

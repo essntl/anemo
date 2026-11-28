@@ -228,6 +228,16 @@ server.
   `secrets` must be declared here (they are the plugin's). OAuth: review risk **high** with
   the scopes; an update that adds or changes a connection always waits for review.
 
+- **Triggers and webhooks** (spec 27 §4, additively): `contributes.triggers: [{id, event? |
+  webhook: true, filter?, script, maxPerHour = 60}]`, as rows of the trigger engine owned
+  by the plugin's script (`input.event` = `{type, at, subject, coalesced, data}`). A webhook
+  is `POST /api/hooks/<trigger id>` signed as spec 16 says (HMAC-SHA256 of
+  `<timestamp>.<body>`, `X-Anemo-Timestamp` within 5 minutes, no replays, ≤ 64 KB); its
+  script's return value (JSON ≤ 4 KB, within ~8 s) is the 200 response, else 202. Reviewed
+  as **high**; an update that adds or changes a trigger always waits for review.
+  `ui.broadcast` (§6.3) sends `plugin.event` to the plugin's open frames; a script's
+  `storage.*` write sends them `storage.changed`.
+
 ## 4. Permissions
 
 A permission is a string in `permissions`. Nothing else grants anything: a plugin with no

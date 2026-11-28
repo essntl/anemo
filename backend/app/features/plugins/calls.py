@@ -50,6 +50,7 @@ from app.core.actor import Actor, acting_as
 from app.core.errors import AppError
 from app.core.ids import uuid7
 from app.core.redis import get_redis
+from app.events import bus
 from app.features.audit import service as audit
 from app.features.automations import service as automations
 from app.features.automations.models import Automation
@@ -93,6 +94,7 @@ MAX_ASSET_BYTES = 10 * 1024 * 1024  # one asset (as ui.pickFile gives at most)
 MAX_ASSETS_BYTES = 25 * 1024 * 1024  # all of a plugin's assets
 # assets.set carries a picture as a data: URL (base64), so its call may be larger.
 MAX_ASSET_MESSAGE_CHARS = (MAX_ASSET_BYTES * 4) // 3 + 4 + 1000
+# (ui.broadcast is a ui.* method the server answers: it reaches every tab.)
 HOST_ONLY = frozenset(
     {
         "context.get",
@@ -186,6 +188,11 @@ class Call:
     # False for a script's call: nobody is looking at a dialog, so a call that would ask is
     # refused (needs_approval) instead of answered with a confirmation token.
     can_confirm: bool = True
+
+    @property
+    def from_script(self) -> bool:
+        """A script's `anemo.api` call (it can't wait for the user's confirmation)."""
+        return not self.can_confirm
 
     @property
     def actor(self) -> Actor:
@@ -457,7 +464,16 @@ async def storage_set(call: Call) -> Any:
     else:
         row.value, row.size = p.value, size
     await call.db.commit()
+    await _stored(call, p.key)
     return {}
+
+
+async def _stored(call: Call, key: str) -> None:
+    """A script wrote the plugin's storage: its open frames hear `storage.changed` (the
+    store is shared by its scripts and frames, spec 27 §4). A frame's own writes are
+    announced by the page to the plugin's other frames."""
+    if call.from_script:
+        await bus.publish_global("plugin.storage", {"plugin": call.plugin.plugin_id, "key": key})
 
 
 async def storage_delete(call: Call) -> Any:
@@ -466,6 +482,7 @@ async def storage_delete(call: Call) -> Any:
     if row is not None:
         await call.db.delete(row)
         await call.db.commit()
+        await _stored(call, p.key)
     return {}
 
 
@@ -1150,6 +1167,39 @@ async def island_alert(call: Call) -> Any:
     return {"shown": outcome == "shown"}
 
 
+# -- events for the plugin's open frames (spec 27 §4) ------------------------------------------
+
+BROADCAST_PER_MINUTE = 60
+MAX_BROADCAST_CHARS = 16_000
+
+
+class BroadcastParams(Params):
+    event: str = Field(min_length=1, max_length=40, pattern=r"^[a-zA-Z][a-zA-Z0-9_.:-]{0,39}$")
+    data: Any = None
+
+
+async def ui_broadcast(call: Call) -> Any:
+    """Send an event to every open frame of this plugin, in every tab
+    (`anemo.on('plugin.event', ({event, data}) => …)`): a webhook's script or a poller
+    updates its widget live. Only the plugin's own frames get it. At most 60 a minute."""
+    p = _params(BroadcastParams, call)
+    if call.preview:
+        raise CallError("unavailable", "A version under review can't broadcast.")
+    if len(json.dumps(p.data, default=str)) > MAX_BROADCAST_CHARS:
+        raise CallError("invalid_params", "The data can be at most 16,000 characters of JSON.")
+    redis = get_redis()
+    key = f"plugin-broadcast:{call.plugin.plugin_id}:{int(time.time() // 60)}"
+    count = await redis.incr(key)
+    if count == 1:
+        await redis.expire(key, 90)
+    if int(count) > BROADCAST_PER_MINUTE:
+        raise CallError("rate_limited", "At most 60 broadcasts a minute.")
+    await bus.publish_global(
+        "plugin.event", {"plugin": call.plugin.plugin_id, "event": p.event, "data": p.data}
+    )
+    return {}
+
+
 class TemplateParams(Params):
     template: str = Field(min_length=1, max_length=40)
 
@@ -1228,6 +1278,7 @@ METHODS: dict[str, Handler] = {
     "island.set": island_set,
     "island.clear": island_clear,
     "island.alert": island_alert,
+    "ui.broadcast": ui_broadcast,
 }
 
 
