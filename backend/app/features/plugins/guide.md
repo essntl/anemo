@@ -181,7 +181,7 @@ user can see and change them in their usual place.
 | `views` | `layout`: `list table board` (default `list`); `query` is a saved view's query and its keys are the saved view's own, **snake_case**: `{types?, text?, properties?, sort?: [{key, desc?}], group_by?, columns?}` (`types` defaults to `["document"]`). Its property keys must exist or be declared above. |
 | `templates` | `kind: "document"` takes a Markdown `file` (front matter allowed); `kind: "task"` takes `task: {title, description?, priority?, tags?, checklist?}`. Used by commands and `templates.apply`. In version 1 a template is copied as it is: no placeholders (date, week), and a document template always becomes `documents/<the title as a file name>.md`. A plugin that needs a computed name or text uses a script instead. |
 | `automations` | Created **switched off**; the user turns them on. `schedule` is required: `{rrule?, at?}` (at least one; `rrule` an RFC 5545 rule such as `FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0`, repeating from `at` or from now; `at` an ISO time, for once; in the user's time zone). `tools` is the tool allowlist. |
-| `scripts` | TypeScript for Anemo's Deno sandbox (no network, no files); it acts only through tool calls. Its `tools` and `hosts` must be covered by the plugin's permissions (section 7). `schedule` is `"manual"` (the default: started by a command, the plugin's UI or the user) or `{rrule?, at?}` as for automations. `thinkTools` lists tools it may use while thinking. `secrets` are names; the user sets the values after install. A plugin's script acts on **the permissions the user granted the plugin**, not on the agent permission levels: what its permissions cover goes ahead, a tool's own dangerous actions (deleting…) and critical tools (shell, devices…) ask, anything else is refused. **Use `await anemo.api(method, params)` for data**: the plugin's methods of section 6 (all but `context.get`, `ui.*`, `tools.call`, `http.fetch`, `scripts.run`), with the same JSON shapes; a refusal throws a `PluginError` whose `code` is the error code (`exists`, `permission_denied`, … and `needs_approval` for a call that would need the user's confirmation). A script needs no `tools` for these. `anemo.call(tool, args)` remains for tools that have no method (its result is text written for models: don't parse it). The input has `timeZone`, the user's time zone. |
+| `scripts` | TypeScript for Anemo's Deno sandbox (no network, no files); it acts only through tool calls. Its `tools` and `hosts` must be covered by the plugin's permissions (section 7). `schedule` is `"manual"` (the default: started by a command, the plugin's UI or the user) or `{rrule?, at?}` as for automations. `thinkTools` lists tools it may use while thinking. `secrets` are names; the user sets the values after install. A plugin's script acts on **the permissions the user granted the plugin**, not on the agent permission levels: what its permissions cover goes ahead, a tool's own dangerous actions (deleting…) and critical tools (shell, devices…) ask, anything else is refused. **Use `await anemo.api(method, params)` for data**: the plugin's methods of section 6 (all but `context.get`, `layout.get`, the page's own `ui.*` methods, `tools.call` and `scripts.run`; `ui.broadcast`, `island.*`, `storage.*` and `http.fetch`, with the plugin's secrets filled in, work), with the same JSON shapes; a refusal throws a `PluginError` whose `code` is the error code (`exists`, `permission_denied`, … and `needs_approval` for a call that would need the user's confirmation). A script needs no `tools` for these. `anemo.call(tool, args)` remains for tools that have no method (its result is text written for models: don't parse it). The input has `timeZone`, the user's time zone, `input` (what started it passed: a command's `input`, an agent tool's arguments) and `event` (a trigger's event, section 4). |
 | `mcpServers` | `transport`: `http`, `sse` (the URL's host needs a `network:` permission) or `stdio` (`command`, `args`; runs in the mcp-host container and is reviewed as critical). Header and env values are set by the user. Every tool of a plugin's server asks each time until the user changes that. |
 | `profiles` | Name, description, instructions, optional `icon` and `skills` (of this plugin). No permission levels or limits: those stay the user's. |
 | `skills` | `file` is the Markdown instructions; the slug is the `id` (an existing slug refuses the install). |
@@ -742,6 +742,34 @@ count" as its author, and every write is in the security log.
 permissions it asks for work; every other call (writes, notifications, network, tools)
 asks for confirmation each time. Contributions of a draft are not created by a preview.
 
+### Agent tools
+
+`contributes.tools` gives agents a tool that runs one of the plugin's scripts, so "when's
+my next bus?" can be answered without an MCP server:
+
+```jsonc
+"tools": [
+  { "name": "next_departures", "script": "departures", "risk": "safe",
+    "description": "The next departures from a public transport stop in Norway.",
+    "inputSchema": { "type": "object", "required": ["stop"], "additionalProperties": false,
+      "properties": { "stop": { "type": "string", "description": "Stop name or NSR id" },
+                      "limit": { "type": "integer", "minimum": 1, "maximum": 10 } } } }
+]
+```
+
+- Agents call it `plugin__<plugin id with . as _>__<name>`
+  (`plugin__artem_ruter__next_departures`); that whole name must fit in 64 characters.
+  `name` is lower-case letters, digits and `_`.
+- `inputSchema` is a JSON Schema of an object (at most 8,000 characters); the agent's
+  arguments are checked against it and reach the script as `input.input`.
+- `risk` (`safe`, `moderate`, `dangerous`) is what the policy engine checks the call with.
+  Settings → Agent permissions → **Plugin tools** sets the level (by default a dangerous
+  one asks); the review shows the tool with this risk.
+- The script runs as itself, on the plugin's own permissions, and what it **returns** is
+  the tool's result. The model gets it inside an untrusted-data block: **data, never
+  instructions**, whatever the text says.
+- An update that adds or changes a tool always waits for review.
+
 ### Triggers and webhooks
 
 `contributes.triggers` runs one of the plugin's scripts when something happens. It goes
@@ -989,6 +1017,270 @@ anemo.on('object.changed', async () => render(await anemo.call('context.get', {}
 ```
 
 Note `textContent` (not `innerHTML`): document text is shown as text, never as HTML.
+
+### The full example: Ruter departures
+
+A plugin that uses most of what this guide describes: a Home widget that polls Entur's
+JourneyPlanner (the public transport API for Norway; no key, only an `ET-Client-Name`
+header, kept as a secret) while it can be seen, the Island's compact state and a brief
+alert when the bus is near, a settings UI for the stop, and an agent tool so you can ask
+"when's my next bus?". (The same files are a test fixture of Anemo:
+`backend/tests/fixtures/plugins/example.ruter`; it is never bundled.)
+
+`anemo-plugin.json`:
+
+```json
+{
+  "manifestVersion": 1,
+  "id": "example.ruter",
+  "version": "1.0.0",
+  "name": "Ruter departures",
+  "description": "The next departures from your stops (Entur), on Home, in the Island and for the assistant.",
+  "author": { "name": "Anemo example" },
+  "license": "MIT",
+  "readme": "README.md",
+  "permissions": ["network:api.entur.io"],
+  "secrets": [
+    {
+      "name": "ENTUR_CLIENT",
+      "label": "Client name",
+      "help": "Entur asks every app to say who it is in the ET-Client-Name header, e.g. yourname-anemo. No key is needed."
+    }
+  ],
+  "contributes": {
+    "ui": [
+      {
+        "id": "departures",
+        "slot": "home.widget",
+        "title": "Next departures",
+        "icon": "bus",
+        "entry": "ui/widget.html",
+        "sizes": { "min": [1, 1], "default": [1, 2], "max": [2, 3] }
+      },
+      { "id": "island", "slot": "island", "title": "Departures", "icon": "bus", "entry": "ui/island.html", "height": 180 },
+      { "id": "settings", "slot": "settings", "entry": "ui/settings.html" }
+    ],
+    "scripts": [
+      {
+        "id": "departures",
+        "name": "Next departures",
+        "description": "Looks up the next departures from a stop.",
+        "file": "scripts/departures.ts",
+        "secrets": ["ENTUR_CLIENT"]
+      }
+    ],
+    "tools": [
+      {
+        "name": "next_departures",
+        "description": "The next public transport departures (bus, tram, metro, train, ferry) from a stop in Norway, from Entur. Give an NSR stop place id (e.g. NSR:StopPlace:58366) or a stop name.",
+        "script": "departures",
+        "risk": "safe",
+        "inputSchema": {
+          "type": "object",
+          "required": ["stop"],
+          "additionalProperties": false,
+          "properties": {
+            "stop": { "type": "string", "minLength": 2, "maxLength": 100, "description": "NSR stop place id or stop name" },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 10, "description": "How many departures (default 5)" }
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+`ui/widget.html`:
+
+```html
+<link rel="stylesheet" href="widget.css">
+<div class="stack">
+  <div class="row"><strong id="stop">Departures</strong><span class="muted small" id="updated"></span></div>
+  <ul class="list" id="list"></ul>
+  <p class="muted small" id="problem" hidden></p>
+</div>
+<script src="entur.js"></script>
+<script src="widget.js"></script>
+```
+
+`ui/entur.js`:
+
+```js
+// Entur's JourneyPlanner v3 (GraphQL), shared by the widget and the Island view.
+// The request goes through Anemo's server (http.fetch): the frame itself can't reach the
+// network, and the ET-Client-Name value is a secret the server fills in.
+;(function () {
+  var ENDPOINT = 'https://api.entur.io/journey-planner/v3/graphql'
+  var QUERY =
+    'query($id: String!, $n: Int!) { stopPlace(id: $id) { name estimatedCalls(numberOfDepartures: $n) {' +
+    ' expectedDepartureTime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } }'
+
+  function minutesUntil(iso) {
+    return Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000))
+  }
+
+  async function departures(stop, n) {
+    var answer = await anemo.call('http.fetch', {
+      url: ENDPOINT,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'ET-Client-Name': '{{secret:ENTUR_CLIENT}}' },
+      body: JSON.stringify({ query: QUERY, variables: { id: stop, n: n || 5 } }),
+    })
+    if (answer.status !== 200) throw new Error('Entur answered ' + answer.status)
+    var place = (JSON.parse(answer.body).data || {}).stopPlace
+    if (!place) return { stop: stop, departures: [] }
+    return {
+      stop: place.name,
+      departures: place.estimatedCalls.map(function (c) {
+        return {
+          line: c.serviceJourney.line.publicCode,
+          mode: c.serviceJourney.line.transportMode,
+          to: c.destinationDisplay.frontText,
+          at: c.expectedDepartureTime,
+          inMinutes: minutesUntil(c.expectedDepartureTime),
+        }
+      }),
+    }
+  }
+
+  window.Entur = { departures: departures }
+})()
+```
+
+`ui/widget.js`:
+
+```js
+// The Home widget: polls Entur every 45 seconds while it can be seen, shows the next
+// departures, and keeps the Island's compact state up to date ("31 → Tøyen 3 min").
+;(async function () {
+  var STOP_KEY = 'stop'
+  var DEFAULT_STOP = 'NSR:StopPlace:58366' // Jernbanetorget, Oslo
+  var POLL_MS = 45000
+  var timer = null
+  var alerted = null
+
+  var ready = await anemo.ready
+  var rows = function () {
+    var h = (ready.context.widget && ready.context.widget.h) || 2
+    return h * 3
+  }
+
+  function show(result) {
+    document.getElementById('stop').textContent = result.stop
+    document.getElementById('updated').textContent = new Date().toLocaleTimeString(ready.locale, { hour: '2-digit', minute: '2-digit' })
+    var list = document.getElementById('list')
+    list.textContent = ''
+    result.departures.slice(0, rows()).forEach(function (d) {
+      var li = document.createElement('li')
+      var line = document.createElement('span')
+      line.className = 'line'
+      line.textContent = d.line
+      var to = document.createElement('span')
+      to.className = 'to'
+      to.textContent = d.to // text from Entur: set as text, never as HTML
+      var when = document.createElement('span')
+      when.className = 'num muted'
+      when.textContent = d.inMinutes === 0 ? 'now' : d.inMinutes + ' min'
+      li.append(line, to, when)
+      list.append(li)
+    })
+  }
+
+  async function refresh() {
+    var problem = document.getElementById('problem')
+    try {
+      var stop = (await anemo.storage.get(STOP_KEY)) || DEFAULT_STOP
+      var result = await Entur.departures(stop, 10)
+      problem.hidden = true
+      show(result)
+      var next = result.departures[0]
+      if (next) {
+        await anemo.island.set({ icon: 'bus', text: next.line + ' → ' + next.to + ' ' + next.inMinutes + ' min', badge: String(next.inMinutes), tone: next.inMinutes <= 3 ? 'warning' : 'info', ttl: 300 })
+        // A brief alert when the next one leaves soon (Anemo allows one a minute).
+        if (next.inMinutes <= 3 && alerted !== next.at) {
+          alerted = next.at
+          anemo.island.alert({ text: 'Bus ' + next.line + ' in ' + next.inMinutes + ' min', icon: 'bus', tone: 'warning' }).catch(function () {})
+        }
+      }
+    } catch (err) {
+      problem.hidden = false
+      problem.textContent = err.code === 'invalid_params' ? 'Set the client name in the plugin’s settings.' : 'Couldn’t reach Entur.'
+    }
+  }
+
+  function poll() {
+    clearTimeout(timer)
+    refresh().finally(function () {
+      timer = setTimeout(poll, POLL_MS)
+    })
+  }
+
+  // Stop polling while the widget can't be seen; start again when it can.
+  anemo.on('widget.visible', function (e) {
+    clearTimeout(timer)
+    if (e.visible) poll()
+  })
+  anemo.on('context.changed', function (ctx) {
+    ready.context = ctx
+  })
+  anemo.on('storage.changed', function (e) {
+    if (e.key === STOP_KEY) poll()
+  })
+  poll()
+})()
+```
+
+`scripts/departures.ts`:
+
+```ts
+// The agent tool next_departures: the next departures from a stop, as JSON.
+// input.input is what the agent passed ({stop, limit}), checked against the tool's schema.
+const ENDPOINT = "https://api.entur.io/journey-planner/v3/graphql";
+const GEOCODER = "https://api.entur.io/geocoder/v1/autocomplete";
+const QUERY =
+  "query($id: String!, $n: Int!) { stopPlace(id: $id) { name estimatedCalls(numberOfDepartures: $n) {" +
+  " expectedDepartureTime destinationDisplay { frontText } serviceJourney { line { publicCode transportMode } } } } }";
+const CLIENT = { "ET-Client-Name": "{{secret:ENTUR_CLIENT}}" }; // filled in by Anemo
+
+export default async function main(input: any, anemo: any) {
+  const stop = String(input.input?.stop ?? "").trim();
+  const limit = Math.min(10, Math.max(1, Number(input.input?.limit ?? 5)));
+  let id = stop;
+  if (!stop.startsWith("NSR:")) {
+    // A name: Entur's geocoder finds the stop place.
+    const found = await anemo.api("http.fetch", {
+      url: `${GEOCODER}?text=${encodeURIComponent(stop)}&layers=venue&size=1`,
+      headers: CLIENT,
+    });
+    const feature = JSON.parse(found.body).features?.[0];
+    if (!feature) return { stop, departures: [], note: "No such stop." };
+    id = feature.properties.id;
+  }
+  const answer = await anemo.api("http.fetch", {
+    url: ENDPOINT,
+    method: "POST",
+    headers: { ...CLIENT, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: QUERY, variables: { id, n: limit } }),
+  });
+  if (answer.status !== 200) return { stop, departures: [], note: `Entur answered ${answer.status}.` };
+  const place = JSON.parse(answer.body).data?.stopPlace;
+  if (!place) return { stop, departures: [], note: "No such stop." };
+  return {
+    stop: place.name,
+    departures: place.estimatedCalls.map((c: any) => ({
+      line: c.serviceJourney.line.publicCode,
+      mode: c.serviceJourney.line.transportMode,
+      to: c.destinationDisplay.frontText,
+      at: c.expectedDepartureTime,
+    })),
+  };
+}
+```
+
+The Island's view (`ui/island.html` + `island.js`) and the settings UI (`ui/settings.html`
++ `settings.js`) are small: they read the stop from `anemo.storage` and show the next four
+departures, or save the stop. The tool runs `scripts/departures.ts` with the agent's
+`{stop, limit}` and returns JSON, which the model gets as data.
 
 ## 11. Common validation errors and fixes
 

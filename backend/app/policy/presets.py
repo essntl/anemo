@@ -137,6 +137,14 @@ CATEGORIES: list[Category] = [
         "autonomous",
     ),
     Category("mcp.*", "MCP tools", "Tools from connected MCP servers.", "ask"),
+    # Agent tools that plugins add (spec 27 §6): each runs one of the plugin's scripts, with
+    # the risk the plugin declared (a dangerous one asks).
+    Category(
+        "plugins.tool.*",
+        "Plugin tools",
+        "Tools that your installed plugins add; each runs one of the plugin's scripts.",
+        "ask_dangerous",
+    ),
     Category("agent.spawn", "Start sub-agents", "Delegate work to other agents.", "deny"),
     # Automation scripts (docs/specs/08-automation-scripts.md). Whatever this level says, a
     # script an agent writes or changes is switched off until you approve its code.

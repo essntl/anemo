@@ -252,5 +252,7 @@ const messages: Messages = {
   "use the parent folder": "узяти батьківську теку",
   "writes": "записує",
   "The relevance check: {why}": "Перевірка доречності: {why}",
+  "Plugin tools": "Інструменти плагінів",
+  "Tools that your installed plugins add; each runs one of the plugin's scripts.": "Інструменти, які додають установлені плагіни; кожен запускає один зі скриптів плагіна.",
 }
 export default messages

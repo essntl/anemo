@@ -140,10 +140,13 @@ Plugins never run code inside Anemo's server processes. Logic runs in two existi
 - **MCP servers** (above): a program in the mcp-host container or a remote server. Their
   tools become agent tools (`mcp__<server>__<tool>`), permission-checked per call.
 
-Agent tools implemented by a plugin script are **not** in version 1 (a script run is an
-asynchronous automation run with its own approvals; nesting one inside an agent's tool call
-needs a second waiting mechanism). A plugin that wants to give agents tools ships an MCP
-server.
+Agent tools implemented by a plugin script were not in the first release of version 1;
+spec 27 §6 adds them (additively): `contributes.tools: [{name, description, inputSchema,
+script, risk}]`, offered as `plugin__<id>__<name>` with the capability
+`plugins.tool.<id>.<name>` (Agent permissions → "Plugin tools"), checked with the declared
+risk. The agent's tool call waits for the script run the way it waits for a sub-agent
+(holding no worker); its return value reaches the model as untrusted data. An update that
+adds or changes a tool waits for review.
 
 ### 2.4 UI contributions (`contributes.ui`)
 

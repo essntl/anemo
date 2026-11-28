@@ -129,3 +129,63 @@ Docs go with each PR. Then two example plugins, written as test fixtures, not bu
 2. **Device notifications:** Windows only for now (macOS can't). OK?
 3. **Muting originals:** if Windows allows it, should muting be per app in Desktop settings? Proposed: yes, off by default.
 4. **§7 device notifications now that Discord goes through a client mod:** build it (useful for Teams, Signal, mail), or postpone it? Proposed: postpone it; §1–6 cover both example plugins.
+
+## § Deviations (as built, 28 Nov)
+
+Built as five stacked PRs: #147 Home widget, #148 Island, #149 secrets + OAuth, #150
+triggers/webhooks/broadcast/store, and the last one with agent tools, the examples, the
+e2e and these notes. §7 (device notifications) was not built, and there is no Discord
+plugin: the core supports that case through §4.
+
+**§1 Home widget**
+- Sizes are in Home's slots (`[columns, rows]`, 1–3); without `sizes`: `[1, 1]`…`[3, 3]`.
+  On the full-width free grid a slot is 4 columns × 2 rows and resizing keeps to that.
+- A new plugin widget starts **hidden** in the tray (a plugin can't push itself onto Home).
+  A saved plugin widget keeps its place while its plugin is off. Home layouts now take ids
+  up to 120 characters and 80 widgets.
+- `widget.visible` is sent on changes only; a widget starts visible.
+
+**§2 Island**
+- The compact state is kept by the **server** (Valkey, `ttl` 60 s–12 h, default 30 min) and
+  reaches every tab as `plugin.island`, so scripts (and webhooks) can set it as well as
+  frames; `ttl` is an added optional field. `GET /api/plugins/island` loads it on start.
+- Priorities: the focus timer **and music** come before a plugin (the Island has no "job"
+  activity to rank); with several plugins the newest state shows, and the opened Island
+  lists all of them.
+- `entry` is optional for this slot only; at most one island UI per plugin; `title` is
+  required. Alerts are deferred during focus like Anemo's own, and answer `{shown: false}`
+  for a muted plugin. **Settings → Island** is a new settings page (section `island`).
+
+**§3 Secrets**
+- Secrets go into header values, or the query for a secret with `allowInQuery`; never the
+  body, host or path. A request that carries one **follows no redirects**.
+- A plugin script's `secrets` must now be declared in the manifest's `secrets` (they are the
+  plugin's; no existing plugin used script secrets). Plugin scripts may call
+  `anemo.api('http.fetch')` (JSON answer, secrets filled in) besides `anemo.fetch`.
+
+**§4 Triggers and webhooks**
+- A webhook is the existing `POST /api/hooks/<trigger id>` (spec 16's HMAC scheme), not a
+  plugin-specific path. Its answer is the script's return value when the run finishes within
+  ~8 s and the JSON is ≤ 4 KB; else `202 {"accepted": true}`.
+- Plugin triggers default to `maxPerHour` 60 (the engine's own default is 12).
+- `ui.broadcast` is answered by the server (it must reach other tabs), 60 a minute, data
+  ≤ 16 KB; frames can call it too.
+
+**§5 OAuth**
+- Tokens refresh on use, a minute before they expire (one refresh at a time), not on a
+  timer. The callback is behind the login (session cookies are SameSite=Lax) and the state
+  is single-use and bound to the plugin and connection. The client id/secret are plugin
+  secrets. `PUBLIC_URL` must be the address the browser uses.
+
+**§6 Agent tools**
+- Capability `plugins.tool.<plugin id>.<name>`, a new Agent permissions category "Plugin
+  tools" (default: allowed, a dangerous one asks). The call waits for a child script run as
+  for a sub-agent (holding no worker); the script runs on the plugin's permissions. The
+  review shows a tool's risk as low/medium/high for safe/moderate/dangerous.
+
+**§8**
+- The Ruter example is `backend/tests/fixtures/plugins/example.ruter` (and in the guide);
+  the e2e's webhook demo is `e2e/tests/platformPlugin.ts`. The e2e fetches the stack's own
+  `/api/health` with a secret header (it allows `localhost` in Settings → Web for the test);
+  that an echoed value is redacted is proven in the backend tests, since Anemo has no
+  public echo endpoint.

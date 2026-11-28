@@ -1,0 +1,58 @@
+{
+  "manifestVersion": 1,
+  "id": "example.ruter",
+  "version": "1.0.0",
+  "name": "Ruter departures",
+  "description": "The next departures from your stops (Entur), on Home, in the Island and for the assistant.",
+  "author": { "name": "Anemo example" },
+  "license": "MIT",
+  "readme": "README.md",
+  "permissions": ["network:api.entur.io"],
+  "secrets": [
+    {
+      "name": "ENTUR_CLIENT",
+      "label": "Client name",
+      "help": "Entur asks every app to say who it is in the ET-Client-Name header, e.g. yourname-anemo. No key is needed."
+    }
+  ],
+  "contributes": {
+    "ui": [
+      {
+        "id": "departures",
+        "slot": "home.widget",
+        "title": "Next departures",
+        "icon": "bus",
+        "entry": "ui/widget.html",
+        "sizes": { "min": [1, 1], "default": [1, 2], "max": [2, 3] }
+      },
+      { "id": "island", "slot": "island", "title": "Departures", "icon": "bus", "entry": "ui/island.html", "height": 180 },
+      { "id": "settings", "slot": "settings", "entry": "ui/settings.html" }
+    ],
+    "scripts": [
+      {
+        "id": "departures",
+        "name": "Next departures",
+        "description": "Looks up the next departures from a stop.",
+        "file": "scripts/departures.ts",
+        "secrets": ["ENTUR_CLIENT"]
+      }
+    ],
+    "tools": [
+      {
+        "name": "next_departures",
+        "description": "The next public transport departures (bus, tram, metro, train, ferry) from a stop in Norway, from Entur. Give an NSR stop place id (e.g. NSR:StopPlace:58366) or a stop name.",
+        "script": "departures",
+        "risk": "safe",
+        "inputSchema": {
+          "type": "object",
+          "required": ["stop"],
+          "additionalProperties": false,
+          "properties": {
+            "stop": { "type": "string", "minLength": 2, "maxLength": 100, "description": "NSR stop place id or stop name" },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 10, "description": "How many departures (default 5)" }
+          }
+        }
+      }
+    ]
+  }
+}
