@@ -37,7 +37,7 @@ test('a plugin: Home widget, Island state, a secret it never sees, a webhook tha
   const home = settings.home as { layout: unknown[]; mobile_layout: unknown[] }
   try {
     // The plugin may reach the stack's own address for this test (private hosts are blocked otherwise).
-    const allow = await page.request.put('/api/settings/web', { data: { ...web, allowed_private_hosts: [...web.allowed_private_hosts, 'localhost'] } })
+    const allow = await page.request.put('/api/settings/web', { data: { ...web, allowed_private_hosts: [...web.allowed_private_hosts, '127.0.0.1'] } })
     expect(allow.ok(), await allow.text()).toBe(true)
 
     // Install and approve it (as the review would, with the hash of what was shown).

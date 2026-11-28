@@ -19,7 +19,7 @@ const manifest = {
   description: 'A test plugin: a Home widget, the Island, a secret and a webhook.',
   author: { name: 'Anemo e2e' },
   // The stack's own address, seen from its API process (allowed for the test: Settings > Web).
-  permissions: ['network:localhost'],
+  permissions: ['network:127.0.0.1'],
   secrets: [{ name: 'DEMO_KEY', label: 'Demo key' }],
   contributes: {
     ui: [
@@ -51,7 +51,7 @@ const widgetJs = `;(async function () {
   await stored()
   try {
     const answer = await anemo.call('http.fetch', {
-      url: 'http://localhost:8080/api/health',
+      url: 'http://127.0.0.1:8080/api/health',
       headers: { 'X-Demo-Key': '{{secret:DEMO_KEY}}' },
     })
     show('fetch', 'fetch: ' + answer.status)

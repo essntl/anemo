@@ -186,6 +186,6 @@ plugin: the core supports that case through §4.
 **§8**
 - The Ruter example is `backend/tests/fixtures/plugins/example.ruter` (and in the guide);
   the e2e's webhook demo is `e2e/tests/platformPlugin.ts`. The e2e fetches the stack's own
-  `/api/health` with a secret header (it allows `localhost` in Settings → Web for the test);
+  `/api/health` with a secret header (it allows `127.0.0.1` in Settings → Web for the test);
   that an echoed value is redacted is proven in the backend tests, since Anemo has no
   public echo endpoint.
