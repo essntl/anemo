@@ -1,5 +1,6 @@
 /**
- * Colour maths for the appearance settings: parsing, mixing and WCAG contrast.
+ * Colour maths for the appearance settings and the music player: parsing, mixing, OKLab
+ * and WCAG contrast.
  *
  * Mixing happens in OKLab, a space where equal steps look equally different to the eye
  * (the CSS `color-mix(in oklch, …)` the theme used before works the same way), so a
@@ -54,10 +55,11 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-type Lab = [number, number, number]
+/** A colour in OKLab: lightness (0–1), green–red, blue–yellow. */
+export type Lab = [number, number, number]
 
 // OKLab, from https://bottosson.github.io/posts/oklab/
-function toOklab({ r, g, b }: Rgb): Lab {
+export function toOklab({ r, g, b }: Rgb): Lab {
   const [lr, lg, lb] = [r, g, b].map((v) => toLinear(v / 255))
   const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb)
   const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb)
@@ -69,7 +71,8 @@ function toOklab({ r, g, b }: Rgb): Lab {
   ]
 }
 
-function fromOklab([L, a, b]: Lab): Rgb {
+/** OKLab → sRGB; a colour outside sRGB is cut off at its edges. */
+export function fromOklab([L, a, b]: Lab): Rgb {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
