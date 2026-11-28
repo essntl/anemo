@@ -596,6 +596,12 @@ per device, like a phone's own player. A track that won't play (removed, or bloc
 from playing on other sites) is skipped, up to three in a row; after an interruption
 the player picks up where it was. Music keeps playing while you move between pages.
 
+The now-playing panel takes its colours from the track's cover (YouTube and SoundCloud
+artwork): the gradient, the progress bars and the active shuffle and repeat buttons,
+always dark enough for the white text. Without a cover that can be read (a radio
+stream, a picture from another site) the colours come from the track itself, the same
+every time. *Settings → Music* turns the blurred cover over the colours on and off.
+
 ## Dynamic Island
 
 The **Dynamic Island** is the small dark pill at the top of the page while the timer

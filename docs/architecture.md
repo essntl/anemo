@@ -753,6 +753,15 @@ plus generated ambient noise (Web Audio). `detect.ts` turns a pasted link into a
 source. An interrupted track resumes at its position; an unplayable one is skipped,
 at most `MAX_SKIPS` (3) in a row, so a dead playlist stops instead of spinning.
 
+**The panel's colours** are worked out in the browser: the cover is loaded with CORS
+(`artworkPalette.ts`, YouTube's and SoundCloud's picture hosts only, which both allow
+it), drawn 48 px long on a canvas, and its main colours picked (`palette.ts`: black
+bars cut off, pixels merged by closeness in OKLab, the biggest, the most saturated and
+a second tone). `look.ts` builds the gradient and darkens each colour until the panel's
+text passes WCAG AA, the blurred cover on top included. Palettes are cached per address
+in `anemo.palettes` (localStorage, 200, least recently used out). No cover, another
+host or a failed load: a gradient from a hash of the track.
+
 A YouTube track plays one of two ways. **Through the server** (Settings → Music, "Keep
 playing in the background", on by default): `GET /api/music/audio/youtube/<id>`
 (`features/music/streams.py`) has yt-dlp name the video's audio-only streams, picks one,
