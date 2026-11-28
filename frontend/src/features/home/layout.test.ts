@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, resizeWidget, WIDGET_IDS } from './layout'
+import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, type PluginWidget, resizeWidget, WIDGET_IDS, widgetName } from './layout'
 
 describe('home layout', () => {
   it('fills an empty or broken layout with the defaults', () => {
@@ -85,5 +85,26 @@ describe('widgetAvailable', () => {
     expect(widgetAvailable('today', ['tasks', 'calendar'])).toBe(false)
     // Not tied to a page that can be turned off.
     expect(widgetAvailable('ask', ['tasks', 'calendar', 'music', 'focus'])).toBe(true)
+  })
+})
+
+describe('plugin widgets on Home', () => {
+  const departures: PluginWidget = { id: 'plugin:artem.ruter/departures', name: 'Next departures', sizes: { min: [1, 1], default: [2, 1], max: [2, 2] } }
+
+  it('adds a new plugin widget hidden, at its default size, so it waits in the tray', () => {
+    const out = normalizeLayout([], [departures])
+    expect(out.find((w) => w.id === departures.id)).toEqual({ id: departures.id, w: 2, h: 1, hidden: true, pinned: false, options: {}, grid: null })
+  })
+
+  it('keeps a saved plugin widget while its plugin is off or loading, and clamps it to its sizes', () => {
+    const saved = [{ id: departures.id, w: 3, h: 3 }]
+    expect(normalizeLayout(saved).find((w) => w.id === departures.id)).toMatchObject({ w: 3, h: 3, hidden: false })
+    expect(normalizeLayout(saved, [departures]).find((w) => w.id === departures.id)).toMatchObject({ w: 2, h: 2 })
+    expect(resizeWidget(normalizeLayout(saved, [departures]), departures.id, 1, 3, [departures]).find((w) => w.id === departures.id)).toMatchObject({ w: 1, h: 2 })
+  })
+
+  it('names a plugin widget by its title', () => {
+    expect(widgetName(departures.id, [departures])).toBe('Next departures')
+    expect(widgetName('music')).toBe('Music')
   })
 })

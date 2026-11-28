@@ -29138,6 +29138,16 @@
             },
             "type": "array",
             "title": "Permissions"
+          },
+          "sizes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WidgetSizesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -33199,7 +33209,7 @@
               "$ref": "#/components/schemas/WidgetLayout"
             },
             "type": "array",
-            "maxItems": 40,
+            "maxItems": 80,
             "title": "Layout"
           },
           "mobile_layout": {
@@ -33207,7 +33217,7 @@
               "$ref": "#/components/schemas/WidgetLayout"
             },
             "type": "array",
-            "maxItems": 40,
+            "maxItems": 80,
             "title": "Mobile Layout"
           }
         },
@@ -47248,7 +47258,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "maxLength": 40,
+            "maxLength": 120,
             "minLength": 1,
             "title": "Id"
           },
@@ -47308,6 +47318,39 @@
         ],
         "title": "WidgetLayout",
         "description": "One widget on the Home page. `w` columns and `h` rows (1-3 each) in the usual\nslots; `grid`: its place on the free grid, None until Home is first arranged there\n(the browser then works it out from the slots, so nothing moves)."
+      },
+      "WidgetSizesOut": {
+        "properties": {
+          "min": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Min"
+          },
+          "default": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Default"
+          },
+          "max": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min",
+          "default",
+          "max"
+        ],
+        "title": "WidgetSizesOut",
+        "description": "A Home widget's sizes as [columns, rows] in Home's slots (1-3 each)."
       },
       "WorkFolder": {
         "properties": {

@@ -22,7 +22,9 @@ import { useOffPages } from '@/features/settings/navigation'
 import { cn } from '@/lib/cn'
 import { FreeGrid, type FreeGridActions } from './FreeGrid'
 import { firstFree, moveTo, placesOf, toFullGrid, withPlaces } from './gridPlaces'
-import { moveWidget, patchWidget, resetLayout, resizeWidget, widgetAvailable, type WidgetLayout } from './layout'
+import { isPluginWidget, moveWidget, patchWidget, resetLayout, resizeWidget, spanLimits, widgetAvailable, type WidgetId, type WidgetLayout, widgetName } from './layout'
+import { PluginHomeWidget } from '@/features/plugins/homeWidgets'
+import { usePluginHomeWidgets } from '@/features/plugins/slotData'
 import { useHomeLayout } from './useHomeLayout'
 import { useNeedsYou } from './useNeedsYou'
 import { type GridActions, WidgetGrid } from './WidgetGrid'
@@ -46,7 +48,12 @@ function greeting(hour: number): string {
 }
 
 export function HomePage() {
-  const { layout, update, ready, phone } = useHomeLayout()
+  // Plugins' widgets (enabled, approved plugins): in the tray like the built-in ones.
+  const plugins = usePluginHomeWidgets()
+  const { layout, update, ready, phone } = useHomeLayout(plugins.widgets)
+  const nameOf = (id: WidgetId) => widgetName(id, plugins.widgets)
+  // A plugin widget whose plugin is off (or still loading) keeps its place but isn't shown.
+  const available = (w: WidgetLayout) => (isPluginWidget(w.id) ? plugins.uis.has(w.id) : widgetAvailable(w.id, offPages))
   const needs = useNeedsYou()
   const offPages = useOffPages()
   const [editing, setEditing] = useState(false)
@@ -62,14 +69,14 @@ export function HomePage() {
   const now = new Date(useNow())
   // Settings > Appearance > Full width (or this page's own button): the free grid.
   const fullWidth = useFullWidth('home')
-  const off = (w: WidgetLayout) => !!w.hidden || !widgetAvailable(w.id, offPages)
+  const off = (w: WidgetLayout) => !!w.hidden || !available(w)
   // "Needs you" hides itself while empty (unless pinned).
   const showsNow = (item: WidgetLayout) => item.id !== 'needs' || !!item.pinned || (needs.ready && needs.rows.length > 0)
   const gridPlacesOf = (l: WidgetLayout[]) => placesOf(l, off, (w) => !showsNow(w))
 
   const actions: GridActions = {
     move: (id, to) => update((l) => moveWidget(l, id, to)),
-    resize: (id, w, h) => update((l) => resizeWidget(l, id, w, h)),
+    resize: (id, w, h) => update((l) => resizeWidget(l, id, w, h, plugins.widgets)),
     setHidden: (id, hidden) => update((l) => patchWidget(l, id, { hidden })),
   }
 
@@ -92,6 +99,10 @@ export function HomePage() {
   }
 
   function render(item: WidgetLayout) {
+    if (isPluginWidget(item.id)) {
+      const ui = plugins.uis.get(item.id)
+      return ui ? <PluginHomeWidget ui={ui} item={item} /> : null
+    }
     switch (item.id) {
       case 'focus': return <FocusWidget item={item} />
       case 'music': return <MusicWidget item={item} />
@@ -113,7 +124,7 @@ export function HomePage() {
   const Greeting = phone ? 'h2' : 'h1'
   const tools = editing ? (
     <div className="flex items-center gap-1.5">
-      <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => update(() => resetLayout())}>{t('Reset layout')}</Button>
+      <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => update(() => resetLayout(plugins.widgets))}>{t('Reset layout')}</Button>
       <Button size="sm" variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => setEditing(false)}>{t('Done')}</Button>
     </div>
   ) : (
@@ -152,11 +163,11 @@ export function HomePage() {
 
       {ready && fullWidth && (
         <FreeGrid layout={layout} places={gridPlacesOf(layout)} editing={editing} actions={gridActions} render={render}
-          available={(item) => widgetAvailable(item.id, offPages)} shown={showsNow} />
+          available={available} shown={showsNow} nameOf={nameOf} limits={(id) => spanLimits(id, plugins.widgets)} />
       )}
       {ready && !fullWidth && (
         <WidgetGrid layout={layout} editing={editing} actions={actions} render={render}
-          available={(item) => widgetAvailable(item.id, offPages)}
+          available={available} nameOf={nameOf}
           shown={(item) => item.id !== 'needs' || !!item.pinned || (needs.ready && needs.rows.length > 0)} />
       )}
     </div>

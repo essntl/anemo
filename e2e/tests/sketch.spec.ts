@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { answerPrompt, login, signOutAfterEach } from './helpers'
+import { answerPrompt, ignoreAppEvents, login, signOutAfterEach } from './helpers'
 
 /*
  * Sketch documents in a real browser: make one, draw a stroke (pointer events on the
@@ -27,6 +27,7 @@ test('sketches: draw, autosave with an image, embed in a document', async ({ pag
   const docTitle = `E2E sketch host ${suffix}`
   const ids: string[] = []
   const paths: string[] = []
+  await ignoreAppEvents(page) // no other worker's notice over the drawing area while drawing
   await login(page)
   try {
     // Made from the list, with its title (an endless sheet by default).

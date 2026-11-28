@@ -3,7 +3,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/client'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { type AllSettings, settingsKey, useSettings } from '@/features/settings/api'
-import { layoutFor, type WidgetLayout } from './layout'
+import { layoutFor, type PluginWidget, type WidgetLayout } from './layout'
+
+const NO_PLUGINS: readonly PluginWidget[] = []
 
 const toSaved = (layout: WidgetLayout[]) =>
   layout.map((w) => ({ id: w.id, w: w.w, h: w.h, hidden: !!w.hidden, pinned: !!w.pinned, options: w.options ?? {}, grid: w.grid ?? null }))
@@ -13,12 +15,12 @@ const toSaved = (layout: WidgetLayout[]) =>
  * change it. Changes show at once; they are saved half a second after the last one,
  * so dragging a widget across the grid sends one request, not one per swap.
  */
-export function useHomeLayout() {
+export function useHomeLayout(plugins: readonly PluginWidget[] = NO_PLUGINS) {
   const qc = useQueryClient()
   const settings = useSettings()
   const phone = !useMediaQuery(DESKTOP)
   const home = settings.data?.home
-  const layout = useMemo(() => layoutFor(home, phone), [home, phone])
+  const layout = useMemo(() => layoutFor(home, phone, plugins), [home, phone, plugins])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // The section is saved whole, so both layouts go along (as they are by then).
@@ -48,7 +50,7 @@ export function useHomeLayout() {
     (change: (layout: WidgetLayout[]) => WidgetLayout[]) => {
       const old = qc.getQueryData<AllSettings>(settingsKey)
       if (!old) return
-      const current = layoutFor(old.home, phone)
+      const current = layoutFor(old.home, phone, plugins)
       const next = change(current)
       if (next === current) return
       qc.setQueryData<AllSettings>(settingsKey, {
@@ -57,7 +59,7 @@ export function useHomeLayout() {
       })
       save()
     },
-    [qc, save, phone],
+    [qc, save, phone, plugins],
   )
   return { layout, update, ready: settings.isSuccess, phone }
 }

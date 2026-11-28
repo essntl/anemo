@@ -2,6 +2,8 @@
  * What the slots need from the contributions (`GET /api/plugins/contributions`): which UIs
  * to draw where, and the addresses of plugin pages. The components are in slots.tsx.
  */
+import { useMemo } from 'react'
+import type { PluginWidget, PluginWidgetId, Span } from '@/features/home/layout'
 import { usePluginContributions } from './api'
 import type { FramePlugin } from './host/PluginFrame'
 import { type ContributionUi, type ObjectType, objectsOf, type PluginContributionsOut } from './types'
@@ -61,4 +63,29 @@ export function usePluginCodeTabs(): PluginCodeTab[] {
 export function activeFences(data: PluginContributionsOut | undefined): string[] {
   if (!data || data.disabled_all) return []
   return [...new Set(data.fences.map((f) => f.fence))]
+}
+
+/** The id of a plugin widget in the Home layout. */
+export const homeWidgetId = (ui: Pick<ContributionUi, 'plugin' | 'id'>): PluginWidgetId => `plugin:${ui.plugin}/${ui.id}`
+
+const span = (v: readonly number[] | undefined, fallback: Span): Span => (v && v.length === 2 ? [v[0], v[1]] : fallback)
+
+/** The plugins' Home widgets (enabled, approved plugins; none with the kill switch on). */
+export function usePluginHomeWidgets(): { widgets: PluginWidget[]; uis: Map<string, ContributionUi> } {
+  const all = usePluginUis()
+  return useMemo(() => {
+    const uis = new Map<string, ContributionUi>()
+    const widgets: PluginWidget[] = []
+    for (const ui of all) {
+      if (ui.slot !== 'home.widget') continue
+      const id = homeWidgetId(ui)
+      uis.set(id, ui)
+      widgets.push({
+        id,
+        name: ui.title ?? ui.plugin_name,
+        sizes: { min: span(ui.sizes?.min, [1, 1]), default: span(ui.sizes?.default, [1, 1]), max: span(ui.sizes?.max, [3, 3]) },
+      })
+    }
+    return { widgets, uis }
+  }, [all])
 }

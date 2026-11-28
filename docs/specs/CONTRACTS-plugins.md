@@ -175,6 +175,7 @@ server.
 | `chat.block` | In a chat answer, in place of a fenced code block whose language is `fence` | `{block: {lang, text}}` | any |
 | `overlay` | A transparent, window-sized layer over Anemo's pages, mounted once per session outside the routes | `{overlay: true}` | at most 1 |
 | `code.panel` | A tab beside the open job on the **Code** page (labelled with `title`, required, and `icon`), for that job's project | `{code: {device: "<computer name>", project: "<folder name>", jobId: "<id>"\|null}}` | any |
+| `home.widget` | A widget on **Home**, offered in its widget tray (`title` required, `icon`, `sizes`) | `{widget: {w, h, px: {width, height}}}` | any |
 
 - A slot is used only if declared; the install review lists each one ("Adds a panel to
   documents").
@@ -198,6 +199,13 @@ server.
   when a job of its project changes state. Reviewed as **low** risk ("Adds a tab … to the
   Code page"); reading the project needs `code:read`. In a preview from the plugin's page
   `device` and `project` are null.
+
+- `home.widget` (spec 27 §1, additively): `sizes: {min, default, max}`, each `[columns,
+  rows]` of Home's grid (1–3; `min ≤ default ≤ max`). Starts hidden in the tray; placed,
+  resized and hidden like a built-in widget and saved with the Home layout as
+  `plugin:<id>/<ui id>`. Fills its card; `context.changed` on resize; the event
+  `widget.visible` (`{visible}`) when it scrolls out of sight or the tab hides, and back.
+  A frame that fails shows an error card with the plugin's name. Reviewed as **low** risk.
 
 ## 4. Permissions
 

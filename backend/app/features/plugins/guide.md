@@ -209,6 +209,7 @@ Each item of `contributes.ui` is one frame. `entry` is an HTML file of the packa
 | `chat.block` | In a chat answer, instead of a fenced code block whose language is `fence` | `{block: {lang, text}}` | any |
 | `overlay` | A transparent layer over Anemo's whole window, for the whole session (it stays across pages) | `{overlay: true}` | at most 1 |
 | `code.panel` | A tab beside the job on the Code page, for the project of the job the user has open | `{code: {device, project, jobId}}` | any |
+| `home.widget` | A widget on Home, in the widget tray like the built-in ones: the user puts it on Home, moves, resizes and hides it | `{widget: {w, h, px: {width, height}}}` | any |
 
 ```jsonc
 "ui": [
@@ -220,7 +221,9 @@ Each item of `contributes.ui` is one frame. `entry` is an HTML file of the packa
   { "id": "kanban", "slot": "chat.block", "fence": "today-kanban", "entry": "ui/block.html" },
   { "id": "layer", "slot": "overlay", "title": "Clock", "entry": "ui/layer.html" },
   { "id": "graph", "slot": "code.panel", "title": "Git graph", "icon": "git-branch",
-    "entry": "ui/graph.html" }
+    "entry": "ui/graph.html" },
+  { "id": "departures", "slot": "home.widget", "title": "Next departures", "icon": "bus",
+    "entry": "ui/widget.html", "sizes": { "min": [1, 1], "default": [2, 1], "max": [3, 2] } }
 ]
 ```
 
@@ -228,6 +231,33 @@ Each item of `contributes.ui` is one frame. `entry` is an HTML file of the packa
 not one another enabled plugin uses. A `chat.block` frame receives a model's output: treat
 `context.block.text` as **untrusted input** (parse it defensively, never `eval` it, escape it
 before showing it as HTML).
+
+### Home widgets
+
+A `home.widget` is a card on Home. It needs a `title` (the "Add a widget" tray and the
+review show it); `icon` is optional. `sizes` says how big it may be, as `[columns, rows]`
+of Home's grid (each 1–3; `min ≤ default ≤ max`; without `sizes`: `[1, 1]` to `[3, 3]`,
+starting at `[1, 1]`). A new widget starts **hidden**: it waits in the tray until the user
+puts it on Home, and its place and size are saved with the Home layout. A plugin may have
+several widgets.
+
+The frame fills the card. Its context is `{widget: {w, h, px: {width, height}}}`, the size
+in slots and in CSS pixels, and `context.changed` comes whenever that changes. The event
+`widget.visible` (`{visible: true|false}`) says when the widget scrolls out of sight or the
+browser tab is hidden, and when it is back: stop polling meanwhile. A widget starts
+visible. If the frame can't start, Home shows a small error card with the plugin's name in
+its place; the rest of Home is not affected.
+
+```js
+let timer = null
+const poll = () => refresh().finally(() => { timer = setTimeout(poll, 45_000) })
+anemo.on('widget.visible', ({ visible }) => {
+  clearTimeout(timer)
+  if (visible) poll()
+})
+anemo.on('context.changed', ({ widget }) => layout(widget.px.width))
+poll()
+```
 
 ### Overlays
 

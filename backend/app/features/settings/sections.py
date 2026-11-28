@@ -127,7 +127,8 @@ class WidgetLayout(BaseModel):
     slots; `grid`: its place on the free grid, None until Home is first arranged there
     (the browser then works it out from the slots, so nothing moves)."""
 
-    id: str = Field(min_length=1, max_length=40)
+    # A built-in widget's name, or "plugin:<plugin id>/<ui id>" for a plugin's widget.
+    id: str = Field(min_length=1, max_length=120)
     w: int = Field(1, ge=1, le=3)
     h: int = Field(1, ge=1, le=3)
     hidden: bool = False
@@ -142,9 +143,10 @@ class HomeSettings(BaseModel):
     """The Home page layouts: one for wider screens, one for phones (one column)."""
 
     # Empty means "the default layout" (the browser fills in the defaults).
-    layout: list[WidgetLayout] = Field(default_factory=list, max_length=40)
+    # (Up to 80: the built-in widgets and the plugins' Home widgets.)
+    layout: list[WidgetLayout] = Field(default_factory=list, max_length=80)
     # Phones: empty means "the same as `layout`" until Home is first edited on a phone.
-    mobile_layout: list[WidgetLayout] = Field(default_factory=list, max_length=40)
+    mobile_layout: list[WidgetLayout] = Field(default_factory=list, max_length=80)
 
 
 PageId = Literal[

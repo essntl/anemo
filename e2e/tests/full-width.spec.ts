@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { login, signOutAfterEach, useHomeLayout } from './helpers'
+import { ignoreAppEvents, login, signOutAfterEach, useHomeLayout } from './helpers'
 
 /*
  * Full width (Settings > Appearance): the switch, a page's own button, and Home's free
@@ -59,6 +59,7 @@ async function dragBy(page: Page, handle: Locator, place: number[], cols: number
 const parse = async (widget: Locator) => (await placeOf(widget))!.split(',').map(Number)
 
 test('full width: the setting, a page button, and Home as a free grid', async ({ page }) => {
+  await ignoreAppEvents(page) // no other worker's notice over a widget while dragging
   await login(page)
   await useHomeLayout()
   const before = (await (await page.request.get('/api/settings')).json()).home

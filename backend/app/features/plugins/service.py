@@ -44,6 +44,8 @@ from app.features.plugins.calls import CallError
 from app.features.plugins.manifest import (
     MANIFEST_FILE,
     Manifest,
+    UiItem,
+    WidgetSizes,
     is_higher,
     load,
     semver_key,
@@ -82,6 +84,7 @@ from app.features.plugins.schemas import (
     PluginResourceOut,
     PluginSource,
     PluginVersionOut,
+    WidgetSizesOut,
 )
 from app.features.profiles.models import AgentProfile
 from app.features.properties import service as properties
@@ -948,6 +951,7 @@ async def contributions(db: AsyncSession) -> PluginContributionsOut:
                     height=ui.height,
                     fence=ui.fence,
                     permissions=list(manifest.permissions),
+                    sizes=_sizes(ui),
                 )
             )
             if ui.fence:
@@ -988,6 +992,13 @@ async def contributions(db: AsyncSession) -> PluginContributionsOut:
                 )
             )
     return out
+
+
+def _sizes(ui: UiItem) -> WidgetSizesOut | None:
+    if ui.slot != "home.widget":
+        return None
+    sizes = ui.sizes or WidgetSizes()
+    return WidgetSizesOut(min=sizes.min, default=sizes.default, max=sizes.max)
 
 
 class _References(HTMLParser):

@@ -7678,6 +7678,7 @@ export interface components {
             fence: string | null;
             /** Permissions */
             permissions: string[];
+            sizes?: components["schemas"]["WidgetSizesOut"] | null;
         };
         /** ContributionOut */
         ContributionOut: {
@@ -14556,6 +14557,18 @@ export interface components {
                 [key: string]: string | null;
             };
             grid?: components["schemas"]["GridPlace"] | null;
+        };
+        /**
+         * WidgetSizesOut
+         * @description A Home widget's sizes as [columns, rows] in Home's slots (1-3 each).
+         */
+        WidgetSizesOut: {
+            /** Min */
+            min: number[];
+            /** Default */
+            default: number[];
+            /** Max */
+            max: number[];
         };
         /**
          * WorkFolder

@@ -37,7 +37,7 @@ export type ActorOut = Schemas['ActorOut']
 export type Risk = PermissionOut['risk']
 export type PluginStatus = PluginOut['status']
 export type VersionStatus = PluginVersionOut['status']
-export type Slot = 'object.panel' | 'page' | 'settings' | 'chat.block' | 'overlay' | 'code.panel'
+export type Slot = 'object.panel' | 'page' | 'settings' | 'chat.block' | 'overlay' | 'code.panel' | 'home.widget'
 export type ObjectType = 'task' | 'document' | 'event'
 
 const OBJECT_TYPES: readonly string[] = ['task', 'document', 'event']
@@ -75,6 +75,8 @@ export interface ManifestUi {
   objects?: ObjectType[]
   fence?: string
   height?: number
+  /** home.widget: [columns, rows] in Home's slots. */
+  sizes?: { min?: [number, number]; default?: [number, number]; max?: [number, number] }
 }
 
 /** A theme a plugin offers (contract §2.2): a subset of Settings > Appearance, camelCase. */
