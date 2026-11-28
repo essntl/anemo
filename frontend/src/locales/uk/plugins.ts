@@ -182,6 +182,8 @@ const messages: Messages = {
   "Its own pictures: {n} picture, {size} | Its own pictures: {n} pictures, {size}": "Власні зображення: {n} зображення, {size} | Власні зображення: {n} зображення, {size} | Власні зображення: {n} зображень, {size}",
   "{name} couldn’t be shown.": "Не вдалося показати {name}.",
   "Home widget": "Віджет головної",
+  "Island activity": "Активність в Острівці",
+  "It shows a short status in the Island and has no view of its own.": "Він показує короткий стан в Острівці й не має власного вигляду.",
 }
 
 export default messages

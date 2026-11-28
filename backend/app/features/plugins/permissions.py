@@ -351,6 +351,8 @@ def contributions(manifest: Manifest) -> list[ContributionOut]:
             "overlay": "Draws over Anemo's window (click-through)",
             "code.panel": f"Adds a tab “{ui.title}” to the Code page",
             "home.widget": f"Adds a widget “{ui.title}” to Home (you choose whether it shows)",
+            "island": "Shows a short status in the Dynamic Island and may flash a brief "
+            "alert (text only, no sound, at most one a minute; mute it in Settings > Island)",
         }[ui.slot]
         out.append(
             ContributionOut(

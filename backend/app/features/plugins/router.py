@@ -29,6 +29,7 @@ from app.features.plugins.schemas import (
     PluginDetailOut,
     PluginDiffOut,
     PluginFrameBundleOut,
+    PluginIslandOut,
     PluginListOut,
     PluginOut,
     PluginPatchIn,
@@ -56,6 +57,12 @@ async def list_plugins(db: Db) -> PluginListOut:
 async def contributions(db: Db) -> PluginContributionsOut:
     """What the slots render: enabled plugins' approved versions only."""
     return await service.contributions(db)
+
+
+@router.get("/island", response_model=PluginIslandOut)
+async def island_activities(db: Db) -> PluginIslandOut:
+    """The plugins' states in the Dynamic Island now (spec 27 §2)."""
+    return await service.island_activities(db)
 
 
 @router.get("/bundled", response_model=BundledListOut)

@@ -28,6 +28,7 @@
  *   const { viewport, anchors, route } = await anemo.layout.get()
  *   anemo.files.url('sprites/idle.gif')      // a picture of the package, as a data: URL
  *   anemo.on('code.job', ({ jobId, state }) => refresh())   // a code.panel: a job of its project
+ *   anemo.island.set({ icon: 'bus', text: '31 → Tøyen 3 min' }); anemo.island.alert({ text: 'Bus in 3 min' })
  *
  * The slots: "object.panel", "page", "settings", "chat.block", "overlay", "code.panel"
  * (a tab on the Code page; its context is {code: {device, project, jobId}}) and
@@ -196,6 +197,18 @@
     layout: Object.freeze({
       get: function () {
         return call('layout.get', {})
+      },
+    }),
+    /** The plugin's activity in the Dynamic Island (a plugin with an "island" UI). */
+    island: Object.freeze({
+      set: function (state) {
+        return call('island.set', state || {})
+      },
+      alert: function (alert) {
+        return call('island.alert', alert || {})
+      },
+      clear: function () {
+        return call('island.clear', {})
       },
     }),
     assets: Object.freeze({

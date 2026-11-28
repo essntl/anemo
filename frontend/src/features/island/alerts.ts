@@ -30,6 +30,8 @@ export interface IslandAlert {
   link?: string
   /** Can wait for a break while a focus session runs (an agent that finished, a new track). */
   deferrable?: boolean
+  /** A plugin's alert: its icon (a lucide name) or its own picture, instead of `icon`. */
+  plugin?: { icon: string | null; iconUrl: string | null }
 }
 
 export type AlertInput = Omit<IslandAlert, 'id' | 'tone' | 'duration'> & Partial<Pick<IslandAlert, 'tone' | 'duration'>>

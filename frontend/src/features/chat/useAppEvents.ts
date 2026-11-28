@@ -11,6 +11,8 @@ import { mcpKey } from '@/features/mcp/api'
 import { notificationsKey } from '@/features/notifications/api'
 import { type NotificationEvent, notificationToast } from '@/features/notifications/banner'
 import { isQuiet } from '@/features/island/alerts'
+import { type PluginIslandStateIn, setPluginIslandState } from '@/features/island/pluginActivityStore'
+import { pluginIslandAlert } from '@/features/plugins/islandActivities'
 import { showDesktopNotification } from '@/features/notifications/desktop'
 import { t } from '@/lib/i18n'
 import { alertApproval, alertRunStatus, type RunStatusEvent } from './agentAlerts'
@@ -69,6 +71,12 @@ export function useAppEvents() {
         }
       }
     }) as EventListener)
+    // A plugin's Island activity changed or it flashed an alert (spec 27 §2).
+    source.addEventListener('plugin.island', ((e: MessageEvent<string>) => {
+      const data = JSON.parse(e.data) as { plugin?: string; state?: PluginIslandStateIn | null }
+      if (typeof data.plugin === 'string') setPluginIslandState(data.plugin, data.state ?? null)
+    }) as EventListener)
+    source.addEventListener('plugin.island.alert', ((e: MessageEvent<string>) => pluginIslandAlert(qc, JSON.parse(e.data) as Record<string, unknown>)) as EventListener)
     // Memories changed (a tool saved one, or background extraction found some).
     source.addEventListener('memory.changed', () => void qc.invalidateQueries({ queryKey: ['memories'] }))
     // A document was saved (here, in another tab, or by an agent).

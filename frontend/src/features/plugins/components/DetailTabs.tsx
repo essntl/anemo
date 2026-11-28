@@ -196,6 +196,7 @@ function previewContext(ui: ManifestUi): unknown {
   // No job is open here: the panel shows what it does without a project.
   if (ui.slot === 'code.panel') return { code: { device: null, project: null, jobId: null } }
   // A widget as it would start on Home: its default size (the box below is about one slot high).
+  if (ui.slot === 'island') return { island: { state: null } }
   if (ui.slot === 'home.widget') {
     const [w, h] = ui.sizes?.default ?? [1, 1]
     return { widget: { w, h, px: { width: 0, height: 0 } } }
@@ -216,6 +217,7 @@ const SLOT_NAMES: Record<ManifestUi['slot'], string> = {
   overlay: msg('Overlay'),
   'code.panel': msg('Code page tab'),
   'home.widget': msg('Home widget'),
+  island: msg('Island activity'),
 }
 
 /**
@@ -242,7 +244,11 @@ export function PreviewPanel({ plugin, version, killed, onClose }: { plugin: Plu
             <Badge>{t(SLOT_NAMES[ui.slot])}</Badge>
             <span>{ui.title ?? ui.id}</span>
           </div>
-          {ui.slot === 'overlay' ? (
+          {ui.slot === 'island' && !ui.entry ? (
+            <p className="rounded-control border border-border bg-surface p-2 text-[12.5px] text-muted">
+              {t('It shows a short status in the Island and has no view of its own.')}
+            </p>
+          ) : ui.slot === 'overlay' ? (
             // A layer over the whole window isn't tried before it is approved.
             <p className="rounded-control border border-border bg-surface p-2 text-[12.5px] text-muted">
               {t('An overlay draws over Anemo’s window, so it only runs once this version is approved.')}

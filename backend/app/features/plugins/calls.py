@@ -62,7 +62,7 @@ from app.features.documents import paths as document_paths
 from app.features.documents import search as doc_search
 from app.features.documents import service as documents
 from app.features.documents.models import Document
-from app.features.plugins import gate, package, permissions, shapes, store
+from app.features.plugins import gate, island, package, permissions, shapes, store
 from app.features.plugins.manifest import Manifest, load
 from app.features.plugins.models import (
     Plugin,
@@ -123,6 +123,9 @@ WRITE_METHODS = frozenset(
         "events.update",
         "notifications.send",
         "templates.apply",
+        "island.set",
+        "island.clear",
+        "island.alert",
     }
 )
 # Set by the client itself (and never a cookie of Anemo's).
@@ -1068,6 +1071,68 @@ async def scripts_run(call: Call) -> Any:
     return {"runId": str(run.id)}
 
 
+# -- the Island (spec 27 §2; no permission: a plugin with an island UI) -----------------------
+
+ICON = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+
+
+class IslandSetParams(Params):
+    text: str = Field(min_length=1, max_length=40)
+    icon: str | None = Field(None, max_length=40, pattern=ICON)
+    badge: str | None = Field(None, min_length=1, max_length=8)
+    progress: float | None = Field(None, ge=0, le=1)
+    tone: island.Tone | None = None
+    ttl: int | None = Field(None, ge=island.MIN_TTL_S, le=island.MAX_TTL_S)
+
+
+class IslandAlertParams(Params):
+    text: str = Field(min_length=1, max_length=80)
+    icon: str | None = Field(None, max_length=40, pattern=ICON)
+    tone: island.Tone | None = None
+
+
+async def _island(call: Call) -> None:
+    if not any(u.slot == "island" for u in call.manifest.contributes.ui):
+        raise await call.refuse(
+            "permission_denied", "This plugin has no island activity (contributes.ui)."
+        )
+    if call.preview:
+        raise CallError("unavailable", "A version under review can't use the Island.")
+
+
+async def island_set(call: Call) -> Any:
+    p = _params(IslandSetParams, call)
+    await _island(call)
+    state = await island.set_state(
+        call.plugin.plugin_id,
+        text=" ".join(p.text.split()),
+        icon=p.icon,
+        badge=p.badge,
+        progress=p.progress,
+        tone=p.tone,
+        ttl_s=p.ttl,
+    )
+    return {"expiresAt": state.expires_at.isoformat()}
+
+
+async def island_clear(call: Call) -> Any:
+    _params(NoParams, call)
+    await _island(call)
+    await island.clear(call.plugin.plugin_id)
+    return {}
+
+
+async def island_alert(call: Call) -> Any:
+    p = _params(IslandAlertParams, call)
+    await _island(call)
+    outcome = await island.alert(
+        call.db, call.plugin.plugin_id, text=" ".join(p.text.split()), icon=p.icon, tone=p.tone
+    )
+    if outcome == "rate_limited":
+        raise CallError("rate_limited", "At most one Island alert a minute.")
+    return {"shown": outcome == "shown"}
+
+
 class TemplateParams(Params):
     template: str = Field(min_length=1, max_length=40)
 
@@ -1143,6 +1208,9 @@ METHODS: dict[str, Handler] = {
     "tools.call": tools_call,
     "scripts.run": scripts_run,
     "templates.apply": templates_apply,
+    "island.set": island_set,
+    "island.clear": island_clear,
+    "island.alert": island_alert,
 }
 
 

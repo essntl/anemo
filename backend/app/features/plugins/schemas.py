@@ -201,7 +201,7 @@ class ContributedUiOut(BaseModel):
     objects: list[str] | None
     title: str | None
     icon: str | None
-    entry: str
+    entry: str | None  # None: an island activity without a view of its own
     height: int | None
     fence: str | None
     # The approved manifest's permissions: the host checks a call against them first.
@@ -309,3 +309,25 @@ class PluginBuildChatOut(BaseModel):
     """The chat "Continue building with the assistant" started (POST /{plugin}/chat)."""
 
     conversation_id: uuid.UUID
+
+
+class IslandStateOut(BaseModel):
+    icon: str | None
+    text: str
+    badge: str | None
+    progress: float | None
+    tone: Literal["accent", "success", "info", "warning", "error"]
+    updated_at: datetime
+    expires_at: datetime
+
+
+class IslandActivityOut(BaseModel):
+    """A plugin's state in the Dynamic Island (spec 27 §2), for a tab that just opened."""
+
+    plugin: str
+    ui: str
+    state: IslandStateOut
+
+
+class PluginIslandOut(BaseModel):
+    activities: list[IslandActivityOut]

@@ -37,7 +37,7 @@ export type ActorOut = Schemas['ActorOut']
 export type Risk = PermissionOut['risk']
 export type PluginStatus = PluginOut['status']
 export type VersionStatus = PluginVersionOut['status']
-export type Slot = 'object.panel' | 'page' | 'settings' | 'chat.block' | 'overlay' | 'code.panel' | 'home.widget'
+export type Slot = 'object.panel' | 'page' | 'settings' | 'chat.block' | 'overlay' | 'code.panel' | 'home.widget' | 'island'
 export type ObjectType = 'task' | 'document' | 'event'
 
 const OBJECT_TYPES: readonly string[] = ['task', 'document', 'event']
@@ -71,7 +71,8 @@ export interface ManifestUi {
   slot: Slot
   title?: string
   icon?: string
-  entry: string
+  /** Every slot has one, except an island activity (its view is optional). */
+  entry?: string
   objects?: ObjectType[]
   fence?: string
   height?: number

@@ -2087,6 +2087,65 @@
         }
       }
     },
+    "/api/settings/island": {
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Island Settings",
+        "operationId": "put_island_settings_api_settings_island_put",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IslandSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IslandSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/devices": {
       "put": {
         "tags": [
@@ -23242,6 +23301,56 @@
         }
       }
     },
+    "/api/plugins/island": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Island Activities",
+        "description": "The plugins' states in the Dynamic Island now (spec 27 \u00a72).",
+        "operationId": "island_activities_api_plugins_island_get",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginIslandOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plugins/bundled": {
       "get": {
         "tags": [
@@ -24603,6 +24712,9 @@
           "plugins": {
             "$ref": "#/components/schemas/PluginSettings"
           },
+          "island": {
+            "$ref": "#/components/schemas/IslandSettings"
+          },
           "devices": {
             "$ref": "#/components/schemas/DeviceSettings"
           }
@@ -24632,6 +24744,7 @@
           "code",
           "images",
           "plugins",
+          "island",
           "devices"
         ],
         "title": "AllSettings"
@@ -29107,7 +29220,14 @@
             "title": "Icon"
           },
           "entry": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Entry"
           },
           "height": {
@@ -33344,6 +33464,117 @@
           "model_keys"
         ],
         "title": "ImportModelsIn"
+      },
+      "IslandActivityOut": {
+        "properties": {
+          "plugin": {
+            "type": "string",
+            "title": "Plugin"
+          },
+          "ui": {
+            "type": "string",
+            "title": "Ui"
+          },
+          "state": {
+            "$ref": "#/components/schemas/IslandStateOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plugin",
+          "ui",
+          "state"
+        ],
+        "title": "IslandActivityOut",
+        "description": "A plugin's state in the Dynamic Island (spec 27 \u00a72), for a tab that just opened."
+      },
+      "IslandSettings": {
+        "properties": {
+          "muted_plugins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Muted Plugins"
+          }
+        },
+        "type": "object",
+        "title": "IslandSettings",
+        "description": "Settings > Island: plugins whose Island activity (state and alerts) is muted\n(docs/specs/27-plugin-platform-gaps.md \u00a72)."
+      },
+      "IslandStateOut": {
+        "properties": {
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "accent",
+              "success",
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Tone"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "icon",
+          "text",
+          "badge",
+          "progress",
+          "tone",
+          "updated_at",
+          "expires_at"
+        ],
+        "title": "IslandStateOut"
       },
       "LevelOut": {
         "properties": {
@@ -37798,6 +38029,22 @@
           "hash"
         ],
         "title": "PluginFrameBundleOut"
+      },
+      "PluginIslandOut": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/IslandActivityOut"
+            },
+            "type": "array",
+            "title": "Activities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activities"
+        ],
+        "title": "PluginIslandOut"
       },
       "PluginListOut": {
         "properties": {

@@ -422,6 +422,13 @@ class PluginSettings(BaseModel):
     disabled_all: bool = False
 
 
+class IslandSettings(BaseModel):
+    """Settings > Island: plugins whose Island activity (state and alerts) is muted
+    (docs/specs/27-plugin-platform-gaps.md §2)."""
+
+    muted_plugins: list[str] = Field(default_factory=list, max_length=200)
+
+
 class DeviceSettings(BaseModel):
     """Settings › Devices (docs/specs/25-device-permission-profiles.md §7)."""
 
@@ -460,5 +467,6 @@ SECTIONS: dict[str, SectionSpec] = {
     "code": SectionSpec(CodeSettings),
     "images": SectionSpec(ImageSettings, sensitive=True),
     "plugins": SectionSpec(PluginSettings),
+    "island": SectionSpec(IslandSettings),
     "devices": SectionSpec(DeviceSettings),
 }

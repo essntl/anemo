@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { spring } from '@/lib/motion'
+import { NamedIcon, PluginIcon } from '@/features/plugins/PluginIcon'
 import type { AlertIcon, AlertTone } from './alerts'
 
 const TONE: Record<AlertTone, string> = {
@@ -47,7 +48,7 @@ export function IslandButton({ label, onClick, children, big }: { label: string;
 }
 
 /** The picture of an alert: artwork when there is one (and it loads), else its icon. */
-export function AlertBadge({ icon, image, tone }: { icon?: AlertIcon; image?: string | null; tone: AlertTone }) {
+export function AlertBadge({ icon, image, tone, plugin }: { icon?: AlertIcon; image?: string | null; tone: AlertTone; plugin?: { icon: string | null; iconUrl: string | null } }) {
   const [failed, setFailed] = useState(false)
   if (image && !failed) {
     return <img src={image} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)}
@@ -56,7 +57,12 @@ export function AlertBadge({ icon, image, tone }: { icon?: AlertIcon; image?: st
   return (
     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full [&>svg]:h-[18px] [&>svg]:w-[18px]"
       style={{ background: `color-mix(in oklab, ${TONE[tone]} 32%, transparent)`, color: TONE[tone] }}>
-      {ICONS[icon ?? 'check']}
+      {plugin ? <PluginGlyph icon={plugin.icon} iconUrl={plugin.iconUrl} /> : ICONS[icon ?? 'check']}
     </span>
   )
+}
+
+/** A plugin's icon in the Island: a lucide icon by name, else the plugin's own picture. */
+export function PluginGlyph({ icon, iconUrl, className }: { icon: string | null; iconUrl: string | null; className?: string }) {
+  return <NamedIcon name={icon} className={className} fallback={<PluginIcon url={iconUrl} size={18} className="rounded-md" />} />
 }
