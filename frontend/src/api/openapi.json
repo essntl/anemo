@@ -24267,6 +24267,449 @@
         }
       }
     },
+    "/api/plugins/{plugin}/secrets": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "List Secrets",
+        "description": "The plugin's declared secrets (set or not, never their values) and OAuth connections.",
+        "operationId": "list_secrets_api_plugins__plugin__secrets_get",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSecretsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plugins/{plugin}/secrets/{name}": {
+      "put": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Set Secret",
+        "description": "Set one of the plugin's secrets (write-only: it is never shown again).",
+        "operationId": "set_secret_api_plugins__plugin__secrets__name__put",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginSecretIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSecretsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Clear Secret",
+        "operationId": "clear_secret_api_plugins__plugin__secrets__name__delete",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSecretsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plugins/{plugin}/oauth/{oauth_id}/connect": {
+      "post": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Oauth Connect",
+        "description": "The provider's sign-in address to open (a one-time state, 10 minutes).",
+        "operationId": "oauth_connect_api_plugins__plugin__oauth__oauth_id__connect_post",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "oauth_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Oauth Id"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginOAuthStartOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plugins/{plugin}/oauth/{oauth_id}/callback": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Oauth Callback",
+        "description": "Where the provider sends the browser back. Always goes on to the plugin's page in\nSettings, which says whether it worked (`?oauth=connected|failed`).",
+        "operationId": "oauth_callback_api_plugins__plugin__oauth__oauth_id__callback_get",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "oauth_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Oauth Id"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plugins/{plugin}/oauth/{oauth_id}": {
+      "delete": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Oauth Disconnect",
+        "description": "Revoke (where the provider can) and forget the connection's tokens.",
+        "operationId": "oauth_disconnect_api_plugins__plugin__oauth__oauth_id__delete",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plugin"
+            }
+          },
+          {
+            "name": "oauth_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Oauth Id"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plugins/{plugin}/chat": {
       "post": {
         "tags": [
@@ -38067,6 +38510,87 @@
         ],
         "title": "PluginListOut"
       },
+      "PluginOAuthOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "authorize_host": {
+            "type": "string",
+            "title": "Authorize Host"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "granted_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Granted Scopes"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "can_revoke": {
+            "type": "boolean",
+            "title": "Can Revoke"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "title": "Redirect Uri"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "authorize_host",
+          "scopes",
+          "granted_scopes",
+          "connected",
+          "expires_at",
+          "can_revoke",
+          "redirect_uri"
+        ],
+        "title": "PluginOAuthOut",
+        "description": "One OAuth connection of a plugin (spec 27 \u00a75): never a token."
+      },
+      "PluginOAuthStartOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PluginOAuthStartOut"
+      },
       "PluginOut": {
         "properties": {
           "id": {
@@ -38211,6 +38735,91 @@
           "owned"
         ],
         "title": "PluginResourceOut"
+      },
+      "PluginSecretIn": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "PluginSecretIn"
+      },
+      "PluginSecretOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "allow_in_query": {
+            "type": "boolean",
+            "title": "Allow In Query"
+          },
+          "set": {
+            "type": "boolean",
+            "title": "Set"
+          },
+          "value_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "help",
+          "allow_in_query",
+          "set",
+          "value_hint"
+        ],
+        "title": "PluginSecretOut",
+        "description": "One declared secret of a plugin: whether it is set, never its value."
+      },
+      "PluginSecretsOut": {
+        "properties": {
+          "secrets": {
+            "items": {
+              "$ref": "#/components/schemas/PluginSecretOut"
+            },
+            "type": "array",
+            "title": "Secrets"
+          },
+          "oauth": {
+            "items": {
+              "$ref": "#/components/schemas/PluginOAuthOut"
+            },
+            "type": "array",
+            "title": "Oauth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secrets",
+          "oauth"
+        ],
+        "title": "PluginSecretsOut"
       },
       "PluginSettings": {
         "properties": {

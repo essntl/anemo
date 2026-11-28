@@ -9,9 +9,10 @@ assistant" (POST /{plugin}/chat) is chat_router.py.
 
 import uuid
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import RedirectResponse, Response
 
 from app.api.deps import Db, RecentAuth, client_ip
 from app.core.errors import AppError
@@ -31,8 +32,11 @@ from app.features.plugins.schemas import (
     PluginFrameBundleOut,
     PluginIslandOut,
     PluginListOut,
+    PluginOAuthStartOut,
     PluginOut,
     PluginPatchIn,
+    PluginSecretIn,
+    PluginSecretsOut,
 )
 
 router = APIRouter(prefix="/plugins", tags=["plugins"])
@@ -210,3 +214,63 @@ async def plugin_call(plugin: str, body: PluginCallIn, db: Db) -> PluginCallOut:
         preview_version=body.preview_version,
     )
     return PluginCallOut(result=result)
+
+
+# -- secrets and OAuth (spec 27 §3, §5) --------------------------------------------------------
+
+
+@router.get("/{plugin}/secrets", response_model=PluginSecretsOut)
+async def list_secrets(plugin: str, db: Db) -> PluginSecretsOut:
+    """The plugin's declared secrets (set or not, never their values) and OAuth connections."""
+    return await service.secrets_out(db, await service.get_plugin(db, plugin))
+
+
+@router.put("/{plugin}/secrets/{name}", response_model=PluginSecretsOut)
+async def set_secret(
+    plugin: str, name: str, body: PluginSecretIn, request: Request, db: Db, _: RecentAuth
+) -> PluginSecretsOut:
+    """Set one of the plugin's secrets (write-only: it is never shown again)."""
+    row = await service.get_plugin(db, plugin)
+    await service.set_secret(db, row, name[:60], body.value, ip=client_ip(request))
+    return await service.secrets_out(db, row)
+
+
+@router.delete("/{plugin}/secrets/{name}", response_model=PluginSecretsOut)
+async def clear_secret(plugin: str, name: str, request: Request, db: Db) -> PluginSecretsOut:
+    row = await service.get_plugin(db, plugin)
+    await service.clear_secret(db, row, name[:60], ip=client_ip(request))
+    return await service.secrets_out(db, row)
+
+
+@router.post("/{plugin}/oauth/{oauth_id}/connect", response_model=PluginOAuthStartOut)
+async def oauth_connect(plugin: str, oauth_id: str, db: Db, _: RecentAuth) -> PluginOAuthStartOut:
+    """The provider's sign-in address to open (a one-time state, 10 minutes)."""
+    row = await service.get_plugin(db, plugin)
+    return PluginOAuthStartOut(url=await service.oauth_start(db, row, oauth_id[:40]))
+
+
+@router.get("/{plugin}/oauth/{oauth_id}/callback", response_class=RedirectResponse)
+async def oauth_callback(
+    plugin: str,
+    oauth_id: str,
+    request: Request,
+    db: Db,
+    code: str | None = Query(None, max_length=4000),
+    state: str | None = Query(None, max_length=200),
+    error: str | None = Query(None, max_length=200),
+) -> RedirectResponse:
+    """Where the provider sends the browser back. Always goes on to the plugin's page in
+    Settings, which says whether it worked (`?oauth=connected|failed`)."""
+    row = await service.get_plugin(db, plugin)
+    outcome = await service.oauth_finish(
+        db, row, oauth_id[:40], code, state, error, ip=client_ip(request)
+    )
+    page = f"/settings/plugins/{quote(row.plugin_id)}?tab=settings&oauth={outcome}"
+    return RedirectResponse(page, status_code=303)
+
+
+@router.delete("/{plugin}/oauth/{oauth_id}", status_code=204)
+async def oauth_disconnect(plugin: str, oauth_id: str, request: Request, db: Db) -> None:
+    """Revoke (where the provider can) and forget the connection's tokens."""
+    row = await service.get_plugin(db, plugin)
+    await service.oauth_disconnect(db, row, oauth_id[:40], ip=client_ip(request))

@@ -428,6 +428,34 @@ def contributions(manifest: Manifest) -> list[ContributionOut]:
                 detail=f"The skill /{skill.id}",
             )
         )
+    for item in c.oauth:
+        authorize, _, _ = item.urls()
+        host = authorize.split("/")[2] if authorize.count("/") >= 2 else authorize
+        scopes = ", ".join(item.scopes) or "no scopes"
+        out.append(
+            ContributionOut(
+                kind="oauth",
+                id=item.id,
+                label=f"Sign in with {item.provider if item.provider != 'generic' else host}",
+                risk="high",
+                detail=f"Connects to your account at {host} with the scopes: {scopes}. Anemo "
+                "keeps the tokens and puts them into the plugin's requests; the plugin never "
+                "sees them.",
+            )
+        )
+    for secret in manifest.secrets:
+        out.append(
+            ContributionOut(
+                kind="secrets",
+                id=secret.name,
+                label=secret.label,
+                risk="low",
+                detail=f"Asks you for {secret.name}. Anemo puts it into the plugin's requests to "
+                "the hosts it may reach"
+                + (" (headers or the query string)" if secret.allow_in_query else " (headers)")
+                + "; the plugin never sees it.",
+            )
+        )
     simple: list[tuple[str, list[tuple[str, str]], str]] = [
         ("properties", [(p.id, p.label) for p in c.properties], "A property"),
         ("views", [(v.id, v.name) for v in c.views], "A saved view"),

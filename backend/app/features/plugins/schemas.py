@@ -331,3 +331,42 @@ class IslandActivityOut(BaseModel):
 
 class PluginIslandOut(BaseModel):
     activities: list[IslandActivityOut]
+
+
+class PluginSecretOut(BaseModel):
+    """One declared secret of a plugin: whether it is set, never its value."""
+
+    name: str
+    label: str
+    help: str
+    allow_in_query: bool
+    set: bool
+    value_hint: str | None  # "••••abcd"
+
+
+class PluginSecretIn(BaseModel):
+    value: str = Field(min_length=1, max_length=8000)
+
+
+class PluginSecretsOut(BaseModel):
+    secrets: list[PluginSecretOut]
+    oauth: list["PluginOAuthOut"]
+
+
+class PluginOAuthOut(BaseModel):
+    """One OAuth connection of a plugin (spec 27 §5): never a token."""
+
+    id: str
+    provider: str
+    authorize_host: str
+    scopes: list[str]
+    granted_scopes: list[str]
+    connected: bool
+    expires_at: datetime | None
+    can_revoke: bool
+    # What to register with the provider as the redirect (callback) address.
+    redirect_uri: str
+
+
+class PluginOAuthStartOut(BaseModel):
+    url: str

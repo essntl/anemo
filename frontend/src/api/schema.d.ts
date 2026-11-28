@@ -5886,6 +5886,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugins/{plugin}/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Secrets
+         * @description The plugin's declared secrets (set or not, never their values) and OAuth connections.
+         */
+        get: operations["list_secrets_api_plugins__plugin__secrets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{plugin}/secrets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Secret
+         * @description Set one of the plugin's secrets (write-only: it is never shown again).
+         */
+        put: operations["set_secret_api_plugins__plugin__secrets__name__put"];
+        post?: never;
+        /** Clear Secret */
+        delete: operations["clear_secret_api_plugins__plugin__secrets__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{plugin}/oauth/{oauth_id}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Oauth Connect
+         * @description The provider's sign-in address to open (a one-time state, 10 minutes).
+         */
+        post: operations["oauth_connect_api_plugins__plugin__oauth__oauth_id__connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{plugin}/oauth/{oauth_id}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Oauth Callback
+         * @description Where the provider sends the browser back. Always goes on to the plugin's page in
+         *     Settings, which says whether it worked (`?oauth=connected|failed`).
+         */
+        get: operations["oauth_callback_api_plugins__plugin__oauth__oauth_id__callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{plugin}/oauth/{oauth_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Oauth Disconnect
+         * @description Revoke (where the provider can) and forget the connection's tokens.
+         */
+        delete: operations["oauth_disconnect_api_plugins__plugin__oauth__oauth_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plugins/{plugin}/chat": {
         parameters: {
             query?: never;
@@ -11092,6 +11194,35 @@ export interface components {
             /** Disabled All */
             disabled_all: boolean;
         };
+        /**
+         * PluginOAuthOut
+         * @description One OAuth connection of a plugin (spec 27 §5): never a token.
+         */
+        PluginOAuthOut: {
+            /** Id */
+            id: string;
+            /** Provider */
+            provider: string;
+            /** Authorize Host */
+            authorize_host: string;
+            /** Scopes */
+            scopes: string[];
+            /** Granted Scopes */
+            granted_scopes: string[];
+            /** Connected */
+            connected: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Can Revoke */
+            can_revoke: boolean;
+            /** Redirect Uri */
+            redirect_uri: string;
+        };
+        /** PluginOAuthStartOut */
+        PluginOAuthStartOut: {
+            /** Url */
+            url: string;
+        };
         /** PluginOut */
         PluginOut: {
             /** Id */
@@ -11148,6 +11279,36 @@ export interface components {
             label: string;
             /** Owned */
             owned: boolean;
+        };
+        /** PluginSecretIn */
+        PluginSecretIn: {
+            /** Value */
+            value: string;
+        };
+        /**
+         * PluginSecretOut
+         * @description One declared secret of a plugin: whether it is set, never its value.
+         */
+        PluginSecretOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Help */
+            help: string;
+            /** Allow In Query */
+            allow_in_query: boolean;
+            /** Set */
+            set: boolean;
+            /** Value Hint */
+            value_hint: string | null;
+        };
+        /** PluginSecretsOut */
+        PluginSecretsOut: {
+            /** Secrets */
+            secrets: components["schemas"]["PluginSecretOut"][];
+            /** Oauth */
+            oauth: components["schemas"]["PluginOAuthOut"][];
         };
         /**
          * PluginSettings
@@ -27814,6 +27975,213 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PluginCallOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_secrets_api_plugins__plugin__secrets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginSecretsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_secret_api_plugins__plugin__secrets__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+                name: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginSecretIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginSecretsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_secret_api_plugins__plugin__secrets__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+                name: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginSecretsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oauth_connect_api_plugins__plugin__oauth__oauth_id__connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+                oauth_id: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginOAuthStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oauth_callback_api_plugins__plugin__oauth__oauth_id__callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path: {
+                plugin: string;
+                oauth_id: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oauth_disconnect_api_plugins__plugin__oauth__oauth_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plugin: string;
+                oauth_id: string;
+            };
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -293,3 +293,56 @@ export function useSetPluginsKillSwitch() {
     },
   }
 }
+
+// -- secrets and OAuth connections (spec 27 §3, §5) ------------------------------------------
+
+export const pluginSecretsKey = (id: string) => [...pluginsKey, 'secrets', id] as const
+
+/** A plugin's declared secrets (whether each is set; never a value) and its OAuth connections. */
+export function usePluginSecrets(id: string, enabled = true) {
+  return useQuery({
+    queryKey: pluginSecretsKey(id),
+    queryFn: async () => unwrap(await api.GET('/api/plugins/{plugin}/secrets', { params: { path: { plugin: id } } })),
+    enabled,
+  })
+}
+
+/** Set a secret (needs the password): write-only, the page never gets it back. */
+export function useSetPluginSecret(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { name: string; value: string }) =>
+      withReauth(async () =>
+        unwrap(await api.PUT('/api/plugins/{plugin}/secrets/{name}', { params: { path: { plugin: id, name: v.name } }, body: { value: v.value } })),
+      ),
+    onSuccess: (data) => qc.setQueryData(pluginSecretsKey(id), data),
+  })
+}
+
+export function useClearPluginSecret(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (name: string) =>
+      unwrap(await api.DELETE('/api/plugins/{plugin}/secrets/{name}', { params: { path: { plugin: id, name } } })),
+    onSuccess: (data) => qc.setQueryData(pluginSecretsKey(id), data),
+  })
+}
+
+/** Start an OAuth connection (needs the password): answers with the provider's address. */
+export function useConnectPluginOAuth(id: string) {
+  return useMutation({
+    mutationFn: (oauthId: string) =>
+      withReauth(async () =>
+        unwrap(await api.POST('/api/plugins/{plugin}/oauth/{oauth_id}/connect', { params: { path: { plugin: id, oauth_id: oauthId } } })),
+      ),
+  })
+}
+
+export function useDisconnectPluginOAuth(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (oauthId: string) =>
+      unwrap(await api.DELETE('/api/plugins/{plugin}/oauth/{oauth_id}', { params: { path: { plugin: id, oauth_id: oauthId } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: pluginSecretsKey(id) }),
+  })
+}

@@ -33,6 +33,7 @@ import { usePluginIncidents } from './host/incidents'
 import { PluginBadges } from './PluginBadges'
 import { PluginIcon } from './PluginIcon'
 import { beginPluginTransition, HERO, HERO_ICON, HERO_NAME, heroLayoutId, heroStyle, transitionMode } from './transition'
+import { PluginKeys } from './components/PluginKeys'
 import { manifestOf } from './types'
 
 const TABS = [
@@ -68,7 +69,10 @@ export function PluginDetailPage() {
   const approved = plugin?.versions.find((v) => v.status === 'approved') ?? null
   const pending = plugin?.versions.find((v) => v.status === 'pending') ?? null
   const settingsUi = (approved && manifestOf(approved).contributes?.ui?.find((u) => u.slot === 'settings')) || null
-  const tabs = TABS.filter((tab) => tab.id !== 'settings' || settingsUi)
+  // The Settings tab: the plugin's own settings UI, and its keys and accounts (Anemo's).
+  const shown = approved ?? pending
+  const hasKeys = !!shown && ((manifestOf(shown).secrets?.length ?? 0) > 0 || ((manifestOf(shown).contributes?.oauth as unknown[] | undefined)?.length ?? 0) > 0)
+  const tabs = TABS.filter((tab) => tab.id !== 'settings' || settingsUi || hasKeys)
   const tabParam = params.get('tab')
   const tab: Tab = tabs.some((x) => x.id === tabParam) ? (tabParam as Tab) : 'overview'
   const previewParam = params.get('preview')
@@ -199,7 +203,12 @@ export function PluginDetailPage() {
         {tab === 'versions' && <VersionsTab plugin={plugin} loading={loading} onPreview={setPreview} />}
         {tab === 'source' && <SourceTab plugin={plugin} />}
         {tab === 'data' && <DataTab plugin={plugin} />}
-        {tab === 'settings' && settingsUi && approved && <SettingsTab plugin={plugin} ui={settingsUi} version={approved} active={plugin.enabled && !killed} />}
+        {tab === 'settings' && (
+          <div className="flex flex-col gap-(--stack-gap)">
+            {hasKeys && <PluginKeys pluginId={plugin.id} active={plugin.enabled && !killed} />}
+            {settingsUi && approved && <SettingsTab plugin={plugin} ui={settingsUi} version={approved} active={plugin.enabled && !killed} />}
+          </div>
+        )}
       </div>
     </>
   )
