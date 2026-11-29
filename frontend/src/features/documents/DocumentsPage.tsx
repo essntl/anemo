@@ -88,7 +88,7 @@ export function DocumentsPage() {
         <SuggestionsReview />
         <TagSuggestionsReview />
         <BrokenLinks />
-        <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} projectName={project?.name} outside={outside} />
+        <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} outside={outside} />
       </aside>
       <section className={cn('min-w-0 flex-1', !address && 'hidden md:block')}>
         {documentId ? (

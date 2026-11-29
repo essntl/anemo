@@ -14,7 +14,7 @@ import { type PropertyDefinition, useProperties, valueLabel } from '@/features/p
 import { NewSketchDialog } from '@/features/sketch/NewSketchDialog'
 import { cn } from '@/lib/cn'
 import { formatAge, formatDateTime } from '@/lib/format'
-import { msg, rich, t } from '@/lib/i18n'
+import { msg, plural, rich, t } from '@/lib/i18n'
 import { ARCHIVED, isFinished, type ListRow, listRows, PINNED, type Vocabulary } from '../listRows'
 import { type GroupBy, OUTSIDE, type SortBy, useDocListStore, useListView } from '../docListStore'
 import { useDocumentPins } from '../usePins'
@@ -45,8 +45,8 @@ const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-sub
  *
  * `?new=document` or `?new=sketch` in the address (the command palette) asks for a new one.
  */
-export function DocumentList({ currentFolder, projectFolder, projectName, outside }: {
-  currentFolder: string; projectFolder?: string; projectName?: string; outside?: string[]
+export function DocumentList({ currentFolder, projectFolder, outside }: {
+  currentFolder: string; projectFolder?: string; outside?: string[]
 }) {
   const navigate = useNavigate()
   const documents = useDocuments()
@@ -166,14 +166,17 @@ export function DocumentList({ currentFolder, projectFolder, projectName, outsid
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title={t('Documents')} detail={projectName ?? (outside ? t('Uncategorized') : undefined)}>
-      <Button size="icon" variant="ghost" aria-label={t('New sketch')} title={t('New sketch')} onClick={() => setNewSketch(true)}>
-        <PenLine className="h-4 w-4" />
-      </Button>
-      <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} loading={create.isPending && !newSketch} onClick={() => void newDocument()}>
-        {t('New')}
-      </Button>
-      </PageHeader>
+      {/* The project chip (and so the project being looked at) leads the list, over its search. */}
+      <PageHeader title={t('Documents')}
+        count={documents.isSuccess ? plural(all.length, '1 document', '{n} documents') : undefined}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />}
+            loading={create.isPending && !newSketch} onClick={() => void newDocument()}>
+            <span className="max-md:sr-only">{t('New document')}</span>
+          </Button>
+        }
+        menu={[{ label: t('New sketch'), icon: <PenLine />, onSelect: () => setNewSketch(true) }]}
+        chipsClassName="flex flex-wrap items-center gap-2 px-3 pt-3" />
       {tidying && <TidyDialog ids={tidyIds} within={projectFolder ?? null} onClose={() => setTidying(false)} />}
       <Lingering value={newSketch}>
         {() => <NewSketchDialog busy={create.isPending} onCreate={createSketch} onClose={() => setNewSketch(false)} />}

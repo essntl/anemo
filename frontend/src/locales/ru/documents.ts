@@ -172,5 +172,6 @@ const messages: Messages = {
   "List view": "Вид списка",
   "Last change": "Последнее изменение",
   "Recent": "Недавние",
+  "1 document | {n} documents": "{n} документ | {n} документа | {n} документов",
 }
 export default messages

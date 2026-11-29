@@ -28,6 +28,8 @@ const { CodeJobList } = await import('./CodeJobList')
 
 // Radix Select scrolls to the chosen option, which jsdom can't do.
 Element.prototype.scrollIntoView ??= () => {}
+// The page's header (its ⋯ and Full width) asks for the screen's width; jsdom has no media queries.
+window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never
 
 function Where() {
   const location = useLocation()

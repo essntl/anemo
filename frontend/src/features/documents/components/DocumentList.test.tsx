@@ -77,10 +77,11 @@ describe('the list of documents', () => {
   })
 
   it('a project lists its folder and the folders in it', () => {
-    show({ projectFolder: 'thesis', projectName: 'Thesis' })
+    show({ projectFolder: 'thesis' })
     expect(titles().join(' ')).toMatch(/Chapter 3.*Meeting notes/)
     expect(screen.getAllByRole('link')).toHaveLength(2)
-    expect(screen.getByText('Thesis')).toBeInTheDocument()
+    // The page's count is of what is listed (the project's name is on the project chip).
+    expect(screen.getByText('2 documents')).toBeInTheDocument()
   })
 
   it('Uncategorized leaves out what is in a project’s folder, and keeps other folders', () => {
@@ -90,7 +91,8 @@ describe('the list of documents', () => {
     expect(screen.getByText('Recipes')).toBeInTheDocument()
     expect(screen.queryByText('Chapter 3')).toBeNull()
     expect(screen.queryByText('Meeting notes')).toBeNull()
-    expect(screen.getByText('Uncategorized')).toBeInTheDocument()
+    // The count is of what is listed (Uncategorized is said by the project chip).
+    expect(screen.getByText('2 documents')).toBeInTheDocument()
   })
 
   it('Uncategorized with no project folders lists everything, top level included', () => {
@@ -254,6 +256,9 @@ describe('a new sketch', () => {
   it('is made with its title and kind of sheet, in the folder being looked at', async () => {
     mocks.mutate.mockClear()
     show({ currentFolder: 'thesis' })
+    // In the page's ⋯ (New document is its button).
+    expect(screen.getByRole('button', { name: 'New document' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }))
     await userEvent.click(screen.getByRole('button', { name: 'New sketch' }))
     const dialog = screen.getByRole('dialog', { name: 'New sketch' })
     await userEvent.type(within(dialog).getByRole('textbox'), 'Kitchen plan')
