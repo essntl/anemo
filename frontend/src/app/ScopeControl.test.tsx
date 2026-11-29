@@ -87,6 +87,29 @@ describe('ScopeControl', () => {
     expect(screen.getByRole('button', { name: 'Showing Uncategorized' })).toBeInTheDocument()
   })
 
+  it('counts every choice, the one already chosen too, so a page can act on it (Files, spec 30)', async () => {
+    useProjectStore.setState({ scope: { projectId: 'p1', view: 'all' }, picks: 0 })
+    show()
+    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'Thesis' }))
+    expect(useProjectStore.getState().picks).toBe(1)
+    expect(scope()).toEqual({ projectId: 'p1', view: 'all' })
+  })
+
+  it("away from the project's place: dimmed, and one tap goes back instead of opening the list", async () => {
+    const back = vi.fn()
+    useProjectStore.setState({ scope: { projectId: 'p1', view: 'all' }, chipBack: back })
+    try {
+      show()
+      const chip = screen.getByRole('button', { name: 'Back to Thesis' })
+      expect(chip).toHaveAttribute('data-away', 'true')
+      await userEvent.click(chip)
+      expect(back).toHaveBeenCalledOnce()
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    } finally {
+      useProjectStore.setState({ chipBack: null })
+    }
+  })
+
   it('without projects the list offers to create one', async () => {
     show([])
     const menu = await openMenu()

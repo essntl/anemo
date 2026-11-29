@@ -12,6 +12,8 @@ Artem's review of the merged redesign on his phone and desktop (29 Nov 2026, 19:
 - **Scroll position** of a chat / document / job log is restored when you come back.
 - Audit the rest for the same kind of hole (open panels, selected tabs like Job/Git, the Inbox filter) and fix the cheap ones; list the rest in the PR.
 
+- **Files: picking a project always takes you to its folder.** Today, if you browse out of the selected project's folder by hand, the chip stays on "Anemo" (dimmed), and picking Anemo again does nothing, so the only way back is to pick another project first. Fix: picking the project always navigates to its folder, even when it's already selected. While you're outside it, the chip stays dimmed and one tap on it brings you back. Browsing folders by hand does **not** change the shared project for the other pages.
+
 ## 2. Phone fit
 - **No sideways scroll anywhere.** Add an e2e check at 360, 390 and 412 px wide on every page and on open sheets: the page and its containers do not scroll horizontally, except an allowlist of chip rows.
 - **More sheet / launcher:**
@@ -31,7 +33,43 @@ Artem's review of the merged redesign on his phone and desktop (29 Nov 2026, 19:
   - The "Queue a message" placeholder wraps.
 - **Generally:** any control that wraps or forces scrolling on a 360–412 px phone is a bug.
 
-## 3. From the last review
+## 3. Motion: one system for every page
+Artem (29 Nov, 20:04): the transitions between Chats and Inbox are nice, while the other pages feel like an afterthought. Spec 28 didn't cover motion at all.
+
+**What exists (origin/main):**
+- `motion` v14, loaded lazily, with spring presets in `lib/motion.ts`.
+- View Transitions turned on for every link in `app/router.tsx`, with the `.page` cross-fade in `app.css`.
+- A bespoke card → page morph in Settings > Plugins.
+- Reduced motion is already wired (`MotionConfig reducedMotion="user"` and the router).
+- The polish went to a few areas only. Animation classes per feature: plugins 31, chat 28, code 26, music 15, but tasks 4, documents 5, files 2, calendar 1.
+
+**Goal:** one motion language, defined once and used by every page. Chats ↔ Inbox is the quality bar.
+
+| Movement | Rule |
+|---|---|
+| Switching places (rail, tabs) | Only the content column moves. The rail, tab bar and side panels never fade or re-mount. The same transition on every page. |
+| Going deeper and back (list → detail, card → page) | Direction-aware push and pop on phone and upright tablet. Back reverses it. A shared-element morph where it helps (a row or card becomes the page, as in Plugins). Edge swipe-back on touch is a nice-to-have. |
+| Switching inside a page (List/Board, Month/Week/Day, Job/Git, Settings sections, filters, project) | A short cross-fade of the content. The Segmented indicator slides. No height jump. |
+| Overlays | Sheets slide up over a fading backdrop and can be dragged down to close. Dialogs fade and scale from 0.98. Menus and popovers fade, moving 4 px from their anchor. All of them animate out too, never vanish. |
+| Lists | Added items (task, notification, message, file) fade and slide in. Removed ones (done, dismissed, deleted) collapse out. Reordering animates (layout/FLIP). Completing a task: the check, then the row collapses. |
+| Loading | No blank or white frames. Keep the old content while a filter or project change loads (`placeholderData`). Skeletons shaped like the real content, only after ~150 ms. Nothing jumps when data arrives. |
+| Press and hover | The same feedback on every button and row. |
+
+**Rules:**
+- **Timing:** durations and easings come from one place (tokens plus `lib/motion.ts`). No one-off `duration-300`s.
+- **Performance:** animate transform and opacity only, and keep 60 fps on a mid-range phone (test with 4× CPU throttling).
+- **Reduced motion:** fades only.
+- **Shared pieces:** every page uses the shared page, list-item and sheet components, and a test fails if a route doesn't.
+
+**Review:** screenshots can't show motion, so record short videos (Playwright `recordVideo`) at 390×844 and 1440×900:
+- the rail through every page
+- list → detail → back for Chats, Docs, Code and Tasks on a phone
+- More sheet open and close, a ⋯ menu and a dialog
+- completing and deleting a task
+- switching Calendar views
+- Files folder navigation and a project switch
+
+## 4. From the last review
 - Tablet-landscape Home lost the "Needs you" card in the #163 screenshot. Check it still shows when something needs you.
 
 ## 1b. One shared project scope (added 29 Nov, Artem)

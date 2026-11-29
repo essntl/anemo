@@ -32,6 +32,13 @@ export const SCOPE_STORAGE_KEY = 'anemo-project'
  */
 interface ProjectState {
   scope: ScopeChoice
+  /** Counts every choice made with the chip, the same one again included (not kept): a page
+   *  that acts on a choice (Files goes to the project's folder) follows it. */
+  picks: number
+  /** Set by a page whose content can wander off the chosen project (Files, browsed out of the
+   *  project's folder): the chip is dimmed and a tap on it calls this to go back. Not kept. */
+  chipBack: (() => void) | null
+  setChipBack: (back: (() => void) | null) => void
   /** Choose a project. `null` leaves it, back to the view chosen last. */
   setProjectId: (id: string | null, page?: string) => void
   /** Show Uncategorized or All, and leave the project. */
@@ -42,8 +49,11 @@ export const useProjectStore = create<ProjectState>()(
   persist(
     (set) => ({
       scope: DEFAULT_SCOPE,
-      setProjectId: (projectId) => set((s) => ({ scope: { ...s.scope, projectId } })),
-      setView: (view) => set({ scope: { projectId: null, view } }),
+      picks: 0,
+      chipBack: null,
+      setChipBack: (chipBack) => set({ chipBack }),
+      setProjectId: (projectId) => set((s) => ({ scope: { ...s.scope, projectId }, picks: s.picks + 1 })),
+      setView: (view) => set((s) => ({ scope: { projectId: null, view }, picks: s.picks + 1 })),
     }),
     {
       name: SCOPE_STORAGE_KEY,

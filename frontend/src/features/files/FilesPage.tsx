@@ -3,7 +3,7 @@
  * The URL holds the state (?path=folder&file=path) so views can be linked and reloaded.
  */
 import { PageHeader } from '@/components/ui/PageHeader'
-import { useEffect, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import {
   ChevronRight,
@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
-import { useCurrentProject, useScope } from '@/app/projectStore'
+import { useCurrentProject, useProjectStore, useScope } from '@/app/projectStore'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
 import { chooseDialog, confirmDialog, promptDialog } from '@/components/ui/dialogs'
@@ -280,6 +280,28 @@ export function FilesPage() {
     if (nextFile) p.set('file', nextFile)
     setParams(p)
   }
+
+  // The project chip (spec 30 §1): picking a project, the one already chosen too, opens its
+  // folder; All projects and Uncategorized open the workspace. Browsing by hand only changes
+  // the address, never the project the other pages show.
+  const picks = useProjectStore((s) => s.picks)
+  const seenPicks = useRef(picks)
+  useEffect(() => {
+    if (picks === seenPicks.current) return
+    seenPicks.current = picks
+    const p = new URLSearchParams()
+    p.set('path', project?.files_path || '.')
+    setParams(p)
+  }, [picks, project?.files_path, setParams])
+  // Browsed out of the project's folder: the chip is dimmed, and a tap on it comes back here.
+  const home = project?.files_path
+  const away = Boolean(home) && path !== home && !path.startsWith(`${home}/`)
+  const setChipBack = useProjectStore((s) => s.setChipBack)
+  useEffect(() => {
+    if (!away || !home) return
+    setChipBack(() => setParams(new URLSearchParams({ path: home })))
+    return () => setChipBack(null)
+  }, [away, home, setChipBack, setParams])
   const open = (entry: Entry) => {
     if (entry.is_dir) {
       setQuery('')
