@@ -26,7 +26,7 @@ backend/app/
 backend/tests/ unit/ (no database), api/ (HTTP + worker code on a test database), integration/
 backend/migrations/versions/   Alembic, numbered 0001_… (see the gotchas below)
 frontend/src/
-  app/         router.tsx, AppLayout, Sidebar; shared stores (projectStore, sidebarStore, mobileNav*)
+  app/         router.tsx, AppLayout, Rail, ContextPanel, Launcher; shared stores (projectStore, sidebarStore, recentStore, mobileNav*)
   features/<x>/ pages and components of one area, api.ts (queries/mutations), stores, *.test.tsx
   components/  ui/ (Button, Dialog, Select, toast, Markdown, …), diagrams/: shared, no feature code
   lib/ hooks/  shared helpers (format.ts, cn, i18n.tsx, appLinks): no feature code

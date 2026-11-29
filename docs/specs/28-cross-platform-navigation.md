@@ -133,3 +133,14 @@ Decisions made while building it; the deviations are also listed in the PR.
 ### Not done / changed from the spec
 
 Listed in the PR as they come up.
+
+Part B (tablet and desktop shell):
+
+- **The phone menu stays for now.** The phone drawer (`Sidebar.tsx`, now only the phone menu, with `useSidebarSwipe` and `PagesFolder`) still holds the phone's chat list; part C replaces it. The desktop `Sidebar`/`SidebarRail` are gone.
+- **Tablet upright, `/chats`:** the list full width is the existing All chats page (search, filters, bulk actions), not the panel stretched. `/c/:id` has a back button to it there (`md:max-lg`).
+- **Launcher groups:** a page of no group (Home, Inbox, Chats) that is taken off the rail gets a tile at the start of Work, so it is never out of reach. Sketches has no page of its own, so no tile. Stats and Devices (a Settings section) are tiles in You, next to Settings.
+- **The rail shows only pinned places**: the old sidebar's "the page from More you are on joins the list" is not kept; the launcher marks nothing as current either.
+- **No New chat button outside Chats** on tablet and desktop (the mockup has none): the Chats panel's ＋, `G` `M`, or "New chat" in Ctrl+K.
+- **The chip on a new chat (`/`) and the Chats panel's chips are one choice** (the `chats` scope); the panel has All + projects, the chip also offers Uncategorized.
+- **Dragging a tile onto the rail** is covered by unit tests, not e2e: it changes the rail for every test running at the same time.
+- `app/recentStore.ts` joins the shared stores that features may import (`.dependency-cruiser.cjs`), like `projectStore`.
