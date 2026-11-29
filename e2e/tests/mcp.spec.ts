@@ -13,7 +13,7 @@ test('mcp settings: add a server, see why it fails, edit and remove it', async (
   await login(page)
   try {
     await page.goto('/settings/mcp')
-    await expect(page.getByRole('heading', { name: 'MCP', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'MCP', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog')
 

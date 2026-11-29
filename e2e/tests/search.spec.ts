@@ -58,7 +58,7 @@ test('search: Ctrl+K finds a task and a page, the results page filters by kind',
 test('usage page shows totals, a breakdown and periods', async ({ page }) => {
   await login(page)
   await page.goto('/settings/usage')
-  await expect(page.getByRole('heading', { name: 'Usage', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Usage', exact: true })).toBeVisible()
   await expect(page.getByText('Model calls').first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Breakdown' })).toBeVisible()
   await page.getByRole('combobox', { name: 'Period' }).click()
