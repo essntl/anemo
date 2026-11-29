@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { useProjectStore } from '@/app/projectStore'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,6 +24,10 @@ vi.mock('./api', () => ({
     }
   },
 }))
+
+// The shared project chip (spec 30) matches jobs to Anemo projects by their repository's name.
+let anemoProjects: { id: string; name: string; slug: string; archived: boolean }[] = []
+vi.mock('@/features/tasks/api', () => ({ useProjects: () => ({ data: anemoProjects }) }))
 
 const { CodeJobList } = await import('./CodeJobList')
 
@@ -56,6 +61,23 @@ describe('the Code list', () => {
     state = {}
     asked.length = 0
     vi.clearAllMocks()
+  })
+
+  it('follows the shared project chip: a job is in the Anemo project its repository is named after', () => {
+    anemoProjects = [{ id: 'p1', name: 'Anemo', slug: 'anemo', archived: false }]
+    useProjectStore.setState({ scope: { projectId: 'p1', view: 'all' } })
+    try {
+      state = { jobs: JOBS, projects: ['anemo', 'site'] }
+      show('/code')
+      expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['anemo'])
+      // The repository filter is its own thing, named so.
+      expect(screen.getByRole('combobox', { name: 'Repository' })).toHaveTextContent('All repositories')
+      act(() => useProjectStore.setState({ scope: { projectId: null, view: 'uncategorized' } }))
+      expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['site'])
+    } finally {
+      anemoProjects = []
+      useProjectStore.setState({ scope: { projectId: null, view: 'all' } })
+    }
   })
 
   it('groups threads by project, newest first, one row per thread', () => {

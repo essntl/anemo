@@ -37,7 +37,8 @@ import { useBackToClose } from './useBackToClose'
 import { useSheetSwipe } from './useSheetSwipe'
 
 /** The pages that show only what the switcher allows. */
-const SCOPED = ['/', '/home', '/tasks', '/calendar', '/documents', '/files', '/stats']
+// The pages with the project chip; it is one choice for all of them (spec 30 §1).
+const SCOPED = ['/', '/home', '/chats', '/tasks', '/calendar', '/documents', '/files', '/stats', '/code', '/notifications']
 
 export function AppLayout() {
   useAppearanceSync()

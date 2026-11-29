@@ -33,3 +33,8 @@ Artem's review of the merged redesign on his phone and desktop (29 Nov 2026, 19:
 
 ## 3. From the last review
 - Tablet-landscape Home lost the "Needs you" card in the #163 screenshot. Check it still shows when something needs you.
+
+## 1b. One shared project scope (added 29 Nov, Artem)
+Every page's project chip (Chats, Tasks, Docs, Calendar, Code, Inbox, Home, Files) is the same setting, "All projects" included. Picking it anywhere sets it everywhere; it is saved per device in localStorage and synced across tabs; a new chat gets the selected project.
+
+Implementation: `app/projectStore.ts` keeps one `scope` (key `anemo-project`, version 2; the per-page choices of spec 28 are dropped, so the app starts at All projects again), and a `storage` listener rehydrates it when another tab changes it. Code jobs carry only their repository's folder name, so a job belongs to the Anemo project with that name or slug (`features/code/projectScope.ts`); Code's own repository filter is renamed "All repositories". The Inbox filters what has a project (overdue tasks, running Code jobs); notifications, chats waiting for an event and automation runs carry no project and always show.

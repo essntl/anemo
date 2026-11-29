@@ -133,6 +133,8 @@ const messages: Messages = {
   "Job actions": "Действия с заданием",
   "Queue a message…": "Сообщение в очередь…",
   "Ask for more…": "Попросите больше…",
+  "Repository": "Репозиторий",
+  "All repositories": "Все репозитории",
 }
 
 export default messages

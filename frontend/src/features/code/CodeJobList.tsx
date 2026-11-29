@@ -3,7 +3,7 @@
  * showing its latest job, grouped by project; filters by project and state, kept in
  * the address. Refreshed by the app-wide `code.job` notice (features/chat/useAppEvents.ts).
  */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Clock, GitBranch, GitPullRequest, Plus, SquareTerminal, TriangleAlert } from 'lucide-react'
 import { errorMessage } from '@/api/client'
@@ -25,6 +25,9 @@ import { CodeUsageBar } from './UsageMeter'
 import { StateBadge } from './parts'
 import { useCodeQueue } from './queueStore'
 import { type CodeJobState, type CodeThread, JOB_STATES, groupByProject, jobDurationMs, pullRequest, toThreads } from './threads'
+import { repoInScope } from './projectScope'
+import { useScope } from '@/app/projectStore'
+import { useProjects } from '@/features/tasks/api'
 
 const STATE_FILTER: Record<CodeJobState, string> = {
   running: msg('Running'),
@@ -121,7 +124,11 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
   const filters = filtersOf(params)
   const jobs = useCodeJobs(filters)
   const pages = jobs.data?.pages
-  const groups = useMemo(() => groupByProject(toThreads(pages?.flatMap((p) => p.jobs) ?? [])), [pages])
+  // The shared project chip (spec 30): a job is in the Anemo project its repository is named after.
+  const scope = useScope()
+  const anemoProjects = useProjects().data
+  const inScope = useCallback((repo: string) => repoInScope(repo, scope, anemoProjects ?? []), [scope, anemoProjects])
+  const groups = useMemo(() => groupByProject(toThreads(pages?.flatMap((p) => p.jobs).filter((j) => inScope(j.project)) ?? [])), [pages, inScope])
   const projects = useMemo(() => {
     const names = new Set(pages?.flatMap((p) => p.projects) ?? [])
     if (filters.project) names.add(filters.project)
@@ -132,7 +139,7 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
   const filtered = Boolean(filters.project || filters.state)
 
   // Running now, of the jobs loaded (the page's count).
-  const running = useMemo(() => pages?.flatMap((p) => p.jobs).filter((j) => j.state === 'running').length ?? 0, [pages])
+  const running = useMemo(() => pages?.flatMap((p) => p.jobs).filter((j) => j.state === 'running' && inScope(j.project)).length ?? 0, [pages, inScope])
   const fullWidth = useFullWidthAction('code')
 
   const setFilter = (name: 'project' | 'state', value: string) => {
@@ -156,8 +163,9 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
         chipsClassName="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2"
         chips={
           <>
-            <Select variant="pill" aria-label={t('Project')} value={filters.project ?? ''} onValueChange={(v) => setFilter('project', v)}
-              options={[{ value: '', label: t('All projects') }, ...projects.map((p) => ({ value: p, label: p }))]} />
+            {/* The repository (a job's folder), not to be mixed up with the Anemo project chip. */}
+            <Select variant="pill" aria-label={t('Repository')} value={filters.project ?? ''} onValueChange={(v) => setFilter('project', v)}
+              options={[{ value: '', label: t('All repositories') }, ...projects.map((p) => ({ value: p, label: p }))]} />
             <Select variant="pill" aria-label={t('State')} value={filters.state ?? ''} onValueChange={(v) => setFilter('state', v)}
               options={[{ value: '', label: t('All states') }, ...JOB_STATES.map((s) => ({ value: s, label: t(STATE_FILTER[s]) }))]} />
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}

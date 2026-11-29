@@ -859,7 +859,7 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
       tasks.push(task.id)
     }
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scope: { projectId: id, view: 'all' } }, version: 2 })), project.id)
     await page.goto('/home')
 
     // The greeting and the date are the page's title, in the top bar, with the bell (the Inbox) and the avatar.
@@ -929,7 +929,7 @@ test('Home on a phone: a daily note is moved with a long press and drag, and del
     })
     expect(put.ok(), await put.text()).toBe(true)
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scope: { projectId: id, view: 'all' } }, version: 2 })), project.id)
     await page.goto('/home')
 
     const daily = page.locator('[data-widget="daily"]')

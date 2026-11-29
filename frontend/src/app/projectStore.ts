@@ -1,83 +1,71 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { pageAt } from '@/features/settings/navigation'
 import { useProjects, type Project } from '@/features/tasks/api'
 
 /** What is shown while no project is chosen: only what is in no project, or everything. */
 export type ScopeView = 'uncategorized' | 'all'
 
-/** One page's choice: a project, or (while `projectId` is null) one of the two views. */
+/** The choice: a project, or (while `projectId` is null) one of the two views. */
 export interface ScopeChoice {
   projectId: string | null
   view: ScopeView
 }
 
-/** Every page starts at All projects (spec 28 §2). */
+/** All projects until something else is chosen (spec 28 §2). */
 export const DEFAULT_SCOPE: ScopeChoice = { projectId: null, view: 'all' }
 
-/**
- * The key a page's choice is kept under: its page id (`chats` for a new chat at `/` and a
- * conversation at `/c/…`, `focus` for /stats), or the first part of the address for
- * pages that are not in the menus (/views/…).
- */
-export function scopeKey(pathname: string): string {
-  if (pathname === '/' || pathname === '') return 'chats'
-  return pageAt(pathname) ?? pathname.split('/')[1] ?? ''
-}
+/** The key it is kept under in this browser (never renamed: older choices load from it). */
+export const SCOPE_STORAGE_KEY = 'anemo-project'
 
 /**
- * What each page shows, chosen with the chip next to its title (and, for Chats, the
- * project chips of the Chats panel):
+ * What the app shows, chosen with the project chip on any page (and the Chats panel's
+ * project chips): one setting for every page (spec 30 §1), so picking a project on Tasks
+ * shows it on Chats, Docs, Calendar, Code, the Inbox, Home and Files too:
  *  - All projects (the default): everything together,
  *  - Uncategorized: only what is in no project,
- *  - a project: only that project's things, and new ones are created in it.
- * Kept per page (`scopes`), so filtering Tasks to a project leaves Documents alone.
- * Remembered on this device.
+ *  - a project: only that project's things, and new ones (a new chat too) are created in it.
+ * Remembered on this device (localStorage) and kept in step across its tabs.
  *
- * `page` is the address the app shows (kept in step by router.tsx), so `useScope()` reads
- * the current page's choice without a router.
+ * The `page` arguments are kept for the callers written for per-page scopes (spec 28) and
+ * are ignored now.
  */
 interface ProjectState {
-  page: string
-  scopes: Record<string, ScopeChoice>
-  setPage: (pathname: string) => void
-  /** Choose a project on a page (the current one by default). `null` leaves it, back to the view chosen last. */
+  scope: ScopeChoice
+  /** Choose a project. `null` leaves it, back to the view chosen last. */
   setProjectId: (id: string | null, page?: string) => void
-  /** Show Uncategorized or All on a page (the current one by default), and leave the project. */
+  /** Show Uncategorized or All, and leave the project. */
   setView: (view: ScopeView, page?: string) => void
 }
-
-const initialPage = typeof window === 'undefined' ? '/' : window.location.pathname
 
 export const useProjectStore = create<ProjectState>()(
   persist(
     (set) => ({
-      page: initialPage,
-      scopes: {},
-      setPage: (page) => set({ page }),
-      setProjectId: (projectId, page) =>
-        set((s) => {
-          const key = page ?? scopeKey(s.page)
-          return { scopes: { ...s.scopes, [key]: { ...(s.scopes[key] ?? DEFAULT_SCOPE), projectId } } }
-        }),
-      setView: (view, page) =>
-        set((s) => ({ scopes: { ...s.scopes, [page ?? scopeKey(s.page)]: { projectId: null, view } } })),
+      scope: DEFAULT_SCOPE,
+      setProjectId: (projectId) => set((s) => ({ scope: { ...s.scope, projectId } })),
+      setView: (view) => set({ scope: { projectId: null, view } }),
     }),
     {
-      name: 'anemo-project',
-      // Version 1: one choice per page. The single choice of before is not carried over:
-      // every page starts at All projects.
-      version: 1,
-      migrate: () => ({ scopes: {} }),
-      partialize: (s) => ({ scopes: s.scopes }),
+      name: SCOPE_STORAGE_KEY,
+      // Version 2: one choice for every page. The per-page choices of version 1 (spec 28)
+      // are not carried over: the app starts at All projects again.
+      version: 2,
+      migrate: () => ({ scope: DEFAULT_SCOPE }),
+      partialize: (s) => ({ scope: s.scope }),
     },
   ),
 )
 
-/** A page's choice (the current page's by default). */
-export function useScopeChoice(page?: string): ScopeChoice {
-  return useProjectStore((s) => s.scopes[page ?? scopeKey(s.page)] ?? DEFAULT_SCOPE)
+// Another tab of this browser changed it: follow.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === SCOPE_STORAGE_KEY) void useProjectStore.persist.rehydrate()
+  })
+}
+
+/** The choice (the same on every page; `page` is ignored). */
+export function useScopeChoice(_page?: string): ScopeChoice {
+  return useProjectStore((s) => s.scope)
 }
 
 /** The chosen project, or null in Uncategorized and All (also when it was deleted or archived). */
