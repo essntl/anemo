@@ -115,8 +115,11 @@ Reference: `frontend/src/features/stats/`.
 2. The route in `app/router.tsx` with `page(() => import(...), 'AreaPage')`, the entry in
    `features/search/pages.ts`, and in `PAGE_INFO` (`features/settings/navigation.ts`) plus
    `PageId` in the backend's `settings/sections.py`.
-3. A keyboard shortcut goes into `features/shortcuts/registry.ts`, nowhere else.
-4. Tests next to the code (vitest + Testing Library); an e2e spec in `e2e/tests/` for a new flow.
+3. Its layout: `<PageBody>` (the centred 960 px column; `full` for the page's Full width) with
+   `<PageHeader title count chips primary menu>` at its top: one primary button, the rest in
+   `menu` (the ⋯), filters as `chips` (spec 28 §1).
+4. A keyboard shortcut goes into `features/shortcuts/registry.ts`, nowhere else.
+5. Tests next to the code (vitest + Testing Library); an e2e spec in `e2e/tests/` for a new flow.
 
 ## Gotchas that cost jobs time
 
