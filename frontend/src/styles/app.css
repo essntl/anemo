@@ -521,7 +521,9 @@
   }
 }
 
-/* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone). */
+/* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone).
+   It, code blocks and boxes marked `data-scroll-row` (a board, a table) are the only things
+   allowed to scroll sideways on a phone: e2e/tests/mobile-fit.spec.ts (spec 30). */
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
