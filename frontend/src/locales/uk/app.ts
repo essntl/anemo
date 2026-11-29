@@ -34,5 +34,16 @@ const messages: Messages = {
   "{n} needs you | {n} need you": "{n} потребує вашої уваги | {n} потребують вашої уваги | {n} потребують вашої уваги",
   "Open menu": "Відкрити меню",
   "Chats": "Чати",
+  "Side panel": "Бічна панель",
+  "<k>G</k> then a letter jumps anywhere": "<k>G</k>, а потім літера — перехід будь-куди",
+  "Code job": "Завдання Code",
+  "Drag a tile onto the rail to pin it": "Перетягніть плитку на панель ліворуч, щоб закріпити її",
+  "Jump to a page, chat, document…": "Перейти до сторінки, чату, документа…",
+  "On the rail": "На панелі ліворуч",
+  "Work": "Робота",
+  "Account": "Обліковий запис",
+  "All pages": "Усі сторінки",
+  "Places": "Розділи",
+  "{page} is on the rail": "{page} тепер на панелі ліворуч",
 }
 export default messages

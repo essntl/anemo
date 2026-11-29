@@ -11,7 +11,8 @@ const BADGES: Partial<Record<PageId, ReactNode>> = {
   memory: <MemoryBadge />,
 }
 
-function entry(id: PageId): PageEntry {
+/** A page as the menus show it: its address, icon, name and count. */
+export function pageEntry(id: PageId): PageEntry {
   const { to, icon: Icon, label, title } = PAGE_INFO[id]
   return { to, icon: <Icon />, label: t(label), title: title && t(title), badge: BADGES[id] }
 }
@@ -23,5 +24,5 @@ function entry(id: PageId): PageEntry {
  */
 export function usePages(): { pinned: PageEntry[]; more: PageEntry[] } {
   const navigation = useNavigation()
-  return { pinned: navigation.pinned.map(entry), more: navigation.more.map(entry) }
+  return { pinned: navigation.pinned.map(pageEntry), more: navigation.more.map(pageEntry) }
 }

@@ -88,7 +88,8 @@ export function CommandPalette() {
 
 function PaletteBody({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  // It may open with text already typed (the launcher's search field hands it over).
+  const [query, setQuery] = useState(() => usePalette.getState().query)
   const [selected, setSelected] = useState(0)
   const typed = query.trim()
   const results = useSearch(useDebounced(typed, 200), { limit: 4, mode: 'keyword' })
