@@ -28,7 +28,7 @@ function DeviceFilesForm({ files }: { files: NonNullable<ReturnType<typeof useSe
       <CardHeader title={t('Files on your computers')}
         description={t('On a trusted computer with “Let Anemo read and write files” switched on in Anemo Desktop, the agent can copy files between it and the workspace. Anemo Desktop decides which folders: your home folder unless you list others, never hidden or system folders.')} />
       <CardBody className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1.5 text-[13px]">
+        <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">{t('Largest file (MB)')}</span>
           <Input className="w-32" type="number" min={MIN_MB} max={MAX_MB} value={value}
             aria-invalid={!valid} onChange={(e) => setValue(e.target.value)} />
@@ -37,8 +37,8 @@ function DeviceFilesForm({ files }: { files: NonNullable<ReturnType<typeof useSe
           onClick={() => save.mutate({ ...files, device_file_max_mb: mb })}>
           {t('Save')}
         </Button>
-        {!valid && <span className="text-[13px] text-error">{t('From {min} to {max} MB.', { min: MIN_MB, max: MAX_MB })}</span>}
-        {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
+        {!valid && <span className="text-sm text-error">{t('From {min} to {max} MB.', { min: MIN_MB, max: MAX_MB })}</span>}
+        {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
       </CardBody>
     </Card>
   )

@@ -36,7 +36,7 @@ export function TaskAttachments({ taskId, projectId }: { taskId: string | null; 
     <section aria-label={t('Attachments')}>
       <div className="mb-1.5 flex items-center gap-1.5">
         <Paperclip className="h-3.5 w-3.5 text-muted" />
-        <h3 className="flex-1 text-[13px] font-medium">{t('Attachments')}</h3>
+        <h3 className="flex-1 text-sm font-medium">{t('Attachments')}</h3>
         {taskId && (
           <>
             <button type="button" aria-label={t('Upload files')} title={t('Upload files')} onClick={() => input.current?.click()}
@@ -57,12 +57,12 @@ export function TaskAttachments({ taskId, projectId }: { taskId: string | null; 
         )}
       </div>
       {!taskId ? (
-        <p className="text-[12.5px] text-muted">{t('Add the task first, then attach files to it.')}</p>
+        <p className="text-sm text-muted">{t('Add the task first, then attach files to it.')}</p>
       ) : (
         <>
-          {upload.isPending && <p className="text-[12.5px] text-muted">{t('Uploading…')}</p>}
+          {upload.isPending && <p className="text-sm text-muted">{t('Uploading…')}</p>}
           {files.data?.length === 0 && !upload.isPending && (
-            <p className="text-[12.5px] text-muted">{t('Upload a file or pick one from Files. It stays in Files; this is a link.')}</p>
+            <p className="text-sm text-muted">{t('Upload a file or pick one from Files. It stays in Files; this is a link.')}</p>
           )}
           <ul className="flex flex-col gap-1">
             {(files.data ?? []).map((f) => (
@@ -78,8 +78,8 @@ export function TaskAttachments({ taskId, projectId }: { taskId: string | null; 
                     </span>
                   )}
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium">{f.name}</span>
-                    <span className="block truncate text-[11.5px] text-muted">{f.exists ? formatSize(f.size) : t('Missing')}</span>
+                    <span className="block truncate text-sm font-medium">{f.name}</span>
+                    <span className="block truncate text-xs text-muted">{f.exists ? formatSize(f.size) : t('Missing')}</span>
                   </span>
                 </a>
                 <Link to={`/files?path=${encodeURIComponent(parentOf(f.path) || '.')}&file=${encodeURIComponent(f.path)}`}
@@ -97,7 +97,7 @@ export function TaskAttachments({ taskId, projectId }: { taskId: string | null; 
           </ul>
         </>
       )}
-      {error && <p className="mt-1 text-[12.5px] text-error">{errorMessage(error)}</p>}
+      {error && <p className="mt-1 text-sm text-error">{errorMessage(error)}</p>}
       <Lingering value={picking}>
         {() => (
           <Dialog open={picking} onOpenChange={setPicking} title={t('Attach a file')} description={t('The file stays where it is in Files.')}>

@@ -37,21 +37,21 @@ function NewDevice({ name, kind, token, onDone }: { name: string; kind: DeviceKi
   }
   return (
     <div className="flex flex-col gap-2 rounded-control border border-border bg-surface-2 p-3" role="status">
-      <div className="text-[13px] font-medium">{t('“{name}” is added. Copy its token now: it is shown only this once.', { name })}</div>
+      <div className="text-sm font-medium">{t('“{name}” is added. Copy its token now: it is shown only this once.', { name })}</div>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-md bg-surface px-2 py-1.5 font-mono text-[12px]" data-testid="new-device-token">
+        <code className="min-w-0 flex-1 break-all rounded-md bg-surface px-2 py-1.5 font-mono text-xs" data-testid="new-device-token">
           {token}
         </code>
         <Button size="sm" icon={copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} onClick={copy}>
           {copied ? t('Copied') : t('Copy')}
         </Button>
       </div>
-      <p className="text-[12px] text-muted">
+      <p className="text-xs text-muted">
         {kind === 'computer'
           ? t('Paste it into Anemo Desktop on that computer, with this address: {address}', { address: window.location.origin })
           : t('Paste it into Anemo Voice on that phone, with this address: {address}', { address: window.location.origin })}
       </p>
-      <p className="text-[12px] text-muted">
+      <p className="text-xs text-muted">
         {t('Anyone with this token can use your workspace, except changes that need your password, until you delete the device here.')}
       </p>
       <div>
@@ -89,24 +89,24 @@ function AddDevice({ onAdded }: { onAdded: (made: { name: string; kind: DeviceKi
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <div className="flex flex-col">
-        <label htmlFor={nameId} className="mb-1.5 block text-[13px] font-medium">{t('Name')}</label>
+        <label htmlFor={nameId} className="mb-1.5 block text-sm font-medium">{t('Name')}</label>
         <Input id={nameId} aria-describedby={`${nameId}-hint`} className="sm:max-w-md" value={name} maxLength={100}
           onChange={(e) => setName(e.target.value)} placeholder={t('e.g. VM, Desk PC, Laptop')} />
-        <span id={`${nameId}-hint`} className="mt-1 block text-[12px] text-muted">
+        <span id={`${nameId}-hint`} className="mt-1 block text-xs text-muted">
           {t('The agent names the device by it, so keep it short.')}
         </span>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium">{t('Kind')}</span>
+        <span className="text-sm font-medium">{t('Kind')}</span>
         <Segmented<DeviceKind> label={t('Kind')} className="self-start" value={kind} onChange={setKind}
           options={KINDS.map((k) => ({ value: k.value, label: t(k.label) }))} />
       </div>
       {kind === 'computer' && profiles.data && profileId && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">{t('Permission profile')}</span>
+          <span className="text-sm font-medium">{t('Permission profile')}</span>
           <Select className="sm:max-w-xs" aria-label={t('Permission profile')} value={profileId} onValueChange={setChosen}
             options={profiles.data.map((p) => ({ value: p.id, label: profileName(p) }))} />
-          {profile?.preset && PRESETS[profile.preset] && <span className="text-[12px] text-muted">{t(PRESETS[profile.preset].description)}</span>}
+          {profile?.preset && PRESETS[profile.preset] && <span className="text-xs text-muted">{t(PRESETS[profile.preset].description)}</span>}
         </div>
       )}
       <div>
@@ -115,7 +115,7 @@ function AddDevice({ onAdded }: { onAdded: (made: { name: string; kind: DeviceKi
         </Button>
       </div>
       {add.isError && !(add.error instanceof ApiError && add.error.code === 'reauth_required') && (
-        <p className="text-[13px] text-error">{errorMessage(add.error)}</p>
+        <p className="text-sm text-error">{errorMessage(add.error)}</p>
       )}
     </form>
   )
@@ -159,11 +159,11 @@ function DeviceRow({ device }: { device: Device }) {
       <Icon className="h-4 w-4 shrink-0 text-muted" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-[13px] font-medium">{device.name}</span>
+          <span className="truncate text-sm font-medium">{device.name}</span>
           {device.online ? <Badge tone="success">{t('Online')}</Badge> : <Badge>{t('Offline')}</Badge>}
           {device.online && device.kind === 'computer' && !device.control && <Badge tone="warning">{t('Control off')}</Badge>}
         </div>
-        <div className="text-[12px] text-muted">
+        <div className="text-xs text-muted">
           {device.kind === 'phone' ? t('Phone') : t('Computer')} · {device.online ? t('connected now') : seen}
           {device.client_version ? ` · ${t('version {version}', { version: device.client_version })}` : ''}
         </div>
@@ -204,7 +204,7 @@ export function DevicesSettingsPage() {
           </CardBody>
         </Card>
       )}
-      {devices.isError && <p className="text-[13px] text-error">{errorMessage(devices.error)}</p>}
+      {devices.isError && <p className="text-sm text-error">{errorMessage(devices.error)}</p>}
       <DeviceProfilesCard />
       <DeviceFilesCard />
       <DeviceCodeCard />

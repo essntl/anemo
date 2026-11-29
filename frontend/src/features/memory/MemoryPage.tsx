@@ -81,13 +81,13 @@ function MemoryRow({ memory, onEdit }: { memory: Memory; onEdit: (m: Memory) => 
     <div className="rounded-card border border-border bg-card px-4 py-3 shadow-soft">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="whitespace-pre-wrap break-words text-[14px]">{memory.content}</p>
+          <p className="whitespace-pre-wrap break-words text-base">{memory.content}</p>
           {memory.replaces_content && (
-            <p className="mt-1 text-[12.5px] text-muted">
+            <p className="mt-1 text-sm text-muted">
               {t('Replaces:')} <span className="line-through">{memory.replaces_content}</span>
             </p>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
             <Badge tone={memory.kind === 'instruction' ? 'accent' : 'neutral'}>{t(KIND_LABELS[memory.kind])}</Badge>
             {memory.pinned && <Badge tone="accent"><Pin className="mr-1 h-3 w-3" />{t('Always')}</Badge>}
             {/* Where it came from and how often it was used, as one phrase; the chat as an icon link. */}
@@ -117,7 +117,7 @@ function MemoryRow({ memory, onEdit }: { memory: Memory; onEdit: (m: Memory) => 
           </Button>
         </div>
       )}
-      {error && <p className="mt-2 text-[12px] text-error">{errorMessage(error)}</p>}
+      {error && <p className="mt-2 text-xs text-error">{errorMessage(error)}</p>}
     </div>
   )
 }
@@ -144,7 +144,7 @@ export function MemoryPage() {
           <ActionMenu actions={[{ label: t('Export all (JSON)'), icon: <Download />, download: memoryExportUrl }]} />
         </div>
       </PageHeader>
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">
+      <p className="mb-4 max-w-2xl text-sm text-muted">
         {rich('What the assistant remembers about you across conversations. You can change or delete anything. <a>Settings</a>', { a: (c) => <Link to="/settings/memory" className="text-accent underline">{c}</Link> })}
         </p>
 
@@ -153,11 +153,11 @@ export function MemoryPage() {
           {TABS.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
               onClick={() => setParams(item.id === 'active' ? {} : { tab: item.id }, { replace: true })}
-              className={cn('flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors pointer-coarse:h-10 max-sm:flex-1',
+              className={cn('flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors pointer-coarse:h-10 max-sm:flex-1',
                 tab === item.id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
               {t(item.label)}
               {item.id === 'pending' && Boolean(summary.data?.pending) && (
-                <span className="rounded-full bg-warning px-1.5 text-[11px] font-semibold text-white">{summary.data?.pending}</span>
+                <span className="rounded-full bg-warning px-1.5 text-xs font-semibold text-white">{summary.data?.pending}</span>
               )}
             </button>
           ))}
@@ -167,7 +167,7 @@ export function MemoryPage() {
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search memories')} aria-label={t('Search memories')}
-          className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+          className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
       </div>
 
       {tab === 'pending' && items.length > 1 && (
@@ -181,7 +181,7 @@ export function MemoryPage() {
         </div>
       )}
 
-      {memories.isError && <p className="text-[13px] text-error">{errorMessage(memories.error)}</p>}
+      {memories.isError && <p className="text-sm text-error">{errorMessage(memories.error)}</p>}
       {memories.isSuccess && items.length === 0 && (
         <EmptyState icon={<Brain className="h-5 w-5" />}
           title={query ? t('No matches') : t(EMPTY[tab].title)}

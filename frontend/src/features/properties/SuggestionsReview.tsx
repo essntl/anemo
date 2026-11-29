@@ -19,7 +19,7 @@ function Values({ values, definitions }: { values: Record<string, unknown>; defi
   return (
     <span className="flex flex-wrap gap-1">
       {entries.map(([key, value]) => (
-        <span key={key} className="rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px]">
+        <span key={key} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs">
           {definitions.get(key)?.label ?? key}: {value === null ? t('none') : valueLabel(definitions.get(key), value)}
         </span>
       ))}
@@ -75,8 +75,8 @@ export function SuggestionsReview() {
           </>
         }>
         <div className="max-h-[60vh] overflow-auto">
-          <table className="w-full text-[13px]">
-            <thead className="text-left text-[12px] text-muted">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="w-8 py-1.5">
                   <Checkbox aria-label={t('Select all')} checked={selected.size === list.length}
@@ -91,7 +91,7 @@ export function SuggestionsReview() {
               {list.map((s) => (
                 <tr key={s.id} className="border-t border-border align-top">
                   <td className="py-2"><Checkbox aria-label={t('Apply to {title}', { title: s.title })} checked={selected.has(s.id)} onChange={() => toggle(s.id)} /></td>
-                  <td className="py-2 pr-2"><div className="font-medium">{s.title}</div><div className="text-[11.5px] text-subtle">{s.path}</div></td>
+                  <td className="py-2 pr-2"><div className="font-medium">{s.title}</div><div className="text-xs text-subtle">{s.path}</div></td>
                   <td className="py-2 pr-2"><Values values={s.current} definitions={definitions} /></td>
                   <td className="py-2"><Values values={s.suggested} definitions={definitions} /></td>
                 </tr>

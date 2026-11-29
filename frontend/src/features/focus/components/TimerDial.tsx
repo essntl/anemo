@@ -54,11 +54,11 @@ export function TimerDial({ size = 'lg' }: { size?: 'lg' | 'md' }) {
             className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none" />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="mb-1 text-[11.5px] font-semibold uppercase tracking-[0.14em]" style={{ color }}>
+          <span className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color }}>
             {timer.status === 'paused' ? t('Paused') : t(PHASE_LABEL[timer.phase])}
           </span>
           <RollingText value={formatClock(timer.remaining)}
-            className={cn('font-semibold leading-none tracking-tight', size === 'lg' ? 'text-[56px]' : 'text-[38px]')} />
+            className={cn('font-semibold leading-none tracking-tight', size === 'lg' ? 'text-display' : 'text-display-sm')} />
           <SessionDots className="mt-3" />
         </div>
       </div>

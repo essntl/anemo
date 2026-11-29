@@ -56,7 +56,7 @@ function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
         />
         <CardBody className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-surface-2 px-3 py-2.5">
-            <span className="flex items-center gap-2 text-[13.5px] font-medium">
+            <span className="flex items-center gap-2 text-base font-medium">
               <HardDrive className="h-4 w-4 text-muted" /> {t('Default for folders not listed below')}
             </span>
             <Select className="w-56" aria-label={t('Default access')} value={form.default_agent_access}
@@ -64,11 +64,11 @@ function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
               options={accessOptions} />
           </div>
           {folders.length === 0 && (
-            <p className="text-[13px] text-muted">{t('The workspace has no folders yet. Create some in Files.')}</p>
+            <p className="text-sm text-muted">{t('The workspace has no folders yet. Create some in Files.')}</p>
           )}
           {folders.map((f) => (
             <div key={f.path} className="flex flex-wrap items-center justify-between gap-3 px-3 py-1">
-              <span className="flex items-center gap-2 text-[13.5px]">
+              <span className="flex items-center gap-2 text-base">
                 <Folder className="h-4 w-4 fill-accent/20 text-accent" /> {f.name}
               </span>
               <Select className="w-56" aria-label={t('Access for {name}', { name: f.name })} value={form.folders?.[f.name] ?? ''}
@@ -80,7 +80,7 @@ function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
             </div>
           ))}
           {restricted && (
-            <div className="flex gap-2.5 rounded-control border border-warning/40 bg-warning/8 px-3 py-2.5 text-[13px]">
+            <div className="flex gap-2.5 rounded-control border border-warning/40 bg-warning/8 px-3 py-2.5 text-sm">
               <TerminalSquare className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <p>
                 {rich('Shell commands can only <em>start</em> in folders agents may change, but a running command can still reach every folder in the workspace. If a folder must stay private, set <a>Run shell commands</a> to Never, or keep that folder outside the workspace.', {
@@ -96,8 +96,8 @@ function WorkspaceForm({ initial }: { initial: WorkspaceSettings }) {
         <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(form)}>
           {t('Save')}
         </Button>
-        {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
-        {save.isSuccess && !dirty && <span className="text-[13px] text-success">{t('Saved. New agent runs use these settings.')}</span>}
+        {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
+        {save.isSuccess && !dirty && <span className="text-sm text-success">{t('Saved. New agent runs use these settings.')}</span>}
       </div>
     </div>
   )
@@ -114,8 +114,8 @@ function FilesPageCard() {
     <Card>
       <CardBody className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-[13.5px] font-medium">{t('Show the documents folder in Files')}</div>
-          <div className="text-[12.5px] text-muted">
+          <div className="text-base font-medium">{t('Show the documents folder in Files')}</div>
+          <div className="text-sm text-muted">
             {t('Documents live in documents/ and open in Documents. Turn this on to also browse that folder in Files. Agents see it either way.')}
           </div>
         </div>
@@ -124,8 +124,8 @@ function FilesPageCard() {
       </CardBody>
       <CardBody className="flex items-center justify-between gap-4 border-t border-border">
         <div>
-          <div className="text-[13.5px] font-medium">{t('Keep scratch files')}</div>
-          <div className="text-[12.5px] text-muted">
+          <div className="text-base font-medium">{t('Keep scratch files')}</div>
+          <div className="text-sm text-muted">
             {t('Agents put throwaway files (clones, build output, experiments) in scratch/. Deleting inside it needs no approval, and older files are removed automatically.')}
           </div>
         </div>
@@ -142,8 +142,8 @@ export function WorkspaceSettingsPage() {
   return (
     <div className="flex flex-col gap-(--card-gap)">
       <div>
-        <h2 className="text-lg font-semibold">{t('Workspace')}</h2>
-        <p className="text-[13px] text-muted">
+        <h2 className="text-xl font-semibold">{t('Workspace')}</h2>
+        <p className="text-sm text-muted">
           {t('The workspace is the folder mounted from your server (WORKSPACE_PATH). Agents, the file manager and your own tools on the server all see the same files.')}
         </p>
       </div>

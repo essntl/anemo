@@ -48,7 +48,7 @@ export function ContrastWarnings({ kinds }: { kinds: ContrastWarning['kind'][] }
   return (
     <ul role="status" className="mt-3 flex flex-col gap-1.5">
       {rows.map(({ mode, w }) => (
-        <li key={`${mode}-${w.kind}`} className="flex items-start gap-2 text-[12.5px] text-warning">
+        <li key={`${mode}-${w.kind}`} className="flex items-start gap-2 text-sm text-warning">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <span><span className="font-medium">{MODE_LABEL[mode]()}:</span> {warningText(w)}</span>
         </li>

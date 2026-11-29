@@ -158,14 +158,14 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         <input autoFocus value={query} placeholder={t('Search, or type a page name…')} aria-label={t('Search')}
           role="combobox" aria-expanded aria-controls="palette-list" aria-activedescendant={items[active] ? `palette-${active}` : undefined}
           onChange={(e) => { setQuery(e.target.value); setSelected(0) }} onKeyDown={onKeyDown}
-          className="h-14 min-w-0 flex-1 bg-transparent text-[17px] placeholder:text-subtle focus:outline-none md:h-[3.75rem] md:text-[18px]" />
+          className="h-14 min-w-0 flex-1 bg-transparent text-xl placeholder:text-subtle focus:outline-none md:h-[3.75rem] md:text-xl" />
         {results.isFetching && typed && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />}
         {/* Clears what was typed; with nothing typed it closes the search (handy on a phone). */}
         <button type="button" aria-label={query ? t('Clear the search') : t('Close the search')} onClick={() => (query ? setQuery('') : onDone())}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted hover:bg-surface-hover hover:text-text md:hidden">
           <X className="h-4 w-4" />
         </button>
-        <kbd className="hidden shrink-0 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-sans text-[11px] text-subtle md:block">esc</kbd>
+        <kbd className="hidden shrink-0 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-sans text-xs text-subtle md:block">esc</kbd>
       </div>
       {typed && ((results.data?.filters?.length ?? 0) > 0 || typed.includes(':')) && (
         <div className="flex flex-col gap-1.5 border-t border-border px-3 py-2">
@@ -180,7 +180,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           <li key={cycling ? `${round}:${item.key}` : item.key} role="presentation"
             className={cn(cycling && 'animate-[rise-in_320ms_var(--ease-out)_backwards]')} style={cycling ? { animationDelay: `${i * 50}ms` } : undefined}>
             {(i === 0 || items[i - 1].section !== item.section) && (
-              <div className="flex items-center px-2.5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">
+              <div className="flex items-center px-2.5 pb-1.5 pt-2 text-xs font-semibold uppercase tracking-wider text-subtle">
                 <span className="flex-1">{item.section}</span>
                 {cycling && rounds > 1 && (
                   <span className="flex items-center gap-1" aria-hidden>
@@ -202,14 +202,14 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
                 {item.iconNode ?? (item.icon && <item.icon className="h-[18px] w-[18px]" />)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14.5px] font-medium">{item.title}</span>
-                {item.detail && <span className="block truncate text-[12.5px] text-muted"><Highlighted text={item.detail} /></span>}
+                <span className="block truncate text-lg font-medium">{item.title}</span>
+                {item.detail && <span className="block truncate text-sm text-muted"><Highlighted text={item.detail} /></span>}
               </span>
               {i === active && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-subtle pointer-coarse:hidden" />}
             </button>
           </li>
         ))}
-        {items.length === 0 && <li className="px-3 py-6 text-center text-[13px] text-muted">{t('Nothing found.')}</li>}
+        {items.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">{t('Nothing found.')}</li>}
       </ul>
     </>
   )

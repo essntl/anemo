@@ -47,16 +47,16 @@ function RunRow({ run }: { run: RunListItem }) {
     <Link to={`/runs/${run.id}`}
       className="flex items-start gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-soft transition-colors hover:border-border-strong hover:bg-surface-hover">
       <div className="min-w-0 flex-1">
-        <div className="line-clamp-2 break-words text-[14px] font-medium">{run.request || t('(no request)')}</div>
+        <div className="line-clamp-2 break-words text-base font-medium">{run.request || t('(no request)')}</div>
         <div className="mt-1.5 flex min-w-0 items-center gap-2">
           <RunStatusBadge status={run.status} />
-          <span className="min-w-0 truncate text-[12px] text-muted">{meta}</span>
+          <span className="min-w-0 truncate text-xs text-muted">{meta}</span>
         </div>
-        <div className="mt-1 text-[12px] text-subtle md:hidden">
+        <div className="mt-1 text-xs text-subtle md:hidden">
           {formatWhen(run.created_at)}{numbers && ` · ${numbers}`}
         </div>
       </div>
-      <div className="hidden shrink-0 text-right text-[12px] text-muted md:block">
+      <div className="hidden shrink-0 text-right text-xs text-muted md:block">
         <div>{formatWhen(run.created_at)}</div>
         {numbers && <div className="text-subtle">{numbers}</div>}
       </div>
@@ -83,7 +83,7 @@ export function RunsPage() {
   return (
     <div className="mx-auto max-w-4xl p-4 md:px-8 md:pb-8 md:pt-2">
       <PageHeader title={t('Runs')} />
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">{t('What your agents did: every step, tool call, approval and file change.')}</p>
+      <p className="mb-4 max-w-2xl text-sm text-muted">{t('What your agents did: every step, tool call, approval and file change.')}</p>
 
       {/* The search, then the two filters as small pills next to each other. */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -91,7 +91,7 @@ export function RunsPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} onBlur={() => setParam('q', query.trim(), '')}
             placeholder={t('Search requests')} aria-label={t('Search requests')}
-            className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+            className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
         </form>
         <Select variant="pill" aria-label={t('Status')} value={status} options={STATUS_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
           onValueChange={(v) => setParam('status', v, 'all')} />
@@ -99,7 +99,7 @@ export function RunsPage() {
           onValueChange={(v) => setParam('kind', v, 'agent')} />
       </div>
 
-      {runs.isError && <p className="text-[13px] text-error">{errorMessage(runs.error)}</p>}
+      {runs.isError && <p className="text-sm text-error">{errorMessage(runs.error)}</p>}
       {runs.isSuccess && items.length === 0 && (
         <EmptyState icon={<Bot className="h-5 w-5" />} title={t('No runs here')}
           description={status === 'all' && !q ? t('Switch a chat to Agent mode and give it a task: its runs show up here.') : t('Nothing matches these filters.')} />

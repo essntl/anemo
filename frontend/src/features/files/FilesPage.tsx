@@ -61,7 +61,7 @@ import { canPickFolders, failureSummary, itemsFromDrop, itemsFromFiles, type Upl
 function Breadcrumbs({ path, onOpen }: { path: string; onOpen: (path: string) => void }) {
   const parts = path ? path.split('/') : []
   return (
-    <div className="flex min-w-0 items-center gap-1 text-[13px]">
+    <div className="flex min-w-0 items-center gap-1 text-sm">
       <button type="button" onClick={() => onOpen('')} className="flex shrink-0 items-center gap-1.5 rounded px-1.5 py-1 font-medium hover:bg-surface-hover">
         <HardDrive className="h-4 w-4 text-muted" /> {t('Workspace')}
       </button>
@@ -157,19 +157,19 @@ function Row({ entry, selected, onOpen, showPath, onShowFolder }: {
   return (
     <div
       onDoubleClick={onOpen}
-      className={cn('group flex items-center gap-3 border-b border-border px-4 py-2 text-[13px] last:border-0 max-md:py-1 max-md:pr-1 max-md:text-[15px]',
+      className={cn('group flex items-center gap-3 border-b border-border px-4 py-2 text-sm last:border-0 max-md:py-1 max-md:pr-1 max-md:text-lg',
         selected ? 'bg-accent-soft' : 'hover:bg-surface-hover', isCut && 'opacity-50')}
     >
       {entry.is_dir ? <Folder className="h-4 w-4 shrink-0 fill-accent/20 text-accent" /> : <File className="h-4 w-4 shrink-0 text-muted" />}
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 truncate py-1.5 text-left">
         {showPath ? entry.path : entry.name}
         {entry.path === SCRATCH_DIR && (
-          <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted" title={t('Agents’ throwaway files; cleaned automatically')}>{t('temporary')}</span>
+          <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted" title={t('Agents’ throwaway files; cleaned automatically')}>{t('temporary')}</span>
         )}
-        {error && <span className="ml-2 text-[12px] text-error">{errorMessage(error)}</span>}
+        {error && <span className="ml-2 text-xs text-error">{errorMessage(error)}</span>}
       </button>
-      <span className="hidden w-20 text-right text-[12px] text-muted sm:block">{entry.is_dir ? '' : formatSize(entry.size, { kbDecimals: 1 })}</span>
-      <span className="hidden w-36 text-right text-[12px] text-muted md:block">{new Date(entry.modified).toLocaleString(dateLocale())}</span>
+      <span className="hidden w-20 text-right text-xs text-muted sm:block">{entry.is_dir ? '' : formatSize(entry.size, { kbDecimals: 1 })}</span>
+      <span className="hidden w-36 text-right text-xs text-muted md:block">{new Date(entry.modified).toLocaleString(dateLocale())}</span>
       {/* Desktop: icons appear on hover (always on touch screens). Phones: a "⋯" menu. */}
       <span className="hidden w-48 justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 md:flex">
         {!entry.is_dir && (
@@ -222,7 +222,7 @@ function PasteBar({ folder }: { folder: string }) {
     rest: (c: string) => <span className="text-muted">{c}</span>,
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-accent-soft/40 px-4 py-2 text-[13px]" role="status">
+    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-accent-soft/40 px-4 py-2 text-sm" role="status">
       {mode === 'cut' ? <Scissors className="h-4 w-4 shrink-0 text-accent" /> : <Copy className="h-4 w-4 shrink-0 text-accent" />}
       <span className="min-w-0 flex-1 truncate">
         {mode === 'cut'
@@ -375,7 +375,7 @@ export function FilesPage() {
           <div className="relative order-last w-full md:order-none md:w-auto">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find by name')}
-              className="h-8 w-full rounded-control bg-surface-2 pl-8 pr-2 text-[12.5px] focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10 md:w-44" />
+              className="h-8 w-full rounded-control bg-surface-2 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10 md:w-44" />
           </div>
           {/* With a file open beside the list the buttons are icons only (they keep their names for screen readers, with a tooltip). */}
           <Button size="sm" variant="ghost" className={cn(compact && 'px-2')} aria-label={t('File')} title={t('New file')} icon={<FilePlus className="h-3.5 w-3.5" />} onClick={() => void newFile()}>{!compact && t('File')}</Button>
@@ -384,9 +384,9 @@ export function FilesPage() {
           {foldersPickable && <Button size="sm" variant="ghost" className="px-2" aria-label={t('Upload a folder')} title={t('Upload a folder')} icon={<FolderUp className="h-3.5 w-3.5" />} disabled={upload.isPending} onClick={() => pick(true)} />}
           <Button size="sm" variant="ghost" className={cn(compact && 'px-2')} aria-label={t('Trash')} title={t('Deleted files')} icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setTrashOpen(true)}>{!compact && t('Trash')}</Button>
         </header>
-        {error && <div className="border-b border-border bg-error/8 px-4 py-2 text-[12.5px] text-error">{errorMessage(error)}</div>}
+        {error && <div className="border-b border-border bg-error/8 px-4 py-2 text-sm text-error">{errorMessage(error)}</div>}
         {upload.progress && upload.progress.total > 1 && (
-          <div role="status" className="border-b border-border px-4 py-2 text-[12.5px] text-muted">
+          <div role="status" className="border-b border-border px-4 py-2 text-sm text-muted">
             {plural(upload.progress.total, 'Uploading {done} of {n} file…', 'Uploading {done} of {n} files…', { done: upload.progress.done })}
             <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2">
               <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(upload.progress.done / upload.progress.total) * 100}%` }} />
@@ -402,7 +402,7 @@ export function FilesPage() {
         >
           {!searching && path && (
             <button type="button" onClick={() => go({ path: parentOf(path), file: null })}
-              className="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-[13px] text-muted hover:bg-surface-hover max-md:py-3.5 max-md:text-[15px]">
+              className="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-sm text-muted hover:bg-surface-hover max-md:py-3.5 max-md:text-lg">
               <Folder className="h-4 w-4" /> ..
             </button>
           )}

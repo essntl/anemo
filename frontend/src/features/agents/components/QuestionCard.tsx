@@ -30,8 +30,8 @@ export function QuestionCard({ runId, call }: { runId: string; call: ToolCallVie
       <div className="flex items-start gap-2">
         <MessageCircleQuestion className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <div className="min-w-0">
-          <div className="text-[11.5px] font-medium uppercase tracking-wider text-accent">{t('The agent asks')}</div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px] font-medium">{question}</p>
+          <div className="text-xs font-medium uppercase tracking-wider text-accent">{t('The agent asks')}</div>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-base font-medium">{question}</p>
         </div>
       </div>
 
@@ -42,7 +42,7 @@ export function QuestionCard({ runId, call }: { runId: string; call: ToolCallVie
             return (
               <button key={o} type="button" disabled={decide.isPending} aria-pressed={multiple ? on : undefined}
                 onClick={() => (multiple ? setPicked(on ? picked.filter((p) => p !== o) : [...picked, o]) : answer(o))}
-                className={cn('flex min-h-9 items-center gap-1.5 rounded-control border px-3.5 py-1.5 text-left text-[13px] transition-colors disabled:opacity-50 pointer-coarse:min-h-10',
+                className={cn('flex min-h-9 items-center gap-1.5 rounded-control border px-3.5 py-1.5 text-left text-sm transition-colors disabled:opacity-50 pointer-coarse:min-h-10',
                   on ? 'border-accent bg-accent text-accent-contrast' : 'border-border-strong bg-surface hover:border-accent hover:text-accent')}>
                 {multiple && on && <Check className="h-3.5 w-3.5" />}
                 {o}
@@ -61,12 +61,12 @@ export function QuestionCard({ runId, call }: { runId: string; call: ToolCallVie
       <form onSubmit={sendOwn} className="mt-3 flex gap-2">
         <input value={own} onChange={(e) => setOwn(e.target.value)} aria-label={t('Your answer')}
           placeholder={options.length ? t('Or write your own answer…') : t('Your answer…')}
-          className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-[13.5px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
+          className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
         <Button type="submit" size="icon" variant="secondary" aria-label={t('Send answer')} disabled={!own.trim() || decide.isPending}>
           <Send className="h-4 w-4" />
         </Button>
       </form>
-      {decide.isError && <p className="mt-2 text-[12px] text-error">{errorMessage(decide.error)}</p>}
+      {decide.isError && <p className="mt-2 text-xs text-error">{errorMessage(decide.error)}</p>}
     </div>
   )
 }

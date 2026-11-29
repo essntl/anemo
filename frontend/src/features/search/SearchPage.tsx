@@ -23,7 +23,7 @@ function Group({ group, onShowAll }: { group: SearchGroup; onShowAll?: () => voi
   const info = kindInfo(group.kind)
   return (
     <section>
-      <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[12px] font-semibold uppercase tracking-wider text-subtle">
+      <h2 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wider text-subtle">
         <info.icon className="h-3.5 w-3.5" /> {t(info.label)}
       </h2>
       <div className="overflow-hidden rounded-card border border-border bg-card shadow-soft">
@@ -31,17 +31,17 @@ function Group({ group, onShowAll }: { group: SearchGroup; onShowAll?: () => voi
           <Link key={hit.id} to={hit.url}
             className="flex items-start gap-3 border-t border-border px-4 py-2.5 first:border-t-0 hover:bg-surface-hover">
             <div className="min-w-0 flex-1">
-              <div className="break-words text-[14px] font-medium">{hit.title}</div>
+              <div className="break-words text-base font-medium">{hit.title}</div>
               {hit.snippet && (
-                <div className="mt-0.5 line-clamp-2 break-words text-[12.5px] text-muted"><Highlighted text={hit.snippet} /></div>
+                <div className="mt-0.5 line-clamp-2 break-words text-sm text-muted"><Highlighted text={hit.snippet} /></div>
               )}
             </div>
-            {hit.when && <span className="shrink-0 pt-0.5 text-[12px] text-subtle">{formatWhen(hit.when)}</span>}
+            {hit.when && <span className="shrink-0 pt-0.5 text-xs text-subtle">{formatWhen(hit.when)}</span>}
           </Link>
         ))}
       </div>
       {group.has_more && onShowAll && (
-        <button type="button" onClick={onShowAll} className="mt-1.5 px-1 text-[13px] text-accent hover:underline">
+        <button type="button" onClick={onShowAll} className="mt-1.5 px-1 text-sm text-accent hover:underline">
           {t('Show more {kind}', { kind: t(info.label).toLowerCase() })}
         </button>
       )}
@@ -81,7 +81,7 @@ export function SearchPage() {
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
         <input autoFocus={!q} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={t('Search')}
           placeholder={t('Search chats, documents, tasks, files…')}
-          className="h-11 w-full rounded-control border border-border bg-surface pl-10 pr-3 text-[15px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+          className="h-11 w-full rounded-control border border-border bg-surface pl-10 pr-3 text-lg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
       </form>
       <FilterSuggestions query={typed} onPick={(next) => setTyped(next)} />
       {results.data && (results.data.filters?.length ?? 0) > 0 && (
@@ -94,14 +94,14 @@ export function SearchPage() {
       <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label={t('Kind of result')}>
         {[{ kind: null, label: msg('Everything') }, ...KINDS].map((k) => (
           <button key={k.label} type="button" role="tab" aria-selected={kind === k.kind} onClick={() => show({ kind: k.kind })}
-            className={cn('h-8 rounded-full px-3 text-[13px] font-medium transition-colors pointer-coarse:h-10',
+            className={cn('h-8 rounded-full px-3 text-sm font-medium transition-colors pointer-coarse:h-10',
               kind === k.kind ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
             {t(k.label)}
           </button>
         ))}
       </div>
 
-      {results.isError && <p className="text-[13px] text-error">{errorMessage(results.error)}</p>}
+      {results.isError && <p className="text-sm text-error">{errorMessage(results.error)}</p>}
       {!q && (
         <EmptyState icon={<Search className="h-5 w-5" />} title={t('Search your workspace')}
           description={t('Chats, documents, memories, tasks, calendar events, files and automations. Press Ctrl+K anywhere for a quick search.')} />
@@ -116,7 +116,7 @@ export function SearchPage() {
         ))}
       </div>
       {results.data?.by_meaning && groups.length > 0 && (
-        <p className="mt-4 flex items-center gap-1.5 text-[12px] text-muted">
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
           <Sparkles className="h-3.5 w-3.5" /> {t('Documents and memories were also searched by meaning, not only by these words.')}
         </p>
       )}

@@ -92,7 +92,7 @@ function ProjectDialog({ project, nextColor, onClose }: { project: Project | nul
           </Field>
         </div>
       </div>
-      {save.isError && <p className="mt-3 text-[13px] text-error">{errorMessage(save.error)}</p>}
+      {save.isError && <p className="mt-3 text-sm text-error">{errorMessage(save.error)}</p>}
     </Dialog>
   )
 }
@@ -130,18 +130,18 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
         <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-[15px] font-semibold">{project.name}</h3>
+            <h3 className="truncate text-lg font-semibold">{project.name}</h3>
             {current && <Badge tone="accent">{t('Working in this')}</Badge>}
             {project.archived && <Badge>{t('Archived')}</Badge>}
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
             <Count n={project.chats} label={plural(project.chats, 'chats', 'chats')} />
             <Count n={project.open_tasks} label={plural(project.open_tasks, 'open tasks', 'open tasks')} />
             <Count n={project.events} label={plural(project.events, 'events', 'events')} />
             <Count n={project.documents} label={plural(project.documents, 'documents', 'documents')} />
           </div>
-          {project.instructions && <p className="mt-1.5 line-clamp-2 text-[12.5px] text-subtle">{project.instructions}</p>}
-          {(save.error ?? remove.error) && <p className="mt-1 text-[12px] text-error">{errorMessage(save.error ?? remove.error)}</p>}
+          {project.instructions && <p className="mt-1.5 line-clamp-2 text-sm text-subtle">{project.instructions}</p>}
+          {(save.error ?? remove.error) && <p className="mt-1 text-xs text-error">{errorMessage(save.error ?? remove.error)}</p>}
         </div>
         {!project.archived && !current && <Button size="sm" variant="secondary" onClick={open}>{t('Open')}</Button>}
         <ActionMenu
@@ -171,8 +171,8 @@ export function ProjectsPage() {
           {t('New project')}
         </Button>
       </PageHeader>
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">{t('Each project has its own chats, tasks, calendar, documents and files.')}</p>
-      {projects.error && <p className="mb-2 text-[13px] text-error">{errorMessage(projects.error)}</p>}
+      <p className="mb-4 max-w-2xl text-sm text-muted">{t('Each project has its own chats, tasks, calendar, documents and files.')}</p>
+      {projects.error && <p className="mb-2 text-sm text-error">{errorMessage(projects.error)}</p>}
       {projects.isSuccess && all.length === 0 ? (
         <EmptyState icon={<FolderKanban className="h-5 w-5" />} title={t('No projects yet')}
           description={t('Create one to keep the chats, tasks, events, documents and files of one piece of work together.')} />

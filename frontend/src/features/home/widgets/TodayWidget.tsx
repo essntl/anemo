@@ -50,7 +50,7 @@ export function TodayWidget({ item }: { item: WidgetLayout }) {
             onAdd={(title) => create.mutateAsync({ title, due_date: today, project_id: project?.id ?? null })} />
         </div>
         {tasks.isSuccess && overdue.length === 0 && entries.length === 0 && (
-          <p className="px-2 py-4 text-center text-[13px] text-muted">
+          <p className="px-2 py-4 text-center text-sm text-muted">
             {doneToday ? t('All clear: {count} done today.', { count: doneToday }) : t('Nothing scheduled. A clear day for deep work.')}
           </p>
         )}
@@ -63,8 +63,8 @@ export function TodayWidget({ item }: { item: WidgetLayout }) {
               <li key={`${e.event.id}-${e.event.start_at}`}>
                 <Link to={`/calendar?date=${today}`} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover">
                   <span className="h-6 w-1 shrink-0 rounded-full" style={{ background: e.event.color ?? 'var(--accent)' }} />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px]">{e.event.title}</span>
-                  <span className="shrink-0 text-[11.5px] text-muted tabular-nums">{e.event.all_day ? t('All day') : timeOf(e.event.start_at)}</span>
+                  <span className="min-w-0 flex-1 truncate text-base">{e.event.title}</span>
+                  <span className="shrink-0 text-xs text-muted tabular-nums">{e.event.all_day ? t('All day') : timeOf(e.event.start_at)}</span>
                 </Link>
               </li>
             ),

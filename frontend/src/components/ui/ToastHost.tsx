@@ -82,7 +82,7 @@ function Toast({ item, paused, onDismiss, onRemove }: {
       onAnimationEnd={(e) => item.leaving && e.target === e.currentTarget && onRemove()}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onKeyDown={onKeyDown}
       style={offset ? { transform: `translateX(${offset}px)`, opacity: Math.max(0.2, 1 - Math.abs(offset) / 200) } : undefined}
-      className={cn('toast pointer-events-auto relative w-full touch-pan-y overflow-hidden rounded-card border border-border bg-card text-[13px] shadow-float',
+      className={cn('toast pointer-events-auto relative w-full touch-pan-y overflow-hidden rounded-card border border-border bg-card text-sm shadow-float',
         !drag && 'transition-[transform,opacity] duration-150 motion-reduce:transition-none')}>
       {level && <span aria-hidden className={cn('absolute inset-y-0 left-0 w-[3px]', LEVEL_EDGE[level])} />}
       <div className={cn('flex gap-3 pr-2', rich ? 'items-start py-3 pl-3.5' : 'items-center py-2 pl-4')}>
@@ -92,12 +92,12 @@ function Toast({ item, paused, onDismiss, onRemove }: {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          {item.title && <p className="break-words text-[13.5px] font-semibold leading-snug">{item.title}</p>}
+          {item.title && <p className="break-words text-base font-semibold leading-snug">{item.title}</p>}
           {item.message && (
             <p className={cn('break-words', item.title ? 'mt-0.5 line-clamp-2 text-muted' : 'leading-snug')}>{item.message}</p>
           )}
           {rich && item.action && (
-            <button type="button" className="mt-2 inline-flex h-7 items-center rounded-control bg-surface-2 px-2.5 text-[12.5px] font-medium hover:bg-surface-hover pointer-coarse:h-9"
+            <button type="button" className="mt-2 inline-flex h-7 items-center rounded-control bg-surface-2 px-2.5 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9"
               onClick={() => { item.action?.onClick(); onDismiss() }}>
               {item.action.label}
             </button>
@@ -150,11 +150,11 @@ export function ToastHost() {
       {(folded > 0 || expanded) && (
         <div className="pointer-events-auto flex justify-center gap-1.5">
           <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}
-            className="rounded-full border border-border bg-card px-3 py-1 text-[12px] font-medium text-muted shadow-soft hover:text-text pointer-coarse:py-2">
+            className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted shadow-soft hover:text-text pointer-coarse:py-2">
             {expanded ? t('Show fewer') : plural(folded, '+{n} more', '+{n} more')}
           </button>
           <button type="button" onClick={() => { dismissAll(); setExpanded(false) }}
-            className="rounded-full border border-border bg-card px-3 py-1 text-[12px] font-medium text-muted shadow-soft hover:text-text pointer-coarse:py-2">
+            className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted shadow-soft hover:text-text pointer-coarse:py-2">
             {t('Dismiss all')}
           </button>
         </div>

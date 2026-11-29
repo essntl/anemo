@@ -273,8 +273,8 @@ function Conversation() {
   const stacked = island && !desktop
   const title = (
     // Beside the Island (desktop) the title stops short of it, in the middle of the header.
-    <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold',
-      !stacked && 'island-clear-left [--island-gap:3rem] md:[--island-gap:2rem]', stacked && 'text-[14px]')}>
+    <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold',
+      !stacked && 'island-clear-left [--island-gap:3rem] md:[--island-gap:2rem]', stacked && 'text-base')}>
       {/* The title is a button: press it to rename the chat. */}
       {conversation.data ? (
         <button type="button" title={t('Rename')} aria-label={t('Rename “{title}”', { title: conversation.data.title })} onClick={() => void rename()}
@@ -284,7 +284,7 @@ function Conversation() {
       ) : ' '}
       {conversation.data?.temporary && <TemporaryLabel conversation={conversation.data} />}
       {project && (
-        <span className="hidden shrink-0 items-center gap-1 text-[12px] font-normal text-muted sm:inline-flex">
+        <span className="hidden shrink-0 items-center gap-1 text-xs font-normal text-muted sm:inline-flex">
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} /> {project.name}
         </span>
       )}
@@ -439,7 +439,7 @@ function Conversation() {
         <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-3 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-3xl')}>
           {conversation.data?.branched_from_id && (
             <Link to={`/c/${conversation.data.branched_from_id}`}
-              className="flex items-center gap-1.5 self-center rounded-full bg-surface-2 px-3 py-1 text-[12px] text-muted hover:text-text">
+              className="flex items-center gap-1.5 self-center rounded-full bg-surface-2 px-3 py-1 text-xs text-muted hover:text-text">
               <GitBranch className="h-3.5 w-3.5" /> {t('Branched from another chat')}
             </Link>
           )}
@@ -452,8 +452,8 @@ function Conversation() {
       </div>
 
       <div className={cn('mx-auto w-full px-3 pb-2 md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-3xl')}>
-        {actionError && <p className="mb-2 text-center text-[13px] text-error">{errorMessage(actionError)}</p>}
-        {warning && !activeRunId && <p className="mb-2 text-center text-[12px] text-muted">{warning}</p>}
+        {actionError && <p className="mb-2 text-center text-sm text-error">{errorMessage(actionError)}</p>}
+        {warning && !activeRunId && <p className="mb-2 text-center text-xs text-muted">{warning}</p>}
         {/* What the agent waits for stays in sight here, whatever the chat is scrolled to. */}
         <ApprovalDock runId={activeRunId} />
         <Composer
@@ -491,7 +491,7 @@ function Conversation() {
     {showRunPanel && panelRunId && (
       <aside aria-label={t('Run details')} className="flex h-full w-80 shrink-0 flex-col border-l border-border">
         <div className="flex h-12 shrink-0 items-center border-b border-border pl-5 pr-2 md:h-14">
-          <h2 className="flex-1 text-[14px] font-semibold">{t('This run')}</h2>
+          <h2 className="flex-1 text-base font-semibold">{t('This run')}</h2>
           <Button size="icon" variant="ghost" aria-label={t('Hide run details')} onClick={toggleRunPanel}><X className="h-4 w-4" /></Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto"><RunPanel runId={panelRunId} /></div>

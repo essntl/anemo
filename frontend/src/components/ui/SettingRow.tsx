@@ -54,12 +54,12 @@ export function SettingRow({
       {/* A wide control (a segmented choice) moves under the text when the row is narrow. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-52">
-          <Title className={heading ? 'text-[15px] font-semibold' : 'text-[13.5px] font-medium'}>
+          <Title className={heading ? 'text-lg font-semibold' : 'text-base font-medium'}>
             {/* A label, so clicking the name flips the switch as clicking the switch does. */}
             {hasSwitch ? <label htmlFor={id} className={cn(!disabled && 'cursor-pointer')}>{title}</label> : title}
           </Title>
           {description && (
-            <div className={cn('mt-0.5 max-w-prose text-muted', heading ? 'text-[13px]' : 'text-[12.5px]')}>{description}</div>
+            <div className={cn('mt-0.5 max-w-prose text-muted', heading ? 'text-sm' : 'text-sm')}>{description}</div>
           )}
         </div>
         {(hasSwitch || control) && (
@@ -112,7 +112,7 @@ export function FieldRow({ label, children, className }: { label: ReactNode; chi
   return (
     // Phones: the label above the control, so the control gets the whole width.
     <div className={cn('grid grid-cols-1 gap-1.5 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:items-center sm:gap-3 md:grid-cols-[7rem_minmax(0,1fr)]', className)}>
-      <span className="text-[13px] text-muted">{label}</span>
+      <span className="text-sm text-muted">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   )

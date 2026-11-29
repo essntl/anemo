@@ -18,7 +18,7 @@ export function FilterChips({ filters, className }: { filters: SearchFilter[]; c
       {filters.map((f, i) => (
         <li key={`${f.key}:${f.value}:${i}`}
           title={f.ok ? undefined : [f.message, f.suggestions.length ? t('Did you mean {values}?', { values: f.suggestions.join(', ') }) : ''].filter(Boolean).join(' ')}
-          className={cn('inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium',
+          className={cn('inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium',
             f.ok ? 'bg-accent-soft text-accent' : 'bg-error/10 text-error')}>
           {f.ok ? <SlidersHorizontal className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
           {f.label}
@@ -43,7 +43,7 @@ export function FilterSuggestions({ query, onPick }: { query: string; onPick: (q
       {options.slice(0, 12).map((o) => (
         <button key={o.id} type="button" role="option" aria-selected={false}
           onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(completeFilter(query, o.slug))}
-          className="h-7 rounded-full border border-border px-2.5 text-[12px] hover:bg-surface-hover">
+          className="h-7 rounded-full border border-border px-2.5 text-xs hover:bg-surface-hover">
           {o.label}
         </button>
       ))}

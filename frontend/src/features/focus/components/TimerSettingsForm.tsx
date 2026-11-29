@@ -37,8 +37,8 @@ function Stepper({ value, onChange, min, max, label, unit }: {
         <input type="number" inputMode="numeric" aria-label={label} min={min} max={max} value={draft ?? value}
           onChange={(e) => setDraft(e.target.value)} onBlur={(e) => commit(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          className="w-9 bg-transparent text-center text-[15px] font-semibold tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
-        {unit && <span className="text-[12px] text-muted">{unit}</span>}
+          className="w-9 bg-transparent text-center text-lg font-semibold tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+        {unit && <span className="text-xs text-muted">{unit}</span>}
       </label>
       <button type="button" className={step} aria-label={t('More: {label}', { label })} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
         <Plus className="h-4 w-4" />
@@ -51,8 +51,8 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <div className="min-w-0">
-        <div className="text-[13.5px] font-medium">{label}</div>
-        {hint && <div className="text-[12px] text-muted">{hint}</div>}
+        <div className="text-base font-medium">{label}</div>
+        {hint && <div className="text-xs text-muted">{hint}</div>}
       </div>
       {children}
     </div>
@@ -76,8 +76,8 @@ export function TimerSettingsForm() {
             onClick={() => set({ focus_minutes: p.focus, short_break_minutes: p.short, long_break_minutes: p.long })}
             className={cn('rounded-control border px-2.5 py-1.5 text-left transition-colors',
               preset === p.name ? 'border-accent bg-accent-soft' : 'border-border bg-surface-2 hover:bg-surface-hover')}>
-            <div className={cn('text-[13px] font-semibold', preset === p.name && 'text-accent')}>{t(p.name)}</div>
-            <div className="text-[11.5px] text-muted tabular-nums">{p.focus} / {p.short} / {p.long}</div>
+            <div className={cn('text-sm font-semibold', preset === p.name && 'text-accent')}>{t(p.name)}</div>
+            <div className="text-xs text-muted tabular-nums">{p.focus} / {p.short} / {p.long}</div>
           </button>
         ))}
       </div>
@@ -125,7 +125,7 @@ export function TimerSettingsForm() {
           <Switch label={t('Keep finished phases in Notifications')} checked={s.save_to_notifications} onChange={(v) => set({ save_to_notifications: v })} />
         </Row>
       </div>
-      {save.isError && <p className="mt-2 text-[12.5px] text-error">{errorMessage(save.error)}</p>}
+      {save.isError && <p className="mt-2 text-sm text-error">{errorMessage(save.error)}</p>}
     </div>
   )
 }

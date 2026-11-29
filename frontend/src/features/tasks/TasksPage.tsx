@@ -44,7 +44,7 @@ function byUrgency(a: Task, b: Task): number {
 /** From this width a task opens in a panel beside the list. */
 const VERY_WIDE = '(min-width: 1440px)'
 
-const QUICK_CHIP = "shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-[12px] font-medium text-accent"
+const QUICK_CHIP = "shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent"
 
 /** The task editor: an existing task, or a new one starting in a status. */
 type Editing = { task: Task | null; status?: TaskStatus } | null
@@ -160,11 +160,11 @@ export function TasksPage() {
       {/* Search and the view switch share one line; the filters are small pills below. */}
       <div className="mb-2 flex items-center gap-2">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} aria-label={t('Search tasks')}
-          className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
+          className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
         <div className="inline-flex shrink-0 rounded-lg bg-surface-2 p-0.5" role="radiogroup" aria-label={t('View')}>
           {([['list', t('List'), List], ['board', t('Board'), KanbanSquare]] as const).map(([id, label, Icon]) => (
             <button key={id} type="button" role="radio" aria-checked={view === id} title={label} onClick={() => setParam('view', id === 'list' ? '' : id)}
-              className={cn('relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium pointer-coarse:h-9 pointer-coarse:px-3',
+              className={cn('relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium pointer-coarse:h-9 pointer-coarse:px-3',
                 view === id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
               {/* On a phone just the icon; the name stays for screen readers. */}
               <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="max-sm:sr-only">{label}</span>
@@ -184,7 +184,7 @@ export function TasksPage() {
         )}
       </div>
 
-      {(tasks.error ?? create.error) && <p className="mb-2 text-[13px] text-error">{errorMessage(tasks.error ?? create.error)}</p>}
+      {(tasks.error ?? create.error) && <p className="mb-2 text-sm text-error">{errorMessage(tasks.error ?? create.error)}</p>}
 
       {view === 'board' ? (
         <TaskBoard tasks={shown} info={info} projects={projectMap} onOpen={(task) => setEditing({ task })}
@@ -195,7 +195,7 @@ export function TasksPage() {
             <Plus className="h-4 w-4 shrink-0 text-muted" />
             <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && quickAdd()}
               placeholder={t('Add a task: “Call the bank fri !high #errands”')} aria-label={t('Add a task')}
-              className="h-9 min-w-0 flex-1 bg-transparent text-[14px] placeholder:text-subtle focus:outline-none" />
+              className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
             {/* What was understood from the end of the text, before it is added. */}
             {understood.due_date && <span className={QUICK_CHIP}>{formatDay(understood.due_date)}</span>}
             {understood.priority > 0 && <span className={QUICK_CHIP}>{t(PRIORITY_LABELS[understood.priority])}</span>}
@@ -212,7 +212,7 @@ export function TasksPage() {
             if (!items.length) return null
             return (
               <section key={bucket} className="mb-4">
-                <h2 className={cn('mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
+                <h2 className={cn('mb-1 px-2 text-xs font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
                   {t(BUCKET_LABELS[bucket])} <span className="font-normal">{items.length}</span>
                 </h2>
                 {items.map((t) => (
@@ -225,7 +225,7 @@ export function TasksPage() {
           {finished.length > 0 && (
             <section className="mb-4">
               <button type="button" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}
-                className="mb-1 flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-subtle hover:text-text">
+                className="mb-1 flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-subtle hover:text-text">
                 <ChevronRight className={cn('h-3 w-3 transition-transform', showDone && 'rotate-90')} />
                 {t('Finished')} <span className="font-normal">{finished.length}</span>
               </button>
@@ -239,7 +239,7 @@ export function TasksPage() {
       )}
 
       {elsewhere > 0 && (
-        <p className="mt-2 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2 text-[12.5px] text-muted">
+        <p className="mt-2 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2 text-sm text-muted">
           <span className="min-w-0 flex-1">
             {scope.kind !== 'uncategorized'
               ? plural(elsewhere, '1 more open task is outside this project.', '{n} more open tasks are outside this project.')

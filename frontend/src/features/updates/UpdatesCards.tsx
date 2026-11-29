@@ -21,13 +21,13 @@ function Changes({ changes, total, label }: { changes: Change[]; total: number; 
     <div>
       <ul aria-label={label} className="flex flex-col">
         {changes.map((c) => (
-          <li key={c.sha} className="flex items-baseline gap-3 border-t border-border py-1.5 text-[13px] first:border-t-0">
+          <li key={c.sha} className="flex items-baseline gap-3 border-t border-border py-1.5 text-sm first:border-t-0">
             <span className="min-w-0 flex-1 break-words">{c.title}</span>
-            {c.date && <span className="shrink-0 text-[12px] text-subtle">{formatWhen(c.date)}</span>}
+            {c.date && <span className="shrink-0 text-xs text-subtle">{formatWhen(c.date)}</span>}
           </li>
         ))}
       </ul>
-      {total > changes.length && <p className="pt-1.5 text-[12px] text-muted">{t('and {n} older', { n: total - changes.length })}</p>}
+      {total > changes.length && <p className="pt-1.5 text-xs text-muted">{t('and {n} older', { n: total - changes.length })}</p>}
     </div>
   )
 }
@@ -41,7 +41,7 @@ function Command({ command }: { command: string }) {
   }
   return (
     <div className="flex items-center gap-2 rounded-control border border-border bg-surface-2 py-1.5 pl-3 pr-1.5">
-      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12.5px]">{command}</code>
+      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm">{command}</code>
       <Button size="sm" variant="ghost" icon={copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
         aria-label={t('Copy the update command')} onClick={() => void copy()}>
         {copied ? t('Copied') : t('Copy')}
@@ -83,14 +83,14 @@ export function UpdatesCard() {
           </Button>
         ) : undefined} />
       <CardBody className="flex flex-col gap-4">
-        {updates.isError && <p className="text-[13px] text-error">{errorMessage(updates.error)}</p>}
-        {check.isError && <p className="text-[13px] text-error">{errorMessage(check.error)}</p>}
+        {updates.isError && <p className="text-sm text-error">{errorMessage(updates.error)}</p>}
+        {check.isError && <p className="text-sm text-error">{errorMessage(check.error)}</p>}
         {u && (
           <>
-            <div className="flex items-center justify-between gap-4 text-[13px]">
+            <div className="flex items-center justify-between gap-4 text-sm">
               <div>
                 <div className="font-medium">{t('Check for updates')}</div>
-                <div className="text-[12px] text-muted">
+                <div className="text-xs text-muted">
                   {t('About once a day, ask GitHub ({repo}) how many changes its main branch has that this version doesn’t. Nothing about you is sent. Anemo never updates itself.', { repo: u.repo })}
                 </div>
               </div>
@@ -101,7 +101,7 @@ export function UpdatesCard() {
             )}
             {u.status === 'available' && (
               <div className="flex flex-col gap-2">
-                <p className="text-[13px]">{t('To update, run this in Anemo’s folder on the server:')}</p>
+                <p className="text-sm">{t('To update, run this in Anemo’s folder on the server:')}</p>
                 <Command command={u.command} />
                 {u.notice && (
                   <div>
@@ -113,11 +113,11 @@ export function UpdatesCard() {
               </div>
             )}
             {!u.commit && (
-              <p className="text-[12.5px] text-muted">
+              <p className="text-sm text-muted">
                 {rich('The prebuilt images record it. A build from a checkout does when started with <code>make up</code>, or with <code>APP_COMMIT=$(git rev-parse HEAD) docker compose up -d --build</code>.', { code: (c) => <code className="font-mono">{c}</code> })}
               </p>
             )}
-            {u.checked_at && <p className="text-[12px] text-subtle">{t('Last checked {when}', { when: formatWhen(u.checked_at) })}</p>}
+            {u.checked_at && <p className="text-xs text-subtle">{t('Last checked {when}', { when: formatWhen(u.checked_at) })}</p>}
           </>
         )}
       </CardBody>

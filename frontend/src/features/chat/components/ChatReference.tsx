@@ -25,7 +25,7 @@ export function ReferenceChip({ chat, onRemove, link }: { chat: ChatRef; onRemov
   const body = (
     <>
       <MessagesSquare className="h-4 w-4 shrink-0 text-muted" />
-      <span className="min-w-0 truncate text-[12.5px] font-medium">{chat.title || t('Chat')}</span>
+      <span className="min-w-0 truncate text-sm font-medium">{chat.title || t('Chat')}</span>
     </>
   )
   const box = 'group relative flex h-9 max-w-56 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3'
@@ -78,16 +78,16 @@ export function ChatPickerDialog({ exclude, onPick, onClose }: {
     >
       <Input value={text} autoFocus placeholder={t('Search your chats…')} aria-label={t('Search your chats')} onChange={(e) => setText(e.target.value)} />
       <div className="mt-3 max-h-[45vh] overflow-y-auto rounded-control border border-border">
-        {chats.isPending && <p className="p-4 text-[13px] text-muted">{t('Loading…')}</p>}
-        {chats.isError && <p className="p-4 text-[13px] text-error">{errorMessage(chats.error)}</p>}
-        {chats.data && shown.length === 0 && <p className="p-4 text-[13px] text-muted">{t('No other chats match.')}</p>}
+        {chats.isPending && <p className="p-4 text-sm text-muted">{t('Loading…')}</p>}
+        {chats.isError && <p className="p-4 text-sm text-error">{errorMessage(chats.error)}</p>}
+        {chats.data && shown.length === 0 && <p className="p-4 text-sm text-muted">{t('No other chats match.')}</p>}
         {shown.map((c) => (
           <button key={c.id} type="button" onClick={() => { onPick({ id: c.id, title: c.title }); onClose() }}
             className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-0 hover:bg-surface-hover">
             <MessagesSquare className="h-4 w-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-medium">{c.title}</span>
-              <span className="block truncate text-[11.5px] text-muted">{c.snippet ?? formatWhen(c.last_message_at)}</span>
+              <span className="block truncate text-base font-medium">{c.title}</span>
+              <span className="block truncate text-xs text-muted">{c.snippet ?? formatWhen(c.last_message_at)}</span>
             </span>
           </button>
         ))}

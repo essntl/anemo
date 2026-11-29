@@ -53,7 +53,7 @@ export function MemoryDialog({ memory, onClose }: { memory: Memory | null; onClo
       title={!memory ? t('Add a memory') : suggestion ? t('Edit and save suggestion') : t('Edit memory')}
       footer={
         <>
-          {error && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(error)}</span>}
+          {error && <span className="mr-auto self-center text-sm text-error">{errorMessage(error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={pending} disabled={content.trim().length < 1} onClick={() => void save()}>
             {suggestion ? t('Save to memory') : t('Save')}
@@ -73,10 +73,10 @@ export function MemoryDialog({ memory, onClose }: { memory: Memory | null; onClo
           <Select value={importance} onValueChange={setImportance} options={IMPORTANCE.map((o) => ({ value: o.value, label: t(o.label) }))} />
         </Field>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3 text-[13px]">
+      <div className="mt-4 flex items-center justify-between gap-3 text-sm">
         <div>
           <div className="font-medium">{t('Always in context')}</div>
-          <div className="text-[12px] text-muted">{t('Otherwise it is used when a message relates to it.')}</div>
+          <div className="text-xs text-muted">{t('Otherwise it is used when a message relates to it.')}</div>
         </div>
         <Switch label={t('Always in context')} checked={pinned} onChange={setPinned} />
       </div>

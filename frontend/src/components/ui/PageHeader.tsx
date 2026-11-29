@@ -25,9 +25,9 @@ export function PageHeader({ title, detail, before, after, inline = false, child
   const heading = (
     <>
       {before}
-      <h1 className="min-w-0 truncate text-[19px] font-bold tracking-tight">{title}</h1>
+      <h1 className="min-w-0 truncate text-xl font-bold tracking-tight">{title}</h1>
       {after}
-      {detail && <span className="min-w-0 shrink truncate text-[13px] text-muted max-md:hidden">{detail}</span>}
+      {detail && <span className="min-w-0 shrink truncate text-sm text-muted max-md:hidden">{detail}</span>}
     </>
   )
   if (inline || !start || !end) {

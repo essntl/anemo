@@ -207,7 +207,7 @@ export function Board<T>({ label, columns, itemId, itemLabel, renderCard, onOpen
             <section key={column.id} data-board-column={column.id} aria-label={column.label}
               className={cn('flex w-[min(18rem,82vw)] shrink-0 snap-start flex-col rounded-card border border-border bg-surface-2/50 p-2 transition-colors motion-reduce:transition-none md:w-auto md:min-w-48 md:max-w-96 md:flex-1',
                 isTarget && 'border-accent bg-accent-soft/40')}>
-              <header className="flex min-h-8 items-center justify-between px-1.5 pb-2 pt-1 text-[12.5px] font-semibold text-muted">
+              <header className="flex min-h-8 items-center justify-between px-1.5 pb-2 pt-1 text-sm font-semibold text-muted">
                 <span>{column.label} <span className="font-normal text-subtle tabular-nums">{column.items.length}</span></span>
                 {column.add && (
                   <button type="button" aria-label={column.add.label} title={column.add.label} onClick={column.add.onAdd}

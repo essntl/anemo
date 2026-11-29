@@ -38,7 +38,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   const color = laneColor(nameColor(name))
   return (
     <span aria-hidden="true" title={name}
-      className={cn('inline-flex h-5 w-5 shrink-0 select-none items-center justify-center rounded-full text-[9px] font-semibold tracking-tight', className)}
+      className={cn('inline-flex h-5 w-5 shrink-0 select-none items-center justify-center rounded-full text-xs font-semibold tracking-tight', className)}
       style={{ backgroundColor: `color-mix(in oklch, ${color} 22%, var(--surface))`, color: `color-mix(in oklch, ${color}, var(--text) 45%)` }}>
       {initials(name)}
     </span>
@@ -75,7 +75,7 @@ const Row = memo(function Row({ commit, index, top, height, width, laneW, layout
   return (
     <div id={rowId} role="option" aria-selected={selected} data-hash={commit.hash}
       onClick={() => onPick(index)}
-      className={cn('absolute inset-x-0 flex cursor-pointer items-center gap-2 pr-3 text-[13px]',
+      className={cn('absolute inset-x-0 flex cursor-pointer items-center gap-2 pr-3 text-sm',
         selected ? 'bg-accent-soft group-focus-visible/list:shadow-[inset_2px_0_0_var(--accent)]' : 'hover:bg-surface-hover',
         flashing && 'flash')}
       style={{ top, height }}>
@@ -86,18 +86,18 @@ const Row = memo(function Row({ commit, index, top, height, width, laneW, layout
           {commit.subject || t('(no message)')}
         </span>
       </span>
-      <span className="hidden w-36 min-w-0 shrink-0 items-center gap-1.5 text-[12px] text-muted @2xl:flex">
+      <span className="hidden w-36 min-w-0 shrink-0 items-center gap-1.5 text-xs text-muted @2xl:flex">
         <Avatar name={commit.authorName} />
         <span className="truncate">{commit.authorName}</span>
       </span>
       <Avatar name={commit.authorName} className="@2xl:hidden @max-sm:hidden" />
       <time dateTime={commit.date} title={formatDateTime(commit.date)}
-        className="hidden w-[5.5rem] shrink-0 truncate text-right text-[12px] tabular-nums text-muted @md:block">
+        className="hidden w-[5.5rem] shrink-0 truncate text-right text-xs tabular-nums text-muted @md:block">
         {formatAgo(commit.date)}
       </time>
       <button type="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); void copyHash(commit.hash) }}
         title={t('Copy the full hash')} aria-label={t('Copy {hash}', { hash: shortHash(commit.hash) })}
-        className="w-14 shrink-0 rounded-md px-1 py-0.5 text-left font-mono text-[11.5px] text-subtle hover:bg-surface-2 hover:text-text">
+        className="w-14 shrink-0 rounded-md px-1 py-0.5 text-left font-mono text-xs text-subtle hover:bg-surface-2 hover:text-text">
         {shortHash(commit.hash)}
       </button>
     </div>
@@ -210,7 +210,7 @@ export function GitGraphList({ ref, commits, layout, pills, selected, flash, hea
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} onKeyDown={onKeyDown}
       className={cn('group/list @container relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain focus:outline-none',
         selectedIndex < 0 && 'focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]')}>
-      <div aria-hidden="true" className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-surface/95 pr-3 text-[10.5px] font-semibold uppercase tracking-wider text-subtle backdrop-blur-sm" style={{ height: HEADER }}>
+      <div aria-hidden="true" className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-surface/95 pr-3 text-xs font-semibold uppercase tracking-wider text-subtle backdrop-blur-sm" style={{ height: HEADER }}>
         <span className="shrink-0 pl-2.5" style={{ width }}>{t('Graph')}</span>
         <span className="min-w-0 flex-1 truncate">{t('Description')}</span>
         <span className="hidden w-36 shrink-0 @2xl:block">{t('Author')}</span>
@@ -228,7 +228,7 @@ export function GitGraphList({ ref, commits, layout, pills, selected, flash, hea
           )
         })}
         {footer > 0 && (
-          <div className="absolute inset-x-0 flex items-center justify-center gap-2 text-[12.5px] text-muted" style={{ top: commits.length * height, height }}>
+          <div className="absolute inset-x-0 flex items-center justify-center gap-2 text-sm text-muted" style={{ top: commits.length * height, height }}>
             {truncated && limit < maxLimit ? (
               <button type="button" onClick={onLoadMore} disabled={loadingMore}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-medium text-text shadow-soft hover:bg-surface-hover disabled:opacity-60">

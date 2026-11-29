@@ -117,7 +117,7 @@ export function ScriptDialog({ automation, onClose }: { automation: Automation |
       description={t('Code that runs without a model and acts only through Anemo’s tools. Saving code here approves it, so it asks for your password.')}
       footer={
         <>
-          {error && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(error)}</span>}
+          {error && <span className="mr-auto self-center text-sm text-error">{errorMessage(error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={busy} disabled={!valid} onClick={() => void submit()}>
             {automation ? t('Save') : t('Create script')}
@@ -135,25 +135,25 @@ export function ScriptDialog({ automation, onClose }: { automation: Automation |
           </Field>
         </div>
         {automation && current && script.data?.pending && (
-          <p className="rounded-control bg-surface-2 px-3 py-2 text-[12.5px] text-muted">
+          <p className="rounded-control bg-surface-2 px-3 py-2 text-sm text-muted">
             {t('This shows the change that waits for your review. Saving it here approves it as you leave it.')}
           </p>
         )}
         <Field label={t('Code (TypeScript)')} hint={t('export default async function main(input, anemo) … ; it calls tools with anemo.call(name, args).')}>
-          <Textarea rows={14} value={codeText} spellCheck={false} className="font-mono text-[12.5px]" maxLength={100_000}
+          <Textarea rows={14} value={codeText} spellCheck={false} className="font-mono text-sm" maxLength={100_000}
             onChange={(e) => setCode(e.target.value)} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t('Tools it may call')} hint={t('Names, separated by commas')}>
-            <Input value={toolsText} spellCheck={false} className="font-mono text-[12.5px]" placeholder="create_task, send_notification"
+            <Input value={toolsText} spellCheck={false} className="font-mono text-sm" placeholder="create_task, send_notification"
               onChange={(e) => setTools(e.target.value)} />
           </Field>
           <Field label={t('Hosts it may reach')} hint={t('For anemo.fetch')}>
-            <Input value={hostsText} spellCheck={false} className="font-mono text-[12.5px]" placeholder="api.example.com"
+            <Input value={hostsText} spellCheck={false} className="font-mono text-sm" placeholder="api.example.com"
               onChange={(e) => setHosts(e.target.value)} />
           </Field>
           <Field label={t('Secrets it uses')} hint={t('Names like API_KEY; set their values in Review')}>
-            <Input value={secretsText} spellCheck={false} className="font-mono text-[12.5px]"
+            <Input value={secretsText} spellCheck={false} className="font-mono text-sm"
               onChange={(e) => setSecrets(e.target.value)} />
           </Field>
         </div>

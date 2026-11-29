@@ -190,7 +190,7 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
             onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !invalid && submit()} />
         </Field>
         {mode !== 'occurrence' && (
-          <div className="flex items-center justify-between text-[13px]">
+          <div className="flex items-center justify-between text-sm">
             <span className="font-medium">{t('All day')}</span>
             <Switch label={t('All day')} checked={allDay} onChange={setAllDay} />
           </div>
@@ -213,7 +213,7 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
             </Field>
           )}
         </div>
-        {endInstant < startInstant && <p className="-mt-2 text-[12.5px] text-error">{t('The end is before the start.')}</p>}
+        {endInstant < startInstant && <p className="-mt-2 text-sm text-error">{t('The end is before the start.')}</p>}
         {mode !== 'occurrence' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t('Repeat')}>
@@ -240,7 +240,7 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
           </Field>
         )}
         {mode !== 'occurrence' && dropping.length > 0 && (
-          <p role="status" className="text-[12.5px] text-warning">
+          <p role="status" className="text-sm text-warning">
             {t('Not allowed in this project, so they go when you save: {properties}', { properties: dropping.join(', ') })}
           </p>
         )}
@@ -284,9 +284,9 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
         )}
         {source?.created_by_actor
           ? <ActorLine created={source.created_by_actor} updated={source.updated_by_actor} />
-          : source?.created_by === 'agent' && <p className="text-[12px] text-muted">{t('Added by an agent.')}</p>}
+          : source?.created_by === 'agent' && <p className="text-xs text-muted">{t('Added by an agent.')}</p>}
         {mode === 'event' && eventId && <HistoryLink type="event" id={eventId} className="self-start" />}
-        {error && <p className="text-[12.5px] text-error">{errorMessage(error)}</p>}
+        {error && <p className="text-sm text-error">{errorMessage(error)}</p>}
       </div>
       <Lingering value={newTask && eventId ? eventId : null}>
         {(id) => (

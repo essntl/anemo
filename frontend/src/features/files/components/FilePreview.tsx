@@ -55,8 +55,8 @@ function TextEditor({ path, onClose }: { path: string; onClose: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2 md:px-4">
-        <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{path}</span>
-        {dirty && <span className="text-[12px] text-warning">{t('Unsaved')}</span>}
+        <span className="min-w-0 flex-1 truncate font-mono text-sm">{path}</span>
+        {dirty && <span className="text-xs text-warning">{t('Unsaved')}</span>}
         <Button size="sm" variant="primary" icon={<Save className="h-3.5 w-3.5" />} disabled={!dirty}
           loading={save.isPending} onClick={() => void doSave()}>
           {t('Save')}
@@ -64,7 +64,7 @@ function TextEditor({ path, onClose }: { path: string; onClose: () => void }) {
         <CloseButton onClose={onClose} />
       </div>
       {conflictHash !== null && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/10 px-4 py-2 text-[12.5px]">
+        <div className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/10 px-4 py-2 text-sm">
           {t('This file was changed elsewhere (maybe by an agent) since you opened it.')}
           <Button size="sm" variant="secondary"
             onClick={() => { setEdited(null); setConflictHash(null); void content.refetch() }}>
@@ -74,7 +74,7 @@ function TextEditor({ path, onClose }: { path: string; onClose: () => void }) {
         </div>
       )}
       {save.isError && conflictHash === null && (
-        <div className="px-4 py-2 text-[12.5px] text-error">{errorMessage(save.error)}</div>
+        <div className="px-4 py-2 text-sm text-error">{errorMessage(save.error)}</div>
       )}
       <div className="min-h-0 flex-1 overflow-hidden">
         {loaded ? <CodeEditor path={path} value={text} onChange={setEdited} /> : <p className="p-4 text-muted">{t('Loading…')}</p>}
@@ -97,8 +97,8 @@ function NonText({ path, note }: { path: string; note?: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
       <FileQuestion className="h-8 w-8 text-subtle" />
-      <div className="text-[13px] text-muted">{note ?? t('No preview for this file type.')}</div>
-      <a href={downloadUrl(path)} className="inline-flex h-8 items-center gap-1.5 rounded-control bg-surface-2 px-3 text-[13px] hover:bg-surface-hover">
+      <div className="text-sm text-muted">{note ?? t('No preview for this file type.')}</div>
+      <a href={downloadUrl(path)} className="inline-flex h-8 items-center gap-1.5 rounded-control bg-surface-2 px-3 text-sm hover:bg-surface-hover">
         <Download className="h-3.5 w-3.5" /> {t('Download')}
       </a>
     </div>
@@ -110,7 +110,7 @@ export function FilePreview({ entry, onClose }: { entry: Entry; onClose: () => v
     return (
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 border-b border-border px-3 py-2 md:px-4">
-          <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{entry.path}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-sm">{entry.path}</span>
           <a href={downloadUrl(entry.path)} download className="rounded-lg p-2 text-muted hover:bg-surface-hover" aria-label={t('Download')}>
             <Download className="h-4 w-4" />
           </a>

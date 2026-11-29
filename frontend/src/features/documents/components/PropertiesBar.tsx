@@ -51,7 +51,7 @@ export function PropertiesBar({ doc, projectId, baseHash, flush, edge = 'top' }:
 
   if (doc.properties_error) {
     return (
-      <div role="status" className="flex items-start gap-2 border-b border-warning/40 bg-warning/8 px-4 py-2 text-[13px]">
+      <div role="status" className="flex items-start gap-2 border-b border-warning/40 bg-warning/8 px-4 py-2 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <span className="min-w-0 flex-1">
           {t('The properties at the top of this file can’t be read, so the document has none for now. Its text is saved. Fix them in the Markdown editor:')}{' '}

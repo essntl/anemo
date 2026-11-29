@@ -50,7 +50,7 @@ export function AskWidget() {
   return (
     <>
       <WidgetHeader title={t('Ask Anemo')} icon={<Sparkles />}>
-        <span className="flex max-w-[60%] items-center gap-1 truncate rounded-full bg-surface-2 px-2.5 py-1 text-[11.5px] text-muted"
+        <span className="flex max-w-[60%] items-center gap-1 truncate rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted"
           title={t('What will answer (change the defaults in Settings)')}>
           {mode === 'agent' ? <Bot className="h-3 w-3 shrink-0" /> : <MessageSquare className="h-3 w-3 shrink-0" />}
           <span className="truncate">{mode === 'agent' ? t('Agent') : t('Chat')}{model ? ` · ${model.display_name}` : ''}{project ? ` · ${project.name}` : ''}</span>
@@ -59,13 +59,13 @@ export function AskWidget() {
       <form className="flex flex-1 flex-col justify-center px-4 pb-4" onSubmit={(e) => { e.preventDefault(); void ask() }}>
         <div className="flex items-center gap-2 rounded-card border border-border bg-surface px-3 py-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Ask anything…')} aria-label={t('Ask Anemo')}
-            enterKeyHint="send" className="h-9 min-w-0 flex-1 bg-transparent text-[14px] placeholder:text-subtle focus:outline-none" />
+            enterKeyHint="send" className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
           <button type="submit" aria-label={t('Ask')} disabled={!text.trim() || busy}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10">
             <ArrowUp className="h-4 w-4" />
           </button>
         </div>
-        {error && <p role="alert" className="mt-1.5 text-[12.5px] text-error">{error}</p>}
+        {error && <p role="alert" className="mt-1.5 text-sm text-error">{error}</p>}
       </form>
     </>
   )

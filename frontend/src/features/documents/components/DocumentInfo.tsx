@@ -33,15 +33,15 @@ function lastTab(): Tab {
   }
 }
 
-const LABEL = 'px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle'
-const ROW = 'flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-[13px] hover:bg-surface-hover'
+const LABEL = 'px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-subtle'
+const ROW = 'flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-surface-hover'
 const AUTHORS: Record<string, string> = { user: msg('You'), agent: msg('An agent'), extension: msg('The browser extension') }
 
 /** How a heading of each level is set in the outline: size, weight, colour and how far in. */
 const LEVEL: Record<number, string> = {
-  1: 'mt-2 pl-2 text-[13px] font-semibold text-text first:mt-0',
-  2: 'pl-5 text-[13px] text-text',
-  3: 'pl-8 text-[12.5px] text-muted',
+  1: 'mt-2 pl-2 text-sm font-semibold text-text first:mt-0',
+  2: 'pl-5 text-sm text-text',
+  3: 'pl-8 text-sm text-muted',
 }
 
 /** The document's headings as a tree: a click goes there, and the one being read is marked. */
@@ -52,7 +52,7 @@ function Outline({ outline, active, onJump }: { outline: OutlineItem[]; active: 
     list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
   if (outline.length === 0) {
-    return <p className="p-4 text-[13px] text-muted">{t('Headings show up here. Use H1, H2 and H3 in the toolbar to give the document a structure.')}</p>
+    return <p className="p-4 text-sm text-muted">{t('Headings show up here. Use H1, H2 and H3 in the toolbar to give the document a structure.')}</p>
   }
   return (
     <nav ref={list} aria-label={t('Outline')} className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -80,9 +80,9 @@ function Details({ documentId, path, words, onHistory }: { documentId: string; p
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-3">
       <section aria-label={t('File')}>
         <div className={LABEL}>{t('File')}</div>
-        <p className="break-all px-2 font-mono text-[12px] text-muted">{path}</p>
+        <p className="break-all px-2 font-mono text-xs text-muted">{path}</p>
         {words !== undefined && (
-          <p className="px-2 pt-1 text-[13px]">
+          <p className="px-2 pt-1 text-sm">
             {plural(words, '{count} word', '{count} words', { count: words.toLocaleString(dateLocale()) })}
             <span className="text-muted"> · {t('about {minutes} min to read', { minutes: Math.max(1, Math.round(words / 220)) })}</span>
           </p>
@@ -93,7 +93,7 @@ function Details({ documentId, path, words, onHistory }: { documentId: string; p
 
       <section aria-label={t('Linked from')}>
         <div className={LABEL}>{t('Linked from')}</div>
-        {links && back.length === 0 && <p className="px-2 text-[13px] text-muted">{t('Nothing links here yet.')}</p>}
+        {links && back.length === 0 && <p className="px-2 text-sm text-muted">{t('Nothing links here yet.')}</p>}
         {back.map((l) => (
           <Link key={`${l.type}:${l.id}`} to={l.ref} title={l.detail || undefined} className={cn(ROW, '[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted')}>
             {TYPE_ICONS[l.type]}<span className="min-w-0 truncate">{l.title}</span>
@@ -108,13 +108,13 @@ function Details({ documentId, path, words, onHistory }: { documentId: string; p
             <History className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
             <span className="min-w-0">
               <span className="block truncate">{r.actor ? actorLabel(r.actor) : t(AUTHORS[r.author] ?? r.author)}{r.current && ` · ${t('current')}`}</span>
-              <span className="block text-[12px] text-muted">{formatWhen(r.updated_at)}</span>
+              <span className="block text-xs text-muted">{formatWhen(r.updated_at)}</span>
             </span>
           </button>
         ))}
-        {revisions.data?.length === 0 && <p className="px-2 text-[13px] text-muted">{t('No versions yet.')}</p>}
+        {revisions.data?.length === 0 && <p className="px-2 text-sm text-muted">{t('No versions yet.')}</p>}
         {(revisions.data?.length ?? 0) > 6 && (
-          <button type="button" onClick={onHistory} className="px-2 pt-1 text-[12.5px] font-medium text-accent hover:underline">{t('All versions')}</button>
+          <button type="button" onClick={onHistory} className="px-2 pt-1 text-sm font-medium text-accent hover:underline">{t('All versions')}</button>
         )}
       </section>
     </div>
@@ -174,11 +174,11 @@ export function DocumentInfo({ documentId, path, words, outline = [], active = -
         <div role="tablist" aria-label={t('About this document')} className="flex min-w-0 flex-1 rounded-lg bg-surface-2 p-0.5">
           {tabs.map(([id, label, translated]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} title={translated ? undefined : label}
-              className={cn('flex h-7 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md px-1 text-[12.5px] font-medium transition-colors pointer-coarse:h-9 pointer-coarse:text-[13.5px]',
+              className={cn('flex h-7 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium transition-colors pointer-coarse:h-9 pointer-coarse:text-base',
                 tab === id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
               {/* A plugin's own title is shown as it is (plugin texts aren't translated). */}
               <span className="truncate">{translated ? t(label) : label}</span>
-              {id === 'outline' && !first && outline.length > 0 && <span className="text-[11px] font-normal tabular-nums text-subtle">{outline.length}</span>}
+              {id === 'outline' && !first && outline.length > 0 && <span className="text-xs font-normal tabular-nums text-subtle">{outline.length}</span>}
             </button>
           ))}
         </div>

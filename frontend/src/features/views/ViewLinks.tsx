@@ -21,7 +21,7 @@ export function ViewLinks({ onNavigate }: { onNavigate?: () => void }) {
       {shown.map((v) => (
         <NavLink key={v.id} to={`/views/${v.id}`} onClick={onNavigate}
           className={({ isActive }) =>
-            cn('flex h-8 min-w-0 items-center gap-2.5 rounded-control px-2.5 text-[13px] font-medium transition-colors pointer-coarse:h-10',
+            cn('flex h-8 min-w-0 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium transition-colors pointer-coarse:h-10',
               isActive ? 'bg-surface-2 font-semibold text-text [&>svg]:text-accent' : 'text-text hover:bg-surface-hover [&>svg]:text-muted')}>
           <Rows3 className="h-[17px] w-[17px] shrink-0" />
           <span className="min-w-0 flex-1 truncate">{v.name}</span>

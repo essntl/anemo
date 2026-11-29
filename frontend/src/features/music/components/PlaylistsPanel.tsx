@@ -79,8 +79,8 @@ function PlaylistTrack({ pl, track, index }: { pl: Playlist; track: LibraryTrack
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-medium">{track.title}</div>
-          <div className="truncate text-[12px] text-muted">{t(SOURCE_LABEL[track.source])}{track.artist && ` · ${track.artist}`}</div>
+          <div className="truncate text-base font-medium">{track.title}</div>
+          <div className="truncate text-xs text-muted">{t(SOURCE_LABEL[track.source])}{track.artist && ` · ${track.artist}`}</div>
         </div>
         <button type="button" aria-label={t('Remove {title} from {name}', { title: track.title, name: pl.name })}
           onClick={() => setTracks.mutate({ id: pl.id, trackIds: pl.tracks.filter((t) => t.id !== track.id).map((t) => t.id) })}
@@ -119,14 +119,14 @@ function PlaylistDetail({ pl, onBack }: { pl: Playlist; onBack: () => void }) {
   const order = useDraftOrder(pl)
   return (
     <div>
-      <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 rounded-lg px-1 text-[13px] font-medium text-muted hover:text-text">
+      <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 rounded-lg px-1 text-sm font-medium text-muted hover:text-text">
         <ChevronLeft className="h-4 w-4" /> {t('All playlists')}
       </button>
       <div className="mb-4 flex items-center gap-4 px-1">
         <Mosaic tracks={pl.tracks} className="h-20 w-20 sm:h-24 sm:w-24" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-xl font-semibold tracking-tight">{pl.name}</h3>
-          <p className="text-[13px] text-muted">{trackCount(pl.tracks.length)}</p>
+          <p className="text-sm text-muted">{trackCount(pl.tracks.length)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Button size="sm" variant="primary" disabled={!pl.tracks.length} icon={<Play className="h-3.5 w-3.5" fill="currentColor" />} onClick={() => play(pl)}>{t('Play')}</Button>
             <Button size="sm" disabled={!pl.tracks.length} icon={<Shuffle className="h-3.5 w-3.5" />} onClick={() => play(pl, { shuffle: true })}>{t('Shuffle')}</Button>
@@ -139,7 +139,7 @@ function PlaylistDetail({ pl, onBack }: { pl: Playlist; onBack: () => void }) {
           const saved = await saveToLibrary(await buildTracks(link, choice))
           await addTo.mutateAsync({ playlist: pl, tracks: saved })
         }} />
-      {order.error && <p className="px-1 text-[12.5px] text-error">{errorMessage(order.error)}</p>}
+      {order.error && <p className="px-1 text-sm text-error">{errorMessage(order.error)}</p>}
       {pl.tracks.length === 0 ? (
         <EmptyState icon={<ListMusic className="h-5 w-5" />} title={t('This playlist is empty')}
           description={t("Paste links above, or use “Add to …” in a track's menu in the queue.")} />
@@ -180,7 +180,7 @@ export function PlaylistsPanel() {
           </Button>
         )}
       </div>
-      {create.isError && <p className="mb-2 px-1 text-[12.5px] text-error">{errorMessage(create.error)}</p>}
+      {create.isError && <p className="mb-2 px-1 text-sm text-error">{errorMessage(create.error)}</p>}
       {playlists.isSuccess && playlists.data.length === 0 ? (
         <EmptyState icon={<ListMusic className="h-5 w-5" />} title={t('No playlists yet')}
           description={t('Save your queue, or make a playlist and paste links into it. Playlists are the same on all your devices.')} />
@@ -191,8 +191,8 @@ export function PlaylistsPanel() {
               <button type="button" onClick={() => setOpenId(pl.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <Mosaic tracks={pl.tracks} className="h-14 w-14" />
                 <span className="min-w-0">
-                  <span className="block truncate text-[14.5px] font-semibold">{pl.name}</span>
-                  <span className="block text-[12px] text-muted">{trackCount(pl.tracks.length)}</span>
+                  <span className="block truncate text-lg font-semibold">{pl.name}</span>
+                  <span className="block text-xs text-muted">{trackCount(pl.tracks.length)}</span>
                 </span>
               </button>
               <button type="button" aria-label={t('Play {name}', { name: pl.name })} disabled={!pl.tracks.length} onClick={() => play(pl)}

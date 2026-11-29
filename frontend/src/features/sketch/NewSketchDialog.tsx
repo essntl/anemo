@@ -27,14 +27,14 @@ export function NewSketchDialog({ onCreate, onClose, busy }: {
     <Dialog open onOpenChange={(open) => !open && onClose()} title={t('New sketch')}
       description={t('A drawing sheet, kept as a document: it can be moved, linked, embedded in a document and shown to the assistant.')}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t('Title')}
           <Input value={title} autoFocus placeholder={t('e.g. Kitchen plan')} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
         </label>
         <div className="flex flex-col gap-1.5">
           <Segmented label={t('Sheet')} value={layout} onChange={setLayout}
             options={LAYOUTS.map((l) => ({ value: l.value, label: t(l.label) }))} />
-          <p className="text-[12.5px] text-muted">{t(LAYOUTS.find((l) => l.value === layout)!.hint)}</p>
+          <p className="text-sm text-muted">{t(LAYOUTS.find((l) => l.value === layout)!.hint)}</p>
         </div>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>{t('Cancel')}</Button>

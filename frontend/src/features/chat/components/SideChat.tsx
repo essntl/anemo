@@ -106,7 +106,7 @@ export function SideChat(props: SideChatProps) {
   return (
     <Column footer={
       <>
-        {error && <p role="alert" className="mb-2 px-1 text-[13px] text-error">{error}</p>}
+        {error && <p role="alert" className="mb-2 px-1 text-sm text-error">{error}</p>}
         <Composer running={false} disabled={starting !== null} autoFocus={false} placeholder={placeholder} onSend={start} />
       </>
     }>
@@ -196,7 +196,7 @@ function Thread({ conversationId, onRestart, onGone, prepare = same, display = s
     <Column scroll={scroll} header={
       // Directly under the panel's tabs, and outside what scrolls: no message shows above it.
       <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-border pl-3 pr-1.5">
-        <span className="min-w-0 flex-1 truncate text-[12px] text-muted" title={conversation.data?.title}>{conversation.data?.title}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-muted" title={conversation.data?.title}>{conversation.data?.title}</span>
         <Link to={`/c/${conversationId}`} aria-label={t('Open as a full chat')} title={t('Open as a full chat')} className={HEAD_BUTTON}>
           <Maximize2 className="h-3.5 w-3.5" />
         </Link>
@@ -206,7 +206,7 @@ function Thread({ conversationId, onRestart, onGone, prepare = same, display = s
       </div>
     } footer={
       <>
-        {error && <p role="alert" className="mb-2 px-1 text-[13px] text-error">{error}</p>}
+        {error && <p role="alert" className="mb-2 px-1 text-sm text-error">{error}</p>}
         {/* What the agent waits for stays in sight here, whatever the chat is scrolled to. */}
         <ApprovalDock runId={activeRunId} />
         <Composer

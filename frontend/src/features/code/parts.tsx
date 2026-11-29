@@ -34,11 +34,11 @@ export function TrimmedMark() {
   return (
     <span className="inline-flex max-w-full flex-wrap items-baseline gap-x-1.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="rounded-full bg-warning/12 px-1.5 text-[10.5px] font-medium text-warning hover:bg-warning/20">
+        className="rounded-full bg-warning/12 px-1.5 text-xs font-medium text-warning hover:bg-warning/20">
         {t('trimmed')}
       </button>
       {open && view && (
-        <span className="min-w-0 text-[11.5px] text-muted [overflow-wrap:anywhere]">
+        <span className="min-w-0 text-xs text-muted [overflow-wrap:anywhere]">
           {t('Shortened to be stored. The full log is on the computer: {path}', { path: logPath(view.job.job_dir) })}
         </span>
       )}
@@ -54,7 +54,7 @@ export function TodoChecklist({ todos, running }: { todos: Todo[]; running: bool
         const Icon = todo.status === 'completed' ? CheckCircle2 : todo.status === 'in_progress' ? CircleDot : Circle
         const active = todo.status === 'in_progress'
         return (
-          <li key={i} className="flex items-start gap-2 text-[13px]">
+          <li key={i} className="flex items-start gap-2 text-sm">
             <Icon aria-hidden="true" className={cn('mt-0.5 h-3.5 w-3.5 shrink-0',
               todo.status === 'completed' ? 'text-tool-ok' : active ? 'text-accent' : 'text-subtle',
               active && running && 'animate-pulse')} />

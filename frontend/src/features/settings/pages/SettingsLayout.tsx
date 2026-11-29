@@ -14,8 +14,8 @@ function SectionLink({ to, children, sensitive }: { to: string; children: ReactN
       to={to}
       className={({ isActive }) =>
         cn(
-          'flex h-9 items-center gap-2 rounded-control px-3 text-[13px] font-medium',
-          'max-md:h-12 max-md:text-[15px]',
+          'flex h-9 items-center gap-2 rounded-control px-3 text-sm font-medium',
+          'max-md:h-12 max-md:text-lg',
           isActive ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text',
         )
       }

@@ -100,9 +100,9 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
             if (isHex(hex)) onChange(hex.toLowerCase())
           }}
           onBlur={() => !valid && setText(value)}
-          className={cn('h-8 w-24 font-mono text-[13px] pointer-coarse:h-10', !valid && 'border-error focus:border-error')} />
+          className={cn('h-8 w-24 font-mono text-sm pointer-coarse:h-10', !valid && 'border-error focus:border-error')} />
       </div>
-      {!valid && <span id={errorId} className="text-[12px] text-error">{t('Use a color like #1a2b3c')}</span>}
+      {!valid && <span id={errorId} className="text-xs text-error">{t('Use a color like #1a2b3c')}</span>}
     </div>
   )
 }

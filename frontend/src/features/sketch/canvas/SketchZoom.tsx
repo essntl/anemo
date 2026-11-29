@@ -23,7 +23,7 @@ export function SketchZoom({ zoom, onZoomIn, onZoomOut, onReset, onFit, classNam
         <Minus />
       </button>
       <button type="button" onClick={onReset} title={t('Back to 100 %')} aria-label={t('Zoom {percent}%, back to 100 %', { percent: Math.round(zoom * 100) })}
-        className="h-8 min-w-12 rounded-control px-1 text-[12px] font-medium tabular-nums text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10">
+        className="h-8 min-w-12 rounded-control px-1 text-xs font-medium tabular-nums text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10">
         {Math.round(zoom * 100)}%
       </button>
       <button type="button" className={BUTTON} aria-label={t('Zoom in')} title={`${t('Zoom in')} (${shortcutText('sketch.zoomIn')})`}

@@ -20,9 +20,9 @@ export function DayList({ day, entries, onOpen }: { day: string; entries: EventI
     .sort((a, b) => Number(!a.allDay) - Number(!b.allDay) || String(a.start).localeCompare(String(b.start)))
   return (
     <section aria-label={t('On {day}', { day: formatDay(day) })} className="mt-3">
-      <h2 className="px-1 pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-subtle">{formatDay(day)}</h2>
+      <h2 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-subtle">{formatDay(day)}</h2>
       {onDay.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-card border border-dashed border-border px-4 py-5 text-[13.5px] text-muted">
+        <p className="flex items-center gap-2 rounded-card border border-dashed border-border px-4 py-5 text-base text-muted">
           <CalendarDays className="h-4 w-4" /> {t('Nothing planned. Tap + to add something.')}
         </p>
       ) : (
@@ -40,10 +40,10 @@ export function DayList({ day, entries, onOpen }: { day: string; entries: EventI
                   className={cn('flex min-h-12 w-full items-center gap-3 rounded-card border border-border bg-card px-3 py-2 text-left hover:bg-surface-hover', synced && 'pr-28')}>
                   <span aria-hidden className={cn('h-8 w-1 shrink-0 rounded-full', !color && 'border border-dashed border-border-strong')}
                     style={color ? { backgroundColor: color } : undefined} />
-                  <span className="w-12 shrink-0 text-[12.5px] tabular-nums text-muted">
+                  <span className="w-12 shrink-0 text-sm tabular-nums text-muted">
                     {e.allDay ? t('All day') : new Date(String(e.start)).toLocaleTimeString(dateLocale() ?? [], TIME)}
                   </span>
-                  <span className={cn('min-w-0 flex-1 line-clamp-2 text-[14.5px]', done && 'text-muted line-through')}>
+                  <span className={cn('min-w-0 flex-1 line-clamp-2 text-lg', done && 'text-muted line-through')}>
                     {task && <span aria-hidden>{done ? '☑ ' : '☐ '}</span>}
                     {e.title}
                   </span>

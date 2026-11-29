@@ -40,7 +40,7 @@ const day = (iso: string) =>
 
 function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[12px] text-muted [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-xs text-muted [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0">
       {icon} <span className="truncate">{children}</span>
     </span>
   )
@@ -58,7 +58,7 @@ function Message({ message }: { message: SharedMessage }) {
       <div className="flex flex-col items-end gap-2">
         {extras}
         {message.text && (
-          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 text-[14.5px]">
+          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 text-lg">
             {message.text}
           </div>
         )}
@@ -68,7 +68,7 @@ function Message({ message }: { message: SharedMessage }) {
   return (
     <div>
       <Markdown text={message.text} />
-      {message.model && <div className="mt-1.5 text-[12px] text-subtle">{message.model}</div>}
+      {message.model && <div className="mt-1.5 text-xs text-subtle">{message.model}</div>}
     </div>
   )
 }
@@ -76,9 +76,9 @@ function Message({ message }: { message: SharedMessage }) {
 function Section({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
   return (
     <section>
-      <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muted">{title}</h2>
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{title}</h2>
       {children.length === 0 ? (
-        <p className="text-[13.5px] text-subtle">{empty}</p>
+        <p className="text-base text-subtle">{empty}</p>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">{children}</ul>
       )}
@@ -86,7 +86,7 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
   )
 }
 
-const ROW = 'flex items-center gap-3 px-3.5 py-2.5 text-[14px] [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted'
+const ROW = 'flex items-center gap-3 px-3.5 py-2.5 text-base [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted'
 
 /** One line of a list. With `to` it is a link that opens that entry on this page. */
 function Row({ icon, children, aside, to, className }: { icon: ReactNode; children: ReactNode; aside?: ReactNode; to?: string; className?: string }) {
@@ -94,7 +94,7 @@ function Row({ icon, children, aside, to, className }: { icon: ReactNode; childr
     <>
       {icon}
       <span className="min-w-0 flex-1 break-words">{children}</span>
-      {aside && <span className="shrink-0 text-[12.5px] text-muted">{aside}</span>}
+      {aside && <span className="shrink-0 text-sm text-muted">{aside}</span>}
     </>
   )
   if (!to) return <li className={cn(ROW, className)}>{body}</li>
@@ -145,7 +145,7 @@ function TaskDetails({ tasks, index }: { tasks: SharedTask[]; index: number }) {
     <div className="flex flex-col gap-7">
       {task.description?.trim() && <Markdown text={task.description} />}
       {(task.checklist ?? []).length > 0 && (
-        <ul aria-label={t('Checklist')} className="flex flex-col gap-1.5 text-[14px]">
+        <ul aria-label={t('Checklist')} className="flex flex-col gap-1.5 text-base">
           {(task.checklist ?? []).map((item, i) => (
             <li key={i} className="flex items-start gap-2.5">
               {item.done ? <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <Square className="mt-0.5 h-4 w-4 shrink-0 text-muted" />}
@@ -205,8 +205,8 @@ function Unavailable({ tooMany }: { tooMany: boolean }) {
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-muted">
         <Link2Off className="h-5 w-5" />
       </div>
-      <h1 className="text-lg font-semibold">{tooMany ? t('Too many attempts') : t('This link is no longer available')}</h1>
-      <p className="max-w-sm text-[13.5px] text-muted">
+      <h1 className="text-xl font-semibold">{tooMany ? t('Too many attempts') : t('This link is no longer available')}</h1>
+      <p className="max-w-sm text-base text-muted">
         {tooMany
           ? t('Please wait a minute and open the link again.')
           : t('It may have expired or been withdrawn by the person who shared it. Ask them for a new one.')}
@@ -244,18 +244,18 @@ export function SharedPage() {
     <div ref={scroller} className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 md:px-8 md:pt-10">
         <header className="mb-7 border-b border-border pb-5">
-          <div className="mb-3 flex items-center gap-2 text-[13px] text-muted">
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted">
             <Logo className="h-6 w-6 text-accent" />
             <span className="font-semibold text-text">Anemo</span>
             <span>{t(KIND[data.kind])}</span>
           </div>
           {opened && (
-            <Link to="." className="-ml-1 mb-1 inline-flex h-8 items-center gap-1 pr-2 text-[13px] text-muted hover:text-text pointer-coarse:h-10">
+            <Link to="." className="-ml-1 mb-1 inline-flex h-8 items-center gap-1 pr-2 text-sm text-muted hover:text-text pointer-coarse:h-10">
               <ArrowLeft className="h-4 w-4" /> {data.title}
             </Link>
           )}
           <h1 className="break-words text-2xl font-semibold">{title}</h1>
-          <p className="mt-1 text-[13px] text-muted">
+          <p className="mt-1 text-sm text-muted">
             {data.kind === 'chat' && data.started_at && <>{t('Started {date}', { date: day(data.started_at) })} · </>}
             {task && <>{taskState(task)} · </>}
             {t('A copy from {date}. It does not change when the original does.', { date: day(data.shared_at) })}
@@ -265,7 +265,7 @@ export function SharedPage() {
         {data.kind === 'chat' && (
           <div className="flex flex-col gap-6">
             {(data.messages ?? []).map((m, i) => <Message key={i} message={m} />)}
-            {(data.messages ?? []).length === 0 && <p className="text-[13.5px] text-subtle">{t('This chat has no messages.')}</p>}
+            {(data.messages ?? []).length === 0 && <p className="text-base text-subtle">{t('This chat has no messages.')}</p>}
           </div>
         )}
         {data.kind === 'document' && <Markdown text={documentBody(data.markdown ?? '', data.title)} />}

@@ -29,7 +29,7 @@ export function BlockedBadge({ task, info }: { task: Task; info: TaskInfo }) {
   const names = blockers.map((t) => t.title).join(', ')
   return (
     <span title={t('Waits on: {names}', { names })} aria-label={blockers.length === 1 ? t('Waits on {names}', { names }) : plural(blockers.length, 'Waits on {n} task', 'Waits on {n} tasks')}
-      className="flex shrink-0 items-center gap-1 rounded-full bg-warning/12 px-2 py-0.5 text-[11px] text-warning">
+      className="flex shrink-0 items-center gap-1 rounded-full bg-warning/12 px-2 py-0.5 text-xs text-warning">
       <Lock className="h-3 w-3" /> {t('Waits on {n}', { n: blockers.length })}
     </span>
   )
@@ -47,7 +47,7 @@ export function TaskMeta({ task, project, info, nested = false }: { task: Task; 
   const subtasks = info ? subtasksOf(info.all, task.id) : []
   const parent = info && task.parent_id && !nested ? info.byId.get(task.parent_id) : undefined
   return (
-    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-muted">
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
       {task.due_date && (
         <span className={cn('flex items-center gap-1', overdue && 'font-medium text-error')}>
           <CalendarDays className="h-3 w-3" /> {formatDue(task)}
@@ -164,16 +164,16 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
           {done && <Check className="h-3 w-3" strokeWidth={3} />}
         </button>
         <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
-          <span className={cn('block break-words text-[14px]', finished && 'text-muted line-through')}>
+          <span className={cn('block break-words text-base', finished && 'text-muted line-through')}>
             {task.title}
           </span>
           <TaskMeta task={task} project={project} info={info} nested={nested} />
         </button>
-        {task.status === 'in_progress' && <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent">{t('In progress')}</span>}
-        {task.status === 'waiting' && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">{t('Waiting')}</span>}
+        {task.status === 'in_progress' && <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t('In progress')}</span>}
+        {task.status === 'waiting' && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t('Waiting')}</span>}
         {openBlockers(task, info.byId).length > 0 && !finished
           ? <BlockedBadge task={task} info={info} />
-          : task.status === 'blocked' && <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-[11px] text-warning">{t('Blocked')}</span>}
+          : task.status === 'blocked' && <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-xs text-warning">{t('Blocked')}</span>}
         {subtasks.length > 0 && (
           <button type="button" aria-expanded={showSubtasks} aria-label={t('Subtasks of “{title}”', { title: task.title })}
             title={showSubtasks ? t('Hide subtasks') : t('Show subtasks')} onClick={() => setShowSubtasks(!showSubtasks)}
@@ -205,10 +205,10 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
       {hasNotes && expanded && (
         // The start of the notes: what fits in about seven lines, fading out when there is more.
         <div className="mb-2 ml-10 mr-2 border-l-2 border-border pl-3 pointer-coarse:ml-11">
-          <div className="max-h-44 overflow-hidden text-muted [mask-image:linear-gradient(to_bottom,black_8rem,transparent_11rem)] [&_.markdown]:text-[13px] [&_.markdown]:leading-6">
+          <div className="max-h-44 overflow-hidden text-muted [mask-image:linear-gradient(to_bottom,black_8rem,transparent_11rem)] [&_.markdown]:text-sm [&_.markdown]:leading-6">
             <Markdown text={task.description} />
           </div>
-          <button type="button" onClick={() => onOpen(task)} className="mt-1 text-[12.5px] font-medium text-accent hover:underline">
+          <button type="button" onClick={() => onOpen(task)} className="mt-1 text-sm font-medium text-accent hover:underline">
             {t('Open task')}
           </button>
         </div>

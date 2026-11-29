@@ -122,7 +122,7 @@ function useWidth(ref: RefObject<HTMLElement | null>): number | null {
   return width
 }
 
-const ADD_ITEM = 'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-[13.5px] font-medium hover:bg-surface-hover disabled:opacity-40 pointer-coarse:py-2.5'
+const ADD_ITEM = 'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-base font-medium hover:bg-surface-hover disabled:opacity-40 pointer-coarse:py-2.5'
 
 /** The box grows with the text up to this height (px), then scrolls. */
 const MAX_HEIGHT = 240
@@ -466,7 +466,7 @@ export function Composer({
         <div ref={menuRef} data-placement={placement.below ? 'below' : 'above'}
           className={cn('pop absolute inset-x-0 z-30 overflow-hidden rounded-card border border-border bg-card shadow-float',
             placement.below ? 'top-full mt-2' : 'bottom-full mb-2')}>
-          <div className="flex items-center justify-between px-3 pb-1 pt-2.5 text-[11.5px] font-medium uppercase tracking-wide text-subtle">
+          <div className="flex items-center justify-between px-3 pb-1 pt-2.5 text-xs font-medium uppercase tracking-wide text-subtle">
             {typedCommandLine ? `/${typedCommandLine.spec.name}` : available.length ? t('Commands and skills') : t('Skills')}
             <span className="hidden normal-case tracking-normal md:inline">{t('↑↓ to choose · Enter to use · Esc to close')}</span>
           </div>
@@ -478,7 +478,7 @@ export function Composer({
                 ? (entry.kind === 'skill' ? t('Skills') : t('Commands')) : null
               return (
                 <Fragment key={entry.kind === 'skill' ? `s:${entry.skill.id}` : entry.kind === 'option' ? `o:${entry.option.value}` : `c:${entry.spec.name}`}>
-                  {heading && <div className="px-2.5 pb-0.5 pt-1.5 text-[11px] font-medium text-subtle" aria-hidden>{heading}</div>}
+                  {heading && <div className="px-2.5 pb-0.5 pt-1.5 text-xs font-medium text-subtle" aria-hidden>{heading}</div>}
                   <div id={`${menuId}-${i}`} role="option" aria-selected={i === active}
                     onMouseDown={(e) => e.preventDefault()} // keep the focus in the text box
                     onMouseEnter={() => setActive(i)}
@@ -492,27 +492,27 @@ export function Composer({
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2">
-                            <span className="text-[13.5px] font-medium">{entry.skill.name}</span>
-                            <span className="font-mono text-[12px] text-subtle">/{entry.skill.command ?? entry.skill.slug}</span>
+                            <span className="text-base font-medium">{entry.skill.name}</span>
+                            <span className="font-mono text-xs text-subtle">/{entry.skill.command ?? entry.skill.slug}</span>
                           </div>
-                          <div className="truncate text-[12.5px] text-muted">{entry.skill.hint || entry.skill.description}</div>
+                          <div className="truncate text-sm text-muted">{entry.skill.hint || entry.skill.description}</div>
                         </div>
                       </>
                     ) : entry.kind === 'option' ? (
                       <div className="flex min-w-0 flex-1 items-baseline gap-2">
-                        <span className="truncate text-[13.5px] font-medium">{entry.option.label}</span>
-                        {entry.option.detail && <span className="shrink-0 text-[12px] text-subtle">{entry.option.detail}</span>}
+                        <span className="truncate text-base font-medium">{entry.option.label}</span>
+                        {entry.option.detail && <span className="shrink-0 text-xs text-subtle">{entry.option.detail}</span>}
                       </div>
                     ) : (
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-2">
-                          <span className="font-mono text-[13px] font-medium">/{entry.spec.name}</span>
+                          <span className="font-mono text-sm font-medium">/{entry.spec.name}</span>
                           {entry.spec.placeholder && entry.kind === 'command' && (
-                            <span className="font-mono text-[12px] text-subtle">‹{t(entry.spec.placeholder)}›</span>
+                            <span className="font-mono text-xs text-subtle">‹{t(entry.spec.placeholder)}›</span>
                           )}
-                          {entry.spec.rereads && <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[11px] text-muted">{t('re-reads this chat')}</span>}
+                          {entry.spec.rereads && <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-xs text-muted">{t('re-reads this chat')}</span>}
                         </div>
-                        <div className="truncate text-[12.5px] text-muted">
+                        <div className="truncate text-sm text-muted">
                           {entry.kind === 'run' && entry.arg.trim() ? `${t(entry.spec.hint)}: ${entry.arg.trim()}` : t(entry.spec.hint)}
                         </div>
                       </div>
@@ -522,13 +522,13 @@ export function Composer({
               )
             })}
             {entries.length === 0 && (
-              <p className="px-2.5 py-2 text-[13px] text-muted">
+              <p className="px-2.5 py-2 text-sm text-muted">
                 {typedCommandLine ? t('Nothing matches “{query}”.', { query: typedCommandLine.arg }) : t('No skill matches “/{query}”.', { query: query ?? '' })}
               </p>
             )}
           </div>
           <Link to="/settings/skills" onMouseDown={(e) => e.preventDefault()}
-            className="flex items-center gap-2 border-t border-border px-4 py-2 text-[12.5px] text-muted hover:bg-surface-hover hover:text-text">
+            className="flex items-center gap-2 border-t border-border px-4 py-2 text-sm text-muted hover:bg-surface-hover hover:text-text">
             <Settings2 className="h-3.5 w-3.5" /> {t('Manage skills')}
           </Link>
         </div>
@@ -540,7 +540,7 @@ export function Composer({
         {chosen && (
           <button type="button" onClick={() => chooseSkill(null, text)} title={t('Remove the skill (or Backspace in an empty box)')}
             aria-label={t('Skill: {name}. Remove it', { name: chosen.name })}
-            className="group/skill ml-1.5 mt-1.5 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft pl-2 pr-2.5 text-[13px] font-medium text-accent hover:bg-accent/15">
+            className="group/skill ml-1.5 mt-1.5 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft pl-2 pr-2.5 text-sm font-medium text-accent hover:bg-accent/15">
             <span className="relative flex h-4 w-4 items-center justify-center">
               <SkillIcon name={chosen.icon} className="transition-opacity group-hover/skill:opacity-0" />
               <X className="absolute h-3.5 w-3.5 opacity-0 transition-opacity group-hover/skill:opacity-100" aria-hidden />
@@ -589,24 +589,24 @@ export function Composer({
                 <button type="button" className={ADD_ITEM} disabled={files.items.length >= MAX_ATTACHMENTS}
                   onClick={() => { setAdding(false); fileRef.current?.click() }}>
                   <Paperclip className="h-4 w-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1">{t('Attach files')}<span className="block text-[12px] font-normal text-muted">{t('Or drop or paste them')}</span></span>
+                  <span className="min-w-0 flex-1">{t('Attach files')}<span className="block text-xs font-normal text-muted">{t('Or drop or paste them')}</span></span>
                 </button>
                 <button type="button" className={ADD_ITEM} disabled={files.items.length >= MAX_ATTACHMENTS}
                   onClick={() => { setAdding(false); setPickingSketch(true) }}>
                   <PenLine className="h-4 w-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1">{t('Sketch…')}<span className="block text-[12px] font-normal text-muted">{t('A drawing from Documents, as an image')}</span></span>
+                  <span className="min-w-0 flex-1">{t('Sketch…')}<span className="block text-xs font-normal text-muted">{t('A drawing from Documents, as an image')}</span></span>
                 </button>
                 {touch && canReadClipboard() && (
                   <button type="button" className={ADD_ITEM} disabled={files.items.length >= MAX_ATTACHMENTS}
                     onClick={() => { setAdding(false); void pasteImage() }}>
                     <ClipboardPaste className="h-4 w-4 shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1">{t('Paste an image')}<span className="block text-[12px] font-normal text-muted">{t('From the clipboard')}</span></span>
+                    <span className="min-w-0 flex-1">{t('Paste an image')}<span className="block text-xs font-normal text-muted">{t('From the clipboard')}</span></span>
                   </button>
                 )}
                 <button type="button" className={ADD_ITEM} disabled={references.length >= MAX_REFERENCES}
                   onClick={() => { setAdding(false); setPicking(true) }}>
                   <MessagesSquare className="h-4 w-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1">{t('Reference a chat')}<span className="block text-[12px] font-normal text-muted">{t('Another chat as context')}</span></span>
+                  <span className="min-w-0 flex-1">{t('Reference a chat')}<span className="block text-xs font-normal text-muted">{t('Another chat as context')}</span></span>
                 </button>
                 {slashSkills.length > 0 && (
                   <button type="button" className={ADD_ITEM}
@@ -621,7 +621,7 @@ export function Composer({
                       }
                     }}>
                     <SquareSlash className={cn('h-4 w-4 shrink-0', skill ? 'text-accent' : 'text-muted')} />
-                    <span className="min-w-0 flex-1">{skill ? t('Remove the skill') : t('Use a skill')}<span className="block text-[12px] font-normal text-muted">{t('Or type / at the start')}</span></span>
+                    <span className="min-w-0 flex-1">{skill ? t('Remove the skill') : t('Use a skill')}<span className="block text-xs font-normal text-muted">{t('Or type / at the start')}</span></span>
                   </button>
                 )}
               </Popover.Content>
@@ -644,7 +644,7 @@ export function Composer({
               {controls.mode}
               <button type="button" aria-label={t('Model and options')} title={t('Model and options')} aria-haspopup="dialog" aria-expanded={optionsOpen}
                 onClick={() => setOptionsOpen(true)}
-                className="flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-3 text-[12.5px] font-medium text-text transition-colors hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:min-w-9">
+                className="flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium text-text transition-colors hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:min-w-9">
                 {controls.summary && width >= TIGHT ? <span className="min-w-0 truncate">{controls.summary}</span> : <SlidersHorizontal className="h-4 w-4 shrink-0" />}
                 {controls.summary && controls.detail && width >= ROOMY && <span className="shrink-0 font-normal text-muted">{controls.detail}</span>}
               </button>

@@ -55,10 +55,10 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
         onPointerEnter={() => prefetch(job.id)} onFocus={() => prefetch(job.id)}
         className={cn('block rounded-lg px-3 py-2 hover:bg-surface-hover', selected && 'bg-accent-soft hover:bg-accent-soft')}>
         <div className="flex min-w-0 items-start gap-2">
-          <span className="min-w-0 flex-1 break-words text-[13.5px] font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{thread.first.title || t('(no title)')}</span>
+          <span className="min-w-0 flex-1 break-words text-base font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{thread.first.title || t('(no title)')}</span>
           <StateBadge state={job.state} />
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-muted tabular-nums">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
           <span className="min-w-0 truncate">
             {job.device.name}
             {!job.device.online && <span className="text-warning"> · {t('offline')}</span>}
@@ -73,7 +73,7 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
           )}
         </div>
         {(branch || pr || followUps > 0 || queued) && (
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
             {branch && (
               <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted">
                 <GitBranch aria-hidden="true" className="h-3 w-3 shrink-0" /><span className="truncate font-mono">{branch}</span>
@@ -144,7 +144,7 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
           <div className="col-span-2 flex gap-2 @md:order-last @md:ml-auto">
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}
             <Link to={`/code/git${search}`} title={t('Git: the branches and commits of a repository')}
-              className="inline-flex h-(--btn-sm-h) shrink-0 items-center gap-1.5 rounded-control bg-surface-2 px-3 text-[13px] font-medium hover:bg-surface-hover pointer-coarse:h-10 lg:hidden">
+              className="inline-flex h-(--btn-sm-h) shrink-0 items-center gap-1.5 rounded-control bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10 lg:hidden">
               <GitBranch aria-hidden="true" className="h-3.5 w-3.5" />{t('Git')}
             </Link>
             <Button size="sm" variant="primary" className="flex-1 justify-center" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setStarting(true)}>
@@ -162,7 +162,7 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         {jobs.isPending ? <Skeleton /> : jobs.isError ? (
-          <div className="p-4 text-[13px]">
+          <div className="p-4 text-sm">
             <p className="text-error">{errorMessage(jobs.error)}</p>
             <Button size="sm" className="mt-2" onClick={() => void jobs.refetch()}>{t('Try again')}</Button>
           </div>
@@ -179,8 +179,8 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
           <>
             {groups.map((group) => (
               <section key={group.project} aria-label={group.project} className="pt-2">
-                <h3 className="flex items-center gap-2 px-4 pb-1 pt-1 text-[11.5px] font-semibold uppercase tracking-wider text-subtle">
-                  <span className="min-w-0 truncate normal-case tracking-normal text-[12.5px] text-muted">{group.project}</span>
+                <h3 className="flex items-center gap-2 px-4 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-subtle">
+                  <span className="min-w-0 truncate normal-case tracking-normal text-sm text-muted">{group.project}</span>
                   <span className="tabular-nums">{group.threads.length}</span>
                 </h3>
                 <ul className="px-1.5">

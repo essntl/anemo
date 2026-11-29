@@ -43,7 +43,7 @@ export function WeekWidget({ item }: { item: WidgetLayout }) {
   return (
     <>
       <WidgetHeader title={t('This week')} icon={<ChartColumn />} to="/stats">
-        <span className="text-[12px] text-muted tabular-nums">
+        <span className="text-xs text-muted tabular-nums">
           {goal > 0
             ? rich('<b>{done}</b> of {goal}', { b: (c) => <span className="font-semibold text-text">{c}</span> }, { done: formatMinutes(total), goal: formatMinutes(goal * 7) })
             : <span className="font-semibold text-text">{formatMinutes(total)}</span>}

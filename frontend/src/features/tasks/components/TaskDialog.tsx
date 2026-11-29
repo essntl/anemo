@@ -192,12 +192,12 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
               options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label: t(label) }))} />
             {parent && (
               <button type="button" disabled={!openTask} onClick={() => openTask?.(parent)} title={t('Subtask of “{title}”', { title: parent.title })}
-                className="flex min-w-0 items-center gap-1 text-[12.5px] text-muted enabled:hover:text-accent">
+                className="flex min-w-0 items-center gap-1 text-sm text-muted enabled:hover:text-accent">
                 <CornerDownRight className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('Subtask of {title}', { title: parent.title })}</span>
               </button>
             )}
             {task && <SourceBadge item={synced} />}
-            {task?.created_by === 'agent' && !task.created_by_actor && <span className="text-[12px] text-muted">{t('Added by an agent.')}</span>}
+            {task?.created_by === 'agent' && !task.created_by_actor && <span className="text-xs text-muted">{t('Added by an agent.')}</span>}
           </div>
           <div className="md:-ml-1"><ChecklistEditor items={checklist} onChange={setChecklist} /></div>
           {/* Stored as Markdown, like documents. An empty editor gives an empty text. */}
@@ -237,7 +237,7 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
             <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('errands, phone')} />
           </Field>
           {droppedLabels(values, available, definitions).length > 0 && (
-            <p role="status" className="text-[12.5px] text-warning">
+            <p role="status" className="text-sm text-warning">
               {t('Not allowed in this project, so they go when you save: {properties}', { properties: droppedLabels(values, available, definitions).join(', ') })}
             </p>
           )}
@@ -280,7 +280,7 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
               {t('Focus on this')}
             </Button>
           )}
-          {error && <p className="text-[12.5px] text-error">{errorMessage(error)}</p>}
+          {error && <p className="text-sm text-error">{errorMessage(error)}</p>}
 
           {/* Phone: a bar that stays at the bottom of the sheet (which has no padding of its
               own there, so nothing shows under the bar). Desktop: the foot of the panel. */}
@@ -306,7 +306,7 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
         onKeyDown={(e) => e.key === 'Escape' && !e.defaultPrevented && onClose()}
         className="flex h-full w-[27rem] shrink-0 flex-col overflow-y-auto rounded-panel border border-border bg-card px-5 pt-4 shadow-soft">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">{task ? t('Task') : t('New task')}</h2>
+          <h2 className="text-lg font-semibold">{task ? t('Task') : t('New task')}</h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surface-hover hover:text-text">
             <X className="h-4 w-4" />
             <span className="sr-only">{t('Close')}</span>

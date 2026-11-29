@@ -39,7 +39,7 @@ export function TasksWidget({ item }: { item: WidgetLayout }) {
   return (
     <>
       <WidgetHeader title={t('Tasks')} icon={<SquareCheckBig />} to="/tasks">
-        <span className="shrink-0 text-[12px] text-muted tabular-nums">
+        <span className="shrink-0 text-xs text-muted tabular-nums">
           {rich('<b>{done}</b> done · <b>{open}</b> open', { b: (c) => <span className="font-semibold text-text">{c}</span> }, { done: doneToday, open: open.length })}
         </span>
       </WidgetHeader>
@@ -53,7 +53,7 @@ export function TasksWidget({ item }: { item: WidgetLayout }) {
         <div className="px-2">
           <QuickAdd placeholder={t('Add a task')} busy={create.isPending} onAdd={(title) => create.mutateAsync({ title, project_id: projectId || null })} />
         </div>
-        {tasks.isSuccess && open.length === 0 && <p className="px-2 py-2 text-[13px] text-muted">{t('No open tasks here.')}</p>}
+        {tasks.isSuccess && open.length === 0 && <p className="px-2 py-2 text-sm text-muted">{t('No open tasks here.')}</p>}
         <ul className="flex flex-col">
           {open.slice(0, rows).map((t) => <TaskLine key={t.id} task={t} />)}
         </ul>

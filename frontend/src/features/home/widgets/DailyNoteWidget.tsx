@@ -66,7 +66,7 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
       <WidgetHeader title={t('Daily note')} icon={<NotebookPen />} to={doc ? `/documents/${doc.id}` : '/documents'}>
         {phone && (
           <button type="button" aria-expanded={daysOpen} onClick={() => setDaysOpen((x) => !x)} title={t('Other days')}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted hover:bg-surface-hover hover:text-text">
+            className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text">
             {/* The date is in the page's title already. */}
             {isToday ? t('Today') : dayLabel}
             <ChevronDown className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', daysOpen && 'rotate-180')} aria-hidden />
@@ -76,12 +76,12 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
       <div className="flex min-h-0 flex-1 flex-col px-2 pb-3">
         {(!phone || daysOpen) && <div className="mb-1.5 flex items-center gap-1 px-2" role="group" aria-label={t('Day')}>
           <NavButton label={t('Previous day')} disabled={!ready} onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" /></NavButton>
-          <span className="min-w-0 flex-1 truncate text-center text-[12.5px] font-medium text-muted" aria-live="polite" data-testid="daily-note-day">
+          <span className="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted" aria-live="polite" data-testid="daily-note-day">
             {dayLabel}
           </span>
           {!isToday && (
             <button type="button" onClick={() => setDay('today')}
-              className="h-7 rounded-full px-2.5 text-[12px] font-medium text-accent hover:bg-surface-hover pointer-coarse:h-9">
+              className="h-7 rounded-full px-2.5 text-xs font-medium text-accent hover:bg-surface-hover pointer-coarse:h-9">
               {t('Today')}
             </button>
           )}
@@ -91,10 +91,10 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
           <QuickAdd placeholder={phone ? t('Add a note…') : isToday ? t('Add a note for today') : t('Add a note for this day')}
             onAdd={(text) => note && apply(addNote(text, note.heading))} busy={!ready} />
         </div>
-        {isError && <p className="px-2 py-2 text-[13px] text-error">{t('The note could not be loaded.')}</p>}
-        {error && <p role="alert" className="px-2 py-1 text-[12.5px] text-error">{t('Not saved: {error}', { error })}</p>}
+        {isError && <p className="px-2 py-2 text-sm text-error">{t('The note could not be loaded.')}</p>}
+        {error && <p role="alert" className="px-2 py-1 text-sm text-error">{t('Not saved: {error}', { error })}</p>}
         {ready && notes.length === 0 && !phone && (
-          <p className="px-2 py-3 text-center text-[13px] text-muted">
+          <p className="px-2 py-3 text-center text-sm text-muted">
             {isToday ? t('Nothing noted yet. Jot down what must not slip today.') : t('No notes on this day.')}
           </p>
         )}
@@ -294,13 +294,13 @@ function NoteRow({ note, position, count, apply, onDragEnd, phone = false }: {
               e.currentTarget.blur()
             }
           }}
-          className="h-7 min-w-0 flex-1 rounded bg-surface-2 px-1.5 text-[13.5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+          className="h-7 min-w-0 flex-1 rounded bg-surface-2 px-1.5 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
       ) : (
         <button type="button" onClick={() => {
           cancelled.current = false
           setEditing(true)
         }} title={t('Edit')}
-          className={cn('min-w-0 flex-1 truncate text-left text-[13.5px]', phone && 'min-h-8', note.done && 'text-muted line-through')}>
+          className={cn('min-w-0 flex-1 truncate text-left text-base', phone && 'min-h-8', note.done && 'text-muted line-through')}>
           {note.text || <span className="text-subtle">{t('Empty note')}</span>}
         </button>
       )}

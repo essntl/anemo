@@ -53,7 +53,7 @@ function Waveform({ seed, progress, tinted }: { seed: string | null; progress: n
 /** The LIVE marker for radio streams (no length, no seeking). */
 export function LivePill({ className }: { className?: string }) {
   return (
-    <span className={cn('flex items-center gap-1.5 rounded-full bg-live/12 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-live', className)}>
+    <span className={cn('flex items-center gap-1.5 rounded-full bg-live/12 px-2.5 py-0.5 text-xs font-bold tracking-wider text-live', className)}>
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-live motion-reduce:animate-none" /> {t('LIVE')}
     </span>
   )
@@ -68,7 +68,7 @@ export function SeekBar({ className, liveClassName }: { className?: string; live
       <Slider label={t('Seek')} commit="release" value={p.position} max={Math.max(1, p.duration)} step={1}
         disabled={!p.duration} onChange={player.seek}
         valueText={(v) => t('{position} of {duration}', { position: formatSeconds(v), duration: formatSeconds(p.duration) })} />
-      <div className="mt-0.5 flex justify-between text-[11px] font-medium text-muted tabular-nums">
+      <div className="mt-0.5 flex justify-between text-xs font-medium text-muted tabular-nums">
         <span>{formatSeconds(p.position)}</span>
         <span>{formatSeconds(p.duration)}</span>
       </div>
@@ -120,8 +120,8 @@ export function NowPlayingCard({ onYouTubeCheck }: { onYouTubeCheck: () => void 
           <Artwork track={p.track} className="h-full w-full bg-white/10 [&_svg]:text-white/50" />
         </m.div>
         <div className="mt-5 min-h-[52px] text-center">
-          <h2 className="line-clamp-2 text-[24px] font-bold leading-tight tracking-tight md:text-[28px]">{p.track?.title ?? t('Nothing playing')}</h2>
-          <p className="mt-0.5 truncate text-[14px] text-muted">
+          <h2 className="line-clamp-2 text-2xl font-bold leading-tight tracking-tight md:text-2xl">{p.track?.title ?? t('Nothing playing')}</h2>
+          <p className="mt-0.5 truncate text-base text-muted">
             {p.track ? p.track.artist || t(SOURCE_LABEL[p.track.source]) : t('Paste a link to start')}
           </p>
         </div>
@@ -154,7 +154,7 @@ export function NowPlayingCard({ onYouTubeCheck }: { onYouTubeCheck: () => void 
         <VolumeControl className="mt-3" />
 
         {p.error && (
-          <div role="alert" className="mt-3 rounded-control bg-black/35 px-3 py-2 text-[13px] text-white">
+          <div role="alert" className="mt-3 rounded-control bg-black/35 px-3 py-2 text-sm text-white">
             <p>{p.error}</p>
             {p.track?.source === 'youtube' && (
               <button type="button" onClick={onYouTubeCheck} className="mt-1 font-semibold underline underline-offset-2">

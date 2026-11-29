@@ -59,7 +59,7 @@ export function FromChat({ job }: { job: CodeJob }) {
   if (!job.conversation_id) return null
   return (
     <Link to={chatLink(job.conversation_id)}
-      className="inline-flex min-w-0 max-w-full items-center gap-1.5 self-start rounded-full bg-surface-2 px-2.5 py-1 text-[12px] text-muted hover:bg-surface-hover hover:text-text">
+      className="inline-flex min-w-0 max-w-full items-center gap-1.5 self-start rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-surface-hover hover:text-text">
       <MessageSquare aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span className="min-w-0 truncate">{t('From chat: {title}', { title: job.conversation_title || t('Untitled') })}</span>
     </Link>
@@ -85,7 +85,7 @@ function MessageCard({ message, canSend, busy, onSend, onEdit, onRemove }: {
   return (
     <div data-testid="queued-message" className="mb-2 rounded-lg bg-surface-2 px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className={cn('flex min-w-[min(100%,14rem)] flex-1 items-center gap-1.5 text-[12px] font-medium', held ? 'text-warning' : 'text-muted')}>
+        <span className={cn('flex min-w-[min(100%,14rem)] flex-1 items-center gap-1.5 text-xs font-medium', held ? 'text-warning' : 'text-muted')}>
           {held ? <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             : sending ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin" />
               : <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
@@ -104,7 +104,7 @@ function MessageCard({ message, canSend, busy, onSend, onEdit, onRemove }: {
           </span>
         )}
       </div>
-      <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[13px] [overflow-wrap:anywhere] max-sm:max-h-10">{message.prompt}</p>
+      <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere] max-sm:max-h-10">{message.prompt}</p>
       <PromptImages images={message.images ?? []} className="mt-1.5" />
     </div>
   )
@@ -193,7 +193,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
     return (
       <Dock>
         {cards}
-        {why && <p data-testid="follow-up-off" className="px-1 text-[12.5px] text-muted">{why}</p>}
+        {why && <p data-testid="follow-up-off" className="px-1 text-sm text-muted">{why}</p>}
       </Dock>
     )
   }
@@ -246,7 +246,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
           {running && job.device.cancel && (
             <button type="button" onClick={() => submit(true)} disabled={blank || pending || images.uploading}
               aria-label={t('Send now')} title={t('Send now: stop Claude Code’s current step and send this at once')}
-              className="mb-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-10">
+              className="mb-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-10">
               <Zap aria-hidden="true" className="h-3.5 w-3.5" /><span className="max-sm:hidden">{t('Send now')}</span>
             </button>
           )}

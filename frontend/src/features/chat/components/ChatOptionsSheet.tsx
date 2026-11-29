@@ -74,10 +74,10 @@ function Options({ modelId, defaultModelId, onModel, mode, profileId, onProfile 
     <>
       <Group label={t('Model')}>
         {first.map(row)}
-        {first.length === 0 && <p className="px-4 py-3.5 text-[13.5px] text-muted">{t('No model configured')}</p>}
+        {first.length === 0 && <p className="px-4 py-3.5 text-base text-muted">{t('No model configured')}</p>}
       </Group>
       {unavailable && (
-        <p className="px-4 pt-2 text-[12.5px] text-warning">{t('{name} (unavailable)', { name: current.display_name })}</p>
+        <p className="px-4 pt-2 text-sm text-warning">{t('{name} (unavailable)', { name: current.display_name })}</p>
       )}
 
       <div className="mt-3 overflow-hidden rounded-card bg-surface-2">
@@ -85,7 +85,7 @@ function Options({ modelId, defaultModelId, onModel, mode, profileId, onProfile 
           <Setting label={t('Reasoning')} value={t(level.label)} open={bar === 'reasoning'} onToggle={() => toggle('reasoning')}>
             {/* The slider is dragged sideways: a touch on it must not move the sheet. */}
             <div data-no-drag="" className="px-1 pb-1">
-              <p className="text-[12.5px] text-muted">{t(level.hint)}</p>
+              <p className="text-sm text-muted">{t(level.hint)}</p>
               <EffortSlider value={effort.value} onChange={effort.set} disabled={!effort.ready} />
             </div>
           </Setting>
@@ -103,7 +103,7 @@ function Options({ modelId, defaultModelId, onModel, mode, profileId, onProfile 
         )}
         {mode === 'agent' && (
           <Setting label={t('Permissions')} open={bar === 'permissions'} onToggle={() => toggle('permissions')}>
-            <div className="pb-1 text-[13px]"><PermissionOverview profileId={profileId} heading={false} /></div>
+            <div className="pb-1 text-sm"><PermissionOverview profileId={profileId} heading={false} /></div>
           </Setting>
         )}
       </div>
@@ -112,17 +112,17 @@ function Options({ modelId, defaultModelId, onModel, mode, profileId, onProfile 
         // Below the fold: pulled up into view.
         <>
           <SheetFold />
-          <p className="px-4 pb-2 text-[13px] text-muted">{t('Other models')}</p>
+          <p className="px-4 pb-2 text-sm text-muted">{t('Other models')}</p>
           {others.length > SEARCH_FROM && (
             <label className="mb-2 flex h-11 items-center gap-2.5 rounded-card bg-surface-2 px-4 text-muted focus-within:text-text">
               <Search className="h-4 w-4 shrink-0" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search models')} aria-label={t('Search models')}
-                className="min-w-0 flex-1 bg-transparent text-[14.5px] text-text placeholder:text-subtle focus:outline-none" />
+                className="min-w-0 flex-1 bg-transparent text-lg text-text placeholder:text-subtle focus:outline-none" />
             </label>
           )}
           <Group label={t('Other models')}>
             {found.map(row)}
-            {found.length === 0 && <p className="px-4 py-3.5 text-[13.5px] text-muted">{t('No model matches “{query}”.', { query })}</p>}
+            {found.length === 0 && <p className="px-4 py-3.5 text-base text-muted">{t('No model matches “{query}”.', { query })}</p>}
           </Group>
         </>
       )}
@@ -145,8 +145,8 @@ function Row({ title, detail, value, checked, onClick, flat }: { title: string; 
     <button type="button" role="radio" aria-checked={checked} data-value={value} onClick={onClick}
       className={cn('flex w-full items-center gap-3 px-4 text-left transition-colors hover:bg-surface-hover active:bg-surface-hover', flat ? 'min-h-11 py-2' : 'min-h-14 py-2.5')}>
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate font-medium', flat ? 'text-[14px]' : 'text-[15px]')}>{title}</span>
-        {detail && <span className="block truncate text-[12.5px] text-muted">{detail}</span>}
+        <span className={cn('block truncate font-medium', flat ? 'text-base' : 'text-lg')}>{title}</span>
+        {detail && <span className="block truncate text-sm text-muted">{detail}</span>}
       </span>
       {checked && <Check className="h-5 w-5 shrink-0 text-accent" aria-hidden />}
     </button>
@@ -159,8 +159,8 @@ function Setting({ label, value, open, onToggle, children }: { label: string; va
     <div className="border-b border-bg last:border-b-0">
       <button type="button" aria-expanded={open} onClick={onToggle}
         className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-surface-hover active:bg-surface-hover">
-        <span className="flex-1 text-[15px] font-medium">{label}</span>
-        {value && <span className="min-w-0 truncate text-[14px] text-muted">{value}</span>}
+        <span className="flex-1 text-lg font-medium">{label}</span>
+        {value && <span className="min-w-0 truncate text-base text-muted">{value}</span>}
         <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted transition-transform', open && 'rotate-90')} aria-hidden />
       </button>
       {open && <div className="px-3 pb-3">{children}</div>}

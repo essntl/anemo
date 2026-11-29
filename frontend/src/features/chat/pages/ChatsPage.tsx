@@ -42,7 +42,7 @@ const SHOW = [
 function BulkButton({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="flex h-8 items-center justify-center gap-1.5 rounded-control border border-border text-[13px] font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted max-sm:w-9 sm:px-2.5 pointer-coarse:h-9 [&>svg]:h-3.5 [&>svg]:w-3.5">
+      className="flex h-8 items-center justify-center gap-1.5 rounded-control border border-border text-sm font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted max-sm:w-9 sm:px-2.5 pointer-coarse:h-9 [&>svg]:h-3.5 [&>svg]:w-3.5">
       {icon}
       <span className="max-sm:hidden">{label}</span>
     </button>
@@ -57,9 +57,9 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
       <Link to={`/c/${conv.id}`} className="min-w-0 flex-1 rounded-control px-1 py-1 hover:bg-surface-hover">
         <span className="flex items-center gap-1.5">
           {conv.pinned && <Star className="h-3.5 w-3.5 shrink-0 fill-current text-warning" aria-label={t('Favorite')} />}
-          <span className="truncate text-[14px] font-medium">{conv.title}</span>
+          <span className="truncate text-base font-medium">{conv.title}</span>
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
           <span>{formatWhen(conv.last_message_at)}</span>
           {project && (
             <span className="flex items-center gap-1">
@@ -69,7 +69,7 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
           {conv.tags.map((tag) => <span key={tag}>#{tag}</span>)}
           {conv.archived && <Badge>{t('Archived')}</Badge>}
         </span>
-        {conv.snippet && <span className="mt-0.5 block truncate text-[12px] text-subtle">{conv.snippet}</span>}
+        {conv.snippet && <span className="mt-0.5 block truncate text-xs text-subtle">{conv.snippet}</span>}
       </Link>
       <ActionMenu actions={actions} label={t('Actions for {title}', { title: conv.title })} />
     </div>
@@ -165,7 +165,7 @@ export function ChatsPage() {
           phone instead of wrapping onto a second. */}
       <div className="mb-2 flex items-center gap-1.5">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search in titles and messages')} aria-label={t('Search chats')}
-          className="h-10 min-w-[7rem] flex-1 rounded-control border border-border bg-surface px-3 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+          className="h-10 min-w-[7rem] flex-1 rounded-control border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
         <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
           options={[{ value: '', label: t('All projects') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
           className="h-10 pointer-coarse:h-10" />
@@ -180,12 +180,12 @@ export function ChatsPage() {
         <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={translated(AGES)} />
       </div>
 
-      {(chats.error ?? bulk.error) && <p className="mb-2 text-[13px] text-error">{errorMessage(chats.error ?? bulk.error)}</p>}
+      {(chats.error ?? bulk.error) && <p className="mb-2 text-sm text-error">{errorMessage(chats.error ?? bulk.error)}</p>}
 
       {/* Select all, and what to do with the selection. The actions are always there
           (greyed out until something is selected), so the bar never changes size. */}
       <div className="mb-2 flex h-12 items-center gap-2 rounded-card border border-border bg-card px-2 shadow-soft md:px-3 pointer-coarse:h-14">
-        <label className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[13px] text-muted">
+        <label className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-muted">
           <Checkbox checked={allSelected} disabled={shown.length === 0} aria-label={t('Select all shown')}
             onChange={() => setSelected(allSelected ? new Set() : new Set(shown.map((c) => c.id)))} />
           {ids.length === 0 && <span className="text-trim truncate py-[0.3em]">{plural(shown.length, '{count} chat', '{count} chats', { count: `${shown.length}${hasMore ? '+' : ''}` })}</span>}
@@ -193,7 +193,7 @@ export function ChatsPage() {
         {ids.length > 0 && (
           // The count doubles as the way to let go of the selection.
           <button type="button" aria-label={t('Clear selection')} title={t('Clear selection')} onClick={() => setSelected(new Set())}
-            className="-ml-0.5 flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-soft pl-2.5 pr-1.5 text-[12.5px] font-medium text-accent hover:bg-accent-soft/70 pointer-coarse:h-8">
+            className="-ml-0.5 flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-soft pl-2.5 pr-1.5 text-sm font-medium text-accent hover:bg-accent-soft/70 pointer-coarse:h-8">
             {rich('{n}<s> selected</s>', { s: (c) => <span className="max-sm:hidden">{c}</span> }, { n: ids.length })} <X className="h-3.5 w-3.5" />
           </button>
         )}

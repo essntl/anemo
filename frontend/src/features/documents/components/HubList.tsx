@@ -12,7 +12,7 @@ import { t } from '@/lib/i18n'
 import { useHub } from '../api'
 import { hubGroups } from '../hub'
 
-const ROW = 'flex items-center gap-2 rounded-lg px-1.5 py-1 text-[13px] hover:bg-surface-hover [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted'
+const ROW = 'flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-surface-hover [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted'
 
 export function HubList({ documentId }: { documentId: string }) {
   const hub = useHub(documentId)
@@ -25,22 +25,22 @@ export function HubList({ documentId }: { documentId: string }) {
     <section aria-label={t('Everything with this value')} className="shrink-0 border-t border-border px-4 py-3">
       {sections.map((s) => (
         <div key={`${s.key}:${s.value}`} className="mb-2 last:mb-0">
-          <h3 className="mb-1 text-[12px] font-semibold text-muted">
+          <h3 className="mb-1 text-xs font-semibold text-muted">
             {t('Everything with {property}: {value}', { property: s.property_label, value: s.label })}
           </h3>
           {s.rows.length === 0 ? (
-            <p className="text-[12.5px] text-muted">{t('Nothing else has this value yet.')}</p>
+            <p className="text-sm text-muted">{t('Nothing else has this value yet.')}</p>
           ) : (
             hubGroups(s.rows).map((g) => (
               <div key={g.type} className="mb-1">
-                <div className="px-1.5 text-[11px] text-subtle">{t(g.label)}</div>
+                <div className="px-1.5 text-xs text-subtle">{t(g.label)}</div>
                 <ul className="flex flex-col">
                   {g.rows.map((row) => (
                     <li key={row.id}>
                       <Link to={row.url} className={ROW}>
                         {TYPE_ICONS[row.type]}
                         <span className="min-w-0 flex-1 truncate">{row.title}</span>
-                        <span className="shrink-0 text-[11.5px] text-subtle">{formatWhen(row.updated_at)}</span>
+                        <span className="shrink-0 text-xs text-subtle">{formatWhen(row.updated_at)}</span>
                       </Link>
                     </li>
                   ))}
@@ -52,7 +52,7 @@ export function HubList({ documentId }: { documentId: string }) {
       ))}
       {linkedHere.length > 0 && (
         <div className="mt-2">
-          <h3 className="mb-1 text-[12px] font-semibold text-muted">{t('Linked to this page')}</h3>
+          <h3 className="mb-1 text-xs font-semibold text-muted">{t('Linked to this page')}</h3>
           <ul className="flex flex-col">
             {linkedHere.map((l) => (
               <li key={`${l.type}:${l.id}`}>

@@ -17,7 +17,7 @@ import { formatRemaining, useNow } from '../remaining'
 function TimeLeft({ expiresAt }: { expiresAt: string }) {
   const now = useNow(15_000)
   return (
-    <span className="shrink-0 text-[11px] tabular-nums text-subtle group-hover:invisible" title={t('Deleted unless you keep it')}>
+    <span className="shrink-0 text-xs tabular-nums text-subtle group-hover:invisible" title={t('Deleted unless you keep it')}>
       {formatRemaining(new Date(expiresAt).getTime() - now, 'short')}
     </span>
   )
@@ -62,7 +62,7 @@ function Item({ conv, quickDelete }: { conv: Conversation; quickDelete: boolean 
         onFocus={() => prefetch(conv.id)}
         className={({ isActive }) =>
           cn(
-            'flex h-[calc(var(--nav-row-h)+0.25rem)] items-center gap-2 rounded-control pl-3 pr-9 text-[13px] pointer-coarse:h-11 pointer-coarse:pr-11 pointer-coarse:text-[15px]',
+            'flex h-[calc(var(--nav-row-h)+0.25rem)] items-center gap-2 rounded-control pl-3 pr-9 text-sm pointer-coarse:h-11 pointer-coarse:pr-11 pointer-coarse:text-lg',
             isActive ? 'bg-accent-soft font-medium text-text' : 'text-muted hover:bg-surface-hover hover:text-text',
           )
         }
@@ -121,7 +121,7 @@ export function ConversationList() {
       <div aria-label={t('Chats')} className="group/list min-h-0 flex-1 overflow-y-auto">
         {groups.map((group) => (
           <section key={group.label}>
-            <div className="glass-sticky sticky top-0 z-10 flex h-7 items-center gap-1 bg-surface px-3 text-[11px] font-semibold uppercase tracking-wider text-text/75">
+            <div className="glass-sticky sticky top-0 z-10 flex h-7 items-center gap-1 bg-surface px-3 text-xs font-semibold uppercase tracking-wider text-text/75">
               {group.kind === 'favorites' && <Star className="h-3 w-3" />}
               {group.kind === 'temporary' && <Timer className="h-3 w-3 text-accent" />} {group.label}
             </div>
@@ -129,7 +129,7 @@ export function ConversationList() {
           </section>
         ))}
         {conversations.data && all.length === 0 && (
-          <p className="px-3 py-2 text-[12px] text-subtle">
+          <p className="px-3 py-2 text-xs text-subtle">
             {scope.kind === 'project' ? t('No chats in {name} yet.', { name: scope.project.name }) : scope.kind === 'uncategorized' ? t('No chats outside a project yet.') : t('No chats yet.')}
           </p>
         )}

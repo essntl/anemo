@@ -34,8 +34,8 @@ export function CapabilityDialog({ model, onOpenChange }: { model: Model; onOpen
         {OPTIONS.map((option) => (
           <div key={option.key} className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-medium">{t(option.label)}</div>
-              <div className="text-[12px] text-muted">{t(option.hint)}</div>
+              <div className="text-sm font-medium">{t(option.label)}</div>
+              <div className="text-xs text-muted">{t(option.hint)}</div>
             </div>
             <Switch
               label={t('{capability} for {name}', { capability: t(option.label), name: model.display_name })}
@@ -46,7 +46,7 @@ export function CapabilityDialog({ model, onOpenChange }: { model: Model; onOpen
           </div>
         ))}
       </div>
-      {update.isError && <p className="mt-3 text-[13px] text-error">{errorMessage(update.error)}</p>}
+      {update.isError && <p className="mt-3 text-sm text-error">{errorMessage(update.error)}</p>}
     </Dialog>
   )
 }

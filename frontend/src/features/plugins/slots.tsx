@@ -28,7 +28,7 @@ import type { ContributionUi, ObjectType } from './types'
 /** A plugin's small heading above its panel: its icon and the panel's title. */
 function PanelHeading({ ui }: { ui: ContributionUi }) {
   return (
-    <div className="mb-1.5 flex items-center gap-2 text-[13px] font-medium">
+    <div className="mb-1.5 flex items-center gap-2 text-sm font-medium">
       <PluginIcon url={ui.icon_url} size={18} className="rounded-md" />
       <span className="min-w-0 truncate">{ui.title ?? ui.plugin_name}</span>
     </div>
@@ -99,11 +99,11 @@ export function PluginLinks({ onNavigate }: { onNavigate?: () => void }) {
   if (pages.length === 0) return null
   return (
     <nav aria-label={t('Plugins')} className="mt-1 flex shrink-0 flex-col gap-0.5">
-      <div className="px-2.5 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t('Plugins')}</div>
+      <div className="px-2.5 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Plugins')}</div>
       {pages.map((ui) => (
         <NavLink key={`${ui.plugin}/${ui.id}`} to={pluginPageLink(ui.plugin, ui.id)} onClick={onNavigate}
           className={({ isActive }) =>
-            cn('flex h-(--nav-row-h) min-w-0 items-center gap-2.5 rounded-control px-2.5 text-[13px] font-medium transition-colors pointer-coarse:h-10',
+            cn('flex h-(--nav-row-h) min-w-0 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium transition-colors pointer-coarse:h-10',
               isActive ? 'bg-surface-2 font-semibold text-text [&>svg]:text-accent' : 'text-text hover:bg-surface-hover [&>svg]:text-muted')}>
           <NamedIcon name={ui.icon} className="h-[17px] w-[17px] shrink-0" fallback={<PluginIcon url={ui.icon_url} size={17} className="rounded-[5px]" />} />
           <span className="min-w-0 flex-1 truncate">{ui.title ?? ui.plugin_name}</span>

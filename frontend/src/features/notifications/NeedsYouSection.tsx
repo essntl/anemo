@@ -73,7 +73,7 @@ function AnswerForm({ question }: { question: NonNullable<NeedsRow['question']> 
             return (
               <button key={o} type="button" disabled={decide.isPending} aria-pressed={question.multiple ? on : undefined}
                 onClick={() => (question.multiple ? setPicked(on ? picked.filter((p) => p !== o) : [...picked, o]) : answer(o))}
-                className={cn('flex min-h-8 items-center gap-1 rounded-full border px-3 text-left text-[12.5px] transition-colors disabled:opacity-50 pointer-coarse:min-h-10',
+                className={cn('flex min-h-8 items-center gap-1 rounded-full border px-3 text-left text-sm transition-colors disabled:opacity-50 pointer-coarse:min-h-10',
                   on ? 'border-accent bg-accent text-accent-contrast' : 'border-border-strong bg-surface hover:border-accent hover:text-accent')}>
                 {question.multiple && on && <Check aria-hidden className="h-3.5 w-3.5" />}
                 {o}
@@ -90,7 +90,7 @@ function AnswerForm({ question }: { question: NonNullable<NeedsRow['question']> 
       <form onSubmit={submit} className="flex gap-1.5">
         <input value={own} onChange={(e) => setOwn(e.target.value)} aria-label={t('Your answer')}
           placeholder={question.options.length ? t('Or write your own answer…') : t('Your answer…')}
-          className="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
+          className="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
         <Button type="submit" size="icon" variant="secondary" className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10" aria-label={t('Send answer')} disabled={!own.trim() || decide.isPending}>
           <Send className="h-3.5 w-3.5" />
         </Button>
@@ -108,7 +108,7 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
   return (
     <InboxSection id="needs-you" title={t('Needs you')} count={rows.length} tone="warning">
       {rows.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 py-3 text-[13px] text-muted">
+        <p className="flex items-center gap-2 px-4 py-3 text-sm text-muted">
           <Check aria-hidden className="h-4 w-4 text-success" />{t('Nothing needs you right now.')}
         </p>
       ) : (
@@ -120,10 +120,10 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
                 <span aria-hidden className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4', TONE[kind])}>{ICON[kind]}</span>
                 <div className="min-w-0 flex-1 basis-48">
                   <Link to={r.to} className="block hover:text-accent">
-                    <span className={cn('block text-[13.5px] font-medium', r.question ? 'whitespace-pre-wrap break-words' : 'truncate')}>{r.title}</span>
+                    <span className={cn('block text-base font-medium', r.question ? 'whitespace-pre-wrap break-words' : 'truncate')}>{r.title}</span>
                   </Link>
                   {(r.detail || r.since) && (
-                    <span className="mt-0.5 block truncate text-[12px] text-muted">
+                    <span className="mt-0.5 block truncate text-xs text-muted">
                       {[r.detail, r.since && formatAge(r.since)].filter(Boolean).join(' · ')}
                     </span>
                   )}
@@ -131,7 +131,7 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
                 </div>
                 <div className="ml-11 flex shrink-0 items-center gap-1.5 sm:ml-0">
                   {r.approval && <DecideButtons approval={r.approval} />}
-                  <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-[13px] font-medium hover:bg-surface-hover pointer-coarse:h-10">
+                  <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
                     {r.question ? t('Open chat') : t(OPEN_LABEL[kind] ?? 'Open')}
                   </Link>
                 </div>

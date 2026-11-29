@@ -42,13 +42,13 @@ export function DocumentsWidget({ item }: { item: WidgetLayout }) {
         </button>
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
-        {empty && <p className="px-2 py-2 text-[13px] text-muted">{t('No documents yet.')}</p>}
+        {empty && <p className="px-2 py-2 text-sm text-muted">{t('No documents yet.')}</p>}
         <ul>
           {shown.map((d) => (
             <li key={d.id}>
               <Link to={`/documents/${d.id}`} className="block rounded-control px-2 py-1.5 hover:bg-surface-hover">
-                <span className="block truncate text-[13.5px] font-medium">{d.title}</span>
-                <span className="block truncate text-[12px] text-muted">{d.excerpt || t('Empty')}</span>
+                <span className="block truncate text-base font-medium">{d.title}</span>
+                <span className="block truncate text-xs text-muted">{d.excerpt || t('Empty')}</span>
               </Link>
             </li>
           ))}

@@ -46,7 +46,7 @@ export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mo
           aria-checked={mode === m}
           onClick={() => onChange(m)}
           className={cn(
-            'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition-colors pointer-coarse:h-9 pointer-coarse:px-3',
+            'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9 pointer-coarse:px-3',
             mode === m ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text',
           )}
         >
@@ -99,13 +99,13 @@ export function PermissionChip({ profileId = null }: { profileId?: string | null
     <Popover.Root>
       <Popover.Trigger asChild>
         <button type="button" aria-label={t('Permissions')}
-          className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-[12px] text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:min-w-10">
+          className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:min-w-10">
           <ShieldCheck className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{t('Permissions')}</span>
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content side="top" align="start" sideOffset={8} collisionPadding={12}
-          className="pop z-50 max-h-[var(--radix-popover-content-available-height)] w-[26rem] max-w-[calc(100vw-24px)] overflow-y-auto rounded-card border border-border bg-card p-3.5 text-[13px] shadow-float">
+          className="pop z-50 max-h-[var(--radix-popover-content-available-height)] w-[26rem] max-w-[calc(100vw-24px)] overflow-y-auto rounded-card border border-border bg-card p-3.5 text-sm shadow-float">
           <PermissionOverview profileId={profileId} />
           <Popover.Arrow className="fill-card" />
         </Popover.Content>
@@ -142,7 +142,7 @@ export function PermissionOverview({ profileId = null, heading = true }: { profi
           const g = GROUPS[key]
           return (
             <span key={key} title={t(g.title)}
-              className={cn('flex h-6 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium', g.tint, g.tone)}>
+              className={cn('flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium', g.tint, g.tone)}>
               <g.icon className="h-3 w-3" /> {t(g.short)} <span className="tabular-nums opacity-70">{count}</span>
             </span>
           )
@@ -162,7 +162,7 @@ export function PermissionOverview({ profileId = null, heading = true }: { profi
                 <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md', g.tint, g.tone)}>
                   <Icon className="h-3.5 w-3.5" />
                 </span>
-                <span className={cn('min-w-0 flex-1 text-[12px] leading-tight', i.group === 'never' && 'text-muted line-through')}>
+                <span className={cn('min-w-0 flex-1 text-xs leading-tight', i.group === 'never' && 'text-muted line-through')}>
                   {t(i.label)}
                 </span>
                 <g.icon className={cn('absolute right-1 top-1 h-2.5 w-2.5', g.tone)} aria-hidden />
@@ -174,7 +174,7 @@ export function PermissionOverview({ profileId = null, heading = true }: { profi
       {/* What the tile pointed at means; without one, how to find out. Tall enough for the
           longest explanation (two lines; three on a phone), so the card keeps its size, instead
           of jumping, while the pointer moves over the tiles. */}
-      <p className="mt-2.5 min-h-[calc(2*1.5em+0.75rem)] rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12px] leading-[1.5] text-muted max-sm:min-h-[calc(3*1.5em+0.75rem)]" aria-live="polite">
+      <p className="mt-2.5 min-h-[calc(2*1.5em+0.75rem)] rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs leading-[1.5] text-muted max-sm:min-h-[calc(3*1.5em+0.75rem)]" aria-live="polite">
         {shown ? (
           <><span className="font-medium text-text">{t(shown.label)}:</span> {t(shown.detail)}. {t(shown.description)}</>
         ) : (
@@ -182,7 +182,7 @@ export function PermissionOverview({ profileId = null, heading = true }: { profi
         )}
       </p>
       {summary.data && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-1 border-t border-border pt-2.5 text-[12px] text-muted">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-1 border-t border-border pt-2.5 text-xs text-muted">
           <span>
             {t('Limits: {steps} steps, {calls} tool calls, {minutes} min.', { steps: summary.data.max_steps, calls: summary.data.max_tool_calls, minutes: Math.round(summary.data.max_runtime_s / 60) })}
             {summary.data.plan_review === 'always' && ` ${t('You review its plan first.')}`}

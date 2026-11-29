@@ -69,17 +69,17 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <button type="button" onClick={open} tabIndex={-1} className="min-w-0 flex-1 text-left">
-            <span className={cn('break-words text-[13.5px]', unread ? 'font-semibold' : 'font-medium')}>{note.title}</span>
+            <span className={cn('break-words text-base', unread ? 'font-semibold' : 'font-medium')}>{note.title}</span>
             {unread && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" aria-label={t('Unread')} />}
           </button>
-          <time dateTime={note.created_at} title={formatDateTime(note.created_at)} className="shrink-0 pt-0.5 text-[12px] tabular-nums text-muted">{formatWhen(note.created_at)}</time>
+          <time dateTime={note.created_at} title={formatDateTime(note.created_at)} className="shrink-0 pt-0.5 text-xs tabular-nums text-muted">{formatWhen(note.created_at)}</time>
         </div>
         {note.body && (
-          <div className={cn('mt-0.5 text-muted [&_.markdown]:text-[13px] [&_.markdown]:leading-6', long && !expanded && 'max-h-28 overflow-hidden [mask-image:linear-gradient(black_60%,transparent)]')}>
+          <div className={cn('mt-0.5 text-muted [&_.markdown]:text-sm [&_.markdown]:leading-6', long && !expanded && 'max-h-28 overflow-hidden [mask-image:linear-gradient(black_60%,transparent)]')}>
             <Markdown text={note.body} />
           </div>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-[12.5px]">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
           {note.link && (
             <button type="button" onClick={open} className="rounded-control px-1.5 py-0.5 font-medium text-accent hover:bg-surface-hover">{t('Open')}</button>
           )}
@@ -146,7 +146,7 @@ export function NotificationList({ unread }: { unread: number }) {
     rows[next].focus()
   }
 
-  const chip = (on: boolean) => cn('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors pointer-coarse:h-9',
+  const chip = (on: boolean) => cn('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
     on ? 'border-accent bg-accent-soft text-accent' : 'border-border text-muted hover:border-border-strong hover:text-text')
 
   return (
@@ -163,7 +163,7 @@ export function NotificationList({ unread }: { unread: number }) {
           <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label={t('Which notifications')}>
             {[{ id: false, label: t('All') }, { id: true, label: unread ? t('Unread ({n})', { n: unread }) : t('Unread') }].map((tab) => (
               <button key={String(tab.id)} type="button" role="tab" aria-selected={unreadOnly === tab.id} onClick={() => setUnreadOnly(tab.id)}
-                className={cn('flex h-7 items-center rounded-md px-2.5 text-[12.5px] font-medium transition-colors pointer-coarse:h-9',
+                className={cn('flex h-7 items-center rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
                   unreadOnly === tab.id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
                 {tab.label}
               </button>
@@ -183,7 +183,7 @@ export function NotificationList({ unread }: { unread: number }) {
           </div>
         </div>
 
-        {notifications.isError && <p className="px-4 py-3 text-[13px] text-error">{errorMessage(notifications.error)}</p>}
+        {notifications.isError && <p className="px-4 py-3 text-sm text-error">{errorMessage(notifications.error)}</p>}
         {notifications.isSuccess && shown.length === 0 && (
           <div className="p-4">
             <EmptyState compact icon={<Bell className="h-5 w-5" />}
@@ -193,9 +193,9 @@ export function NotificationList({ unread }: { unread: number }) {
         )}
         {days.map(({ day, notes }) => (
           <div key={day}>
-            <h3 className="flex items-center gap-2 bg-surface-2/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+            <h3 className="flex items-center gap-2 bg-surface-2/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
               {t(DAY_LABELS[day])}
-              <span className="rounded-full bg-surface-hover px-1.5 text-[10.5px] leading-4 tracking-normal tabular-nums">{notes.length}</span>
+              <span className="rounded-full bg-surface-hover px-1.5 text-xs leading-4 tracking-normal tabular-nums">{notes.length}</span>
             </h3>
             <ul aria-label={t(DAY_LABELS[day])}>
               {notes.map((note) => <NotificationRow key={note.id} note={note} first={note.id === shown[0].id} />)}
@@ -210,7 +210,7 @@ export function NotificationList({ unread }: { unread: number }) {
           </div>
         )}
         {shown.length > 0 && (
-          <p className="border-t border-border px-4 py-2 text-[11.5px] text-subtle max-md:hidden">
+          <p className="border-t border-border px-4 py-2 text-xs text-subtle max-md:hidden">
             {t('Keys: ↑ ↓ to move, Enter to open, M to mark as read, Delete to dismiss.')}
           </p>
         )}

@@ -21,13 +21,13 @@ export function PlanEditor({ steps, onChange }: { steps: EditableStep[]; onChang
     <div className="flex flex-col gap-1.5">
       {steps.map((step, i) => (
         <div key={i} className="flex items-center gap-1">
-          <span className="w-5 shrink-0 text-right text-[12px] text-subtle">{i + 1}.</span>
+          <span className="w-5 shrink-0 text-right text-xs text-subtle">{i + 1}.</span>
           <input
             value={step.title}
             maxLength={200}
             aria-label={t('Step {n}', { n: i + 1 })}
             onChange={(e) => update(i, e.target.value)}
-            className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10"
+            className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10"
           />
           <button type="button" aria-label={t('Move up')} className={iconButton} disabled={i === 0} onClick={() => move(i, -1)}>
             <ArrowUp className="h-3.5 w-3.5" />

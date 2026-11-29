@@ -39,11 +39,11 @@ export function MiniMonth({ shown, today, onPick }: {
   return (
     <div className="rounded-card border border-border bg-card p-3 shadow-soft">
       <div className="mb-1 flex items-center">
-        <span className="flex-1 pl-1 text-[13px] font-semibold">{title}</span>
+        <span className="flex-1 pl-1 text-sm font-semibold">{title}</span>
         <button type="button" aria-label={t('Previous month')} onClick={() => page(-1)} className={arrow}><ChevronLeft className="h-4 w-4" /></button>
         <button type="button" aria-label={t('Next month')} onClick={() => page(1)} className={arrow}><ChevronRight className="h-4 w-4" /></button>
       </div>
-      <div className="grid grid-cols-7 text-center text-[12px]">
+      <div className="grid grid-cols-7 text-center text-xs">
         {weekdays().map((d, i) => <span key={i} aria-hidden className="py-1 font-medium text-subtle">{d}</span>)}
         {monthGrid(year, month).map((day) => {
           const inMonth = Number(day.slice(5, 7)) === month + 1

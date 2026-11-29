@@ -16,7 +16,7 @@ import { shortHash } from './gitFormat'
 import { RepoPicker } from './RepoPicker'
 import { AheadBehind } from './RefPills'
 
-const CHIP = 'inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium'
+const CHIP = 'inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium'
 
 /** Staged, changed, untracked and conflicting files of a local checkout, or "clean". */
 export function WorkingTree({ status }: { status: NonNullable<GitGraph['status']> }) {
@@ -80,12 +80,12 @@ export function GitToolbar({ devices, choice, onChoice, graph, refreshing, onRef
         )}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {graph && hasRemote && (
-            <span className="hidden text-[12px] text-muted md:inline" title={graph.fetchedAt ? formatDateTime(graph.fetchedAt) : undefined}>{fetched}</span>
+            <span className="hidden text-xs text-muted md:inline" title={graph.fetchedAt ? formatDateTime(graph.fetchedAt) : undefined}>{fetched}</span>
           )}
           {choice && (
             <button type="button" onClick={onRefresh} disabled={refreshing}
               title={hasRemote ? t('Fetch from the remote, then read the repository again') : t('Read the repository again')}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-hover disabled:opacity-60 pointer-coarse:h-10">
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-sm font-medium hover:bg-surface-hover disabled:opacity-60 pointer-coarse:h-10">
               <RefreshCw aria-hidden="true" className={cn('h-3.5 w-3.5', refreshing && 'animate-spin motion-reduce:animate-none')} />
               {refreshing ? (hasRemote ? t('Fetching…') : t('Reading…')) : t('Refresh')}
             </button>
@@ -118,9 +118,9 @@ export function GitToolbar({ devices, choice, onChoice, graph, refreshing, onRef
             </span>
           )}
           {current?.upstream && !remote && (
-            <span className="min-w-0 truncate text-[11.5px] text-subtle max-sm:hidden">{t('tracking {upstream}', { upstream: current.upstream })}</span>
+            <span className="min-w-0 truncate text-xs text-subtle max-sm:hidden">{t('tracking {upstream}', { upstream: current.upstream })}</span>
           )}
-          {remote && <span className="text-[11.5px] text-subtle">{t('default branch')}</span>}
+          {remote && <span className="text-xs text-subtle">{t('default branch')}</span>}
           {graph.status && <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border-strong max-sm:hidden" />}
           {graph.status && <WorkingTree status={graph.status} />}
         </div>

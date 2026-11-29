@@ -34,10 +34,10 @@ export function TagSuggestionsReview() {
           {list.map((s) => (
             <li key={`${s.tag}:${s.key}:${s.value}`} className="flex flex-wrap items-center gap-2 border-t border-border py-2.5 first:border-t-0">
               <div className="min-w-48 flex-1">
-                <div className="text-[13.5px]">
+                <div className="text-base">
                   {t('Tag {tag} to {property}: {value}', { tag: s.tag, property: s.property_label, value: s.value_label })}
                 </div>
-                <div className="text-[12px] text-muted">{itemsText(s)}{s.titles.length ? ` · ${s.titles.join(', ')}` : ''}</div>
+                <div className="text-xs text-muted">{itemsText(s)}{s.titles.length ? ` · ${s.titles.join(', ')}` : ''}</div>
               </div>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => dismiss.mutate(s, { onError: fail })}>{t('Dismiss')}</Button>
               <Button size="sm" variant="primary" disabled={busy}

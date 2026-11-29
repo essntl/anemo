@@ -44,7 +44,7 @@ function DocumentByPath({ address }: { address: string }) {
 
   if (!found.isError) return null
   return (
-    <div className="p-8 text-[13px]">
+    <div className="p-8 text-sm">
       <p className="text-error">{t('There is no document {path}.', { path })}</p>
       <Link to="/documents" className="mt-2 inline-block text-accent underline">{t('All documents')}</Link>
     </div>

@@ -36,9 +36,9 @@ function Today() {
   const goal = useSettings().data?.focus.daily_goal_minutes ?? 0
   return (
     <div className="px-4 pb-4 pt-3 md:px-5">
-      <div className="flex items-center justify-between text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">
         <span className="flex items-center gap-1.5"><Flame className="h-4 w-4" /> {t('Today')}</span>
-        <span className="text-[13px] normal-case tracking-normal text-text tabular-nums" data-testid="focus-today">
+        <span className="text-sm normal-case tracking-normal text-text tabular-nums" data-testid="focus-today">
           {goal > 0
             ? rich('{done}<m> of {goal}</m>', { m: (c) => <span className="font-normal text-muted">{c}</span> }, { done: formatMinutes(today.minutes), goal: formatMinutes(goal) })
             : formatMinutes(today.minutes)}
@@ -51,11 +51,11 @@ function Today() {
         </div>
       )}
       {today.sessions.length === 0 && !today.waiting ? (
-        <p className="pt-2 text-[13px] text-muted">{t('No sessions yet.')}</p>
+        <p className="pt-2 text-sm text-muted">{t('No sessions yet.')}</p>
       ) : (
         <ul className="mt-1 max-h-48 overflow-y-auto">
           {today.sessions.map((s) => (
-            <li key={s.id} className="flex items-center gap-2.5 py-1.5 text-[13px]">
+            <li key={s.id} className="flex items-center gap-2.5 py-1.5 text-sm">
               <Clock className="h-3.5 w-3.5 shrink-0 text-accent" />
               <span className="min-w-0 flex-1 truncate">{(s.task_id && titles.get(s.task_id)) || t('Focus session')}</span>
               <span className="shrink-0 text-muted tabular-nums">
@@ -66,7 +66,7 @@ function Today() {
             </li>
           ))}
           {today.waiting > 0 && (
-            <li className="py-1.5 text-[12.5px] text-muted">
+            <li className="py-1.5 text-sm text-muted">
               {plural(today.waiting, 'One session is waiting to be saved (offline).', '{n} sessions are waiting to be saved (offline).')}
             </li>
           )}
@@ -106,7 +106,7 @@ export function FocusPage() {
   return (
     <div className="mx-auto max-w-5xl p-4 md:px-8 md:pb-8 md:pt-2">
       <PageHeader title={t('Focus')}>
-        <Link to="/stats" className="shrink-0 text-[13px] font-medium text-accent hover:underline">{t('Stats')}</Link>
+        <Link to="/stats" className="shrink-0 text-sm font-medium text-accent hover:underline">{t('Stats')}</Link>
       </PageHeader>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -124,7 +124,7 @@ export function FocusPage() {
             <TaskPicker />
             <DoneButton />
           </div>
-          <div className="mt-4 hidden flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11.5px] text-muted md:flex">
+          <div className="mt-4 hidden flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-xs text-muted md:flex">
             <span><ShortcutKeys id="focus.toggle" /> {t('start / pause')}</span>
             <span><ShortcutKeys id="focus.reset" /> {t('reset')}</span>
             <span><ShortcutKeys id="focus.skip" /> {t('skip')}</span>
@@ -139,8 +139,8 @@ export function FocusPage() {
             <button type="button" aria-expanded={showSettings} onClick={() => setShowSettings((x) => !x)}
               className="flex w-full items-center gap-2 px-4 py-3.5 text-left md:px-5">
               <Settings2 className="h-4 w-4 text-muted" />
-              <span className="flex-1 text-[14px] font-semibold">{t('Timer settings')}</span>
-              <span className="text-[12px] text-muted tabular-nums">{timer.prefs.focusMinutes} / {timer.prefs.shortBreakMinutes} / {timer.prefs.longBreakMinutes}</span>
+              <span className="flex-1 text-base font-semibold">{t('Timer settings')}</span>
+              <span className="text-xs text-muted tabular-nums">{timer.prefs.focusMinutes} / {timer.prefs.shortBreakMinutes} / {timer.prefs.longBreakMinutes}</span>
               <ChevronDown className={cn('h-4 w-4 text-muted transition-transform', showSettings && 'rotate-180')} />
             </button>
             {showSettings && (
@@ -150,7 +150,7 @@ export function FocusPage() {
             )}
           </Card>
           {!desktopEnabled() && (
-            <p className="flex items-start gap-2 px-1 text-[12.5px] text-muted">
+            <p className="flex items-start gap-2 px-1 text-sm text-muted">
               <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 {rich('To hear about finished phases while Anemo is in the background, turn on desktop notifications in <a>Settings → Notifications</a>.', {

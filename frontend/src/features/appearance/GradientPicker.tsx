@@ -87,7 +87,7 @@ export function GradientPicker({ background, accent, onChange }: PickerProps) {
                     </span>
                   )}
                 </span>
-                <span className={cn('max-w-full truncate text-[12px]', chosen ? 'font-medium text-text' : 'text-muted group-hover:text-text')}>
+                <span className={cn('max-w-full truncate text-xs', chosen ? 'font-medium text-text' : 'text-muted group-hover:text-text')}>
                   {o.label}
                 </span>
               </button>
@@ -96,7 +96,7 @@ export function GradientPicker({ background, accent, onChange }: PickerProps) {
         </div>
         {preset && (
           <button type="button" onClick={customise}
-            className="inline-flex items-center gap-1.5 rounded-md py-1 text-[12.5px] font-medium text-accent hover:underline pointer-coarse:py-2">
+            className="inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-accent hover:underline pointer-coarse:py-2">
             <Pencil className="h-3.5 w-3.5" /> {t('Customise {name}', { name: options[current].label })}
           </button>
         )}
@@ -143,7 +143,7 @@ export function CustomGradientEditor({ value, onChange, background, accent }: {
           ))}
           {value.colors.length < MAX_STOPS && (
             <button type="button" onClick={addStop}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-3 text-[12.5px] text-muted hover:border-accent hover:text-text pointer-coarse:h-10">
+              className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-3 text-sm text-muted hover:border-accent hover:text-text pointer-coarse:h-10">
               <Plus className="h-3.5 w-3.5" /> {t('Add a color')}
             </button>
           )}

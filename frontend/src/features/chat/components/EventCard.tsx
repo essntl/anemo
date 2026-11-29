@@ -13,12 +13,12 @@ type EventSummary = Schemas['EventSummary']
 export function EventCard({ event }: { event: EventSummary }) {
   return (
     <div className="flex justify-center" role="note" aria-label={t('An event woke this chat')}>
-      <div className="flex max-w-[90%] items-start gap-2 rounded-card border border-border bg-surface-2 px-3 py-2 text-[13px]">
+      <div className="flex max-w-[90%] items-start gap-2 rounded-card border border-border bg-surface-2 px-3 py-2 text-sm">
         <Zap className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0">
           <div className="font-medium">{t('An event woke this chat')}</div>
           <div className="break-words text-subtle">{event.summary}</div>
-          <div className="text-[12px] text-muted">
+          <div className="text-xs text-muted">
             {formatWhen(event.at)}
             {(event.coalesced ?? 1) > 1 && <> · {plural(event.coalesced ?? 1, '{n} event in a short time', '{n} events in a short time')}</>}
           </div>

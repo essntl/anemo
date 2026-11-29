@@ -29,7 +29,7 @@ export function CompactionDivider({ message }: { message: Message }) {
   const canOpen = message.status === 'complete' && Boolean(message.text)
   return (
     <div role="separator" aria-label={label} className="flex flex-col items-center gap-2">
-      <div className="flex w-full items-center gap-3 text-[12px] text-muted">
+      <div className="flex w-full items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-border" aria-hidden />
         <button type="button" disabled={!canOpen} aria-expanded={canOpen ? open : undefined}
           aria-controls={canOpen ? panel : undefined} onClick={() => setOpen((v) => !v)}
@@ -42,10 +42,10 @@ export function CompactionDivider({ message }: { message: Message }) {
         <span className="h-px flex-1 bg-border" aria-hidden />
       </div>
       {message.status !== 'complete' && message.status !== 'streaming' && message.error && (
-        <p className="text-[12px] text-muted">{message.error}</p>
+        <p className="text-xs text-muted">{message.error}</p>
       )}
       {open && canOpen && (
-        <div id={panel} className="w-full rounded-card border border-border bg-surface-2 px-4 py-3 text-[13px]">
+        <div id={panel} className="w-full rounded-card border border-border bg-surface-2 px-4 py-3 text-sm">
           {numbers?.focus && <p className="mb-2 text-muted">{t('Kept in detail: {focus}', { focus: numbers.focus })}</p>}
           <Markdown text={message.text} />
         </div>

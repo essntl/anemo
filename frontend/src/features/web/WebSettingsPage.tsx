@@ -36,9 +36,9 @@ function SearchTest({ url }: { url: string }) {
           {t('Test search')}
         </Button>
       </div>
-      {test.isError && <p className="text-[12.5px] text-error">{errorMessage(test.error)}</p>}
+      {test.isError && <p className="text-sm text-error">{errorMessage(test.error)}</p>}
       {result && (
-        <div className={`rounded-control px-3 py-2 text-[12.5px] ${result.ok ? 'bg-success/10' : 'bg-error/10 text-error'}`}>
+        <div className={`rounded-control px-3 py-2 text-sm ${result.ok ? 'bg-success/10' : 'bg-error/10 text-error'}`}>
           <div className="flex items-start gap-1.5">
             {result.ok ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
             {result.message}
@@ -80,7 +80,7 @@ function WebForm({ initial }: { initial: WebSettings }) {
             <Input value={form.searxng_url} placeholder={envUrl ?? 'http://searxng:8080'}
               onChange={(e) => setForm({ ...form, searxng_url: e.target.value })} />
           </Field>
-          <p className="text-[12px] text-muted">
+          <p className="text-xs text-muted">
             {rich('SearXNG must allow JSON results: in its <code>settings.yml</code> set <code>search: formats: [html, json]</code>.', { code: (c) => <code className="font-mono">{c}</code> })}
           </p>
           <SearchTest url={form.searxng_url} />
@@ -105,10 +105,10 @@ function WebForm({ initial }: { initial: WebSettings }) {
           description={t("Web pages, API calls and the browser used by agents can't reach your home network, this server or its containers. Allow specific hosts here when an agent should talk to them.")} />
         <CardBody className="flex flex-col gap-3">
           <Field label={t('Allowed hosts')} hint={t('One per line: a host name (nas.lan), an IP address (192.168.1.20) or a range (192.168.1.0/24).')}>
-            <Textarea rows={4} value={hosts} onChange={(e) => setHosts(e.target.value)} className="font-mono text-[12.5px]"
+            <Textarea rows={4} value={hosts} onChange={(e) => setHosts(e.target.value)} className="font-mono text-sm"
               placeholder={'homeassistant.lan\n192.168.1.20'} />
           </Field>
-          <div className="flex gap-2.5 rounded-control border border-warning/40 bg-warning/8 px-3 py-2.5 text-[12.5px]">
+          <div className="flex gap-2.5 rounded-control border border-warning/40 bg-warning/8 px-3 py-2.5 text-sm">
             <Network className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <p>
               {t('An allowed host is reachable by any agent run that may read web pages, call APIs or use the browser, including runs steered by text on a web page. Allow only what agents need, and prefer services with their own login. Shell commands with network access are separate: they can reach your network anyway.')}
@@ -120,8 +120,8 @@ function WebForm({ initial }: { initial: WebSettings }) {
       <div className="flex items-center gap-3">
         <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>{t('Save')}</Button>
         {dirty && <Button variant="ghost" onClick={() => { setForm(initial); setHosts(initial.allowed_private_hosts.join('\n')) }}>{t('Discard')}</Button>}
-        {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
-        {save.isSuccess && !dirty && <span className="text-[13px] text-success">{t('Saved. New agent runs use these settings.')}</span>}
+        {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
+        {save.isSuccess && !dirty && <span className="text-sm text-success">{t('Saved. New agent runs use these settings.')}</span>}
       </div>
     </div>
   )
@@ -137,8 +137,8 @@ export function WebSettingsPage() {
           <Globe className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">{t('Web & Search')}</h2>
-          <p className="text-[13px] text-muted">
+          <h2 className="text-xl font-semibold">{t('Web & Search')}</h2>
+          <p className="text-sm text-muted">
             {rich('How agents search and read the web. Whether they may at all is set in <a>Agent Permissions</a>.', { a: (c) => <Link to="/settings/permissions" className="text-accent underline">{c}</Link> })}
           </p>
         </div>

@@ -12,7 +12,7 @@ export const MESSAGE_BOX = 'glass relative rounded-panel border bg-card p-2 shad
 export const MESSAGE_BOX_BORDER = 'border-border-strong'
 
 /** The text itself: a `<textarea rows={1}>` that grows with what is typed (the box sets its height). */
-export const MESSAGE_TEXT = 'block max-h-60 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-[14.5px] placeholder:text-subtle focus:outline-none'
+export const MESSAGE_TEXT = 'block max-h-60 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-lg placeholder:text-subtle focus:outline-none'
 
 const ROUND = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10'
 

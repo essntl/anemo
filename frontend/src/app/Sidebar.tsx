@@ -33,7 +33,7 @@ import { ScopeControl } from './ScopeControl'
 import { useSidebar } from './sidebarStore'
 
 // 32px rows: with six pages, More and the chats the sidebar still fits a 720px-high window without scrolling.
-const ROW = 'flex h-(--nav-row-h) min-w-0 items-center gap-2.5 rounded-control px-2.5 text-[13px] font-medium transition-colors pointer-coarse:h-10'
+const ROW = 'flex h-(--nav-row-h) min-w-0 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium transition-colors pointer-coarse:h-10'
 const ROW_ON = 'bg-surface-2 font-semibold text-text [&>span>svg]:text-accent'
 const ROW_OFF = 'text-text hover:bg-surface-hover [&>span>svg]:text-muted'
 const ICON_BUTTON = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
@@ -96,7 +96,7 @@ function MorePages({ pages }: { pages: PageEntry[] }) {
             {pages.map((p) => (
               <NavLink key={p.to} to={p.to} title={p.title} onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  cn('relative flex h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-control px-1 text-[12.5px] font-medium transition-colors [&>svg]:h-5 [&>svg]:w-5',
+                  cn('relative flex h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-control px-1 text-sm font-medium transition-colors [&>svg]:h-5 [&>svg]:w-5',
                     isActive ? 'bg-surface-2 text-text [&>svg]:text-accent' : 'text-text hover:bg-surface-hover [&>svg]:text-muted')}>
                 {p.icon}
                 <span className="w-full truncate text-center">{p.label}</span>
@@ -174,7 +174,7 @@ export function Sidebar({ className, onClose }: { className?: string; onClose?: 
           <Logo className="h-7 w-7 shrink-0 text-accent pointer-coarse:h-9 pointer-coarse:w-9" />
           {/* In the phone menu the header holds four buttons (search, Inbox, Settings, close):
               the mark alone leaves them their touch size. */}
-          <span className={cn('ml-0.5 text-[18px] font-bold tracking-tight pointer-coarse:text-[22px]', onClose && 'sr-only')}>Anemo</span>
+          <span className={cn('ml-0.5 text-xl font-bold tracking-tight pointer-coarse:text-2xl', onClose && 'sr-only')}>Anemo</span>
         </NavLink>
         {onClose ? (
           // On a phone the Inbox and Settings sit up here, so the chats get the room.
@@ -229,7 +229,7 @@ export function Sidebar({ className, onClose }: { className?: string; onClose?: 
       <div className="flex min-h-36 flex-1 flex-col">
         <ConversationList />
         <NavLink to="/chats"
-          className={({ isActive }) => cn(ROW, 'mt-1 shrink-0 pointer-coarse:h-11 pointer-coarse:text-[15px]', isActive ? ROW_ON : ROW_OFF)}>
+          className={({ isActive }) => cn(ROW, 'mt-1 shrink-0 pointer-coarse:h-11 pointer-coarse:text-lg', isActive ? ROW_ON : ROW_OFF)}>
           <span className="shrink-0 [&>svg]:h-[17px] [&>svg]:w-[17px]"><MessagesSquare /></span>
           <span className="flex-1">{t('All chats')}</span>
           <ChevronRight className="h-3.5 w-3.5 text-subtle" />
@@ -251,7 +251,7 @@ export function Sidebar({ className, onClose }: { className?: string; onClose?: 
           <Divider className="-mx-3 mt-2" />
           <div className="-mb-1 flex shrink-0 items-center gap-1 pt-2">
             <Avatar size={28} />
-            <span className="ml-1 min-w-0 flex-1 truncate text-[13px] font-medium">{profile.name}</span>
+            <span className="ml-1 min-w-0 flex-1 truncate text-sm font-medium">{profile.name}</span>
             <NavLink to="/settings" aria-label={t('Settings')} title={t('Settings')}
               className={({ isActive }) => cn(ICON_BUTTON, isActive && 'bg-surface-2 text-accent')}>
               <Settings className="h-4 w-4" />

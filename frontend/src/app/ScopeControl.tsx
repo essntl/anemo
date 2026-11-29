@@ -8,7 +8,7 @@ import { useProjectStore, useScope } from './projectStore'
 import { t } from '@/lib/i18n'
 
 const ITEM =
-  'flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-[13.5px] hover:bg-surface-hover pointer-coarse:min-h-12 pointer-coarse:text-[15px]'
+  'flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-base hover:bg-surface-hover pointer-coarse:min-h-12 pointer-coarse:text-lg'
 const DOT = 'block h-2 w-2 shrink-0 rounded-full'
 const SEPARATOR = 'mx-1 my-1.5 h-px bg-border'
 
@@ -23,7 +23,7 @@ function Choice({ checked, mark, label, hint, onSelect }: {
     <button type="button" role="menuitemradio" aria-checked={checked} aria-label={label} className={ITEM} onClick={onSelect}>
       <span className="flex h-4 w-4 shrink-0 items-center justify-center text-muted [&>svg]:h-4 [&>svg]:w-4">{mark}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint && !checked && <span className="shrink-0 text-[12px] text-subtle">{hint}</span>}
+      {hint && !checked && <span className="shrink-0 text-xs text-subtle">{hint}</span>}
       {checked && <Check className="h-4 w-4 shrink-0 text-accent" />}
     </button>
   )
@@ -63,8 +63,8 @@ export function ScopeControl({ variant = 'field', className, onNavigate }: {
       <Popover.Trigger asChild>
         {variant === 'field' ? (
           <button type="button" aria-label={t('Showing {what}', { what: label })} title={t('Choose what is shown: what is in no project, everything, or one project')}
-            className={cn('flex h-9 w-full shrink-0 items-center gap-2.5 rounded-control border border-border bg-surface-2 px-2.5 text-left text-[13.5px] font-medium',
-              'hover:border-border-strong pointer-coarse:h-11 pointer-coarse:text-[15px]', className)}>
+            className={cn('flex h-9 w-full shrink-0 items-center gap-2.5 rounded-control border border-border bg-surface-2 px-2.5 text-left text-base font-medium',
+              'hover:border-border-strong pointer-coarse:h-11 pointer-coarse:text-lg', className)}>
             <span className="flex h-4 w-4 shrink-0 items-center justify-center text-muted [&>svg]:h-4 [&>svg]:w-4">{mark}</span>
             <span className="min-w-0 flex-1 truncate">{label}</span>
             <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-subtle" />
@@ -72,7 +72,7 @@ export function ScopeControl({ variant = 'field', className, onNavigate }: {
         ) : (
           // The line is slim; the area that takes the tap reaches a little past it (the `before`).
           <button type="button" aria-label={t('Showing {what}', { what: label })}
-            className={cn('relative flex h-4 min-w-0 max-w-full items-center gap-1 text-[12px] font-medium leading-4 text-muted before:absolute before:-inset-x-2 before:-bottom-2.5 before:-top-1', className)}>
+            className={cn('relative flex h-4 min-w-0 max-w-full items-center gap-1 text-xs font-medium leading-4 text-muted before:absolute before:-inset-x-2 before:-bottom-2.5 before:-top-1', className)}>
             <span className="flex h-3 w-3 shrink-0 items-center justify-center [&>svg]:h-3 [&>svg]:w-3">{mark}</span>
             <span className="min-w-0 truncate">{label}</span>
             <ChevronDown className={cn('h-3 w-3 shrink-0 transition-transform', open && 'rotate-180')} />
@@ -89,7 +89,7 @@ export function ScopeControl({ variant = 'field', className, onNavigate }: {
             <Choice checked={scope.kind === 'all'} mark={<Layers />} label={t('All')} hint={t('Everything')}
               onSelect={() => choose(() => setView('all'))} />
             <div aria-hidden className={SEPARATOR} />
-            {active.length > 0 && <div aria-hidden className="px-2.5 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t('Projects')}</div>}
+            {active.length > 0 && <div aria-hidden className="px-2.5 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Projects')}</div>}
             {active.map((p) => (
               <Choice key={p.id} checked={p.id === current?.id} mark={<span className={DOT} style={{ backgroundColor: p.color }} />} label={p.name}
                 onSelect={() => choose(() => setProjectId(p.id))} />

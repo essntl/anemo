@@ -55,41 +55,41 @@ export function DictationSettingsPage() {
           description={t('Speak instead of typing: press Caps Lock twice, or the microphone in the message box. What you say is written down and tidied up, then put where you were typing.')} />
         <CardBody className="flex flex-col divide-y divide-border py-2">
           {!canRecord() && (
-            <p className="py-3 text-[13px] text-warning">
+            <p className="py-3 text-sm text-warning">
               {t('This page can’t use the microphone. Browsers allow it only over https (or on localhost).')}
             </p>
           )}
           <label className="flex items-center justify-between gap-4 py-3">
             <span>
-              <span className="block text-[13.5px] font-medium">{t('Tidy up the text')}</span>
-              <span className="block text-[12px] text-muted">{t('Takes out “um”s, false starts and repeats, applies your corrections, and turns a request with several parts into a list. Off: the text as it was heard.')}</span>
+              <span className="block text-base font-medium">{t('Tidy up the text')}</span>
+              <span className="block text-xs text-muted">{t('Takes out “um”s, false starts and repeats, applies your corrections, and turns a request with several parts into a list. Off: the text as it was heard.')}</span>
             </span>
             <Switch label={t('Tidy up the text')} checked={d.clean_up} onChange={(v) => update({ clean_up: v })} />
           </label>
           <label className="flex items-center justify-between gap-4 py-3">
             <span>
-              <span className="block text-[13.5px] font-medium">{t('Caps Lock twice to dictate')}</span>
-              <span className="block text-[12px] text-muted">{t('Anywhere in Anemo, also while you type. Press twice again to finish, Esc to cancel. Two presses leave Caps Lock as it was.')}</span>
+              <span className="block text-base font-medium">{t('Caps Lock twice to dictate')}</span>
+              <span className="block text-xs text-muted">{t('Anywhere in Anemo, also while you type. Press twice again to finish, Esc to cancel. Two presses leave Caps Lock as it was.')}</span>
             </span>
             <Switch label={t('Caps Lock twice to dictate')} checked={d.caps_lock} onChange={(v) => update({ caps_lock: v })} />
           </label>
           <div className="flex items-center justify-between gap-4 py-3">
             <span>
-              <span className="block text-[13.5px] font-medium">{t('Language')}</span>
-              <span className="block text-[12px] text-muted">{t('Automatic works for most. Choosing one helps with short recordings.')}</span>
+              <span className="block text-base font-medium">{t('Language')}</span>
+              <span className="block text-xs text-muted">{t('Automatic works for most. Choosing one helps with short recordings.')}</span>
             </span>
             <Select aria-label={t('Language')} className="w-48" value={d.language}
               onValueChange={(v) => update({ language: v })}
               options={[{ value: '', label: t('Automatic') }, ...LANGUAGES.map((code) => ({ value: code, label: languageName(code) }))]} />
           </div>
           <VocabularyField key={(d.vocabulary ?? []).join('\n')} value={d.vocabulary ?? []} saving={save.isPending} onSave={(vocabulary) => update({ vocabulary })} />
-          {save.isError && <p className="py-2 text-[13px] text-error">{errorMessage(save.error)}</p>}
+          {save.isError && <p className="py-2 text-sm text-error">{errorMessage(save.error)}</p>}
         </CardBody>
       </Card>
       <Card>
         <CardHeader title={t('Models')} />
         <CardBody>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {rich('Dictation uses two models, chosen in <link>Providers & Models</link>: one for <b>Transcription</b> (speech to text: OpenAI’s gpt-4o-transcribe or whisper-1, or a Whisper model on an OpenAI-compatible server such as Groq or your own) and one for <b>Dictation clean-up</b> (a fast chat model; unset, the chat model). Neither the recording nor the text is kept.', {
               link: (children) => <Link to="/settings/providers" className="text-accent hover:underline">{children}</Link>,
               b: (children) => <span className="font-medium text-text">{children}</span>,

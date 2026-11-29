@@ -58,7 +58,7 @@ function What({ entry }: { entry: ActivityEntry }) {
   const target = entry.object_url ? <Link to={entry.object_url} className={linkClass}>{name}</Link> : <span className="font-medium text-text">{name}</span>
   return (
     <span>
-      <span className="rounded bg-surface-2 px-1.5 py-px text-[11.5px] font-medium text-muted">{verbOf(entry)}</span>{' '}
+      <span className="rounded bg-surface-2 px-1.5 py-px text-xs font-medium text-muted">{verbOf(entry)}</span>{' '}
       <span className="text-muted">{objectWord(entry.object_type)}</span> {target}
       {entry.fields.length > 0 && <span className="text-muted">{': '}{fieldsText(entry.fields)}</span>}
     </span>
@@ -66,7 +66,7 @@ function What({ entry }: { entry: ActivityEntry }) {
 }
 
 function When({ iso }: { iso: string }) {
-  return <time dateTime={iso} title={formatDateTime(iso)} className="shrink-0 text-[12px] text-muted">{formatAgo(iso)}</time>
+  return <time dateTime={iso} title={formatDateTime(iso)} className="shrink-0 text-xs text-muted">{formatAgo(iso)}</time>
 }
 
 /** The details of a 409 activity_conflict, as a line for the "Undo anyway?" question. */
@@ -114,8 +114,8 @@ function UndoButton({ entry }: { entry: ActivityEntry }) {
 function EntryRow({ entry, nested = false }: { entry: ActivityEntry; nested?: boolean }) {
   return (
     <li className={cn('flex items-start gap-3 py-2.5', nested ? 'pl-6' : 'px-1', entry.undone_at && 'opacity-60')} data-testid="activity-entry">
-      <div className="min-w-0 flex-1 text-[13.5px] leading-snug">
-        {!nested && <div className="text-[12.5px] text-muted"><ActorName actor={entry.actor} /></div>}
+      <div className="min-w-0 flex-1 text-base leading-snug">
+        {!nested && <div className="text-sm text-muted"><ActorName actor={entry.actor} /></div>}
         <What entry={entry} />
         {entry.undone_at && <Badge className="ml-2">{t('Undone')}</Badge>}
       </div>
@@ -159,10 +159,10 @@ function GroupRow({ row }: { row: Extract<Row, { kind: 'group' }> }) {
     <li className="py-2.5 px-1" data-testid="activity-group">
       <div className="flex items-start gap-3">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-          className="flex min-w-0 flex-1 items-start gap-1 text-left text-[13.5px] leading-snug">
+          className="flex min-w-0 flex-1 items-start gap-1 text-left text-base leading-snug">
           {open ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" />}
           <span className="min-w-0">
-            <span className="block text-[12.5px] text-muted"><ActorName actor={first.actor} /></span>
+            <span className="block text-sm text-muted"><ActorName actor={first.actor} /></span>
             <span className="font-medium">{row.label}</span>{' '}
             <span className="text-muted">{plural(row.entries.length, '({n} change)', '({n} changes)')}</span>
           </span>
@@ -207,8 +207,8 @@ export function ActivityPage() {
   const rows = useMemo(() => toRows(entries), [entries])
 
   let body: ReactNode
-  if (activity.isError) body = <p className="p-4 text-[13px] text-error">{errorMessage(activity.error)}</p>
-  else if (activity.isPending) body = <p className="p-4 text-[13px] text-muted">{t('Loading…')}</p>
+  if (activity.isError) body = <p className="p-4 text-sm text-error">{errorMessage(activity.error)}</p>
+  else if (activity.isPending) body = <p className="p-4 text-sm text-muted">{t('Loading…')}</p>
   else if (rows.length === 0) {
     body = <EmptyState icon={<History className="h-5 w-5" />} title={t('Nothing here yet')}
       description={t('Changes to tasks, events, documents, files and projects appear here, by you and by the assistant, automations, scripts and plugins.')} />
@@ -223,13 +223,13 @@ export function ActivityPage() {
   return (
     <div className="mx-auto max-w-4xl p-4 md:px-8 md:pb-8 md:pt-2">
       <PageHeader title={t('Activity')} />
-      <p className="mb-3 max-w-2xl text-[13px] text-muted">{t('What was changed, by whom, and Undo where it can be put back. Kept for 90 days.')}</p>
+      <p className="mb-3 max-w-2xl text-sm text-muted">{t('What was changed, by whom, and Undo where it can be put back. Kept for 90 days.')}</p>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Filter label={t('Who')} value={actorKind} options={ACTOR_FILTERS} onChange={(v) => set('actor', v)} />
         <Filter label={t('What')} value={objectType} options={OBJECT_FILTERS} onChange={(v) => set('object_type', v)} />
         <Filter label={t('When')} value={range} options={TIME_FILTERS} onChange={(v) => set('time', v)} />
         {objectId && (
-          <span className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft pl-3 pr-1 text-[12.5px] text-accent">
+          <span className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft pl-3 pr-1 text-sm text-accent">
             {t('History of one item')}
             <button type="button" aria-label={t('Show everything')} onClick={() => set('object_id', '')} className="rounded-full p-1 hover:bg-surface-hover">
               <X className="h-3.5 w-3.5" />

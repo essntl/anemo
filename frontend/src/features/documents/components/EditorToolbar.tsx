@@ -76,7 +76,7 @@ function ToolMenu({ label, icon, tools }: { label: string; icon: ReactNode; tool
             {tools.map((tool) => (
               <button key={tool.label} type="button" aria-pressed={tool.active} disabled={tool.disabled} onMouseDown={keepFocus}
                 onClick={() => { setOpen(false); tool.run() }}
-                className={cn('flex h-11 w-full items-center gap-3 rounded-control px-2.5 text-left text-[14.5px] hover:bg-surface-hover disabled:opacity-30 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0',
+                className={cn('flex h-11 w-full items-center gap-3 rounded-control px-2.5 text-left text-lg hover:bg-surface-hover disabled:opacity-30 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0',
                   tool.active ? 'font-medium text-accent' : '[&>svg]:text-muted')}>
                 {tool.icon}{tool.label}
               </button>
@@ -201,7 +201,7 @@ export function EditorToolbar({ editor, onPickLink, onPickImage, onPickSketch }:
             [t('Delete table'), () => chain().deleteTable().run()],
           ] as const).map(([label, run]) => (
             <button key={label} type="button" onMouseDown={keepFocus} onClick={run}
-              className="h-8 shrink-0 rounded-lg px-2 text-[12px] text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10">
+              className="h-8 shrink-0 rounded-lg px-2 text-xs text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10">
               {label}
             </button>
           ))}

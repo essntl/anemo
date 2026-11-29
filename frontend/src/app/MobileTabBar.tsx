@@ -8,7 +8,7 @@ import { t } from '@/lib/i18n'
 import { InboxBadge } from './badges'
 import { usePages } from './pageList'
 
-const TAB = 'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium leading-none'
+const TAB = 'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium leading-none'
 const ICON = 'flex h-7 items-center [&>svg]:h-5 [&>svg]:w-5'
 
 function Tab({ to, label, icon, badge, end }: { to: string; label: string; icon: ReactNode; badge?: ReactNode; end?: boolean }) {
@@ -34,12 +34,12 @@ function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
         <RadixDialog.Overlay className="fade fixed inset-0 z-40 bg-black/35" />
         <RadixDialog.Content aria-describedby={undefined}
           className="sheet fixed inset-x-0 bottom-0 z-50 rounded-t-panel border border-border bg-card px-3 pt-2 shadow-float focus:outline-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <RadixDialog.Title className="px-2 pb-2 text-[17px] font-bold tracking-tight">{t('More')}</RadixDialog.Title>
+          <RadixDialog.Title className="px-2 pb-2 text-xl font-bold tracking-tight">{t('More')}</RadixDialog.Title>
           <nav aria-label={t('More pages')} className="grid grid-cols-4 gap-1">
             {[...pages, { to: '/settings', icon: <Settings />, label: t('Settings') }].map((p) => (
               <NavLink key={p.to} to={p.to} title={'title' in p ? p.title : undefined} onClick={() => onOpenChange(false)}
                 className={({ isActive }) =>
-                  cn('relative flex h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-control px-1 text-[12.5px] font-medium [&>svg]:h-6 [&>svg]:w-6',
+                  cn('relative flex h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-control px-1 text-sm font-medium [&>svg]:h-6 [&>svg]:w-6',
                     isActive ? 'bg-surface-2 text-text [&>svg]:text-accent' : 'text-text [&>svg]:text-muted')}>
                 {p.icon}
                 <span className="w-full truncate text-center">{p.label}</span>

@@ -70,19 +70,19 @@ function AutomationCard({ automation, onEdit, highlight }: { automation: Automat
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="min-w-0 break-words text-[15px] font-semibold">{automation.name}</h2>
+            <h2 className="min-w-0 break-words text-lg font-semibold">{automation.name}</h2>
             {status && <Badge tone={STATUS_TONES[status] ?? 'neutral'}>{t(STATUS_LABELS[status] ?? status)}</Badge>}
             {automation.created_by === 'agent' && <Badge tone="neutral">{t('Set up by the assistant')}</Badge>}
           </div>
-          <p className="mt-0.5 text-[13px] text-muted">
+          <p className="mt-0.5 text-sm text-muted">
             {automation.schedule_text}
             {automation.enabled && automation.next_run_at && <> <span className="whitespace-nowrap">· {t('next {when}', { when: formatUpcoming(automation.next_run_at) })}</span></>}
             {!automation.enabled && <> · {t('off')}</>}
             {automation.last_run_at && <> · {t('last ran {when}', { when: formatWhen(automation.last_run_at) })}</>}
           </p>
-          <p className="mt-(--item-gap) line-clamp-2 whitespace-pre-wrap break-words text-[13px] text-subtle">{automation.prompt}</p>
+          <p className="mt-(--item-gap) line-clamp-2 whitespace-pre-wrap break-words text-sm text-subtle">{automation.prompt}</p>
           {(automation.failure_streak ?? 0) > 0 && automation.last_error && (
-            <p className="mt-1.5 break-words text-[12.5px] text-error">
+            <p className="mt-1.5 break-words text-sm text-error">
               {plural(automation.failure_streak ?? 0, 'Failed {n} time in a row: {error}', 'Failed {n} times in a row: {error}', { error: automation.last_error })}
             </p>
           )}
@@ -104,18 +104,18 @@ function AutomationCard({ automation, onEdit, highlight }: { automation: Automat
           <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', showHistory && 'rotate-180')} />
         </Button>
         {running && automation.active_run_id && status !== 'waiting' && (
-          <Link to={`/runs/${automation.active_run_id}`} className="text-[13px] text-accent hover:underline">
+          <Link to={`/runs/${automation.active_run_id}`} className="text-sm text-accent hover:underline">
             {t('Watch it work')}
           </Link>
         )}
         {pending.length > 0 && (
           <Link to={pending[0].conversation_id ? `/c/${pending[0].conversation_id}` : `/runs/${pending[0].run_id}`}
-            className="text-[13px] text-accent hover:underline">
+            className="text-sm text-accent hover:underline">
             {pending.length === 1 ? t('Review and approve') : plural(pending.length, '{n} approval waiting', '{n} approvals waiting')}
           </Link>
         )}
       </div>
-      {error && <p className="mt-2 text-[12.5px] text-error sm:pl-12">{errorMessage(error)}</p>}
+      {error && <p className="mt-2 text-sm text-error sm:pl-12">{errorMessage(error)}</p>}
       <AutomationTriggers automationId={automation.id} />
       {showHistory && <div className="mt-2 border-t border-border pt-2 md:pl-10"><RunHistory automation={automation} highlight={highlight ?? null} /></div>}
     </div>
@@ -152,7 +152,7 @@ function NewAutomationButton({ label, small, templates, onNew }: {
 function TemplateChoices({ templates, onPick }: { templates: AutomationTemplate[]; onPick: (tpl: AutomationTemplate) => void }) {
   return (
     <section className="mt-5 flex flex-col items-center gap-2" aria-label={t('Templates')}>
-      <h4 className="text-[12.5px] text-muted">{t('Or start from a template')}</h4>
+      <h4 className="text-sm text-muted">{t('Or start from a template')}</h4>
       <div className="flex flex-wrap justify-center gap-2">
         {templates.map((tpl) => (
           <Button key={tpl.name} variant="secondary" size="sm" icon={<LayoutTemplate className="h-3.5 w-3.5" />} onClick={() => onPick(tpl)}>
@@ -215,7 +215,7 @@ export function AutomationsPage() {
           { value: 'agent', label: t('Automations##agent') },
           { value: 'script', label: scripts.some((s) => s.script_pending) ? <>{t('Scripts')} <span className="text-warning">●</span></> : t('Scripts'), ariaLabel: t('Scripts') },
         ]} />
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">
+      <p className="mb-4 max-w-2xl text-sm text-muted">
         {tab === 'agent'
           ? rich('Things an agent does by itself on a schedule, and reports back as a <a>notification</a>.', { a: (c) => <Link to="/notifications" className="text-accent underline">{c}</Link> })
           : t('Scripts are code that runs without a model and acts only through Anemo’s tools, with the same permissions and approvals. Code an assistant writes or changes stays off until you approve it here.')}
@@ -229,12 +229,12 @@ export function AutomationsPage() {
             <Switch label={t('Pause all automations and scripts')} checked={paused}
               onChange={(next) => saveProtections.mutate({ ...protections, paused: next })} />
           </div>
-          <div className="min-w-0 flex-1 text-[13px]">
+          <div className="min-w-0 flex-1 text-sm">
             <div className="flex items-center gap-1.5 font-medium">
               {paused && <Pause className="h-3.5 w-3.5 text-warning" aria-hidden />}
               {paused ? t('All automations and scripts are paused') : t('Pause all automations and scripts')}
             </div>
-            <div className="text-[12.5px] text-muted">
+            <div className="text-sm text-muted">
               {paused
                 ? t('Nothing starts on a schedule until you resume. A run that is going on finishes.')
                 : t('Stops every schedule from starting, without switching them off one by one. A scheduled run is stopped after {minutes} minutes.', { minutes: protections.max_run_minutes })}
@@ -242,8 +242,8 @@ export function AutomationsPage() {
           </div>
         </div>
       )}
-      {saveProtections.isError && <p className="mb-2 text-[13px] text-error">{errorMessage(saveProtections.error)}</p>}
-      {automations.isError && <p className="text-[13px] text-error">{errorMessage(automations.error)}</p>}
+      {saveProtections.isError && <p className="mb-2 text-sm text-error">{errorMessage(saveProtections.error)}</p>}
+      {automations.isError && <p className="text-sm text-error">{errorMessage(automations.error)}</p>}
 
       {tab === 'script' && (
         <div id="automations-tab-script" role="tabpanel">

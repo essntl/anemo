@@ -127,7 +127,7 @@ export function BrowserView({ conversationId, actions, className }: Props) {
             onFocus={(e) => { setTypedAddress(data?.url ?? ''); e.target.select() }}
             onChange={(e) => setTypedAddress(e.target.value)}
             onBlur={() => setTypedAddress(null)}
-            className="h-8 w-full rounded-control border border-border bg-bg px-2.5 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
+            className="h-8 w-full rounded-control border border-border bg-bg px-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
         </form>
         {open && (
           <Button size="icon" variant="ghost" aria-label={t('Close browser')} loading={close.isPending} onClick={() => void confirmClose()}>
@@ -167,7 +167,7 @@ export function BrowserView({ conversationId, actions, className }: Props) {
         )}
       </div>
 
-      <div className="shrink-0 border-t border-border px-3 py-2 text-[12px] text-muted">
+      <div className="shrink-0 border-t border-border px-3 py-2 text-xs text-muted">
         {error ? (
           <span className="text-error">{errorMessage(error)}</span>
         ) : open ? (
@@ -201,8 +201,8 @@ function Message({ title, children }: { title: string; children: ReactNode }) {
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
         <Globe className="h-5 w-5" />
       </div>
-      <h3 className="text-[15px] font-semibold">{title}</h3>
-      <p className="mt-1 max-w-sm text-[13px] text-muted">{children}</p>
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>
     </div>
   )
 }

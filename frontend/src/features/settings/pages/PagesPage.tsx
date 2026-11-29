@@ -36,7 +36,7 @@ function PageRow({ id, index, count, place, onMove, onShift }: {
   return (
     <li className="flex items-center gap-2 py-1.5">
       <Icon className={cn('h-[17px] w-[17px] shrink-0', place === 'off' ? 'text-subtle' : 'text-muted')} aria-hidden />
-      <span data-page-name className={cn('min-w-0 flex-1 truncate text-[13.5px] font-medium', place === 'off' && 'text-muted')}>{name}</span>
+      <span data-page-name className={cn('min-w-0 flex-1 truncate text-base font-medium', place === 'off' && 'text-muted')}>{name}</span>
       {place !== 'off' && (
         <>
           <button type="button" className={ARROW} disabled={index === 0} onClick={() => onShift(-1)}
@@ -79,10 +79,10 @@ export function PagesPage() {
         <CardBody className="flex flex-col gap-5">
           {PLACES.map((place) => (
             <section key={place} aria-label={t(PLACE_LABEL[place])}>
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-subtle">{t(PLACE_LABEL[place])}</h4>
-              <p className="mt-0.5 text-[12.5px] text-muted">{t(PLACE_HINT[place])}</p>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-subtle">{t(PLACE_LABEL[place])}</h4>
+              <p className="mt-0.5 text-sm text-muted">{t(PLACE_HINT[place])}</p>
               {navigation[place].length === 0 ? (
-                <p className="mt-2 rounded-control border border-dashed border-border px-3 py-2.5 text-[13px] text-subtle">
+                <p className="mt-2 rounded-control border border-dashed border-border px-3 py-2.5 text-sm text-subtle">
                   {place === 'off' ? t('Every page is on.') : t('No pages here.')}
                 </p>
               ) : (
@@ -96,13 +96,13 @@ export function PagesPage() {
               )}
             </section>
           ))}
-          {save.isError && <p className="text-[13px] text-error">{errorMessage(save.error)}</p>}
+          {save.isError && <p className="text-sm text-error">{errorMessage(save.error)}</p>}
         </CardBody>
       </Card>
 
       <Card>
         <CardHeader title={t('What turning a page off does')} />
-        <CardBody className="flex flex-col gap-2 text-[13px] text-muted">
+        <CardBody className="flex flex-col gap-2 text-sm text-muted">
           <p>{t('The page leaves the sidebar, the phone menu and the search box, its widgets leave Home, and its address leads Home. Nothing is deleted: turn it back on and everything is as you left it.')}</p>
           <p>{t('Agents lose the tools of these pages when they are off, and are not told about them: {pages}. This applies from the next message on.', { pages: withTools })}</p>
           <p>{t('Home and the Inbox stay on: the app opens on Home, and approvals wait in the Inbox.')}</p>

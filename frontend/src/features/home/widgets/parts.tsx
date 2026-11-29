@@ -16,7 +16,7 @@ export function WidgetHeader({ title, icon, to, children }: { title: string; ico
   return (
     <div className="flex items-center gap-2 px-4 pb-2 pt-3.5 max-md:min-h-11 max-md:pb-1 max-md:pt-2">
       <span className="text-muted [&>svg]:h-4 [&>svg]:w-4 max-md:[&>svg]:h-[15px] max-md:[&>svg]:w-[15px]" aria-hidden>{icon}</span>
-      <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold max-md:text-[15px]">
+      <h2 className="min-w-0 flex-1 truncate text-base font-semibold max-md:text-lg">
         {to ? (
           <>
             <span className="max-md:hidden">{title}</span>
@@ -51,11 +51,11 @@ export function TaskLine({ task, showDue = true }: { task: Task; showDue?: boole
           done ? 'border-success bg-success text-white' : overdue ? 'border-error hover:border-error' : 'border-border-strong hover:border-accent')}>
         {done && <Check className="h-3 w-3" strokeWidth={3} />}
       </button>
-      <Link to={`/tasks?task=${task.id}`} className={cn('min-w-0 flex-1 truncate text-[13.5px] hover:text-accent', done && 'text-muted line-through')}>
+      <Link to={`/tasks?task=${task.id}`} className={cn('min-w-0 flex-1 truncate text-base hover:text-accent', done && 'text-muted line-through')}>
         {task.title}
       </Link>
       {showDue && task.due_date && (
-        <span className={cn('shrink-0 text-[11.5px] tabular-nums', overdue ? 'font-medium text-error' : 'text-muted')}>
+        <span className={cn('shrink-0 text-xs tabular-nums', overdue ? 'font-medium text-error' : 'text-muted')}>
           {overdue ? t('Overdue') : formatDue(task)}
         </span>
       )}
@@ -76,12 +76,12 @@ export function QuickAdd({ placeholder, onAdd, busy }: { placeholder: string; on
       }}>
       <Plus className="h-4 w-4 shrink-0 text-muted" />
       <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder}
-        className="h-9 min-w-0 flex-1 bg-transparent text-[13.5px] placeholder:text-subtle focus:outline-none pointer-coarse:h-10" />
+        className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none pointer-coarse:h-10" />
     </form>
   )
 }
 
 export function MoreLink({ to, count }: { to: string; count: number }) {
   if (count <= 0) return null
-  return <Link to={to} className="block px-2 pt-1 text-[12.5px] font-medium text-accent hover:underline">{t('+{count} more', { count })}</Link>
+  return <Link to={to} className="block px-2 pt-1 text-sm font-medium text-accent hover:underline">{t('+{count} more', { count })}</Link>
 }

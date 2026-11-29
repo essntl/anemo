@@ -26,8 +26,8 @@ import { ModelPicker } from '../components/ModelPicker'
 import { ReasoningControl } from '../components/ReasoningControl'
 
 const PANEL = 'rounded-card bg-card p-2 shadow-soft'
-const PANEL_TITLE = 'flex h-8 items-center px-2 text-[12px] font-semibold'
-const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-[13.5px] hover:bg-surface-hover pointer-coarse:min-h-12'
+const PANEL_TITLE = 'flex h-8 items-center px-2 text-xs font-semibold'
+const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-base hover:bg-surface-hover pointer-coarse:min-h-12'
 
 /**
  * Under the message box: the chats last talked in, the skills to start a message with,
@@ -62,7 +62,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
                 {c.active_run_id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" /> : <MessageSquare className="h-3.5 w-3.5" />}
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
-              <span className="shrink-0 text-[12px] text-subtle">{c.active_run_id ? t('Working') : formatWhen(c.last_message_at)}</span>
+              <span className="shrink-0 text-xs text-subtle">{c.active_run_id ? t('Working') : formatWhen(c.last_message_at)}</span>
             </Link>
           ))}
         </section>
@@ -77,7 +77,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
             <div className="flex flex-wrap gap-1.5 px-2 pb-2 pt-0.5">
               {skills.map((s) => (
                 <button key={s.id} type="button" title={s.hint || s.description} onClick={() => onSkill(s)}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-[13px] font-medium hover:bg-surface-hover pointer-coarse:h-10 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-muted">
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-muted">
                   <SkillIcon name={s.icon} /> {s.name}
                 </button>
               ))}
@@ -96,7 +96,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
                 <Link key={t.id} to={`/tasks?task=${t.id}`} className={ROW}>
                   <span aria-hidden className={cn('h-4 w-4 shrink-0 rounded-full border-2', overdue ? 'border-error' : 'border-border-strong')} />
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                  <span className={cn('shrink-0 text-[12px]', overdue ? 'font-medium text-error' : 'text-subtle')}>{overdue ? overdueLabel : formatDue(t)}</span>
+                  <span className={cn('shrink-0 text-xs', overdue ? 'font-medium text-error' : 'text-subtle')}>{overdue ? overdueLabel : formatDue(t)}</span>
                 </Link>
               )
             })}
@@ -175,26 +175,26 @@ export function NewChatPage() {
       </PageHeader>
       <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col md:flex-none md:pt-[9vh]">
         <div className="px-2 pt-3 md:mb-4 md:px-1 md:pt-0">
-          <h2 className="text-[24px] font-bold leading-tight tracking-tight md:text-[30px]">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
+          <h2 className="text-2xl font-bold leading-tight tracking-tight md:text-2xl">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
           {temporary && (
-            <p className="mt-1.5 max-w-md text-[13.5px] text-muted">
+            <p className="mt-1.5 max-w-md text-base text-muted">
               {t('Deleted 5 minutes after the last message, unless you keep it. Nothing is remembered from it.')}
             </p>
           )}
           {project && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-[13.5px] text-muted">
+            <p className="mt-1.5 flex items-center gap-1.5 text-base text-muted">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} />
               {rich('New chat in <b>{name}</b>', { b: () => <span className="font-medium text-text">{project.name}</span> })}
             </p>
           )}
           {needsSetup && (
-            <p className="mt-1.5 text-[13.5px] text-muted">
+            <p className="mt-1.5 text-base text-muted">
               {rich('First, <a>connect a provider and pick a default model</a>.', { a: (c) => <Link to="/settings/providers" className="text-accent underline">{c}</Link> })}
             </p>
           )}
         </div>
         <div className="order-2 shrink-0 md:order-1">
-          {error && <p className="mb-2 text-center text-[13px] text-error">{error}</p>}
+          {error && <p className="mb-2 text-center text-sm text-error">{error}</p>}
           <Composer
             handle={composer}
             running={false}
@@ -222,7 +222,7 @@ export function NewChatPage() {
               ),
             }}
           />
-          <p className="mt-2 hidden items-center justify-center gap-4 text-[12px] text-subtle md:flex pointer-coarse:hidden">
+          <p className="mt-2 hidden items-center justify-center gap-4 text-xs text-subtle md:flex pointer-coarse:hidden">
             <span className="flex items-center gap-1.5"><ShortcutKeys id="chat.send" /> {t('send')}</span>
             <span className="flex items-center gap-1.5"><ShortcutKeys id="chat.newline" /> {t('new line')}</span>
             <span className="flex items-center gap-1.5"><ShortcutKeys id="chat.skill" /> {t('skills')}</span>

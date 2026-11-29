@@ -57,8 +57,8 @@ export function DiagramViewer({ title, onClose, children }: { title: string; onC
             else if (matchesShortcut(SHORTCUTS['diagram.fit'], e)) reset()
           }}>
           <div className="flex items-center gap-2 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <RadixDialog.Title className="min-w-0 flex-1 truncate text-[14px] font-medium">{title}</RadixDialog.Title>
-            <span className="w-12 text-right text-[12px] tabular-nums text-muted">{Math.round(view.scale * 100)}%</span>
+            <RadixDialog.Title className="min-w-0 flex-1 truncate text-base font-medium">{title}</RadixDialog.Title>
+            <span className="w-12 text-right text-xs tabular-nums text-muted">{Math.round(view.scale * 100)}%</span>
             <button type="button" className={button} onClick={() => zoom(1 / 1.25)} aria-label={t('Zoom out')} title={t('Zoom out (−)')}><Minus /></button>
             <button type="button" className={button} onClick={() => zoom(1.25)} aria-label={t('Zoom in')} title={t('Zoom in (+)')}><Plus /></button>
             <button type="button" className={button} onClick={reset} aria-label={t('Fit to window')} title={t('Fit to window (0)')}><Maximize2 /></button>

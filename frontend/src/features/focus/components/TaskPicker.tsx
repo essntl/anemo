@@ -44,7 +44,7 @@ export function TaskPicker({ className }: { className?: string }) {
   return (
     <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
       {linked ? (
-        <span className="flex min-w-0 items-center gap-1 rounded-full border border-border bg-surface-2 py-1 pl-2.5 pr-1 text-[13px]">
+        <span className="flex min-w-0 items-center gap-1 rounded-full border border-border bg-surface-2 py-1 pl-2.5 pr-1 text-sm">
           <SquareCheckBig className="h-3.5 w-3.5 shrink-0 text-accent" />
           <Link to={`/tasks?task=${linked.id}`} className="min-w-0 truncate font-medium hover:underline">{linked.title}</Link>
           <button type="button" aria-label={t('Stop linking this task')} onClick={() => choose(null)}
@@ -56,7 +56,7 @@ export function TaskPicker({ className }: { className?: string }) {
       <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); setActive(0) }}>
         <Popover.Trigger asChild>
           <button type="button"
-            className={cn('flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10',
+            className={cn('flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10',
               !linked && 'border border-dashed border-border-strong')}>
             {linked ? <>{t('Change')} <ChevronDown className="h-3.5 w-3.5" /></> : <><Target className="h-4 w-4" /> {t('Link a task')}</>}
           </button>
@@ -69,20 +69,20 @@ export function TaskPicker({ className }: { className?: string }) {
               <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setActive(0) }} onKeyDown={onKeyDown}
                 placeholder={t('Find a task')} aria-label={t('Find a task')} role="combobox" aria-expanded aria-controls="focus-task-list"
                 aria-activedescendant={matches[active] ? `focus-task-${matches[active].id}` : undefined}
-                className="h-9 min-w-0 flex-1 bg-transparent text-[14px] placeholder:text-subtle focus:outline-none" />
+                className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
             </div>
             <ul ref={list} id="focus-task-list" role="listbox" aria-label={t('Open tasks')} className="max-h-72 overflow-y-auto py-1">
               {matches.map((t, i) => (
                 <li key={t.id} id={`focus-task-${t.id}`} role="option" aria-selected={t.id === taskId}
                   onMouseEnter={() => setActive(i)} onClick={() => choose(t.id)}
-                  className={cn('flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-2 text-[13.5px] pointer-coarse:py-3',
+                  className={cn('flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-2 text-base pointer-coarse:py-3',
                     i === active && 'bg-surface-hover')}>
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
                   {t.id === taskId && <Check className="h-4 w-4 shrink-0 text-accent" />}
                 </li>
               ))}
               {tasks.isSuccess && matches.length === 0 && (
-                <li className="px-2.5 py-3 text-[13px] text-muted">
+                <li className="px-2.5 py-3 text-sm text-muted">
                   {query ? t('No open task matches.') : t('No open tasks. Add some in Tasks to track time per task.')}
                 </li>
               )}

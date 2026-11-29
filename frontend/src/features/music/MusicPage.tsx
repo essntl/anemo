@@ -38,7 +38,7 @@ export function MusicPage() {
     if (name?.trim()) create.mutate({ name: name.trim(), tracks: usePlayerStore.getState().queue }, { onSuccess: () => setTab('playlists') })
   }
   const sleep = useSleepTimer((s) => s.minutes)
-  const count = (n: number) => <span className="text-[11px] text-muted tabular-nums">{n}</span>
+  const count = (n: number) => <span className="text-xs text-muted tabular-nums">{n}</span>
 
   return (
     <div className="mx-auto max-w-6xl p-4 md:px-8 md:pb-8 md:pt-2">

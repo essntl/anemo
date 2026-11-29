@@ -32,13 +32,13 @@ export function BatchItems({ items }: { items: BatchItem[] }) {
     <div className="mt-2">
       {items.length > SHOWN_AT_ONCE && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-          className="flex items-center gap-1 text-[12px] text-muted hover:text-text">
+          className="flex items-center gap-1 text-xs text-muted hover:text-text">
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           {open ? t('Hide the items') : plural(items.length, 'Show the {n} item', 'Show all {n} items')}
         </button>
       )}
       {open && (
-        <ul aria-label={t('Items in this batch')} className="mt-1 max-h-64 space-y-0.5 overflow-y-auto text-[12.5px]">
+        <ul aria-label={t('Items in this batch')} className="mt-1 max-h-64 space-y-0.5 overflow-y-auto text-sm">
           {items.map((i, n) => (
             <li key={`${i.ref ?? 'none'}-${n}`} className="flex flex-wrap gap-x-2">
               {i.ref ? <Title itemRef={i.ref} target={byRef.get(i.ref)} failed={targets.isError} /> : <span className="text-muted">{t('not found')}</span>}

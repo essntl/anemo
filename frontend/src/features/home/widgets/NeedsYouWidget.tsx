@@ -33,7 +33,7 @@ export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLay
   return (
     <>
       <WidgetHeader title={t('Needs you')} icon={<Inbox />}>
-        {rows.length > 0 && <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-white">{rows.length}</span>}
+        {rows.length > 0 && <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-semibold text-white">{rows.length}</span>}
         <button type="button" onClick={() => onPin(!item.pinned)} aria-pressed={!!item.pinned}
           aria-label={item.pinned ? t('Hide when there is nothing') : t('Keep showing when there is nothing')}
           title={item.pinned ? t('Pinned: shown even when empty') : t('Hidden when there is nothing')}
@@ -42,15 +42,15 @@ export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLay
         </button>
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
-        {rows.length === 0 && <p className="px-2 py-2 text-[13px] text-muted">{t('Nothing needs you right now.')}</p>}
+        {rows.length === 0 && <p className="px-2 py-2 text-sm text-muted">{t('Nothing needs you right now.')}</p>}
         <ul>
           {rows.slice(0, n).map((r) => (
             <li key={r.key}>
               <Link to={r.to} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover">
                 <span className={cn('shrink-0 [&>svg]:h-4 [&>svg]:w-4', tone(r.kind))}>{ICON[r.kind]}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium">{r.title}</span>
-                  {r.detail && <span className="block truncate text-[12px] text-muted">{r.detail}</span>}
+                  <span className="block truncate text-base font-medium">{r.title}</span>
+                  {r.detail && <span className="block truncate text-xs text-muted">{r.detail}</span>}
                 </span>
               </Link>
             </li>
@@ -69,12 +69,12 @@ function NeedsYouChips({ rows }: { rows: NeedsRow[] }) {
       <WidgetHeader title={t('Needs you')} icon={<Inbox />} to="/notifications" />
       <div className="px-4 pb-3">
         {/* Shown empty only while editing the layout. */}
-        {chips.length === 0 && <p className="py-1 text-[13px] text-muted">{t('Nothing needs you right now.')}</p>}
+        {chips.length === 0 && <p className="py-1 text-sm text-muted">{t('Nothing needs you right now.')}</p>}
         <ul className="flex flex-wrap gap-1.5" aria-label={t('Needs you')}>
           {chips.map((c) => (
             <li key={c.kind}>
               <Link to={c.to} data-testid="needs-chip"
-                className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-2.5 pr-3 text-[13px] font-medium tabular-nums hover:bg-surface-hover">
+                className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-2.5 pr-3 text-sm font-medium tabular-nums hover:bg-surface-hover">
                 <span className={cn('shrink-0 [&>svg]:h-[15px] [&>svg]:w-[15px]', tone(c.kind))} aria-hidden>{ICON[c.kind]}</span>
                 {c.label}
               </Link>

@@ -252,7 +252,7 @@ export function CalendarPage() {
     <div className="flex rounded-lg bg-surface-2 p-0.5 max-md:w-full" role="radiogroup" aria-label={t('View')}>
       {(Object.keys(FC_VIEW) as View[]).map((v) => (
         <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => changeView(v)}
-          className={cn('h-8 rounded-md px-3 text-[13px] font-medium transition-colors max-md:h-9 max-md:flex-1',
+          className={cn('h-8 rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1',
             view === v ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
           {t(VIEW_LABEL[v][device])}
         </button>
@@ -283,7 +283,7 @@ export function CalendarPage() {
         <div className="min-w-0 flex-1">{segmented}</div>
         <Button size="icon" variant="ghost" className="shrink-0" aria-label={t('Trash')} title={t('Deleted events')} onClick={() => setTrashOpen(true)}><Trash2 className="h-4 w-4" /></Button>
       </div>
-      {error && <p className="mb-2 text-[13px] text-error">{errorMessage(error)}</p>}
+      {error && <p className="mb-2 text-sm text-error">{errorMessage(error)}</p>}
       {missing && <MissingEventNotice eventId={missing} onOpenTrash={() => setTrashOpen(true)} onClose={() => setMissing(null)} />}
 
       <div className={desktop ? 'flex min-h-0 flex-1 gap-3' : 'contents'}>
@@ -292,8 +292,8 @@ export function CalendarPage() {
         <aside aria-label={t('Calendar tools')} className="hidden w-60 shrink-0 flex-col gap-3 lg:flex">
           <MiniMonth shown={shown} today={today()} onPick={(day) => { api()?.gotoDate(day); setSelected(day) }} />
           {legend.length > 0 && (
-            <section aria-label={t('Projects')} className="rounded-card border border-border bg-card p-3 text-[13px] shadow-soft">
-              <h2 className="pb-1 text-[12px] font-semibold">{t('Projects')}</h2>
+            <section aria-label={t('Projects')} className="rounded-card border border-border bg-card p-3 text-sm shadow-soft">
+              <h2 className="pb-1 text-xs font-semibold">{t('Projects')}</h2>
               {legend.map((p) => (
                 <div key={p.id} className="flex h-7 items-center gap-2">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />

@@ -80,23 +80,23 @@ function ScriptCard({ automation, onEdit, onReview, highlight }: {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="min-w-0 break-words text-[15px] font-semibold">{automation.name}</h2>
+            <h2 className="min-w-0 break-words text-lg font-semibold">{automation.name}</h2>
             {waiting && <Badge tone="warning">{approved ? t('Change waiting for review') : t('Waiting for your review')}</Badge>}
             {status && <Badge tone={STATUS_TONES[status] ?? 'neutral'}>{t(STATUS_LABELS[status] ?? status)}</Badge>}
           </div>
-          <p className="mt-0.5 text-[13px] text-muted">
+          <p className="mt-0.5 text-sm text-muted">
             {automation.schedule_text}
             {automation.enabled && automation.next_run_at && <> <span className="whitespace-nowrap">· {t('next {when}', { when: formatUpcoming(automation.next_run_at) })}</span></>}
             {!automation.enabled && <> · {t('off')}</>}
             {automation.last_run_at && <> · {t('last ran {when}', { when: formatWhen(automation.last_run_at) })}</>}
           </p>
           {automation.prompt !== automation.name && (
-            <p className="mt-(--item-gap) line-clamp-2 whitespace-pre-wrap break-words text-[13px] text-subtle">{automation.prompt}</p>
+            <p className="mt-(--item-gap) line-clamp-2 whitespace-pre-wrap break-words text-sm text-subtle">{automation.prompt}</p>
           )}
-          <p className="mt-1 text-[12.5px] text-muted"><Owner automation={automation} /></p>
-          {blocked && why && <p className="mt-1 text-[12.5px] text-muted">{why}</p>}
+          <p className="mt-1 text-sm text-muted"><Owner automation={automation} /></p>
+          {blocked && why && <p className="mt-1 text-sm text-muted">{why}</p>}
           {(automation.failure_streak ?? 0) > 0 && automation.last_error && (
-            <p className="mt-1.5 break-words text-[12.5px] text-error">{automation.last_error}</p>
+            <p className="mt-1.5 break-words text-sm text-error">{automation.last_error}</p>
           )}
         </div>
         <ActionMenu actions={[
@@ -120,12 +120,12 @@ function ScriptCard({ automation, onEdit, onReview, highlight }: {
         </Button>
         {pendingApprovals.length > 0 && (
           <Link to={pendingApprovals[0].conversation_id ? `/c/${pendingApprovals[0].conversation_id}` : `/runs/${pendingApprovals[0].run_id}`}
-            className="text-[13px] text-accent hover:underline">
+            className="text-sm text-accent hover:underline">
             {t('Review and approve')}
           </Link>
         )}
       </div>
-      {error && <p className="mt-2 text-[12.5px] text-error sm:pl-12">{errorMessage(error)}</p>}
+      {error && <p className="mt-2 text-sm text-error sm:pl-12">{errorMessage(error)}</p>}
       {showHistory && <div className="mt-2 border-t border-border pt-2 md:pl-10"><RunHistory automation={automation} highlight={highlight ?? null} /></div>}
     </div>
   )

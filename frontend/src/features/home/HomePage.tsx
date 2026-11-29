@@ -146,10 +146,10 @@ export function HomePage() {
         // Without a title in the top bar, the greeting is the page's main heading.
         <div className="mb-4 flex items-center gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-[30px]">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-2xl">
               {greeting(now.getHours())}<span className="text-accent">.</span>
             </h1>
-            <span className="text-[13px] text-muted md:text-sm">
+            <span className="text-sm text-muted md:text-base">
               {now.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
             </span>
           </div>
@@ -158,7 +158,7 @@ export function HomePage() {
       )}
 
       {editing && (
-        <p className="mb-3 text-[13px] text-muted">
+        <p className="mb-3 text-sm text-muted">
           {phone
             ? t('Drag a widget by its grip to move it. This is the phone layout: wider screens keep their own.')
             : fullWidth

@@ -35,7 +35,7 @@ export function CodeTabs({ tabs, tab, onTab, backTo }: { tabs: readonly PluginCo
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => onTab(item.id)}
             // A plugin's own title is shown as it is (plugin texts aren't translated).
             title={item.label}
-            className={cn('flex h-7 min-w-0 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition-colors pointer-coarse:h-9 pointer-coarse:text-[13.5px]',
+            className={cn('flex h-7 min-w-0 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9 pointer-coarse:text-base',
               tab === item.id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
             {item.id === JOB_TAB
               ? <SquareTerminal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

@@ -18,7 +18,7 @@ const CAPABILITY_LABELS: Record<string, string> = {
 
 export function CapabilityChips({ capabilities }: { capabilities: Record<string, boolean> }) {
   const on = Object.keys(CAPABILITY_LABELS).filter((k) => capabilities[k])
-  if (on.length === 0) return <span className="text-[12px] text-subtle">{t('Chat only')}</span>
+  if (on.length === 0) return <span className="text-xs text-subtle">{t('Chat only')}</span>
   return (
     <div className="flex flex-wrap gap-1">
       {on.map((k) => (

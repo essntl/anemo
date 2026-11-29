@@ -54,20 +54,20 @@ export function UpcomingWidget({ item, afterToday = false }: { item: WidgetLayou
       <WidgetHeader title={t('Upcoming')} icon={<CalendarClock />} to="/calendar" />
       <div className="flex-1 px-2 pb-3">
         {empty && (
-          <p className="px-2 py-2 text-[13px] text-muted">{emptyText}</p>
+          <p className="px-2 py-2 text-sm text-muted">{emptyText}</p>
         )}
         <div className={cn(wide && 'grid grid-cols-2 gap-x-3')}>
           {days.map((day) => (
             <section key={day} className="mb-1">
-              <h3 className="px-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">{formatDay(day, today)}</h3>
+              <h3 className="px-2 pt-1 text-xs font-semibold uppercase tracking-wider text-subtle">{formatDay(day, today)}</h3>
               <ul>
                 {shown.filter((i) => i.day === day).map((i) => (
                   <li key={i.key}>
                     <Link to={i.to} className="flex items-center gap-2.5 rounded-control px-2 py-1 hover:bg-surface-hover">
                       <span className={cn('h-4 w-1 shrink-0 rounded-full', i.task && 'border border-dashed border-border-strong')}
                         style={i.task ? undefined : { background: i.color ?? 'var(--accent)' }} />
-                      <span className="min-w-0 flex-1 truncate text-[13px]">{i.title}</span>
-                      {i.time && <span className="shrink-0 text-[11.5px] text-muted tabular-nums">{i.time}</span>}
+                      <span className="min-w-0 flex-1 truncate text-sm">{i.title}</span>
+                      {i.time && <span className="shrink-0 text-xs text-muted tabular-nums">{i.time}</span>}
                     </Link>
                   </li>
                 ))}

@@ -32,7 +32,7 @@ export function ProfilesPage() {
   return (
     <div className="mx-auto max-w-4xl p-4 md:px-8 md:pb-8 md:pt-2">
       <PageHeader title={t('Profiles & Skills')} />
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">
+      <p className="mb-4 max-w-2xl text-sm text-muted">
         {t('Profiles are agent setups you pick in the chat. Skills are instructions you start a message with (type / in the chat), or that agents load when a task needs them.')}
         </p>
 
@@ -41,7 +41,7 @@ export function ProfilesPage() {
           {TABS.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
               onClick={() => setParams(item.id === 'profiles' ? {} : { tab: item.id }, { replace: true })}
-              className={cn('h-8 rounded-md px-3 text-[13px] font-medium transition-colors pointer-coarse:h-10',
+              className={cn('h-8 rounded-md px-3 text-sm font-medium transition-colors pointer-coarse:h-10',
                 tab === item.id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
               {t(item.label)}
             </button>

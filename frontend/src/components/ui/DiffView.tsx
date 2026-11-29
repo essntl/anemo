@@ -12,7 +12,7 @@ import { lineDiff } from '@/lib/lineDiff'
 export function DiffView({ before, after, label, className }: { before: string | null; after: string; label?: string; className?: string }) {
   const lines = before === null ? after.split('\n').map((text) => ({ kind: 'same' as const, text })) : lineDiff(before, after)
   return (
-    <pre aria-label={label ?? t('Code')} className={cn('max-h-[50vh] overflow-auto rounded-control border border-border bg-surface-2 py-2 font-mono text-[12px] leading-relaxed', className)}>
+    <pre aria-label={label ?? t('Code')} className={cn('max-h-[50vh] overflow-auto rounded-control border border-border bg-surface-2 py-2 font-mono text-xs leading-relaxed', className)}>
       {lines.map((line, i) => (
         <div key={i} className={cn('whitespace-pre px-3',
           line.kind === 'added' && 'bg-success/12 text-success',

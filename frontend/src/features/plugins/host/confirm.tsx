@@ -25,10 +25,10 @@ export function confirmPluginCall(plugin: PluginIdentity, request: ConfirmReques
       <div className="flex items-start gap-3">
         <PluginIcon url={plugin.iconUrl} size={36} />
         <div className="min-w-0 flex-1">
-          <p className="break-words text-[13.5px] text-text">{request.summary}</p>
+          <p className="break-words text-base text-text">{request.summary}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Badge tone={tone}>{t(RISK_LABELS[request.risk])}</Badge>
-            <span className="text-[12px] text-muted">{t('Asked by the plugin {name}', { name: plugin.name })}</span>
+            <span className="text-xs text-muted">{t('Asked by the plugin {name}', { name: plugin.name })}</span>
           </div>
         </div>
       </div>

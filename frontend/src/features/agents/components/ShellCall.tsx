@@ -38,7 +38,7 @@ export function ShellDetails({ call }: { call: ToolCallView }) {
   const output = shell ? null : live
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-surface-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1.5 text-[11.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1.5 text-xs text-muted">
         <span className="font-mono">{shell?.cwd ?? args.cwd ?? '.'}</span>
         {network && (
           <span className="flex items-center gap-1 text-warning">
@@ -57,7 +57,7 @@ export function ShellDetails({ call }: { call: ToolCallView }) {
         {running && <span className="text-tool-running">{t('running…')}</span>}
       </div>
       <pre ref={outputRef}
-        className="max-h-80 overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-[11.5px] leading-relaxed">
+        className="max-h-80 overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed">
         <span className="text-accent">$ </span>
         <span className="font-semibold">{command}</span>
         {'\n'}

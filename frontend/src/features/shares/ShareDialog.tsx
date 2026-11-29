@@ -45,23 +45,23 @@ function ShareLinks({ target }: { target: ShareTarget }) {
           {links.data!.map((link) => <LinkRow key={link.id} link={link} />)}
         </div>
       )}
-      {links.error && <p className="mb-3 text-[13px] text-error">{errorMessage(links.error)}</p>}
+      {links.error && <p className="mb-3 text-sm text-error">{errorMessage(links.error)}</p>}
 
       <div className="flex flex-col gap-3">
         {isProject && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-[13px] font-medium">{t('Include')}</legend>
+            <legend className="mb-1.5 text-sm font-medium">{t('Include')}</legend>
             {PROJECT_SECTIONS.map((s) => (
-              <label key={s.value} className="flex items-center gap-2.5 text-[14px]">
+              <label key={s.value} className="flex items-center gap-2.5 text-base">
                 <Checkbox checked={sections.includes(s.value)} onChange={(e) => toggle(s.value, e.target.checked)} />
-                <span>{t(s.label)} <span className="text-[12.5px] text-muted">({t(s.hint)})</span></span>
+                <span>{t(s.label)} <span className="text-sm text-muted">({t(s.hint)})</span></span>
               </label>
             ))}
           </fieldset>
         )}
         <div className="flex items-end gap-2">
           <label className="min-w-0 flex-1">
-            <span className="mb-1.5 block text-[13px] font-medium">{t('The link works for')}</span>
+            <span className="mb-1.5 block text-sm font-medium">{t('The link works for')}</span>
             <Select aria-label={t('The link works for')} value={days} onValueChange={setDays} options={EXPIRY_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} />
           </label>
           <Button variant="primary" className="shrink-0" loading={create.isPending} disabled={isProject && sections.length === 0}
@@ -69,8 +69,8 @@ function ShareLinks({ target }: { target: ShareTarget }) {
             {(links.data ?? []).length > 0 ? t('Create another link') : t('Create link')}
           </Button>
         </div>
-        <p className="text-[12.5px] text-muted">{t(INCLUDED[target.kind])}</p>
-        {create.isError && <p className="text-[13px] text-error">{errorMessage(create.error)}</p>}
+        <p className="text-sm text-muted">{t(INCLUDED[target.kind])}</p>
+        {create.isError && <p className="text-sm text-error">{errorMessage(create.error)}</p>}
       </div>
     </Dialog>
   )

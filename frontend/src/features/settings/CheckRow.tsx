@@ -12,8 +12,8 @@ export function CheckRow({ check }: { check: Check }) {
     <li className="flex items-start gap-3 border-t border-border py-2.5 first:border-t-0">
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} aria-hidden />
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-medium">{check.name}</div>
-        <div className={`break-words text-[12.5px] ${check.ok || check.optional ? 'text-muted' : 'text-error'}`}>{check.detail}</div>
+        <div className="text-base font-medium">{check.name}</div>
+        <div className={`break-words text-sm ${check.ok || check.optional ? 'text-muted' : 'text-error'}`}>{check.detail}</div>
       </div>
     </li>
   )

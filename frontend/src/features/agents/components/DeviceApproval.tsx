@@ -15,7 +15,7 @@ const KIND_LABELS: Record<string, string> = {
 export function DeviceApproval({ options }: { options: DeviceOptions }) {
   const effects = options.effects.filter((e) => e.kind !== 'read')
   return (
-    <div className="mt-2 flex flex-col gap-1 text-[12.5px]" data-testid="device-approval">
+    <div className="mt-2 flex flex-col gap-1 text-sm" data-testid="device-approval">
       <div>{t('Anemo Desktop on {device}: {rule}', { device: options.device_name, rule: options.rule })}</div>
       {effects.length > 0 && (
         <ul className="flex flex-col gap-0.5">
@@ -71,7 +71,7 @@ function Buttons({ options, busy, onDecide, onDeny }: {
         <Button size="sm" variant="ghost" disabled={busy} onClick={onDeny}>{t('Deny')}</Button>
       </div>
       {folder && (has('folder') || has('hour')) && (
-        <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
           <span>{t('Folder:')} <code className="font-mono text-text">{folder}</code></span>
           {options.parent_folder && (
             <label className="flex items-center gap-1.5">

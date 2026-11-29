@@ -31,10 +31,10 @@ function MemoryForm({ initial }: { initial: MemorySettings }) {
       <Card>
         <CardHeader title={t('Using memory')} />
         <CardBody className="flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-4 text-[13px]">
+          <div className="flex items-center justify-between gap-4 text-sm">
             <div>
               <div className="font-medium">{t('Remember things about me')}</div>
-              <div className="text-[12px] text-muted">
+              <div className="text-xs text-muted">
                 {t('Memories that fit a message are given to the model, and the assistant can save new ones when you ask. Off: nothing is used or saved; existing memories are kept.')}
               </div>
             </div>
@@ -58,7 +58,7 @@ function MemoryForm({ initial }: { initial: MemorySettings }) {
       <Card>
         <CardHeader title={t('Finding the right memories')}
           description={t('Memories are always found by their words. With an embedding model they are also found by meaning (“my pet” finds “has a dog called Bruno”).')} />
-        <CardBody className="flex flex-col gap-3 text-[13px]">
+        <CardBody className="flex flex-col gap-3 text-sm">
           {summary.data?.embedding_model ? (
             <>
               <p>
@@ -68,10 +68,10 @@ function MemoryForm({ initial }: { initial: MemorySettings }) {
                 <Button size="sm" variant="secondary" loading={reindex.isPending} onClick={() => reindex.mutate()}>
                   {t('Index all memories again')}
                 </Button>
-                {reindex.isSuccess && <span className="text-[12.5px] text-success">{t('Started. This takes a moment.')}</span>}
-                {reindex.isError && <span className="text-[12.5px] text-error">{errorMessage(reindex.error)}</span>}
+                {reindex.isSuccess && <span className="text-sm text-success">{t('Started. This takes a moment.')}</span>}
+                {reindex.isError && <span className="text-sm text-error">{errorMessage(reindex.error)}</span>}
               </div>
-              <p className="text-[12px] text-muted">{t('Do this after choosing a different embedding model.')}</p>
+              <p className="text-xs text-muted">{t('Do this after choosing a different embedding model.')}</p>
             </>
           ) : (
             <p className="text-muted">
@@ -84,8 +84,8 @@ function MemoryForm({ initial }: { initial: MemorySettings }) {
       <div className="flex items-center gap-3">
         <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(form)}>{t('Save')}</Button>
         {dirty && <Button variant="ghost" onClick={() => setForm(initial)}>{t('Discard')}</Button>}
-        {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
-        {save.isSuccess && !dirty && <span className="text-[13px] text-success">{t('Saved.')}</span>}
+        {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
+        {save.isSuccess && !dirty && <span className="text-sm text-success">{t('Saved.')}</span>}
       </div>
     </div>
   )
@@ -101,8 +101,8 @@ export function MemorySettingsPage() {
           <Brain className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">{t('Memory')}</h2>
-          <p className="text-[13px] text-muted">
+          <h2 className="text-xl font-semibold">{t('Memory')}</h2>
+          <p className="text-sm text-muted">
             {rich('What is remembered is on the <a>Memory page</a>, where you can edit and delete it.', { a: (c) => <Link to="/memory" className="text-accent underline">{c}</Link> })}
           </p>
         </div>

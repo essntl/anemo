@@ -55,14 +55,14 @@ function TitleField({ server, initial, onChange }: { server: DocumentContent; in
       onBlur={() => { setEditing(false); if (!value.trim()) setValue(server.title) }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
       onChange={(e) => { setValue(e.target.value); if (e.target.value.trim()) onChange(e.target.value) }}
-      className="h-8 min-w-0 flex-1 truncate rounded-md bg-transparent px-1 text-[15px] font-semibold hover:bg-surface-hover focus:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+      className="h-8 min-w-0 flex-1 truncate rounded-md bg-transparent px-1 text-lg font-semibold hover:bg-surface-hover focus:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-accent-soft" />
   )
 }
 
 /** A version in the history: its drawing, not to be changed. */
 function RevisionSketch({ content }: { content: string }) {
   const data = sketchFromFile(content)
-  if (!data) return <p className="text-[13px] text-muted">{t('This version has no drawing that can be read.')}</p>
+  if (!data) return <p className="text-sm text-muted">{t('This version has no drawing that can be read.')}</p>
   return (
     <div className="h-[50vh] overflow-hidden rounded-control border border-border bg-surface">
       <SketchCanvas data={data} onChange={() => undefined} readOnly className="h-full w-full" />
@@ -194,11 +194,11 @@ export function SketchSession({ doc, server, onServerChanged, onLoadOther, list 
             <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
               <AlertTriangle className="h-6 w-6 text-warning" />
               <div>
-                <p className="text-[14px] font-semibold">{t('The drawing in this file can’t be read')}</p>
-                <p className="mt-1 max-w-md text-[13px] text-muted">
+                <p className="text-base font-semibold">{t('The drawing in this file can’t be read')}</p>
+                <p className="mt-1 max-w-md text-sm text-muted">
                   {t('It was probably changed outside the app. An earlier version in the history can be restored.')}
                 </p>
-                {doc.sketch?.error && <p className="mt-2 max-w-md break-words font-mono text-[12px] text-subtle">{doc.sketch.error}</p>}
+                {doc.sketch?.error && <p className="mt-2 max-w-md break-words font-mono text-xs text-subtle">{doc.sketch.error}</p>}
               </div>
               <Button size="sm" variant="secondary" icon={<History className="h-4 w-4" />} onClick={openHistory}>{t('Open the history')}</Button>
             </div>

@@ -93,7 +93,7 @@ function EditorSession({ doc, server, onServerChanged, onLoadOther, list }: Sess
 
   const heading = (
     <>
-      <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold" title={server.path}>{server.title}</h2>
+      <h2 className="min-w-0 flex-1 truncate text-lg font-semibold" title={server.path}>{server.title}</h2>
       <SaveStatus state={autosave.state} />
     </>
   )
@@ -113,7 +113,7 @@ function EditorSession({ doc, server, onServerChanged, onLoadOther, list }: Sess
             <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => switchMode(m)}
               disabled={m === 'rich' && richIsLossy}
               title={m === 'rich' && richIsLossy ? t('This document uses HTML or footnotes, which only the Markdown editor keeps') : undefined}
-              className={cn('flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-medium disabled:opacity-40',
+              className={cn('flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium disabled:opacity-40',
                 mode === m ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
               {m === 'rich' ? <Type className="h-3.5 w-3.5" /> : <Code2 className="h-3.5 w-3.5" />}
               {m === 'rich' ? t('Rich text') : 'Markdown'}
@@ -196,7 +196,7 @@ export function DocumentEditor({ id, list }: { id: string; list?: ListToggle }) 
 
   if (doc.isError) {
     return (
-      <div className="p-8 text-[13px]">
+      <div className="p-8 text-sm">
         <p className="text-error">{errorMessage(doc.error)}</p>
         <Link to="/documents" className="mt-2 inline-block text-accent underline">{t('All documents')}</Link>
       </div>

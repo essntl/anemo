@@ -67,7 +67,7 @@ export function AnswerDuration({ timing, label: spoken }: { timing: RunTiming; l
         <span className="sr-only">{spoken ?? t('How long the answer took:')}</span> {label}
       </button>
       {open && (
-        <div id={detailsId} role="tooltip" className="absolute bottom-full left-0 z-20 mb-1.5 w-60 rounded-lg border border-border bg-surface p-2.5 text-[12px] text-text shadow-float">
+        <div id={detailsId} role="tooltip" className="absolute bottom-full left-0 z-20 mb-1.5 w-60 rounded-lg border border-border bg-surface p-2.5 text-xs text-text shadow-float">
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
             <dt className="text-muted">{t('Total')}</dt>
             <dd className="text-right tabular-nums">{duration}</dd>

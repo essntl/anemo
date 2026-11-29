@@ -130,7 +130,7 @@ export function PluginDetailPage() {
   const header = (
     <header className="flex flex-col gap-(--stack-gap)">
       <button type="button" onClick={back}
-        className="-ml-1.5 flex h-8 w-fit items-center gap-0.5 rounded-control pr-2 text-[13px] font-medium text-muted hover:text-text pointer-coarse:h-10">
+        className="-ml-1.5 flex h-8 w-fit items-center gap-0.5 rounded-control pr-2 text-sm font-medium text-muted hover:text-text pointer-coarse:h-10">
         <ChevronLeft className="h-4 w-4" />{t('All plugins')}
       </button>
       <div className="flex items-start gap-3.5">
@@ -139,10 +139,10 @@ export function PluginDetailPage() {
         </m.div>
         <div className="min-w-0 flex-1">
           <m.h2 layoutId={heroLayoutId(plugin.id, 'name', mode)} style={heroStyle(true, HERO_NAME, mode)}
-            className="w-fit max-w-full break-words text-[19px] font-bold tracking-tight">
+            className="w-fit max-w-full break-words text-xl font-bold tracking-tight">
             {plugin.name}
           </m.h2>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {plugin.author.name && <>{plugin.author.name} · </>}
             <span className="tabular-nums">{t('Version {version}', { version: plugin.version })}</span>
           </p>
@@ -169,27 +169,27 @@ export function PluginDetailPage() {
         </div>
       )}
       {plugin.status === 'error' && plugin.error && (
-        <p role="alert" className="flex items-start gap-2 rounded-control bg-error/12 px-3 py-2 text-[12.5px] text-error">
+        <p role="alert" className="flex items-start gap-2 rounded-control bg-error/12 px-3 py-2 text-sm text-error">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /><span>{t('Stopped: {problem}', { problem: plugin.error })}</span>
         </p>
       )}
       {incidents.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 rounded-control bg-warning/12 px-3 py-2 text-[12.5px] text-warning">
+        <p role="alert" className="flex items-start gap-2 rounded-control bg-warning/12 px-3 py-2 text-sm text-warning">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{plural(incidents.length,
             'One of its frames tried to open another address, so Anemo closed it. That can be a way to send data out: check its code before you trust it.',
             '{n} of its frames tried to open another address, so Anemo closed them. That can be a way to send data out: check its code before you trust it.')}</span>
         </p>
       )}
-      {killed && <p className="text-[12.5px] text-warning">{t('All plugins are turned off right now (the switch at the top of Settings > Plugins).')}</p>}
-      {(setEnabled.error ?? reject.error) && <p className="text-[12.5px] text-error">{errorMessage(setEnabled.error ?? reject.error)}</p>}
+      {killed && <p className="text-sm text-warning">{t('All plugins are turned off right now (the switch at the top of Settings > Plugins).')}</p>}
+      {(setEnabled.error ?? reject.error) && <p className="text-sm text-error">{errorMessage(setEnabled.error ?? reject.error)}</p>}
     </header>
   )
 
   const content = previewParam ? (
     previewVersion ? <PreviewPanel plugin={plugin} version={previewVersion} killed={killed} onClose={() => setPreview(null)} />
-      : loading ? <p className="text-[13px] text-muted">{t('Loading…')}</p>
-      : <p className="text-[13px] text-muted">{t('There is no version {version} to preview.', { version: previewParam })}</p>
+      : loading ? <p className="text-sm text-muted">{t('Loading…')}</p>
+      : <p className="text-sm text-muted">{t('There is no version {version} to preview.', { version: previewParam })}</p>
   ) : (
     <>
       {/* shrink-0: on a phone the sheet is a column of the screen's height, and a box that

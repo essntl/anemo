@@ -37,8 +37,8 @@ const NOTIFY_OPTIONS: { value: NotifyWhen; label: string }[] = [
 function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-5 border-t border-border pt-4">
-      <h3 className="text-[13px] font-semibold">{title}</h3>
-      {hint && <p className="mb-3 mt-0.5 text-[12px] text-muted">{hint}</p>}
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {hint && <p className="mb-3 mt-0.5 text-xs text-muted">{hint}</p>}
       <div className={hint ? '' : 'mt-3'}>{children}</div>
     </section>
   )
@@ -103,7 +103,7 @@ export function AutomationDialog({ automation, template, onClose }: { automation
       description={t('An agent does this by itself, on a schedule.')}
       footer={
         <>
-          {save.isError && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(save.error)}</span>}
+          {save.isError && <span className="mr-auto self-center text-sm text-error">{errorMessage(save.error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={save.isPending} disabled={!valid} onClick={submit}>
             {automation ? t('Save') : t('Create automation')}
@@ -166,13 +166,13 @@ export function AutomationDialog({ automation, template, onClose }: { automation
         </div>
         {notify !== 'never' && channels.length > 0 && (
           <fieldset className="mt-3">
-            <legend className="mb-1 text-[13px] font-medium">{t('Besides the app, send to')}</legend>
-            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+            <legend className="mb-1 text-sm font-medium">{t('Besides the app, send to')}</legend>
+            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
               <input type="radio" name="destinations" className="accent-[var(--accent)]" checked={destinationIds === null}
                 onChange={() => setDestinationIds(null)} />
               {t('The channels and devices set to receive automation results')}
             </label>
-            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
               <input type="radio" name="destinations" className="accent-[var(--accent)]" checked={destinationIds !== null}
                 onChange={() => setDestinationIds([])} />
               {t('Only these:')}
@@ -180,7 +180,7 @@ export function AutomationDialog({ automation, template, onClose }: { automation
             {destinationIds !== null && (
               <div className="ml-6 flex flex-col">
                 {channels.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+                  <label key={c.id} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
                     <input type="checkbox" className="accent-[var(--accent)]" checked={destinationIds.includes(c.id)}
                       onChange={(e) => setDestinationIds(e.target.checked ? [...destinationIds, c.id] : destinationIds.filter((id) => id !== c.id))} />
                     {c.name}
@@ -193,7 +193,7 @@ export function AutomationDialog({ automation, template, onClose }: { automation
           </fieldset>
         )}
         {notify !== 'never' && destinations.isSuccess && channels.length === 0 && (
-          <p className="mt-3 text-[12.5px] text-muted">
+          <p className="mt-3 text-sm text-muted">
             {rich('Notifications appear in the app. To also get them on your phone, turn on push notifications or add a Discord channel in <a>Settings</a>.', { a: (c) => <Link to="/settings/notifications" className="text-accent underline">{c}</Link> })}
           </p>
         )}

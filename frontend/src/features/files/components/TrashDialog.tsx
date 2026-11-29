@@ -16,13 +16,13 @@ export function TrashDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       description={t('Deleted files and folders, including anything agents deleted. Restore puts them back where they were.')}
       className="md:w-[min(94vw,620px)]">
       <div className="max-h-[55vh] overflow-y-auto rounded-control border border-border">
-        {items.length === 0 && <p className="p-4 text-[13px] text-muted">{t('The trash is empty.')}</p>}
+        {items.length === 0 && <p className="p-4 text-sm text-muted">{t('The trash is empty.')}</p>}
         {items.map((item) => (
           <div key={item.id} className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0">
             {item.is_dir ? <Folder className="h-4 w-4 text-accent" /> : <File className="h-4 w-4 text-muted" />}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium">{item.original_path}</div>
-              <div className="text-[11.5px] text-muted">
+              <div className="truncate text-sm font-medium">{item.original_path}</div>
+              <div className="text-xs text-muted">
                 {item.deleted_by === 'user'
                   ? t('Deleted {date}', { date: new Date(item.deleted_at).toLocaleString(dateLocale()) })
                   : item.deleted_by === 'agent'
@@ -44,7 +44,7 @@ export function TrashDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         ))}
       </div>
       {(restore.isError || purge.isError) && (
-        <p className="mt-2 text-[13px] text-error">{errorMessage(restore.error ?? purge.error)}</p>
+        <p className="mt-2 text-sm text-error">{errorMessage(restore.error ?? purge.error)}</p>
       )}
     </Dialog>
   )

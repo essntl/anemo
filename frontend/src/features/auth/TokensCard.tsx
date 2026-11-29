@@ -18,16 +18,16 @@ function NewToken({ token, onDone }: { token: string; onDone: () => void }) {
   }
   return (
     <div className="flex flex-col gap-2 rounded-control border border-border bg-surface-2 p-3" role="status">
-      <div className="text-[13px] font-medium">{t('Copy the token now: it is shown only this once.')}</div>
+      <div className="text-sm font-medium">{t('Copy the token now: it is shown only this once.')}</div>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-md bg-surface px-2 py-1.5 font-mono text-[12px]" data-testid="new-token">
+        <code className="min-w-0 flex-1 break-all rounded-md bg-surface px-2 py-1.5 font-mono text-xs" data-testid="new-token">
           {token}
         </code>
         <Button size="sm" icon={copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} onClick={copy}>
           {copied ? t('Copied') : t('Copy')}
         </Button>
       </div>
-      <p className="text-[12px] text-muted">
+      <p className="text-xs text-muted">
         {t('Paste it into Anemo Companion (or the device it is for). Anyone with this token can use your workspace, except changes that need your password, until you revoke it here.')}
       </p>
       <div>
@@ -77,7 +77,7 @@ export function TokensCard() {
           <NewToken token={shown} onDone={() => setShown(null)} />
         ) : (
           <form onSubmit={submit} className="flex flex-col">
-            <label htmlFor={nameId} className="mb-1.5 block text-[13px] font-medium">
+            <label htmlFor={nameId} className="mb-1.5 block text-sm font-medium">
               {t('Name')}
             </label>
             {/* The button sits on the input's row (the hint goes under both), so they line up. */}
@@ -87,22 +87,22 @@ export function TokensCard() {
                 {t('Create token')}
               </Button>
             </div>
-            <span id={`${nameId}-hint`} className="mt-1 block text-[12px] text-muted">
+            <span id={`${nameId}-hint`} className="mt-1 block text-xs text-muted">
               {t('Where it will be used, e.g. “Chrome on my laptop”.')}
             </span>
           </form>
         )}
-        {create.isError && <p className="text-[13px] text-error">{errorMessage(create.error)}</p>}
+        {create.isError && <p className="text-sm text-error">{errorMessage(create.error)}</p>}
         {(tokens.data?.length ?? 0) > 0 && (
           <div className="flex flex-col divide-y divide-border">
             {tokens.data?.map((tok) => (
               <div key={tok.id} className="flex items-center gap-3 py-3">
                 <Puzzle className="h-4 w-4 shrink-0 text-muted" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium">
-                    {tok.name} <span className="font-mono text-[11px] text-subtle">{tok.prefix}…</span>
+                  <div className="truncate text-sm font-medium">
+                    {tok.name} <span className="font-mono text-xs text-subtle">{tok.prefix}…</span>
                   </div>
-                  <div className="text-[12px] text-muted">
+                  <div className="text-xs text-muted">
                     {t('created {when}', { when: formatWhen(tok.created_at) })} ·{' '}
                     {tok.last_used_at
                       ? tok.last_used_ip

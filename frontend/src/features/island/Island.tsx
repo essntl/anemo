@@ -201,8 +201,8 @@ export function Island() {
                   className="flex min-w-[240px] max-w-[min(420px,calc(100vw-1.5rem))] items-center gap-3 py-2 pl-2 pr-5 text-left md:py-2.5">
                   <AlertBadge icon={alert.icon} image={alert.image} tone={alert.tone} plugin={alert.plugin} />
                   <span className="min-w-0">
-                    <span className="block truncate text-[14px] font-semibold leading-tight">{alert.title}</span>
-                    {alert.body && <span className="block truncate text-[12px] leading-tight text-island-muted">{alert.body}</span>}
+                    <span className="block truncate text-base font-semibold leading-tight">{alert.title}</span>
+                    {alert.body && <span className="block truncate text-xs leading-tight text-island-muted">{alert.body}</span>}
                   </span>
                 </m.button>
               )}
@@ -214,13 +214,13 @@ export function Island() {
                   {showTimer && (
                     <span className="flex items-center gap-2">
                       <Ring progress={timer.progress} size={20} stroke={3} color={phaseColor} track="var(--island-track)" />
-                      <span className="hidden text-[12px] font-semibold text-island-muted sm:inline">
+                      <span className="hidden text-xs font-semibold text-island-muted sm:inline">
                         {timer.phase === 'focus' ? t('Focus') : t('Break')}
                       </span>
                       {/* Without the room for them, the circle alone tells how far the timer is. */}
                       {dropped < 1 && (
                         <RollingText value={formatClock(timer.remaining)}
-                          className={cn('text-[14px] font-semibold', timer.status === 'paused' && 'text-island-muted')} />
+                          className={cn('text-base font-semibold', timer.status === 'paused' && 'text-island-muted')} />
                       )}
                     </span>
                   )}
@@ -228,7 +228,7 @@ export function Island() {
                   {showMusic && (
                     <span className="flex min-w-0 items-center gap-2">
                       {!(both && dropped >= 2) && <Artwork track={p.track} className="h-6 w-6 rounded-md md:h-7 md:w-7" />}
-                      {!showTimer && dropped < 1 && <span className="max-w-[110px] truncate text-[13px] font-medium sm:max-w-[160px]">{p.track!.title}</span>}
+                      {!showTimer && dropped < 1 && <span className="max-w-[110px] truncate text-sm font-medium sm:max-w-[160px]">{p.track!.title}</span>}
                       <Equalizer playing={p.status === 'playing'} className="text-accent" />
                     </span>
                   )}
@@ -243,10 +243,10 @@ export function Island() {
                     <div className="flex items-center gap-3">
                       <Ring progress={timer.progress} size={46} stroke={4} color={phaseColor} track="var(--island-track)" />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-island-muted">
+                        <div className="truncate text-xs font-semibold uppercase tracking-wider text-island-muted">
                           {t(PHASE_LABEL[timer.phase])} · {roundOf}/{cycle}
                         </div>
-                        <RollingText value={formatClock(timer.remaining)} className="text-[26px] font-semibold leading-none" />
+                        <RollingText value={formatClock(timer.remaining)} className="text-2xl font-semibold leading-none" />
                       </div>
                       <div className="flex items-center gap-1.5">
                         <IslandButton label={t('Add a minute')} onClick={timerActions.addMinute}><Plus /></IslandButton>
@@ -263,8 +263,8 @@ export function Island() {
                       <div className="flex items-center gap-3">
                         <Artwork track={p.track} className="h-11 w-11 rounded-xl" />
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[14px] font-semibold">{p.track.title}</div>
-                          <div className="truncate text-[12px] text-island-muted">{p.track.artist || '—'}</div>
+                          <div className="truncate text-base font-semibold">{p.track.title}</div>
+                          <div className="truncate text-xs text-island-muted">{p.track.artist || '—'}</div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <IslandButton label={t('Previous track')} onClick={player.prev}><SkipBack fill="currentColor" /></IslandButton>
@@ -275,7 +275,7 @@ export function Island() {
                         </div>
                       </div>
                       {!p.track.live && p.duration > 0 && (
-                        <div className="flex items-center gap-2 text-[11px] font-medium text-island-muted tabular-nums">
+                        <div className="flex items-center gap-2 text-xs font-medium text-island-muted tabular-nums">
                           <span>{formatSeconds(p.position)}</span>
                           <Slider tone="island" label={t('Seek')} className="flex-1" commit="release" value={p.position} max={p.duration} step={1}
                             onChange={player.seek} valueText={(v) => t('{position} of {duration}', { position: formatSeconds(v), duration: formatSeconds(p.duration) })} />
@@ -286,7 +286,7 @@ export function Island() {
                   )}
                   {plugins.length > 0 && (showTimer || showMusic) && <div className="h-px bg-island-control" />}
                   {plugins.length > 0 && <PluginActivities activities={plugins} />}
-                  {(showTimer || showMusic) && <div className="flex gap-2 text-[12px] font-semibold">
+                  {(showTimer || showMusic) && <div className="flex gap-2 text-xs font-semibold">
                     {showTimer && (
                       <button type="button" onClick={() => open('/focus')}
                         className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-island-control hover:bg-island-control-hover pointer-coarse:h-10">
@@ -324,9 +324,9 @@ function PluginCompact({ activity }: { activity: IslandActivity }) {
   return (
     <span data-island-plugin={activity.plugin} className="flex min-w-0 items-center gap-2">
       <PluginGlyph icon={state.icon ?? ui.icon} iconUrl={ui.icon_url} className={cn('h-4 w-4 shrink-0', TONE_TEXT[state.tone])} />
-      <span className="max-w-[180px] truncate text-[13px] font-medium sm:max-w-[260px]">{state.text}</span>
+      <span className="max-w-[180px] truncate text-sm font-medium sm:max-w-[260px]">{state.text}</span>
       {state.progress !== null && <Ring progress={state.progress} size={16} stroke={3} color="var(--accent)" track="var(--island-track)" />}
-      {state.badge && <span className="rounded-full bg-island-control px-1.5 text-[11px] font-semibold tabular-nums">{state.badge}</span>}
+      {state.badge && <span className="rounded-full bg-island-control px-1.5 text-xs font-semibold tabular-nums">{state.badge}</span>}
     </span>
   )
 }
@@ -343,10 +343,10 @@ function PluginActivities({ activities }: { activities: IslandActivity[] }) {
           className={cn('flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left', a === current ? 'bg-island-control' : 'hover:bg-island-control')}>
           <PluginGlyph icon={a.state.icon ?? a.ui.icon} iconUrl={a.ui.icon_url} className={cn('h-4 w-4 shrink-0', TONE_TEXT[a.state.tone])} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-island-muted">{a.ui.title ?? a.ui.plugin_name}</span>
-            <span className="block truncate text-[13.5px] font-medium">{a.state.text}</span>
+            <span className="block truncate text-xs font-semibold uppercase tracking-wider text-island-muted">{a.ui.title ?? a.ui.plugin_name}</span>
+            <span className="block truncate text-base font-medium">{a.state.text}</span>
           </span>
-          {a.state.badge && <span className="rounded-full bg-island-control-hover px-1.5 text-[11px] font-semibold tabular-nums">{a.state.badge}</span>}
+          {a.state.badge && <span className="rounded-full bg-island-control-hover px-1.5 text-xs font-semibold tabular-nums">{a.state.badge}</span>}
         </button>
       ))}
       {current.ui.entry && (

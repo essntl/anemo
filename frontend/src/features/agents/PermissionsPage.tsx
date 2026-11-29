@@ -65,18 +65,18 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
             return (
               <div key={cat.capability} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                 <div className="min-w-48 flex-1">
-                  <div className="text-[13.5px] font-medium">
+                  <div className="text-base font-medium">
                     {t(cat.label)}
                     {item && !item.available && (
-                      <span className="ml-2 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-subtle"
+                      <span className="ml-2 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-subtle"
                         title={cat.capability === 'browser.use' ? t('Start it with: {command}', { command: 'docker compose --profile browser up -d' }) : undefined}>
                         {cat.capability === 'browser.use' ? t('browser not running') : t('no tools yet')}
                       </span>
                     )}
                   </div>
-                  <div className="text-[12px] text-muted">{t(cat.description)}</div>
+                  <div className="text-xs text-muted">{t(cat.description)}</div>
                   {item && item.level !== level && (
-                    <div className="text-[12px] text-warning">{t('Limited by the ceiling to “{level}”', { level: t(item.level_label) })}</div>
+                    <div className="text-xs text-warning">{t('Limited by the ceiling to “{level}”', { level: t(item.level_label) })}</div>
                   )}
                 </div>
                 <Select
@@ -88,7 +88,7 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
                     .filter((l) => cat.workspace_scoped || l.level !== 'workspace')
                     .map((l) => ({ value: l.level, label: t(l.label) }))}
                 />
-                {item && <span className={`text-right text-[12px] sm:w-20 ${GROUP_TONE[item.group]}`}>{t(GROUP_LABEL[item.group] ?? item.group)}</span>}
+                {item && <span className={`text-right text-xs sm:w-20 ${GROUP_TONE[item.group]}`}>{t(GROUP_LABEL[item.group] ?? item.group)}</span>}
               </div>
             )
           })}
@@ -97,10 +97,10 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
 
       <Card>
         <CardHeader title={t('Plan review')} description={t('See what the agent intends to do before it does anything.')} />
-        <CardBody className="flex items-center justify-between gap-4 text-[13px]">
+        <CardBody className="flex items-center justify-between gap-4 text-sm">
           <div>
             <div className="font-medium">{t("Review the agent's plan first")}</div>
-            <div className="text-[12px] text-muted">
+            <div className="text-xs text-muted">
               {t('For tasks with actions, the agent proposes a plan and waits; you can edit, approve or reject it. Agent profiles can override this.')}
             </div>
           </div>
@@ -118,16 +118,16 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
 
       <Card>
         <details>
-          <summary className="cursor-pointer px-4 py-4 text-[15px] font-semibold md:px-6">{t('Advanced: ceiling')}</summary>
+          <summary className="cursor-pointer px-4 py-4 text-lg font-semibold md:px-6">{t('Advanced: ceiling')}</summary>
           <CardBody className="pt-0">
-            <p className="mb-3 text-[13px] text-muted">
+            <p className="mb-3 text-sm text-muted">
               {t('The ceiling is the most autonomy anything may ever get, even if an agent profile or automation asks for more. “Allow for this run” approvals cannot go beyond it either.')}
             </p>
             <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {catalog.data?.categories.map((cat) => (
-                <div key={cat.capability} className="flex items-center justify-between gap-3 text-[13px]">
+                <div key={cat.capability} className="flex items-center justify-between gap-3 text-sm">
                   {t(cat.label)}
-                  <Select className="h-8 w-40 text-[12.5px] sm:w-48" aria-label={t('{name} ceiling', { name: t(cat.label) })}
+                  <Select className="h-8 w-40 text-sm sm:w-48" aria-label={t('{name} ceiling', { name: t(cat.label) })}
                     value={(form.ceiling?.[cat.capability] as string | undefined) ?? ''}
                     onValueChange={(v) => setCeiling(cat.capability, v as Level | '')}
                     options={[
@@ -147,8 +147,8 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
           {t('Save permissions')}
         </Button>
         {dirty && <Button variant="ghost" onClick={() => setForm(initial)}>{t('Discard')}</Button>}
-        {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
-        {save.isSuccess && !dirty && <span className="text-[13px] text-success">{t('Saved. New runs use these settings.')}</span>}
+        {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
+        {save.isSuccess && !dirty && <span className="text-sm text-success">{t('Saved. New runs use these settings.')}</span>}
       </div>
     </div>
   )
@@ -163,8 +163,8 @@ export function PermissionsPage() {
           <ShieldCheck className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">{t('Agent Permissions')}</h2>
-          <p className="text-[13px] text-muted">
+          <h2 className="text-xl font-semibold">{t('Agent Permissions')}</h2>
+          <p className="text-sm text-muted">
             {t('Enforced by the server for every tool call, whatever the model says. Runs that are already going keep the permissions they started with.')}
           </p>
         </div>

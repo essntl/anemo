@@ -23,7 +23,7 @@ import {
 } from './timeline'
 
 const box = 'overflow-hidden rounded-lg border border-border bg-surface-2'
-const pre = 'max-h-80 overflow-auto whitespace-pre-wrap break-words p-2.5 font-mono text-[11.5px] leading-relaxed'
+const pre = 'max-h-80 overflow-auto whitespace-pre-wrap break-words p-2.5 font-mono text-xs leading-relaxed'
 
 const ICONS: Record<string, LucideIcon> = {
   Bash: SquareTerminal, BashOutput: SquareTerminal, KillShell: SquareTerminal,
@@ -36,11 +36,11 @@ const ICONS: Record<string, LucideIcon> = {
 function ResultText({ call }: { call: ToolCall }) {
   const r = call.result
   if (!r) return null
-  if (!r.text && !r.images) return <p className="text-[12px] text-subtle">{t('(no output)')}</p>
+  if (!r.text && !r.images) return <p className="text-xs text-subtle">{t('(no output)')}</p>
   return (
     <div className={box}>
       {r.text && <pre className={cn(pre, r.isError && 'text-error')}>{r.text}</pre>}
-      {r.images > 0 && <p className="border-t border-border px-2.5 py-1 text-[11.5px] text-subtle">{plural(r.images, '{n} image (not shown)', '{n} images (not shown)')}</p>}
+      {r.images > 0 && <p className="border-t border-border px-2.5 py-1 text-xs text-subtle">{plural(r.images, '{n} image (not shown)', '{n} images (not shown)')}</p>}
     </div>
   )
 }
@@ -52,7 +52,7 @@ function ShellBody({ call }: { call: ToolCall }) {
   return (
     <div className={box}>
       {(description || out?.interrupted || call.result?.isError) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-2.5 py-1.5 text-[11.5px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-2.5 py-1.5 text-xs text-muted">
           {description && <span className="min-w-0 break-words">{description}</span>}
           {out?.interrupted && <span className="text-warning">{t('interrupted')}</span>}
           {call.result?.isError && <span className="font-medium text-error">{t('error')}</span>}
@@ -79,7 +79,7 @@ function ShellBody({ call }: { call: ToolCall }) {
 export function DiffView({ diff }: { diff: FileDiff }) {
   return (
     <div className={cn(box, 'max-h-96 overflow-auto')}>
-      <div className="w-max min-w-full py-1 font-mono text-[11.5px] leading-relaxed">
+      <div className="w-max min-w-full py-1 font-mono text-xs leading-relaxed">
         {diff.lines.map((line, i) => (
           <div key={i} className={cn('whitespace-pre px-2.5',
             line.kind === 'add' && 'bg-success/12',
@@ -102,7 +102,7 @@ function EditBody({ call }: { call: ToolCall }) {
   const diff = diffOf(call)
   return (
     <>
-      {diff ? <DiffView diff={diff} /> : !call.result && <p className="text-[12px] text-subtle">{t('No change to show.')}</p>}
+      {diff ? <DiffView diff={diff} /> : !call.result && <p className="text-xs text-subtle">{t('No change to show.')}</p>}
       {call.result?.isError && <ResultText call={call} />}
     </>
   )
@@ -113,7 +113,7 @@ function ReadBody({ call }: { call: ToolCall }) {
   return (
     <>
       {range && (
-        <p className="text-[12px] text-muted">
+        <p className="text-xs text-muted">
           {range.total ? t('Lines {from}–{to} of {total}', { from: range.from, to: range.to, total: range.total }) : t('Lines {from}–{to}', { from: range.from, to: range.to })}
         </p>
       )}
@@ -128,9 +128,9 @@ function WebBody({ call }: { call: ToolCall }) {
   return (
     <>
       {/^https?:\/\//i.test(url) && (
-        <a href={url} target="_blank" rel="noreferrer noopener" className="block break-all text-[12px] text-accent hover:underline">{url}</a>
+        <a href={url} target="_blank" rel="noreferrer noopener" className="block break-all text-xs text-accent hover:underline">{url}</a>
       )}
-      {prompt && <p className="whitespace-pre-wrap break-words text-[12px] text-muted">{prompt}</p>}
+      {prompt && <p className="whitespace-pre-wrap break-words text-xs text-muted">{prompt}</p>}
       <ResultText call={call} />
     </>
   )
@@ -143,11 +143,11 @@ function OpenAgent({ id }: { id: string }) {
   if (!nav || !agent) return null
   return (
     <button type="button" onClick={() => nav.select(id)}
-      className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-left text-[12.5px] hover:border-accent/60 hover:bg-surface-hover">
+      className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-left text-sm hover:border-accent/60 hover:bg-surface-hover">
       <AgentStatusIcon status={agent.status} />
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{t('Open this sub-agent')}</span>
-        <span className="block truncate text-[11.5px] text-muted"><AgentFacts agent={agent} /></span>
+        <span className="block truncate text-xs text-muted"><AgentFacts agent={agent} /></span>
       </span>
       <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-subtle" />
     </button>
@@ -164,8 +164,8 @@ function TaskBody({ call, depth }: { call: ToolCall; depth: number }) {
   return (
     <>
       {(agent || prompt) && (
-        <div className="text-[12px] text-muted">
-          {agent && <span className="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]">{agent}</span>}
+        <div className="text-xs text-muted">
+          {agent && <span className="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs">{agent}</span>}
           {prompt && <Collapsible text={prompt} />}
         </div>
       )}
@@ -177,7 +177,7 @@ function TaskBody({ call, depth }: { call: ToolCall; depth: number }) {
       )}
       {call.result && !launchNote && (
         call.result.isError ? <ResultText call={call} /> : call.result.text && (
-          <div className="rounded-lg border border-border bg-surface p-2.5 text-[13px]"><Markdown text={call.result.text} /></div>
+          <div className="rounded-lg border border-border bg-surface p-2.5 text-sm"><Markdown text={call.result.text} /></div>
         )
       )}
     </>
@@ -240,25 +240,25 @@ function ToolRow({ call, depth }: { call: ToolCall; depth: number }) {
   return (
     <div className="py-0.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] hover:bg-surface-hover pointer-coarse:py-2">
+        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-surface-hover pointer-coarse:py-2">
         <Icon aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', isError ? 'text-error' : 'text-muted')} />
         <span className="shrink-0 font-medium">{name}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-muted">{subject}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{subject}</span>
         {diff && (diff.added > 0 || diff.removed > 0) && (
-          <span className="shrink-0 font-mono text-[11px] tabular-nums">
+          <span className="shrink-0 font-mono text-xs tabular-nums">
             <span className="text-success">+{diff.added}</span> <span className="text-error">-{diff.removed}</span>
           </span>
         )}
         {agent && <AgentStatusIcon status={agent.status} />}
         {working && <Loader2 aria-label={t('Running')} className="h-3.5 w-3.5 shrink-0 animate-spin text-tool-running" />}
-        {waiting && !working && <span className="shrink-0 text-[11.5px] text-subtle">{t('no result')}</span>}
+        {waiting && !working && <span className="shrink-0 text-xs text-subtle">{t('no result')}</span>}
         {isError && !agent && <XCircle aria-label={t('Error')} className="h-3.5 w-3.5 shrink-0 text-error" />}
         <ChevronRight aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0 text-subtle transition-transform', open && 'rotate-90')} />
       </button>
       {call.trimmed && <div className="ml-7"><TrimmedMark /></div>}
       {open && (
-        <div className="ml-7 mt-1 min-w-0 space-y-2 text-[12px]">
-          {full && <p className="break-all font-mono text-[11.5px] text-muted">{full}</p>}
+        <div className="ml-7 mt-1 min-w-0 space-y-2 text-xs">
+          {full && <p className="break-all font-mono text-xs text-muted">{full}</p>}
           <ToolBody call={call} depth={depth} />
         </div>
       )}
@@ -271,18 +271,18 @@ function Thinking({ text }: { text: string }) {
   return (
     <div className="py-0.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} disabled={!text}
-        className="flex items-center gap-2 rounded-lg px-2 py-1 text-[12.5px] text-muted hover:bg-surface-hover disabled:hover:bg-transparent">
+        className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-muted hover:bg-surface-hover disabled:hover:bg-transparent">
         <Brain aria-hidden="true" className="h-3.5 w-3.5" />
         {t('Thinking')}
         {text && <ChevronRight aria-hidden="true" className={cn('h-3.5 w-3.5 text-subtle transition-transform', open && 'rotate-90')} />}
       </button>
-      {open && <p className="ml-7 whitespace-pre-wrap break-words text-[12.5px] text-muted">{text}</p>}
+      {open && <p className="ml-7 whitespace-pre-wrap break-words text-sm text-muted">{text}</p>}
     </div>
   )
 }
 
 function Quiet({ children }: { children: ReactNode }) {
-  return <p className="px-2 py-0.5 text-[12px] text-subtle">{children}</p>
+  return <p className="px-2 py-0.5 text-xs text-subtle">{children}</p>
 }
 
 function Item({ item, depth }: { item: TimelineItem; depth: number }) {
@@ -300,35 +300,35 @@ function Item({ item, depth }: { item: TimelineItem; depth: number }) {
     case 'system':
       return item.subtype === 'compact_boundary' ? <Quiet>{t('The conversation was compacted.')}</Quiet> : null
     case 'text':
-      return <div className="min-w-0 px-2 py-1 text-[14px]"><Markdown text={item.text} />{mark}</div>
+      return <div className="min-w-0 px-2 py-1 text-base"><Markdown text={item.text} />{mark}</div>
     case 'thinking':
       return <Thinking text={item.text} />
     case 'user':
-      return <div className="px-2 py-1"><p className="whitespace-pre-wrap break-words rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12.5px] text-muted">{item.text}</p>{mark}</div>
+      return <div className="px-2 py-1"><p className="whitespace-pre-wrap break-words rounded-lg bg-surface-2 px-2.5 py-1.5 text-sm text-muted">{item.text}</p>{mark}</div>
     case 'notice':
       return <Quiet><span className="break-words">{item.text}</span></Quiet>
     case 'message':
       return (
         // The user's own message, on the right as in a chat, with when Claude Code took it in.
         <div data-testid="delivered-message" className="flex flex-col items-end gap-0.5 px-2 py-1.5">
-          <p className="max-w-[min(42rem,92%)] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[13.5px]">{item.text}</p>
-          <span className="text-[11px] text-subtle">{t('Delivered {when}', { when: formatWhen(item.at) })}</span>
+          <p className="max-w-[min(42rem,92%)] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-base">{item.text}</p>
+          <span className="text-xs text-subtle">{t('Delivered {when}', { when: formatWhen(item.at) })}</span>
         </div>
       )
     case 'tool':
       return <ToolRow call={item.call} depth={depth} />
     case 'raw':
-      return <div className="px-2 py-0.5"><pre className="whitespace-pre-wrap break-all font-mono text-[11.5px] text-muted">{item.text}</pre>{mark}</div>
+      return <div className="px-2 py-0.5"><pre className="whitespace-pre-wrap break-all font-mono text-xs text-muted">{item.text}</pre>{mark}</div>
     case 'too_large':
       return (
-        <div className="flex flex-wrap items-center gap-2 px-2 py-0.5 text-[12px] text-subtle">
+        <div className="flex flex-wrap items-center gap-2 px-2 py-0.5 text-xs text-subtle">
           {t('An event too large to store ({type})', { type: item.type })}
           <TrimmedMark />
         </div>
       )
     case 'dropped':
       return (
-        <div className="mx-2 my-1 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/12 px-2.5 py-1.5 text-[12px]">
+        <div className="mx-2 my-1 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/12 px-2.5 py-1.5 text-xs">
           <TriangleAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {plural(item.count, '{n} event not stored (over 5 MB).', '{n} events not stored (over 5 MB).')}{' '}
@@ -349,7 +349,7 @@ function OtherEvent({ type, event }: { type: string; event: Record<string, unkno
   return (
     <div className="py-0.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="flex items-center gap-2 rounded-lg px-2 py-0.5 text-[12px] text-subtle hover:bg-surface-hover">
+        className="flex items-center gap-2 rounded-lg px-2 py-0.5 text-xs text-subtle hover:bg-surface-hover">
         {t('Event: {type}', { type })}
         <ChevronRight aria-hidden="true" className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
       </button>

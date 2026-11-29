@@ -21,18 +21,18 @@ export function PreviewCard() {
     <Card aria-label={t('Preview')}>
       <CardBody className="flex flex-col gap-3">
         {/* As in a chat: your message on the right, without an avatar. */}
-        <div className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 text-[14.5px]">
+        <div className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 text-lg">
           {t('Can you sum up this week for me?')}
         </div>
-        <p className="text-[14.5px] leading-7">
+        <p className="text-lg leading-7">
           {t('Sure. Three tasks are done and two are due tomorrow.')}{' '}
           <span className="text-accent underline underline-offset-2">{t('Open the tasks')}</span>
         </p>
-        <p className="text-[13px] text-muted">{t('Secondary text looks like this.')}</p>
+        <p className="text-sm text-muted">{t('Secondary text looks like this.')}</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary">{t('Primary button')}</Button>
           <Button size="sm">{t('Button')}</Button>
-          <code className="self-center rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[12.5px]">npm run build</code>
+          <code className="self-center rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-sm">npm run build</code>
         </div>
       </CardBody>
     </Card>
@@ -69,7 +69,7 @@ export function GlassCard() {
         checked={glass} onCheckedChange={(v) => set({ glass: v })}>
         <div className="flex flex-col gap-4">
           {solidHere && (
-            <p role="status" className="flex items-start gap-2 text-[12.5px] text-muted">
+            <p role="status" className="flex items-start gap-2 text-sm text-muted">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
               {t('Your system asks for less transparency, so panels stay solid on this device. Other devices still use glass.')}
             </p>
@@ -79,7 +79,7 @@ export function GlassCard() {
           {/* A pane of glass at this setting over your background: the same as the app's panels. */}
           <div aria-hidden data-testid="glass-preview" className="relative h-24 overflow-hidden rounded-control border border-border"
             style={{ background: backdrop }}>
-            <div className="glass-preview absolute inset-x-6 inset-y-4 flex items-center justify-center rounded-control border border-border px-3 text-center text-[13px] font-medium shadow-soft"
+            <div className="glass-preview absolute inset-x-6 inset-y-4 flex items-center justify-center rounded-control border border-border px-3 text-center text-sm font-medium shadow-soft"
               style={{
                 backgroundColor: `color-mix(in srgb, var(--surface) ${look.opacity}%, transparent)`,
                 backdropFilter: `blur(${look.blur}px) saturate(1.3)`,
@@ -145,7 +145,7 @@ export function DeviceCard() {
           <Button size="sm" icon={<Upload className="h-3.5 w-3.5" />} onClick={() => input.current?.click()}>
             {t('Import')}
           </Button>
-          <span className="max-w-prose text-[12px] text-muted">{t('A small JSON file. Uploaded fonts and pictures stay on the server; they are only referred to.')}</span>
+          <span className="max-w-prose text-xs text-muted">{t('A small JSON file. Uploaded fonts and pictures stay on the server; they are only referred to.')}</span>
         </div>
       </CardBody>
     </Card>

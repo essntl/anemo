@@ -51,13 +51,13 @@ export function RunSettings({ form, onChange, editing }: Props) {
       </div>
 
       <fieldset>
-        <legend className="mb-1 text-[13px] font-medium">{t('Tools its runs may use')}</legend>
-        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+        <legend className="mb-1 text-sm font-medium">{t('Tools its runs may use')}</legend>
+        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
           <input type="radio" name="tools" className="accent-[var(--accent)]" checked={form.tools === null}
             onChange={() => set({ tools: null })} />
           {t('All the tools the agent may use')}
         </label>
-        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
           <input type="radio" name="tools" className="accent-[var(--accent)]" checked={form.tools !== null}
             onChange={() => set({ tools: form.tools ?? [] })} />
           {t('Only these:')}
@@ -67,14 +67,14 @@ export function RunSettings({ form, onChange, editing }: Props) {
             {names.map((name, i) => {
               const description = described.get(name)
               return (
-                <label key={name} className="flex min-w-0 items-start gap-2 rounded-control px-2 py-1 text-[12.5px] hover:bg-surface-hover">
+                <label key={name} className="flex min-w-0 items-start gap-2 rounded-control px-2 py-1 text-sm hover:bg-surface-hover">
                   <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={form.tools?.includes(name) ?? false}
                     aria-labelledby={`${ids}-${i}`} aria-describedby={description ? `${ids}-${i}-about` : undefined}
                     onChange={(e) => toggle(name, e.target.checked)} />
                   <span className="min-w-0">
                     <span id={`${ids}-${i}`} className="block truncate font-mono">{name}</span>
                     {description && (
-                      <span id={`${ids}-${i}-about`} title={description} className="line-clamp-2 text-[11.5px] text-muted">{description}</span>
+                      <span id={`${ids}-${i}-about`} title={description} className="line-clamp-2 text-xs text-muted">{description}</span>
                     )}
                   </span>
                 </label>
@@ -91,8 +91,8 @@ export function RunSettings({ form, onChange, editing }: Props) {
       </Field>
 
       <fieldset>
-        <legend className="text-[13px] font-medium">{t('Change check')}</legend>
-        <p className="mb-2 mt-0.5 text-[12px] text-muted">
+        <legend className="text-sm font-medium">{t('Change check')}</legend>
+        <p className="mb-2 mt-0.5 text-xs text-muted">
           {t('Read-only tools the server calls before each scheduled run, without the model. When their results are the same as at the last successful run, the run is skipped.')}{' '}
           {t('In the arguments, {placeholder} stands for today’s date.', { placeholder: '{today}' })}
         </p>
@@ -118,7 +118,7 @@ export function RunSettings({ form, onChange, editing }: Props) {
               {t('Add a check')}
             </Button>
             {form.checks.length > 0 && (
-              <label className="flex items-center gap-2 text-[13px]">
+              <label className="flex items-center gap-2 text-sm">
                 {t('Run anyway every')}
                 <Input className="h-8 w-16" inputMode="numeric" value={form.runAnywayHours}
                   onChange={(e) => set({ runAnywayHours: e.target.value })} />

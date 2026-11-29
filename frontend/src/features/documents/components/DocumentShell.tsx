@@ -30,7 +30,7 @@ const STATUS: Record<SaveState, string> = {
 export function SaveStatus({ state }: { state: SaveState }) {
   const Icon = state === 'saved' ? Check : state === 'saving' ? Loader2 : state === 'unsaved' ? Pencil : state === 'offline' ? CloudOff : AlertTriangle
   return (
-    <span className={cn('flex shrink-0 items-center gap-1 text-[12px]', state === 'conflict' || state === 'error' || state === 'offline' ? 'text-warning' : 'text-muted')}>
+    <span className={cn('flex shrink-0 items-center gap-1 text-xs', state === 'conflict' || state === 'error' || state === 'offline' ? 'text-warning' : 'text-muted')}>
       <Icon className={cn('h-3.5 w-3.5', state === 'saving' && 'animate-spin')} /> {t(STATUS[state])}
     </span>
   )
@@ -108,7 +108,7 @@ export function SaveBanners({ state, error, actionError, conflictText, onLoadOth
   return (
     <>
       {state === 'conflict' && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/8 px-4 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/8 px-4 py-2 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
           <span className="min-w-48 flex-1">{conflictText}</span>
           <Button size="sm" variant="secondary" onClick={onLoadOther}>{t('Load the other version')}</Button>
@@ -116,7 +116,7 @@ export function SaveBanners({ state, error, actionError, conflictText, onLoadOth
         </div>
       )}
       {(state === 'error' || Boolean(actionError)) && (
-        <div className="flex items-center gap-2 border-b border-border bg-error/10 px-4 py-2 text-[13px] text-error">
+        <div className="flex items-center gap-2 border-b border-border bg-error/10 px-4 py-2 text-sm text-error">
           <span className="flex-1">{actionError ? errorMessage(actionError) : error}</span>
           {state === 'error' && <Button size="sm" variant="secondary" onClick={onRetry}>{t('Try again')}</Button>}
         </div>

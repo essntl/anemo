@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
-    "lint": "oxlint src",
+    "lint": "oxlint src && node scripts/lint-scale.mjs",
     "lint:imports": "depcruise src --config .dependency-cruiser.cjs --ignore-known --output-type err",
     "lint:imports:baseline": "depcruise src --config .dependency-cruiser.cjs --output-type baseline --output-to .dependency-cruiser-known-violations.json",
     "test": "vitest run",

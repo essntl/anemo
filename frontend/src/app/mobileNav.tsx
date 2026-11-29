@@ -51,7 +51,7 @@ export function TopBar({ scoped, phoneHidden }: { scoped?: boolean; phoneHidden?
     <header className={cn('flex h-12 shrink-0 items-center gap-1 overflow-x-clip px-1.5 md:h-14 md:gap-3 md:px-8', phoneHidden && 'max-md:hidden')}>
       <div className={cn(half, 'flex-col justify-center max-md:pl-2.5',
         // Two lines in the bar's height: the title is set a little smaller above the switcher.
-        scoped && 'max-md:[&_h1]:text-[17px] max-md:[&_h1]:leading-[22px]')}>
+        scoped && 'max-md:[&_h1]:text-xl max-md:[&_h1]:leading-[22px]')}>
         <div ref={topBarStart} className="flex min-w-0 items-center gap-2.5" />
         {scoped && <div className="flex min-w-0 md:hidden"><ScopeControl variant="inline" /></div>}
       </div>

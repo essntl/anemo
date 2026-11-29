@@ -32,7 +32,7 @@ export function DestinationDialog({ destination, onClose }: { destination: Desti
         : t('In Discord: channel settings › Integrations › Webhooks › New Webhook › Copy Webhook URL.')}
       footer={
         <>
-          {save.isError && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(save.error)}</span>}
+          {save.isError && <span className="mr-auto self-center text-sm text-error">{errorMessage(save.error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={save.isPending} disabled={!valid}
             onClick={() => save.mutate({ id: destination?.id, form }, { onSuccess: onClose })}>
@@ -54,17 +54,17 @@ export function DestinationDialog({ destination, onClose }: { destination: Desti
             onChange={(e) => setForm({ ...form, url: e.target.value })} />
         </Field>}
         <fieldset>
-          <legend className="mb-1.5 text-[13px] font-medium">{t('Send here')}</legend>
+          <legend className="mb-1.5 text-sm font-medium">{t('Send here')}</legend>
           <div className="flex flex-col gap-0.5">
             {KINDS.map((kind) => (
-              <label key={kind} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover pointer-coarse:py-2.5">
+              <label key={kind} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover pointer-coarse:py-2.5">
                 <input type="checkbox" className="accent-[var(--accent)]" checked={form.kinds.includes(kind)}
                   onChange={(e) => toggle(kind, e.target.checked)} />
                 {t(KIND_LABELS[kind])}
               </label>
             ))}
           </div>
-          <p className="mt-1 text-[12px] text-muted">{t('An automation can also be set to send its results to specific channels and devices.')}</p>
+          <p className="mt-1 text-xs text-muted">{t('An automation can also be set to send its results to specific channels and devices.')}</p>
         </fieldset>
       </div>
     </Dialog>

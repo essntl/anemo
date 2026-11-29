@@ -39,9 +39,9 @@ function ProfileRow({ profile }: { profile: DeviceProfile }) {
   return (
     <div className="flex flex-col gap-2 py-3" data-testid="device-profile">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] font-medium">{name}</span>
+        <span className="text-sm font-medium">{name}</span>
         {builtIn && <Badge>{t('built in')}</Badge>}
-        <span className="text-[12px] text-muted">{plural(profile.devices, '{n} device', '{n} devices')}</span>
+        <span className="text-xs text-muted">{plural(profile.devices, '{n} device', '{n} devices')}</span>
         <span className="flex-1" />
         <Button size="sm" variant="ghost" onClick={() => void askCopy()}>{t('Copy')}</Button>
         {!builtIn && <Button size="sm" variant="ghost" onClick={() => void askRename()}>{t('Rename')}</Button>}
@@ -50,9 +50,9 @@ function ProfileRow({ profile }: { profile: DeviceProfile }) {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
         {CATEGORIES.map((c) => (
           <div key={c.key} className="flex flex-col gap-0.5">
-            <span className="text-[11.5px] text-muted">{t(c.label)}</span>
+            <span className="text-xs text-muted">{t(c.label)}</span>
             {builtIn ? (
-              <span className="text-[12.5px]">{t(LEVEL_LABELS[profile.categories[c.key] ?? 'deny'])}</span>
+              <span className="text-sm">{t(LEVEL_LABELS[profile.categories[c.key] ?? 'deny'])}</span>
             ) : (
               <Select variant="pill" aria-label={t('{category} in {profile}', { category: t(c.label), profile: name })} value={profile.categories[c.key] ?? 'deny'}
                 disabled={changeProfile.isPending}
@@ -62,9 +62,9 @@ function ProfileRow({ profile }: { profile: DeviceProfile }) {
           </div>
         ))}
         <div className="flex flex-col gap-0.5">
-          <span className="text-[11.5px] text-muted">{t('Relevance check')}</span>
+          <span className="text-xs text-muted">{t('Relevance check')}</span>
           {builtIn ? (
-            <span className="text-[12.5px]">{profile.relevance_check ? t('On') : t('Off')}</span>
+            <span className="text-sm">{profile.relevance_check ? t('On') : t('Off')}</span>
           ) : (
             <Switch label={t('Relevance check in {profile}', { profile: name })} checked={profile.relevance_check} disabled={changeProfile.isPending}
               onChange={(v) => changeProfile.mutate({ id: profile.id, relevance_check: v }, { onError })} />
@@ -89,8 +89,8 @@ function RelevanceModel() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0">
-        <div className="text-[13px] font-medium">{t('Model of the relevance check')}</div>
-        <div className="text-[12px] text-muted">
+        <div className="text-sm font-medium">{t('Model of the relevance check')}</div>
+        <div className="text-xs text-muted">
           {t('It sees only your last messages and the command, and can only turn an allowed command into a question. If it doesn’t answer in 4 seconds, the command goes ahead.')}
         </div>
       </div>

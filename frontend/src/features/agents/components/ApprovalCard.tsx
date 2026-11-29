@@ -33,11 +33,11 @@ export function ApprovalCard({ runId, call, docked }: { runId: string; call: Too
   return (
     <div className={cn('rounded-card border border-warning/40 bg-warning/8 p-3', docked ? 'mb-2' : 'mt-2')}
       role={docked ? 'region' : undefined} aria-label={docked ? t('The agent needs your approval') : undefined}>
-      <div className="flex items-start gap-2 text-[13px]">
+      <div className="flex items-start gap-2 text-sm">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <div className="min-w-0">
           <div className="break-words font-medium">{t('The agent wants to: {summary}', { summary: call.approval!.summary })}</div>
-          <div className="text-[12px] text-muted">
+          <div className="text-xs text-muted">
             {call.decision_reason} · {rich('capability <code></code>', { code: () => <code className="font-mono">{call.capability}</code> })}
             {call.risk && call.risk !== 'safe' ? ` · ${RISK_TEXT[call.risk] ? t(RISK_TEXT[call.risk]) : t('{risk} risk', { risk: call.risk })}` : ''}
           </div>
@@ -53,7 +53,7 @@ export function ApprovalCard({ runId, call, docked }: { runId: string; call: Too
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && decide.mutate({ approvalId, decision: 'deny', reason: reason || undefined })}
-            className="h-8 text-[13px]"
+            className="h-8 text-sm"
           />
           <Button size="sm" variant="danger" loading={busy}
             onClick={() => decide.mutate({ approvalId, decision: 'deny', reason: reason || undefined })}>
@@ -84,14 +84,14 @@ export function ApprovalCard({ runId, call, docked }: { runId: string; call: Too
             {t('Deny')}
           </Button>
           {docked && (
-            <span className="ml-auto hidden items-center gap-3 text-[12px] text-subtle md:flex pointer-coarse:hidden">
+            <span className="ml-auto hidden items-center gap-3 text-xs text-subtle md:flex pointer-coarse:hidden">
               <span className="flex items-center gap-1.5"><ShortcutKeys id="chat.allow" /> {t('allow')}</span>
               <span className="flex items-center gap-1.5"><ShortcutKeys id="chat.deny" /> {t('deny')}</span>
             </span>
           )}
         </div>
       )}
-      {decide.isError && <p className="mt-2 text-[12px] text-error">{errorMessage(decide.error)}</p>}
+      {decide.isError && <p className="mt-2 text-xs text-error">{errorMessage(decide.error)}</p>}
     </div>
   )
 }

@@ -239,7 +239,7 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
                       <EyeOff className="h-4 w-4" />
                     </button>
                   </div>
-                  <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-muted tabular-nums">
+                  <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-muted tabular-nums">
                     {p.w} × {p.h}
                   </span>
                   <div data-no-drag data-resize role="presentation" title={t('Drag to resize')}

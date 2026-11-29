@@ -87,7 +87,7 @@ export function TidyDialog({ ids, within, onClose }: { ids: string[]; within: st
       ) : (
         <Button variant="ghost" onClick={onClose}>{t('Close')}</Button>
       )}>
-      <div className="max-h-[60vh] space-y-3 overflow-auto text-[13px]">
+      <div className="max-h-[60vh] space-y-3 overflow-auto text-sm">
         {ids.length > TIDY_MAX && (
           <p className="rounded-control bg-surface-2 px-3 py-2 text-muted">
             {t('Only the {max} most recently changed of the {count} documents in view are looked at.', { max: TIDY_MAX, count: ids.length })}
@@ -113,8 +113,8 @@ export function TidyDialog({ ids, within, onClose }: { ids: string[]; within: st
         {list.map((s) => (
           <section key={s.document_id} aria-label={s.title} className="rounded-card border border-border p-3">
             <div className="font-medium">{s.title}</div>
-            <div className="text-[11.5px] text-subtle">{s.path}</div>
-            {s.why && <div className="mt-1 text-[12px] italic text-muted">{s.why}</div>}
+            <div className="text-xs text-subtle">{s.path}</div>
+            {s.why && <div className="mt-1 text-xs italic text-muted">{s.why}</div>}
             <ul className="mt-2 space-y-1">
               {s.changes.map((c, i) => (
                 <li key={id(s, i)}>

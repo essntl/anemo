@@ -130,6 +130,25 @@
 }
 
 /*
+ * Type scale (spec 28 §1): six sizes, nothing below 12 px. Tailwind's text-xs … text-2xl
+ * use these (app.css); arbitrary text-[Npx] is rejected by scripts/lint-scale.mjs.
+ * Content widths: pages are at most --content-max wide, the chat column --chat-max;
+ * tables, code and boards may grow past it inside their own box.
+ */
+:root {
+  --t-xs: 12px; /* meta, captions, badges */
+  --t-sm: 13px; /* secondary text, list details */
+  --t-base: 14px; /* body, list rows, controls */
+  --t-lg: 15px; /* chat prose, widget titles */
+  --t-xl: 18px; /* section and dialog titles */
+  --t-2xl: 24px; /* page titles, big numbers */
+  --t-display: 56px; /* the focus timer's numerals only */
+  --t-display-sm: 38px;
+  --content-max: 960px;
+  --chat-max: 760px;
+}
+
+/*
  * Density (Settings > Appearance > Density): the spacing of rows, lists, cards and the
  * chat. Components use these through Tailwind's variable shorthand, e.g. `py-(--row-y)`,
  * `h-(--nav-row-h)`, `gap-(--msg-gap)`. Compact fits more on screen.

@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n'
 function Command({ text }: { text: string }) {
   return (
     <span className="mt-1 flex items-center gap-2">
-      <code className="min-w-0 flex-1 break-all rounded-control bg-surface-2 px-2 py-1 font-mono text-[12px]">
+      <code className="min-w-0 flex-1 break-all rounded-control bg-surface-2 px-2 py-1 font-mono text-xs">
         {text}
       </code>
       <button
@@ -27,10 +27,10 @@ function Command({ text }: { text: string }) {
 export function ClaudeCodeStatus() {
   const status = useClaudeCodeStatus()
   const s = status.data
-  if (!s) return <p className="text-[13px] text-muted">{t('Checking the claude-runner…')}</p>
+  if (!s) return <p className="text-sm text-muted">{t('Checking the claude-runner…')}</p>
   if (s.state === 'signed_in') {
     return (
-      <p className="flex items-center gap-1.5 text-[13px] text-success">
+      <p className="flex items-center gap-1.5 text-sm text-success">
         <CheckCircle2 className="h-4 w-4" /> {t('Signed in with a Claude subscription')}
         {s.cli_version ? <span className="text-muted">· Claude Code {s.cli_version}</span> : null}
       </p>
@@ -38,7 +38,7 @@ export function ClaudeCodeStatus() {
   }
   if (s.state === 'not_signed_in') {
     return (
-      <div className="text-[13px]">
+      <div className="text-sm">
         <p className="flex items-center gap-1.5 text-warning">
           <CircleAlert className="h-4 w-4" /> {t('Not signed in with a Claude subscription')}
           {s.auth_method ? <span className="text-muted">{t('(signed in as: {method})', { method: s.auth_method })}</span> : null}
@@ -49,7 +49,7 @@ export function ClaudeCodeStatus() {
     )
   }
   return (
-    <div className="text-[13px]">
+    <div className="text-sm">
       <p className="flex items-center gap-1.5 text-error">
         <Power className="h-4 w-4" /> {t('The claude-runner is not running')}
       </p>

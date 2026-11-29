@@ -54,7 +54,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
   )
   const list = (
     <>
-      {heading && <div className="px-3 pb-1 pt-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">{heading}</div>}
+      {heading && <div className="px-3 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-wider text-muted">{heading}</div>}
       <ActionList actions={actions} large={!desktop} onDone={() => setOpen(false)} />
     </>
   )
@@ -91,7 +91,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
 function ActionList({ actions, large, onDone }: { actions: MenuAction[]; large: boolean; onDone: () => void }) {
   const item = (danger?: boolean) =>
     cn('flex w-full items-center gap-3 rounded-control px-3 text-left hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4',
-      large ? 'h-12 text-[16px] [&>svg]:h-5 [&>svg]:w-5' : 'h-11 text-[15px]',
+      large ? 'h-12 text-lg [&>svg]:h-5 [&>svg]:w-5' : 'h-11 text-lg',
       danger ? 'text-error' : 'text-text')
   return actions.map((a) =>
     a.download ? (

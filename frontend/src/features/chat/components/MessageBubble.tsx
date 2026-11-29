@@ -49,7 +49,7 @@ export function UserBubble({ text, attachments = [], references = [], skill, pag
         <Textarea value={draft} autoFocus rows={Math.min(8, draft.split('\n').length + 1)} aria-label={t('Edit your message')}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}
-          className="w-full max-w-[80%] text-[14.5px]" />
+          className="w-full max-w-[80%] text-lg" />
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>{t('Cancel')}</Button>
           <Button size="sm" variant="primary" disabled={!draft.trim()} onClick={save}>{t('Send again')}</Button>
@@ -82,7 +82,7 @@ export function UserBubble({ text, attachments = [], references = [], skill, pag
       {/* A message can be just files (or a page): then no empty bubble under them. */}
       {/* No avatar beside your own messages: the bubble on the right already says who wrote it. */}
       {(text || skill) && (
-        <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl [.full-width_&]:max-w-[min(80%,75ch)] rounded-br-md bg-accent-soft px-4 py-2.5 text-[14.5px]">
+        <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl [.full-width_&]:max-w-[min(80%,75ch)] rounded-br-md bg-accent-soft px-4 py-2.5 text-lg">
           {skill && (
             <span className="mr-2 inline-flex items-center gap-1 align-[-2px] font-medium text-accent" title={t('Answered with the /{slug} skill', { slug: skill.slug })}>
               <SkillIcon name={skill.icon} className="h-[15px] w-[15px]" />
@@ -94,7 +94,7 @@ export function UserBubble({ text, attachments = [], references = [], skill, pag
       )}
       {onEdit && (
         <button type="button" onClick={() => setDraft(text)}
-          className="-mr-1.5 -mt-1 flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-subtle opacity-70 transition-opacity hover:bg-surface-hover hover:text-text group-hover:opacity-100">
+          className="-mr-1.5 -mt-1 flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle opacity-70 transition-opacity hover:bg-surface-hover hover:text-text group-hover:opacity-100">
           <Pencil className="h-3.5 w-3.5" /> {t('Edit')}
         </button>
       )}
@@ -111,14 +111,14 @@ function ReasoningPanel({ text, active }: { text: string; active: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-[12.5px] font-medium text-muted hover:text-text"
+        className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-muted hover:text-text"
       >
         <Brain className={cn('h-3.5 w-3.5', active && 'animate-pulse text-accent')} />
         {active ? <span className="shimmer">{t('Reasoning…')}</span> : t('Reasoning')}
         <ChevronRight className={cn('ml-auto h-3.5 w-3.5 transition-transform', expanded && 'rotate-90')} />
       </button>
       {expanded && (
-        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap border-t border-border px-3 py-2 text-[12.5px] leading-relaxed text-muted">
+        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap border-t border-border px-3 py-2 text-sm leading-relaxed text-muted">
           {text}
         </div>
       )}
@@ -143,7 +143,7 @@ function QuestionDivider({ mark }: { mark: QuestionMark }) {
   const said = (c: string) => <span className="text-muted">{c.replace('{answer}', () => mark.answer ?? '')}</span>
   const asked = (c: string) => <span className="max-sm:hidden">{c.replace('{question}', () => mark.question)}</span>
   return (
-    <div className="my-3 flex items-center gap-2 text-[12px] text-subtle" title={`${mark.question}\n→ ${answer}`}>
+    <div className="my-3 flex items-center gap-2 text-xs text-subtle" title={`${mark.question}\n→ ${answer}`}>
       <span className="h-px w-4 shrink-0 bg-border" />
       <MessageCircleReply className="h-3.5 w-3.5 shrink-0" />
       <span className="min-w-0 truncate">
@@ -267,18 +267,18 @@ export function AssistantMessage({
 
   return (
     <div className="group">
-      {notice && <div className={cn('mb-2 text-[12px] text-warning', ANSWER_INSET)}>{notice}</div>}
+      {notice && <div className={cn('mb-2 text-xs text-warning', ANSWER_INSET)}>{notice}</div>}
       {activity}
       {reasoning && <ReasoningPanel text={reasoning} active={live && !text} />}
       {waiting && (
-        <div className={cn('flex h-7 items-center gap-2.5 text-[13px]', ANSWER_INSET)} role="status" aria-label={t('Waiting for the model')}>
+        <div className={cn('flex h-7 items-center gap-2.5 text-sm', ANSWER_INSET)} role="status" aria-label={t('Waiting for the model')}>
           <span className="wave flex items-center gap-1" aria-hidden>
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           </span>
           <span className="shimmer font-medium">{t('Thinking')}</span>
-          {timing && <span className="text-[12px] text-subtle"><LiveTiming timing={timing} /></span>}
+          {timing && <span className="text-xs text-subtle"><LiveTiming timing={timing} /></span>}
         </div>
       )}
       {(text || Boolean(questions?.length)) && (
@@ -299,13 +299,13 @@ export function AssistantMessage({
       {/* A chat answer's timer while it is written (beside "Thinking" before any text; an
           agent's is beside its "Working…"). */}
       {live && !waiting && !activity && timing && (
-        <div role="timer" className="mt-2 flex h-6 items-center pl-[3px] text-[12px] text-subtle" aria-label={t('Time this answer has taken')}>
+        <div role="timer" className="mt-2 flex h-6 items-center pl-[3px] text-xs text-subtle" aria-label={t('Time this answer has taken')}>
           <LiveTiming timing={timing} paused={status === 'paused'} />
         </div>
       )}
 
       {status === 'failed' && (
-        <div className="mt-2 flex items-start gap-2 rounded-xl bg-error/10 px-3 py-2 text-[13px] text-error">
+        <div className="mt-2 flex items-start gap-2 rounded-xl bg-error/10 px-3 py-2 text-sm text-error">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error ?? t('Something went wrong.')}</span>
         </div>
@@ -313,7 +313,7 @@ export function AssistantMessage({
 
       {/* 1px less in than the text above: the smaller, fainter letters otherwise look indented. */}
       {!live && (
-        <div className="mt-2 flex items-center gap-1 pl-[3px] text-[12px] text-subtle opacity-70 transition-opacity group-hover:opacity-100">
+        <div className="mt-2 flex items-center gap-1 pl-[3px] text-xs text-subtle opacity-70 transition-opacity group-hover:opacity-100">
           {versions && versions.count > 1 && <VersionArrows {...versions} />}
           {/* A stopped answer with a duration says so in it. */}
           {status === 'cancelled' && !timing?.finished_at && <span className="mr-2 shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-muted">{t('Stopped')}</span>}

@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { type PropertyDefinition, type PropertyValue, valueLabel } from './api'
 
-const CHIP = 'inline-flex h-7 max-w-full items-center gap-1 rounded-full bg-surface-2 px-2.5 text-[12px] hover:bg-surface-hover'
+const CHIP = 'inline-flex h-7 max-w-full items-center gap-1 rounded-full bg-surface-2 px-2.5 text-xs hover:bg-surface-hover'
 
 interface ChipsProps {
   /** The properties the item can have (propertiesFor). */
@@ -58,7 +58,7 @@ function AddProperty({ unused, busy, onChange }: { unused: PropertyDefinition[];
   return (
     <Popover.Root open={open} onOpenChange={close}>
       <Popover.Trigger asChild>
-        <button type="button" className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[12px] text-muted hover:bg-surface-hover hover:text-text">
+        <button type="button" className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs text-muted hover:bg-surface-hover hover:text-text">
           <Plus className="h-3.5 w-3.5" /> {t('Property')}
         </button>
       </Popover.Trigger>
@@ -71,7 +71,7 @@ function AddProperty({ unused, busy, onChange }: { unused: PropertyDefinition[];
               {unused.map((p) => (
                 <li key={p.key}>
                   <button type="button" onClick={() => (p.type === 'checkbox' ? (onChange(p.key, true), close(false)) : setPicked(p))}
-                    className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-surface-hover">
+                    className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-hover">
                     {p.label}
                   </button>
                 </li>
@@ -102,7 +102,7 @@ function PropertyPopover({ definition, value, open, onOpenChange, onChange, busy
         <Popover.Content align="start" sideOffset={6} className="z-50 w-64 rounded-panel border border-border bg-surface p-1.5 shadow-float">
           <ValueEditor definition={definition} value={value} busy={busy} onChange={onChange} />
           <button type="button" onClick={() => onChange(null)}
-            className="mt-1 flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-error hover:bg-surface-hover">
+            className="mt-1 flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-sm text-error hover:bg-surface-hover">
             <X className="h-3.5 w-3.5" /> {t('Remove {property}', { property: definition.label })}
           </button>
         </Popover.Content>
@@ -127,13 +127,13 @@ function ValueEditor({ definition, value, busy, onChange }: { definition: Proper
           {definition.options.map((o) => (
             <li key={o.id}>
               <button type="button" disabled={busy} onClick={() => pick(o.slug)} aria-pressed={current.includes(o.slug)}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-surface-hover">
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-hover">
                 <Check className={cn('h-3.5 w-3.5 shrink-0', current.includes(o.slug) ? 'text-accent' : 'invisible')} />
                 <span className="min-w-0 flex-1 truncate">{o.label}</span>
               </button>
             </li>
           ))}
-          {definition.options.length === 0 && <li className="px-2 py-1.5 text-[12.5px] text-muted">{t('No values yet')}</li>}
+          {definition.options.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">{t('No values yet')}</li>}
         </ul>
         {definition.open_vocabulary && (
           <form className="mt-1 flex gap-1 border-t border-border pt-1.5"
@@ -147,7 +147,7 @@ function ValueEditor({ definition, value, busy, onChange }: { definition: Proper
   }
   if (definition.type === 'checkbox') {
     return (
-      <button type="button" onClick={() => onChange(!value)} className="flex w-full rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-surface-hover">
+      <button type="button" onClick={() => onChange(!value)} className="flex w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-hover">
         {value ? t('Turn off') : t('Turn on')}
       </button>
     )

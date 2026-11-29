@@ -34,7 +34,7 @@ function MoveDialog({ ids, current }: { ids: string[]; current: string | null })
       }
     >
       <Select aria-label={t('Project')} value={projectId} onValueChange={setProjectId} options={options} />
-      {bulk.isError && <p className="mt-2 text-[13px] text-error">{errorMessage(bulk.error)}</p>}
+      {bulk.isError && <p className="mt-2 text-sm text-error">{errorMessage(bulk.error)}</p>}
     </Dialog>
   )
 }

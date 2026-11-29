@@ -48,7 +48,7 @@ export function PagesFolder({ pages, onNavigate }: { pages: PageEntry[]; onNavig
           aria-haspopup="dialog" aria-label={here ? t('Pages, on {page}', { page: here.title ?? here.label }) : t('Pages')}
           style={{ borderRadius: 14 }}
           className="flex h-12 w-full shrink-0 items-center gap-3 border border-border bg-surface-2 px-3.5 text-left">
-          <m.span layout="position" className={cn('flex min-w-0 flex-1 items-center gap-2.5 text-[15px] font-medium', here ? 'text-accent' : 'text-text')}>
+          <m.span layout="position" className={cn('flex min-w-0 flex-1 items-center gap-2.5 text-lg font-medium', here ? 'text-accent' : 'text-text')}>
             <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">{here?.icon ?? <LayoutGrid />}</span>
             <span className="truncate">{here?.label ?? t('Pages')}</span>
           </m.span>
@@ -78,7 +78,7 @@ export function PagesFolder({ pages, onNavigate }: { pages: PageEntry[]; onNavig
                 className="pointer-events-auto relative w-[min(100%,21rem)] overflow-hidden border border-border bg-card p-3 shadow-float focus:outline-none">
                 <m.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.1, duration: 0.16 } }}>
                   <div className="mb-2 flex items-center justify-between pl-2">
-                    <RadixDialog.Title className="text-[15px] font-semibold">{t('Pages')}</RadixDialog.Title>
+                    <RadixDialog.Title className="text-lg font-semibold">{t('Pages')}</RadixDialog.Title>
                     <RadixDialog.Close aria-label={t('Close pages')}
                       className="flex h-10 w-10 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
                       <X className="h-5 w-5" />
@@ -89,7 +89,7 @@ export function PagesFolder({ pages, onNavigate }: { pages: PageEntry[]; onNavig
                       <NavLink key={p.to} to={p.to} title={p.title}
                         onClick={() => { setOpen(false); onNavigate?.() }}
                         className={({ isActive }) =>
-                          cn('relative flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-card px-1 text-[13px] font-medium transition-colors',
+                          cn('relative flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-card px-1 text-sm font-medium transition-colors',
                             isActive ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
                         <span className="[&>svg]:h-6 [&>svg]:w-6">{p.icon}</span>
                         <span className="w-full truncate text-center">{p.label}</span>

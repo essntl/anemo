@@ -11,7 +11,7 @@ export function RunsBadge() {
   if (waiting) {
     return (
       <span title={t('{n} waiting for you', { n: waiting })}
-        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-semibold text-white">
+        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-xs font-semibold text-white">
         {waiting}
       </span>
     )
@@ -26,7 +26,7 @@ export function MemoryBadge() {
   if (!pending) return null
   return (
     <span title={plural(pending, '{n} suggestion to review', '{n} suggestions to review')}
-      className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-semibold text-white">
+      className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-xs font-semibold text-white">
       {pending}
     </span>
   )
@@ -43,7 +43,7 @@ export function InboxBadge() {
   const shown = decisions || unread
   return (
     <span title={[decisions && plural(decisions, '{n} needs you', '{n} need you'), unread && t('{n} unread', { n: unread })].filter(Boolean).join(', ')}
-      className={cn('flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold', decisions ? 'bg-warning text-white' : 'bg-accent text-accent-contrast')}>
+      className={cn('flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold', decisions ? 'bg-warning text-white' : 'bg-accent text-accent-contrast')}>
       {shown > 99 ? '99+' : shown}
     </span>
   )

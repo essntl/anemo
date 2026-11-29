@@ -31,7 +31,7 @@ function InstallError({ error }: { error: Error }) {
   const details = error instanceof ApiError ? (error.details as { errors?: { path?: string; message?: string }[] } | undefined) : undefined
   const problems = details?.errors ?? []
   return (
-    <div role="alert" className="break-words text-[12.5px] text-error">
+    <div role="alert" className="break-words text-sm text-error">
       <p>{errorMessage(error)}</p>
       {problems.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
@@ -70,14 +70,14 @@ function ZipPicker({ onPick, busy }: { onPick: (file: File) => void; busy: boole
         over ? 'border-accent bg-accent-soft' : 'border-border-strong')}
     >
       <FileArchive className="h-6 w-6 text-accent" />
-      <p className="text-[13.5px] font-medium">{t('Drop a plugin’s .zip file here')}</p>
-      <p className="text-[12.5px] text-muted">{t('A folder with anemo-plugin.json at its root, compressed. Up to 5 MB unpacked.')}</p>
+      <p className="text-base font-medium">{t('Drop a plugin’s .zip file here')}</p>
+      <p className="text-sm text-muted">{t('A folder with anemo-plugin.json at its root, compressed. Up to 5 MB unpacked.')}</p>
       <input ref={input} type="file" accept=".zip,application/zip" className="sr-only" aria-label={t('Choose a .zip file')}
         onChange={(e) => { take(e.target.files?.[0]); e.target.value = '' }} />
       <Button size="sm" icon={<Upload className="h-3.5 w-3.5" />} loading={busy} onClick={() => input.current?.click()}>
         {t('Choose a file')}
       </Button>
-      {file && <p className="text-[12px] text-muted">{file.name} · {formatSize(file.size)}</p>}
+      {file && <p className="text-xs text-muted">{file.name} · {formatSize(file.size)}</p>}
     </div>
   )
 }
@@ -104,21 +104,21 @@ function GitForm({ onInstall, busy }: { onInstall: (url: string, ref: string) =>
 /** The examples that come with Anemo, each one click away from its review. */
 export function BundledList({ onInstall, busyId }: { onInstall: (id: string) => void; busyId: string | null }) {
   const bundled = useBundledPlugins()
-  if (bundled.isError) return <p className="text-[12.5px] text-error">{errorMessage(bundled.error)}</p>
-  if (!bundled.data) return <p className="text-[13px] text-muted">{t('Loading…')}</p>
-  if (bundled.data.length === 0) return <p className="text-[13px] text-muted">{t('No examples in this version of Anemo.')}</p>
+  if (bundled.isError) return <p className="text-sm text-error">{errorMessage(bundled.error)}</p>
+  if (!bundled.data) return <p className="text-sm text-muted">{t('Loading…')}</p>
+  if (bundled.data.length === 0) return <p className="text-sm text-muted">{t('No examples in this version of Anemo.')}</p>
   return (
     <ul className="flex flex-col divide-y divide-border text-left">
       {bundled.data.map((p) => (
         <li key={p.id} className="flex items-center gap-3 py-(--item-y)">
           <PluginIcon url={null} size={36} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-medium">
+            <div className="flex flex-wrap items-center gap-1.5 text-base font-medium">
               {p.name} <span className="font-normal text-subtle">{p.version}</span>
               {/* How far it reaches: the riskiest permission it asks for. */}
               {highestRisk(p.permissions) && <Badge tone={RISK_GROUPS[highestRisk(p.permissions)!].tone}>{t(RISK_LABELS[highestRisk(p.permissions)!])}</Badge>}
             </div>
-            <p className="line-clamp-2 text-[12.5px] text-muted">{p.description}</p>
+            <p className="line-clamp-2 text-sm text-muted">{p.description}</p>
           </div>
           <Button size="sm" disabled={p.installed || (busyId !== null && busyId !== p.id)} loading={busyId === p.id} onClick={() => onInstall(p.id)}>
             {p.installed ? t('Installed') : t('Install')}
@@ -152,14 +152,14 @@ export function InstallDialog({ onClose, onOpen, start }: {
           <PluginIcon url={installed.icon_url} size={44} />
           <div className="min-w-0">
             <div className="font-semibold">{installed.name}</div>
-            <p className="line-clamp-2 text-[12.5px] text-muted">{installed.description}</p>
+            <p className="line-clamp-2 text-sm text-muted">{installed.description}</p>
           </div>
         </div>
         {pending ? (
           <VersionReview plugin={installed} version={pending} onClose={onClose} onDone={onClose} />
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-[13px] text-muted">{t("Version {version} is in use. It asks for nothing this plugin wasn't allowed already, so there is nothing new to review.", { version: installed.version })}</p>
+            <p className="text-sm text-muted">{t("Version {version} is in use. It asks for nothing this plugin wasn't allowed already, so there is nothing new to review.", { version: installed.version })}</p>
             <div className="flex justify-end"><Button variant="primary" onClick={() => onOpen(installed.id)}>{t('Open')}</Button></div>
           </div>
         )}

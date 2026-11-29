@@ -81,10 +81,10 @@ export function NewTaskDialog({ from, projectId, properties, onClose }: Props) {
               }} />
           </section>
         )}
-        <p className="text-[12.5px] text-muted">
+        <p className="text-sm text-muted">
           {t('Links to')} <Link to={from.ref} className="text-accent hover:underline">{from.title}</Link>
         </p>
-        {create.error && <p className="text-[12.5px] text-error">{errorMessage(create.error)}</p>}
+        {create.error && <p className="text-sm text-error">{errorMessage(create.error)}</p>}
       </div>
     </Dialog>
   )
