@@ -55,7 +55,8 @@ function RailLink({ to, label, title, icon, badge, active, onActiveClick }: {
         {icon}
         {badge && <span className="absolute -right-1.5 -top-1.5 scale-90 empty:hidden">{badge}</span>}
       </span>
-      <span className="w-full truncate px-0.5 text-center">{label}</span>
+      {/* A long name wraps to a second line rather than being cut. */}
+      <span className="line-clamp-2 w-full break-words px-0.5 text-center leading-tight">{label}</span>
     </Link>
   )
 }
@@ -159,7 +160,7 @@ export function Rail({ className }: { className?: string }) {
         {navigation.pinned.map((id) => {
           const page = pageEntry(id)
           return (
-            <RailLink key={id} to={page.to} label={page.label} title={page.title} icon={page.icon} badge={page.badge}
+            <RailLink key={id} to={page.to} label={page.short ?? page.label} title={page.title ?? page.label} icon={page.icon} badge={page.badge}
               active={here === id} onActiveClick={showPanel} />
           )
         })}

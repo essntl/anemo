@@ -13,8 +13,8 @@ const BADGES: Partial<Record<PageId, ReactNode>> = {
 
 /** A page as the menus show it: its address, icon, name and count. */
 export function pageEntry(id: PageId): PageEntry {
-  const { to, icon: Icon, label, title } = PAGE_INFO[id]
-  return { to, icon: <Icon />, label: t(label), title: title && t(title), badge: BADGES[id] }
+  const { to, icon: Icon, label, title, short } = PAGE_INFO[id]
+  return { to, icon: <Icon />, label: t(label), title: title && t(title), short: short && t(short), badge: BADGES[id] }
 }
 
 /**

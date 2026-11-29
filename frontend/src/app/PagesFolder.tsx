@@ -13,6 +13,8 @@ export interface PageEntry {
   label: string
   /** The full name, when `label` is a short one. */
   title?: string
+  /** A shorter name where room is tight (the rail, a phone tab). */
+  short?: string
   /** A count or dot for the page (renders nothing when there is nothing to show). */
   badge?: ReactNode
 }

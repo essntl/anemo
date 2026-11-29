@@ -33,6 +33,8 @@ export interface PageInfo {
   label: string
   /** The full name, when `label` is a short one. */
   title?: string
+  /** A shorter name where room is tight (the rail, a phone tab), e.g. "Docs". */
+  short?: string
   /** Other addresses that are part of it. */
   alsoAt?: string[]
   /** Turning it off also takes its tools from the agents. */
@@ -46,7 +48,7 @@ export const PAGE_INFO: Record<PageId, PageInfo> = {
   chats: { to: '/chats', icon: MessagesSquare, label: msg('Chats'), alsoAt: ['/c'] },
   tasks: { to: '/tasks', icon: CheckSquare, label: msg('Tasks'), hasTools: true },
   calendar: { to: '/calendar', icon: CalendarDays, label: msg('Calendar'), hasTools: true },
-  documents: { to: '/documents', icon: FileText, label: msg('Documents') },
+  documents: { to: '/documents', icon: FileText, label: msg('Documents'), short: msg('Docs') },
   files: { to: '/files', icon: FolderOpen, label: msg('Files') },
   projects: { to: '/projects', icon: FolderKanban, label: msg('Projects') },
   focus: { to: '/focus', icon: Timer, label: msg('Focus'), alsoAt: ['/stats'], hasTools: true },

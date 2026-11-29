@@ -42,7 +42,9 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the rail', () => {
   it('lists the pinned places in their order, with a label under each icon', () => {
     show()
-    expect(labels()).toEqual(['Home', '3Inbox', 'Chats', 'Tasks', 'Calendar', 'Documents', 'Code'])
+    expect(labels()).toEqual(['Home', '3Inbox', 'Chats', 'Tasks', 'Calendar', 'Docs', 'Code'])
+    // A short name where room is tight; the full one is its tooltip.
+    expect(places().getByRole('link', { name: /Docs/ })).toHaveAttribute('title', 'Documents')
     navigation = { ...DEFAULT_NAVIGATION, pinned: ['tasks', 'chats', 'music'], more: [] }
     show()
     expect(within(screen.getAllByRole('navigation', { name: 'Places' })[1]).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tasks', 'Chats', 'Music'])
@@ -56,7 +58,7 @@ describe('the rail', () => {
   it.each([
     ['/tasks', 'Tasks'],
     ['/tasks?task=1', 'Tasks'],
-    ['/documents/abc', 'Documents'],
+    ['/documents/abc', 'Docs'],
     ['/c/123', 'Chats'],
     ['/', 'Chats'],
     ['/chats', 'Chats'],
