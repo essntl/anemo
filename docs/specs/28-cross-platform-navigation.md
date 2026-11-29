@@ -99,3 +99,37 @@ Inbox filter consolidation (already a queued follow-up), the Settings section gr
 - No arbitrary `text-[Npx]` left; the lint rule is on.
 - e2e covers: the rail, the launcher, `G`+letter, the phone tab bar + More sheet, list → detail on phone and tablet portrait, customizing the phone tabs.
 - `ci-remote.sh` is green. Not merged without Artem.
+
+---
+
+## Implementation notes (PR for this spec)
+
+Decisions made while building it; the deviations are also listed in the PR.
+
+### Device classes and breakpoints
+
+| Class | Width | Shell |
+|---|---|---|
+| phone | < 768 px (`md`) | top bar + bottom tab bar (`app/MobileTabBar.tsx`), More = launcher sheet |
+| tablet portrait | 768–1023 px | rail; places with a panel show list → detail (the panel is the list until an item is opened), the panel also opens as a drawer by tapping the active rail item |
+| tablet landscape / desktop | ≥ 1024 px | rail + context panel side by side (260 px below 1280, 280 px from 1280) |
+
+**Deviation:** the spec's phone boundary is 640 px; the app's pages already switch their own layouts at `md` (768 px, `DESKTOP` in `hooks/useMediaQuery.ts`, and hundreds of `md:` / `max-md:` classes), so the shell switches there too. One boundary for shell and pages keeps the 640–767 band from getting a tablet shell around phone page layouts. The device class comes from one hook, `useDeviceClass()` (`hooks/useDeviceClass.ts`): `'phone' | 'tablet' | 'desktop'` with `lg` (1024) as the panel boundary; touch rules use `pointer: coarse`, not width.
+
+### Navigation model (B0, done)
+
+- `chats` is a `PageId` (always on). `PAGE_INFO.chats.alsoAt = ['/c']`; the new-chat page `/` counts as Chats for the rail and the panel.
+- `navigation.pinned` = the rail, `navigation.more` = the launcher, `off` = off. `navigation.phone_tabs` = the phone's four tabs (More required); `normalizePhoneTabs` keeps them valid.
+
+### Shell files
+
+- `app/AppLayout.tsx`: phone → `TopBar` + `MobileTabBar`; tablet/desktop → `Rail` + `ContextPanel` (if the place has one) + the page column (`TopBar` + `<main>`). The old `Sidebar`, `SidebarRail`, the phone drawer (`SidebarDrawer`, `useSidebarSwipe`) and `PagesFolder` go away; the chat list moves into the Chats panel.
+- `app/Rail.tsx`: 72 px, icon with label under it, badges (Inbox count, Memory, Runs). Pinned places in order, a separator, **All** (launcher popover); at the bottom Search (palette) and the avatar (menu: Profile, Settings, Sign out). Plugin pages and saved views are in the launcher, not the rail.
+- `app/ContextPanel.tsx` + `app/placePanels.tsx`: which place has a panel and what it shows. Chats: `features/chat/components/ChatsPanel.tsx` (header "Chats" + new-chat button, filter field, project chips, Pinned/Today/Yesterday/This week/older groups; reuses `ConversationList` items). Documents, Code and Settings already lay out their own list next to the content; they keep it as their panel (same width, same place right of the rail) rather than moving it into the shell. Tasks, Calendar, Home, Inbox and the rest: no panel. `Ctrl+\` (the existing `app.sidebar` shortcut) collapses/expands the panel; the state stays in `sidebarStore` (`collapsed`).
+- `app/Launcher.tsx` (`LauncherContent` used by the rail popover and the phone sheet): search field (opens the Ctrl+K palette with what is typed), Recent (last 4 opened items of any kind, `app/recentStore.ts`, `anemo.recent`), tiles in groups Work (Tasks, Calendar, Documents, Files, Projects), Agents (Code, Automations, Runs, Profiles & Skills, Memory, Activity), You (Focus, Music, Stats, Devices), Plugins (plugin pages) and saved views; pinned tiles carry a pin mark; `G`-letter hints; drag a tile onto the rail to pin it (HTML drag and drop, desktop). Settings is a tile too.
+- `G` then a letter (`features/shortcuts/registry.ts`, `goto.*`): h Home, i Inbox, m Chats, t Tasks, c Calendar, d Documents, f Files, p Projects, k Code, a Automations, r Runs, l Profiles & Skills, y Memory, v Activity, o Focus, u Music, s Settings. `Ctrl+1…9` open the rail's pinned places in order (browsers keep Ctrl+1…8 for their tabs in a normal window; in the installed app and the desktop client they reach Anemo).
+- **Project scope per page:** `app/projectStore.ts` keeps one scope per place (`scopes[pageKey]`), default **All projects**; `useScope()` reads the current page's. The chip (`ScopeControl variant="chip"`) sits in the page's header (`TopBar`, next to the title) on the pages that filter by project. The persisted key stays `anemo-project` (zustand `version` 1 migrates the old single scope to… nothing: every page starts at All projects, as the spec asks). A new chat started while the Chats panel is filtered to a project goes into it (`chats` scope).
+
+### Not done / changed from the spec
+
+Listed in the PR as they come up.
