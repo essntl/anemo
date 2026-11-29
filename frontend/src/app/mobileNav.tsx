@@ -44,7 +44,9 @@ export function TopBar({ phoneHidden }: { phoneHidden?: boolean }) {
       className={cn('flex min-h-12 shrink-0 items-center overflow-x-clip px-1.5 md:min-h-14 md:px-8', phoneHidden && 'max-md:hidden')}>
       <div className={cn('flex min-w-0 flex-1 items-center gap-1 md:gap-3', column === 'content' && 'mx-auto max-w-content', column === 'chat' && 'mx-auto max-w-chat')}>
         <div className={cn(half, 'items-center gap-2.5 max-md:pl-2.5')}>
-          <div ref={topBarStart} className="flex min-w-0 items-center gap-2.5" />
+          {/* flex-1: the title's part takes the whole half. Sized by its content it came out
+              narrower than the title and count need (the count of "1 running" showed "1"). */}
+          <div ref={topBarStart} className="flex min-w-0 flex-1 items-center gap-2.5" />
         </div>
         {/* On a phone the buttons take the room they need, at their full width (the Island
             makes way for them, not they for it), and the title gets the rest. */}

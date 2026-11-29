@@ -52,11 +52,13 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
   const heading = (
     <>
       {before}
-      {/* Two lines before it is cut; it keeps room for a word or two whatever the buttons need. */}
-      <h1 className="line-clamp-2 min-w-[min(6rem,100%)] break-words text-xl font-bold leading-tight tracking-tight">{title}</h1>
+      {/* Two lines before it is cut. On a phone it keeps room for a word or two whatever the
+          buttons need; wider, where the count gives way first, a short title ("Code") is as
+          wide as its word, without a gap before the count. */}
+      <h1 className="line-clamp-2 min-w-[min(6rem,100%)] break-words text-xl font-bold leading-tight tracking-tight md:min-w-[min(3rem,100%)]">{title}</h1>
       {after}
       {note !== undefined && note !== null && note !== false && (
-        <span data-page-count className="min-w-0 shrink-[4] truncate text-base text-muted max-md:hidden">{note}</span>
+        <span data-page-count className="min-w-0 shrink-[4] truncate whitespace-nowrap text-base text-muted max-md:hidden">{note}</span>
       )}
     </>
   )
