@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
-import { AppWindow, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
+import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { MenuButton, NewChatButton } from '@/app/mobileNav'
 import { useRecordRecent } from '@/app/recentStore'
@@ -417,6 +417,11 @@ function Conversation() {
       <header className="shrink-0 border-b border-border">
         <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
           <MenuButton />
+          {/* A tablet upright has no Chats panel beside the chat: back to the list (spec 28 §4). */}
+          <Link to="/chats" aria-label={t('All chats')} title={t('All chats')}
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:max-lg:flex">
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
           {!stacked && title}
           {/* The chat's buttons keep to the right edge, whatever the title's width. */}
           <div className="ml-auto flex shrink-0 items-center gap-1">

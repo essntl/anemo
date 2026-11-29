@@ -2,12 +2,17 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 /**
- * How the sidebar is shown, remembered on this device: on a desktop it can be folded
- * to a narrow strip of icons, which leaves more room for the page (Ctrl+\ switches).
+ * How the context panel beside the rail is shown (the Chats list; spec 28 §2).
+ *  - `collapsed`: from 1024px up, where it sits beside the page, it can be hidden for
+ *    more room (Ctrl+\). Remembered on this device.
+ *  - `drawer`: below 1024px (a tablet upright) it is not beside the page; it slides over
+ *    it as a drawer (tap the rail's place again, or Ctrl+\). Not remembered.
  */
 interface SidebarState {
   collapsed: boolean
   setCollapsed: (collapsed: boolean) => void
+  drawer: boolean
+  setDrawer: (drawer: boolean) => void
 }
 
 export const useSidebar = create<SidebarState>()(
@@ -15,7 +20,9 @@ export const useSidebar = create<SidebarState>()(
     (set) => ({
       collapsed: false,
       setCollapsed: (collapsed) => set({ collapsed }),
+      drawer: false,
+      setDrawer: (drawer) => set({ drawer }),
     }),
-    { name: 'anemo-sidebar' },
+    { name: 'anemo-sidebar', partialize: (s) => ({ collapsed: s.collapsed }) },
   ),
 )

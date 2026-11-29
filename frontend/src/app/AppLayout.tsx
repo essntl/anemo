@@ -20,20 +20,26 @@ import { useLanguageSync } from '@/features/settings/useLanguageSync'
 import { ShareDialog } from '@/features/shares/ShareDialog'
 import { ShortcutSheet } from '@/features/shortcuts/ShortcutSheet'
 import { useHasKeyboard, useShortcutSheet } from '@/features/shortcuts/sheetStore'
+import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { useShortcut } from '@/hooks/useShortcut'
+import { ContextPanel } from './ContextPanel'
 import { TopBar } from './mobileNav'
 import { MobileTabBar } from './MobileTabBar'
 import { PersistentLayer } from './PersistentLayer'
 import { type RouteHandle, useMobileNav } from './mobileNavStore'
-import { Sidebar, SidebarRail } from './Sidebar'
+import { useNavigationKeys } from './navigationKeys'
+import { hasPanel, placeAt } from './placePanels'
+import { Rail } from './Rail'
+import { Sidebar } from './Sidebar'
 import { useSidebar } from './sidebarStore'
 import { useBackToClose } from './useBackToClose'
 import { useSheetSwipe } from './useSheetSwipe'
 import { useSidebarSwipe } from './useSidebarSwipe'
 import { t } from '@/lib/i18n'
 
-/** On phones the sidebar slides in from the left (menu button, or swipe right); the
- *  scrim, Esc, navigating or a swipe left closes it. See useSidebarSwipe. */
+/** On phones the menu with the chat list slides in from the left (menu button, or swipe
+ *  right); the scrim, Esc, navigating or a swipe left closes it. See useSidebarSwipe.
+ *  Phones only: tablets and desktops have the rail and the Chats panel instead. */
 function SidebarDrawer() {
   const { open, setOpen } = useMobileNav()
   const foldPagesFirst = (e: Event) => {
@@ -77,18 +83,26 @@ export function AppLayout() {
   const location = useLocation()
   // A page that is turned off (Settings > Pages) is not part of the app: its address leads Home.
   const off = isOffAddress(location.pathname, useOffPages())
-  // Desktop: the sidebar can be folded to a strip of icons (its button, or Ctrl+\).
-  const collapsed = useSidebar((s) => s.collapsed)
+  // Phone: top bar and tabs; tablet and desktop: the rail, the place's panel and the page.
+  const { device, wide } = useDeviceClass()
+  const phone = device === 'phone'
+  // Ctrl+\ hides or shows the place's panel: beside the page from 1024px up, a drawer below.
   useShortcut('app.sidebar', () => {
-    const { collapsed: now, setCollapsed } = useSidebar.getState()
-    setCollapsed(!now)
+    const { collapsed, setCollapsed, drawer, setDrawer } = useSidebar.getState()
+    if (wide) setCollapsed(!collapsed)
+    else if (!phone && hasPanel(placeAt(window.location.pathname))) setDrawer(!drawer)
   })
+  // G then a letter, Ctrl+1…9.
+  useNavigationKeys()
   // ? shows every shortcut (not on touch-only devices, which have no keyboard to use).
   const keyboard = useHasKeyboard()
   useShortcut('app.shortcuts', () => useShortcutSheet.getState().setOpen(true), keyboard)
   const setOpen = useMobileNav((s) => s.setOpen)
-  // Close the phone menu whenever the page changes (e.g. after tapping a link in it).
-  useEffect(() => setOpen(false), [location.pathname, location.search, setOpen])
+  // Close the phone menu (and a tablet's panel drawer) whenever the page changes (e.g. after tapping a link in it).
+  useEffect(() => {
+    setOpen(false)
+    useSidebar.getState().setDrawer(false)
+  }, [location.pathname, location.search, setOpen])
   // Pages like a conversation put the menu button into their own header instead.
   const handles = useMatches().map((m) => m.handle as RouteHandle | undefined)
   const ownHeader = handles.some((h) => h?.ownMobileHeader)
@@ -99,17 +113,14 @@ export function AppLayout() {
     <div className="flex h-full">
       {/* Settings > Appearance > Background: behind everything else. */}
       <AppBackground />
-      {/* Desktop: the sidebar is a white panel on the ground, like the cards of a page. */}
-      <div className="hidden shrink-0 p-3 pr-0 md:flex">
-        {collapsed
-          ? <SidebarRail className="flex rounded-panel shadow-soft" />
-          : <Sidebar className="flex w-[17rem] rounded-panel shadow-soft" />}
-      </div>
-      <SidebarDrawer />
+      {/* Tablet and desktop: the rail, then the place's panel (the Chats list). */}
+      {!phone && <Rail />}
+      {!phone && <ContextPanel />}
+      {phone && <SidebarDrawer />}
       {/* The page column. The Dynamic Island floats at the top centre of it (not of the
           window), over the page header; see features/island/Island.tsx. */}
       <div id="main-column" className="relative flex min-w-0 flex-1 flex-col">
-        {/* Phones: what is shown (Uncategorized, a project, All) is a line under the title on the pages it changes. */}
+        {/* The project chip (All projects, Uncategorized, a project) by the title, on the pages it filters. */}
         {!ownHeader && <TopBar scoped={scoped} phoneHidden={ownPhoneHeader} />}
         <Island />
         {/* relative: anything absolutely placed inside a page is held (and clipped) here,
