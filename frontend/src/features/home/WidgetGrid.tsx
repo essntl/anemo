@@ -9,9 +9,8 @@ import { spring } from '@/lib/motion'
 import { EmptyNoteContext, foldedNote } from './emptyWidget'
 import { isPluginWidget, MAX_SPAN, type WidgetId, type WidgetLayout, WIDGETS, widgetName } from './layout'
 
-// Written out in full so Tailwind finds them. Phones are always one column; the grid has
-// two from `md` (it is in the 960px content column), so a widget three wide spans both.
-const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2']
+// Written out in full so Tailwind finds them. Phones are always one column.
+const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 xl:col-span-3']
 const ROW_SPAN = ['', '', 'md:row-span-2', 'md:row-span-3']
 
 /** The grid's current number of columns and gap, read from its style (follows breakpoints). */
@@ -228,8 +227,7 @@ function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: stri
 }
 
 /**
- * The Home grid: one column on a phone, two from `md` (spec 28: the content column is
- * 960px; three were too narrow in it). While `editing`,
+ * The Home grid: one column on a phone, two on `md`, three on `xl`. While `editing`,
  * widgets are dragged into place (mouse anywhere on them, touch by the grip),
  * resized from their corner, or moved and resized with the keyboard.
  */
@@ -251,7 +249,7 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, nam
 
   return (
     <>
-      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-3 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2">
+      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-3 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 xl:grid-cols-3">
         {visible.map((index, v) => {
           const item = layout[index]
           return (

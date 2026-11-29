@@ -170,7 +170,7 @@ export function HomePage() {
   )
 
   return (
-    // The widgets are in the content column (two of them side by side from `md`), or the free grid at full width.
+    // The widgets are in the content column (two side by side from `md`, three from `xl`), or the free grid at full width.
     <PageBody full={fullWidth}>
       {phone ? (
         <PageHeader title={`${greeting(now.getHours())} · ${now.toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}`}>{tools}</PageHeader>
