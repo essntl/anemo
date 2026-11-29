@@ -191,7 +191,7 @@ test.describe('a tablet upright: list, then detail', () => {
     await ignoreAppEvents(page)
     await login(page)
     const title = `E2E tablet doc ${mark()}`
-    const made = await page.request.post('/api/documents', { data: { title, folder: '', content: 'Some text.' } })
+    const made = await page.request.post('/api/documents', { data: { title, folder: '' } })
     expect(made.ok()).toBe(true)
     const doc = (await made.json()) as { id: string }
     try {
