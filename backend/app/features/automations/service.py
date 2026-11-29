@@ -84,6 +84,7 @@ MAX_CHANGES = 200  # changes recorded per run
 FAILURES_BEFORE_ALERT = 3  # agent_decides: one notification after this many in a row
 MAX_ERROR_DETAIL = 200  # characters of what a failed check's tool returned, kept on the page
 OUTCOME_CHARS = 300
+NOTHING_TO_DO_KEPT = timedelta(days=7)  # a run that did nothing stays in the log this long
 _OUTCOME = re.compile(r"^[\s*_>#-]*outcome[*_]*\s*:[*_]*\s*(.+?)[\s*_]*$", re.IGNORECASE)
 
 
