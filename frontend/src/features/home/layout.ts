@@ -1,7 +1,8 @@
 /**
  * The Home page layout: which widgets, in what order, how big. Stored on the server
  * (Settings section `home`): `layout` for wider screens and `mobile_layout` for
- * phones, which show one column (see useHomeLayout).
+ * phones, which show one column (see useHomeLayout) and put what matters today first
+ * (phoneOrder) until Home is arranged on a phone.
  *
  * `normalizeLayout` keeps a saved layout usable as widgets are added to or removed
  * from the app: unknown widgets are dropped, missing ones are added (with their
@@ -169,10 +170,26 @@ export function normalizeLayout(saved: unknown, plugins: readonly PluginWidget[]
   return out.slice(0, MAX_WIDGETS)
 }
 
-/** The layout a screen shows: phones have their own, which follows the wider screens'
- *  one until Home is first edited on a phone. */
+/** What a phone puts first, in this order: what needs you, today, the daily note, what is coming. */
+export const PHONE_FIRST: readonly BuiltinWidgetId[] = ['needs', 'today', 'daily', 'upcoming']
+
+/** A layout in the phone's default order: PHONE_FIRST, then the others as they were.
+ *  Sizes and what is hidden stay as they are. */
+export function phoneOrder(layout: WidgetLayout[]): WidgetLayout[] {
+  const rank = (w: WidgetLayout) => {
+    const at = PHONE_FIRST.indexOf(w.id as BuiltinWidgetId)
+    return at < 0 ? PHONE_FIRST.length : at
+  }
+  return layout.map((w, i) => ({ w, i })).sort((a, b) => rank(a.w) - rank(b.w) || a.i - b.i).map(({ w }) => w)
+}
+
+/** The layout a screen shows. Phones have their own: until Home is first edited on a
+ *  phone it is the wider screens' one (the same widgets shown and hidden) in the phone's
+ *  order (phoneOrder). */
 export function layoutFor(home: { layout?: unknown[]; mobile_layout?: unknown[] } | undefined, phone: boolean, plugins: readonly PluginWidget[] = []): WidgetLayout[] {
-  return normalizeLayout(phone && home?.mobile_layout?.length ? home.mobile_layout : home?.layout, plugins)
+  if (phone && home?.mobile_layout?.length) return normalizeLayout(home.mobile_layout, plugins)
+  const layout = normalizeLayout(home?.layout, plugins)
+  return phone ? phoneOrder(layout) : layout
 }
 
 /** Move a widget to another position in the list. */
@@ -198,8 +215,10 @@ export function patchWidget(layout: WidgetLayout[], id: WidgetId, patch: Partial
   return layout.map((x) => (x.id === id ? { ...x, ...patch } : x))
 }
 
-export function resetLayout(plugins: readonly PluginWidget[] = []): WidgetLayout[] {
-  return normalizeLayout(DEFAULT_LAYOUT, plugins)
+/** The default layout (a phone's in the phone's order). */
+export function resetLayout(plugins: readonly PluginWidget[] = [], phone = false): WidgetLayout[] {
+  const layout = normalizeLayout(DEFAULT_LAYOUT, plugins)
+  return phone ? phoneOrder(layout) : layout
 }
 
 /** The name a widget is shown with (a plugin widget: its title, from the plugin). */

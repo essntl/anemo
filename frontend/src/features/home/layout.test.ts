@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, type PluginWidget, resizeWidget, WIDGET_IDS, widgetName } from './layout'
+import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetName } from './layout'
 
 describe('home layout', () => {
   it('fills an empty or broken layout with the defaults', () => {
@@ -63,16 +63,38 @@ describe('home layout', () => {
     expect(patchWidget(base, 'needs', { pinned: true }).find((w) => w.id === 'needs')?.pinned).toBe(true)
   })
 
-  it('gives phones their own layout, which follows the wider one until it is set', () => {
-    const wide = [{ id: 'music', w: 2, h: 1 }]
-    const phone = [{ id: 'today', w: 1, h: 1 }]
-    expect(layoutFor({ layout: wide }, true)[0].id).toBe('music')
-    expect(layoutFor({ layout: wide, mobile_layout: [] }, true)[0].id).toBe('music')
-    expect(layoutFor({ layout: wide, mobile_layout: phone }, true)[0].id).toBe('today')
+  it('gives phones their own layout, which follows the wider one (in the phone order) until it is set', () => {
+    const wide = [{ id: 'music', w: 2, h: 1 }, { id: 'upcoming', w: 1, h: 1, hidden: true }, { id: 'focus', w: 1, h: 2 }, { id: 'today', w: 1, h: 1 }]
+    const phone = [{ id: 'focus', w: 1, h: 1 }]
+    // Wider screens: as saved (the missing widgets after).
+    expect(ids(layoutFor({ layout: wide }, false)).slice(0, 4)).toEqual(['music', 'upcoming', 'focus', 'today'])
+    // A phone that has no layout of its own: what matters today first, then the rest as on wider screens.
+    for (const home of [{ layout: wide }, { layout: wide, mobile_layout: [] }]) {
+      const l = layoutFor(home, true)
+      expect(ids(l).slice(0, 6)).toEqual(['needs', 'today', 'daily', 'upcoming', 'music', 'focus'])
+      // What is hidden and how big stay as on wider screens.
+      expect(l.find((w) => w.id === 'upcoming')?.hidden).toBe(true)
+      expect(l.find((w) => w.id === 'music')).toMatchObject({ w: 2, h: 1 })
+    }
+    // Its own layout, once it has one.
+    expect(layoutFor({ layout: wide, mobile_layout: phone }, true)[0].id).toBe('focus')
     expect(layoutFor({ layout: wide, mobile_layout: phone }, false)[0].id).toBe('music')
-    expect(layoutFor(undefined, true).map((w) => w.id)).toEqual(DEFAULT_LAYOUT.map((w) => w.id))
+    expect(ids(layoutFor(undefined, true))).toEqual(ids(phoneOrder(normalizeLayout(DEFAULT_LAYOUT))))
+  })
+
+  it('puts the phone order first and keeps the rest in place', () => {
+    const l = normalizeLayout(DEFAULT_LAYOUT)
+    const ordered = phoneOrder(l)
+    expect(ids(ordered).slice(0, PHONE_FIRST.length)).toEqual([...PHONE_FIRST])
+    expect(ids(ordered).slice(PHONE_FIRST.length)).toEqual(ids(l).filter((id) => !(PHONE_FIRST as readonly string[]).includes(id)))
+    expect(ordered).toHaveLength(l.length)
+    // Reset: wider screens get the default order, phones the phone order.
+    expect(ids(resetLayout([], false))).toEqual(ids(l))
+    expect(ids(resetLayout([], true))).toEqual(ids(ordered))
   })
 })
+
+const ids = (l: WidgetLayout[]) => l.map((w) => w.id)
 
 describe('widgetAvailable', () => {
   it('drops the widgets of a page that is turned off', async () => {
