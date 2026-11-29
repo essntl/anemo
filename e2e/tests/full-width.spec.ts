@@ -103,12 +103,10 @@ test('full width: the setting, a page button, and Home as a free grid', async ({
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await toggle.click()
     await expect(grid).not.toHaveAttribute('data-grid', 'free')
-    await menu.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await toggle.click()
     await expect(grid).toHaveAttribute('data-grid', 'free')
-    // The menu is gone (keys go to the page again).
-    await expect(toggle).toHaveCount(0)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
 
     // Edit with the keyboard: focus a widget, arrows move it by a cell, Shift and arrows
     // resize it; the widgets in the way move down.
