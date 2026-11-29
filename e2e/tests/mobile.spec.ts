@@ -125,6 +125,8 @@ test('More is every other page in a sheet: a tile goes there, Edit tabs leads to
     const sheet = page.getByRole('dialog', { name: 'More' })
     await bar.getByRole('button', { name: 'More' }).tap()
     await expect(sheet).toBeVisible()
+    // Once it has slid in.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     // A search field first, then every page that is not a tab, four a row.
     await expect(sheet.getByRole('textbox', { name: 'Search' })).toBeVisible()
     const pages = sheet.getByRole('region', { name: 'All pages' })
