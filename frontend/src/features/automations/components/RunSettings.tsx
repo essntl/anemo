@@ -44,6 +44,14 @@ export function RunSettings({ form, onChange, editing }: Props) {
           <Input inputMode="numeric" value={form.maxMinutes} placeholder={t('The agent’s limit')}
             onChange={(e) => set({ maxMinutes: e.target.value })} />
         </Field>
+        <Field label={t('Most tokens per run')} hint={t('Sub-agents included. Empty: no cap.')}>
+          <Input inputMode="numeric" value={form.maxTokens} placeholder={t('No cap')}
+            onChange={(e) => set({ maxTokens: e.target.value })} />
+        </Field>
+        <Field label={t('Most cost per run (USD)')} hint={t('Where the model’s price is known.')}>
+          <Input inputMode="decimal" value={form.maxCost} placeholder={t('No cap')}
+            onChange={(e) => set({ maxCost: e.target.value })} />
+        </Field>
         <Field label={t('Keep run chats')}>
           <Select value={form.retentionDays} onValueChange={(v) => set({ retentionDays: v })}
             options={retention.map((d) => ({ value: d, label: d === '' ? t('Forever') : plural(Number(d), '{n} day', '{n} days') }))} />

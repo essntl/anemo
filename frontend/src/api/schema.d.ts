@@ -4600,6 +4600,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/automations/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage
+         * @description What each automation's runs used (tokens and cost, sub-agents included) over the
+         *     last days. Automations that used nothing are left out.
+         */
+        get: operations["usage_api_automations_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/automations/{automation_id}": {
         parameters: {
             query?: never;
@@ -6510,6 +6531,10 @@ export interface components {
              * @default 300
              */
             max_runtime_s: number | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Max Cost Usd */
+            max_cost_usd?: number | null;
             /** Chat Retention Days */
             chat_retention_days?: number | null;
             /** Contact Tools Allowed */
@@ -6576,6 +6601,10 @@ export interface components {
             max_tool_calls?: number | null;
             /** Max Runtime S */
             max_runtime_s?: number | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Max Cost Usd */
+            max_cost_usd?: number | null;
             /** Chat Retention Days */
             chat_retention_days?: number | null;
             /**
@@ -6658,6 +6687,10 @@ export interface components {
             max_tool_calls?: number | null;
             /** Max Runtime S */
             max_runtime_s?: number | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Max Cost Usd */
+            max_cost_usd?: number | null;
             /** Chat Retention Days */
             chat_retention_days?: number | null;
             /** Contact Tools Allowed */
@@ -6703,6 +6736,12 @@ export interface components {
             error: string | null;
             timing: components["schemas"]["RunTiming"];
             event?: components["schemas"]["RunEvent"] | null;
+            usage?: components["schemas"]["RunUsage"];
+            /**
+             * Subagents
+             * @default []
+             */
+            subagents: components["schemas"]["SubagentUsage"][];
         };
         /**
          * AutomationSettings
@@ -6743,6 +6782,22 @@ export interface components {
             capability: string;
             /** Server */
             server?: string | null;
+        };
+        /**
+         * AutomationUsageOut
+         * @description An automation's runs over the last days: how many, and what they used.
+         */
+        AutomationUsageOut: {
+            /**
+             * Automation Id
+             * Format: uuid
+             */
+            automation_id: string;
+            /** Days */
+            days: number;
+            /** Runs */
+            runs: number;
+            usage: components["schemas"]["RunUsage"];
         };
         /** Backlinks */
         Backlinks: {
@@ -9535,6 +9590,8 @@ export interface components {
             max_shell_timeout_s: number;
             /** Max Cost Usd */
             max_cost_usd?: number | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
             /**
              * Max Consecutive Errors
              * @default 5
@@ -12529,6 +12586,41 @@ export interface components {
             /** First Request Tokens */
             first_request_tokens?: number | null;
         };
+        /**
+         * RunUsage
+         * @description Tokens and cost of a run (with its sub-agents) or of several runs.
+         */
+        RunUsage: {
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /**
+             * Cached Tokens
+             * @default 0
+             */
+            cached_tokens: number;
+            /**
+             * Cache Write Tokens
+             * @default 0
+             */
+            cache_write_tokens: number;
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /**
+             * Cost Unknown
+             * @default false
+             */
+            cost_unknown: boolean;
+            /** Api Equivalent Cost Usd */
+            api_equivalent_cost_usd?: number | null;
+        };
         /** SaveOut */
         SaveOut: {
             /** Path */
@@ -13448,6 +13540,26 @@ export interface components {
             width: number;
             /** Points */
             points: number[];
+        };
+        /**
+         * SubagentUsage
+         * @description A sub-agent of an automation run: its task and what it used.
+         */
+        SubagentUsage: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Parent Run Id */
+            parent_run_id: string | null;
+            /** Depth */
+            depth: number;
+            /** Task */
+            task: string;
+            /** Status */
+            status: string;
+            usage: components["schemas"]["RunUsage"];
         };
         /** SuggestionIds */
         SuggestionIds: {
@@ -25198,6 +25310,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationToolOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage_api_automations_usage_get: {
+        parameters: {
+            query?: {
+                /** @description Over the last this many days */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationUsageOut"][];
                 };
             };
             /** @description Validation Error */

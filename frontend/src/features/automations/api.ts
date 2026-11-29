@@ -15,6 +15,9 @@ export type OnAsk = Automation['on_ask']
 export type NotifyWhen = Automation['notify']
 /** One line of an automation's run log: its outcome, what it changed and how long it took. */
 export type AutomationRun = Schemas['AutomationRunOut']
+export type RunUsage = Schemas['RunUsage']
+export type SubagentUsage = Schemas['SubagentUsage']
+export type AutomationUsage = Schemas['AutomationUsageOut']
 export type ChangeCheck = Schemas['ChangeCheck']
 /** A tool an automation's runs can be given: a built-in one, or one of a connected MCP server. */
 export type ToolInfo = Schemas['AutomationToolOut']
@@ -65,6 +68,18 @@ export function useAutomationRuns(id: string, version = '') {
     placeholderData: keepPreviousData,
     queryFn: async () =>
       unwrap(await api.GET('/api/automations/{automation_id}/runs', { params: { path: { automation_id: id }, query: { limit: 30 } } })),
+  })
+}
+
+/**
+ * What each automation's runs used over the last `days` days (tokens and cost, sub-agents
+ * included). Under `runsKey`: a run that ends refetches it with the run log.
+ */
+export function useAutomationUsage(days: number) {
+  return useQuery({
+    queryKey: [...runsKey, 'automation-usage', days],
+    placeholderData: keepPreviousData,
+    queryFn: async () => unwrap(await api.GET('/api/automations/usage', { params: { query: { days } } })),
   })
 }
 
