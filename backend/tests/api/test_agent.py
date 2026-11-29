@@ -173,6 +173,7 @@ async def test_agent_uses_tools_and_plan(authed):
             "update_memory",
             "forget_memory",
             "search_memory",
+            "list_schedule_runs",
             "list_schedules",
             "create_schedule",
             "update_schedule",
