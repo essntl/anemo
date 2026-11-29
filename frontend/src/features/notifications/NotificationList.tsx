@@ -152,9 +152,11 @@ export function NotificationList({ unread }: { unread: number }) {
   return (
     <InboxSection id="notifications" title={t('Notifications')} count={unread} tone="accent"
       actions={<>
+        {/* On a phone only the icon: with the words there was no room left for the title. */}
         <Button size="sm" variant="ghost" icon={<CheckCheck className="h-4 w-4" />} disabled={!unread}
+          aria-label={t('Mark all as read')} title={t('Mark all as read')} className="max-sm:w-10 max-sm:justify-center max-sm:px-0"
           loading={markRead.isPending} onClick={() => markRead.mutate(undefined)}>
-          {t('Mark all as read')}
+          <span className="max-sm:hidden">{t('Mark all as read')}</span>
         </Button>
         <ActionMenu actions={[{ label: t('Delete all'), icon: <Trash2 />, danger: true, onSelect: () => void clearAll() }]} />
       </>}>
@@ -169,7 +171,10 @@ export function NotificationList({ unread }: { unread: number }) {
               </button>
             ))}
           </div>
-          <div role="group" aria-label={t('Kind')} className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+          {/* On a phone the kinds have a row of their own, which scrolls sideways when they
+              don't fit (to the card's edges; py/-my keeps focus outlines from being cut). */}
+          <div role="group" aria-label={t('Kind')}
+            className="no-scrollbar flex min-w-0 flex-1 flex-wrap gap-1.5 max-sm:-mx-4 max-sm:-my-1 max-sm:basis-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1">
             <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)} className={chip(category === null)}>{t('Everything')}</button>
             {CATEGORIES.filter((c) => counts[c.id] > 0 || category === c.id).map((c) => {
               const Icon = ICONS[c.id]
