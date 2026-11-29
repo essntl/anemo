@@ -69,6 +69,38 @@ Artem (29 Nov, 20:04): the transitions between Chats and Inbox are nice, while t
 - switching Calendar views
 - Files folder navigation and a project switch
 
+### Inventory (29 Nov, before this round)
+
+How each part moved on `ui/xnav-followup` (#163), read from the code and checked in the browser.
+
+| Area | Before | Now |
+|---|---|---|
+| Changing page (rail, tab bar, More, links) | View transition on `.page`: old fades out 90 ms, new rises 6 px in 180 ms. Shell still. | The same, through one `navMotion()` decision for every route; `router.test.ts` fails if a route is drawn outside AppLayout's page column. |
+| Chats → a chat, Docs → a document, Code → a job, Runs → a run, Settings → a section (phone, upright tablet) | Chats → chat cross-faded like another page; within a page (`/code` → `/code/x`) nothing moved, the item cut in. Back: the same. | Push: the item slides in from the right over the list, which moves a third left and dims (280 ms, ease-in-out). Back (button or browser) pops the other way. The phone top bar slides with its page; the tab bar fades. |
+| Another item beside its list (desktop, landscape tablet) | `.swap-in` 140 ms fade of the item area. | Unchanged. |
+| Switches inside a page | Settings sections, chats, documents, Code jobs: `.swap-in`. Tasks List/Board, Code tabs, Calendar views, Files folders: cut. | `.swap-in` on Tasks List/Board and Code Job/Git/plugin tabs; Calendar view, week and month changes fade with `crossFade()` (FullCalendar keeps its state); another Files folder cross-fades its list. |
+| Dialogs | `.sheet`: pop-in from 0.96 (desktop), slide up (phone), out the same. `{x && <Dialog>}` dialogs used `<Lingering>`, except the documents tidy dialog. | Desktop dialogs grow from 0.98. Tidy dialog and the diagram viewer animate out too. |
+| Menus, popovers, selects | `.pop`: fade + scale from 0.96 at the anchor's origin. | Also move 4 px out of the side of their button (`data-side`). |
+| More sheet, sheets with detents, drawers, toasts | Slide/rise in and out (240/150 ms). | Unchanged; durations from the tokens. |
+| Lists | Only music queue/playlists (AnimatePresence) and chat messages (`.msg-in`) animated. Tasks, notifications, files: rows appeared and vanished; a completed task jumped to Finished. | `MotionList`: new rows fade and rise in, leaving rows fade while the rest close up (FLIP transforms, `popLayout`), moved rows glide. Tasks (buckets, Finished), Notifications, Files. A completed task shows its check first, then leaves. |
+| Loading | `placeholderData` on automations, calendar, code jobs, git, plugins, search, stats, usage. Activity, chat list search, Files folders, focus sessions, recent documents, memories, notifications and runs blanked while refetching. | `keepPreviousData` on those eight too. |
+| Press and hover | Hover backgrounds everywhere, spelled per component; press feedback only on the tab bar's + and the Calendar's +. | `press` (scale 0.96 while pressed, colours with the same timing) on Button, rail, tab bar, Segmented, ⋯ buttons, page-header actions and every square icon button; `press-row` (hover and pressed background) on 150 list rows and menu items. |
+| Timing | 9 different durations and 4 easings in classes and CSS, `duration-75…500` in 17 files. | Tokens (below); the scale lint rejects new one-offs. |
+| Reduced motion | Page transitions, sheets, menus, drawers and toasts cut with no animation. | Fades only: the same surfaces fade; nothing slides, grows or sweeps. `motion` components keep opacity, drop movement (`MotionConfig reducedMotion="user"`). |
+
+Animation class counts per feature, for the record: chat 148, code 120, plugins 85, sketch 52, music 45, documents 38, island 24, appearance 21, home 19 … tasks 13, files 11, calendar 5.
+
+### Decisions (implementation notes)
+
+- **Tokens.** `styles/app.css :root`: `--motion-fast 140`, `base 200`, `slow 300`, `meter 500`, `in 180`, `out 130`, `enter 240`, `leave 150`, `page-out 90`, `page-in 180`, `page-delay 60`, `push 280`, `morph 420` (ms); `--ease-out` (0.16, 1, 0.3, 1), `--ease-in`, `--ease-in-out`. Tailwind's default transition uses `fast` + `ease-out`. `lib/motion.ts` mirrors them (`duration`, `ease`) for `motion`. `scripts/lint-scale.mjs` rejects `duration-N`, `ease-[…]` and millisecond durations in CSS; ambient loops of a second or more (shimmer, gradient drift) may stay.
+- **Page transitions.** `app/pageTransition.ts navMotion(from, to, stacked)` returns `fade` (another page), `push`/`pop` (deeper into or back out of the same page below 1024 px; `/c/:id` counts as inside Chats), or `none` (same depth, a filter, or a wide screen where the list stays). `router.tsx` asks React Router for the view transition unless it's `none` or a dialog is open, and a router subscriber writes `html[data-nav]`, so browser Back slides the right way. `html[data-sliding]` exists only while a push/pop runs and gives the page and top bar a background (they have none, and the picture underneath showed through).
+- **Why view transitions and not `motion` for pages:** the shell never re-mounts and the outgoing page needs no extra React tree; the browser snapshots it. Browsers without them simply change page.
+- **Lists.** `components/ui/MotionList.tsx` (`MotionList`, `MotionItem`, `MotionLi`). `popLayout` takes a leaving row out of the flow at once so the others move by transform, never by height. The list is keyed by what it shows when all of it changes (a Files folder, once its data has arrived), so that is one cross-fade, not every row leaving.
+- **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.
+- **Not done:** edge swipe-back on touch (a nice-to-have); a shared-element morph for list → detail beyond Plugins; skeleton screens (the existing `DelayedLoading` shows text after a delay); a 4× CPU throttling measurement. Chat messages keep `.msg-in`, music keeps its own `Reorder`.
+
+**Videos** (Playwright `recordVideo`, `C:\Users\drift\xnav-motion\`, script `.local-env/tmp/xnav/record.mjs`): `rail-1440`, `tabs-390`, `push-chats-390`, `push-docs-390`, `push-code-390`, `push-tasks-390`, `more-sheet-390`, `menu-1440`, `menu-390`, `dialog-1440`, `dialog-390`, `tasks-complete-delete-1440`, `tasks-complete-delete-390`, `calendar-views-1440`, `calendar-views-390`, `files-1440`, `files-390`.
+
 ## 4. From the last review
 - Tablet-landscape Home lost the "Needs you" card in the #163 screenshot. Check it still shows when something needs you.
 
