@@ -33,7 +33,7 @@ export function CodeTabs({ tabs, tab, onTab, backTo }: { tabs: readonly PluginCo
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         </Link>
       )}
-      <div role="tablist" aria-label={t('What to show')} className="flex min-w-0 max-w-full overflow-x-auto rounded-lg bg-surface-2 p-0.5">
+      <div role="tablist" aria-label={t('What to show')} className="flex min-w-0 max-w-full overflow-x-auto rounded-lg bg-surface-2 p-0.5 pointer-coarse:py-1">
         {all.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => onTab(item.id)}
             // A plugin's own title is shown as it is (plugin texts aren't translated).

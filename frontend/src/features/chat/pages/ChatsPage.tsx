@@ -191,7 +191,7 @@ function AllChats() {
             <span className="max-md:sr-only">{t('New chat')}</span>
           </Button>
         }
-        chipsClassName="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
+        chipsClassName="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 max-sm:py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
         chips={
           <>
             <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
