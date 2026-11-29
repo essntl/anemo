@@ -93,6 +93,9 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
     } else if (u?.notice) {
       rows.push({ key: 'update', kind: 'update', title: t('An Anemo update is available'), detail: plural(u.behind_by, '{n} new change', '{n} new changes'), to: '/settings/advanced' })
     }
-    return { rows, ready: approvals.isSuccess && memory.isSuccess && automations.isSuccess && tasks.isSuccess }
-  }, [approvals.data, memory.data, automations.data, tasks.data, updates.data, plugins.data, scope, approvals.isSuccess, memory.isSuccess, automations.isSuccess, tasks.isSuccess])
+    // Ready once every source has answered, well or not: one that fails (an automation
+    // list that can't load) must not hide what the others found (spec 30 §3).
+    const settled = (q: { isPending: boolean }) => !q.isPending
+    return { rows, ready: settled(approvals) && settled(memory) && settled(automations) && settled(tasks) }
+  }, [approvals.data, memory.data, automations.data, tasks.data, updates.data, plugins.data, scope, approvals.isPending, memory.isPending, automations.isPending, tasks.isPending])
 }
