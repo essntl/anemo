@@ -22,6 +22,7 @@ import { BarChart } from './BarChart'
 import { Heatmap } from './Heatmap'
 import { HBars, Section, SplitBar, StatTile } from './parts'
 import { type RangeKind, rangeFor, toBars } from './ranges'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
 const count = (v: number) => String(Math.round(v))
@@ -47,10 +48,9 @@ export function StatsPage() {
       options={[{ value: 'week', label: t('Week') }, { value: 'month', label: t('Month') }, { value: 'half', label: t('6 months') }, { value: 'custom', label: t('Custom') }]} />
   )
   return (
-    <div className="mx-auto max-w-6xl p-4 md:px-8 md:pb-8 md:pt-2">
-      {/* The range sits in the top bar; a phone's bar has no room for it, so there it is the first row of the page. */}
-      <PageHeader title={t('Stats')}><div className="max-md:hidden">{rangeSwitch}</div></PageHeader>
-      <div className="mb-3 md:hidden">{rangeSwitch}</div>
+    <PageBody>
+      {/* The range is a chip, after the project's. */}
+      <PageHeader title={t('Stats')} chips={rangeSwitch} />
       <p className="mb-4 max-w-2xl text-sm text-muted">{project ? t('Your focus, tasks and projects over time in {project}.', { project: project.name }) : scope.kind === 'uncategorized' ? t('Your focus, tasks and projects over time, for what is in no project.') : t('Your focus, tasks and projects over time.')}</p>
       {kind === 'custom' && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
@@ -142,6 +142,6 @@ export function StatsPage() {
           </Section>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

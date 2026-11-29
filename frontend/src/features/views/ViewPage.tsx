@@ -9,9 +9,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Filter, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { api, errorMessage, unwrap } from '@/api/client'
-import { ActionMenu } from '@/components/ui/ActionMenu'
 import { confirmDialog, promptDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { Select } from '@/components/ui/Select'
@@ -228,11 +228,10 @@ export function ViewPage() {
   const onChange = (row: ViewRow, key: string, value: unknown) => setProperty.mutate({ row, key, value }, { onError: fail })
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-3 p-4 md:px-8 md:pb-8 md:pt-2">
+    <PageBody className="flex flex-col gap-3">
       <PageHeader title={v.name}
-        detail={rows.data ? plural(list.length, '{n} item', '{n} items') + (rows.data.truncated ? '+' : '') : undefined}
-        after={
-          <ActionMenu actions={[
+        count={rows.data ? plural(list.length, '{n} item', '{n} items') + (rows.data.truncated ? '+' : '') : undefined}
+        menu={[
             { label: t('Rename'), icon: <Pencil />, onSelect: () => void rename() },
             { label: t('Change what it shows'), icon: <Filter />, onSelect: () => void editFilters() },
             v.pinned
@@ -240,7 +239,6 @@ export function ViewPage() {
               : { label: t('Show in the sidebar'), icon: <Pin />, onSelect: () => update.mutate({ id: v.id, body: { pinned: true } }, { onError: fail, onSuccess: () => void view.refetch() }) },
             { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => void del() },
           ]} />
-        } />
       <div className="flex flex-wrap items-center gap-2">
         <Segmented label={t('Layout')} size="sm" value={v.layout} onChange={setLayout} options={LAYOUTS.map((l) => ({ value: l.value, label: t(l.label) }))} />
         <Select variant="pill" aria-label={t('Shows')} value={showsOf(v.query.types)}
@@ -266,6 +264,6 @@ export function ViewPage() {
       {list.length > 0 && v.layout === 'list' && <ListLayout rows={list} definitions={definitions} />}
       {list.length > 0 && v.layout === 'table' && <TableLayout view={v} rows={list} definitions={definitions} onChange={onChange} />}
       {list.length > 0 && v.layout === 'board' && <BoardLayout view={v} rows={list} definitions={definitions} onChange={onChange} />}
-    </div>
+    </PageBody>
   )
 }

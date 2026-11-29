@@ -38,6 +38,7 @@ import { ScriptsTab } from './components/ScriptsTab'
 import { AutomationTriggers, WaitingChats } from './components/Triggers'
 import { type AutomationTemplate, TEMPLATES } from './templates'
 import { Lingering } from '@/components/ui/Lingering'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
 function AutomationCard({ automation, onEdit, highlight }: { automation: Automation; onEdit: () => void; highlight?: string | null }) {
@@ -195,26 +196,28 @@ export function AutomationsPage() {
   const newScript = () => setEditingScript({ automation: null })
   const empty = automations.isSuccess && (tab === 'agent' ? items : scripts).length === 0
 
-  // The New button follows the tab; a phone's top bar has room for a short, smaller one.
+  // The page's button (in the top bar) follows the tab; a phone's has room for a short one.
   // While the list is empty the button is in the empty state instead, so it isn't shown twice.
   const newButton = tab === 'script'
     ? (
-        <Button variant="primary" size={desktop ? 'md' : 'sm'} icon={<Plus className="h-4 w-4" />} aria-label={t('New script')} onClick={newScript}>
+        <Button variant="primary" size="sm" icon={<Plus className="h-4 w-4" />} aria-label={t('New script')} onClick={newScript}>
           {desktop ? t('New script') : t('New##automation')}
         </Button>
       )
-    : <NewAutomationButton label={desktop ? t('New automation') : t('New##automation')} small={!desktop} templates={templates} onNew={newAutomation} />
+    : <NewAutomationButton label={desktop ? t('New automation') : t('New##automation')} small templates={templates} onNew={newAutomation} />
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-1">
-      {/* On a phone the button sits in the top bar: a little in from its edge, like the title. */}
-      <PageHeader title={t('Automations')} inline={desktop}>{!empty && (desktop ? newButton : <div className="mr-2">{newButton}</div>)}</PageHeader>
-      {/* The tabs come first and stay put; what each tab is about is said under them. */}
-      <Segmented kind="tabs" controls="automations-tab" label={t('Kind of automation')} value={tab} onChange={setTab} className="mb-3"
-        options={[
-          { value: 'agent', label: t('Automations##agent') },
-          { value: 'script', label: scripts.some((s) => s.script_pending) ? <>{t('Scripts')} <span className="text-warning">●</span></> : t('Scripts'), ariaLabel: t('Scripts') },
-        ]} />
+    <PageBody>
+      {/* The tabs are the page's chips and stay put; what each tab is about is said under them. */}
+      <PageHeader title={t('Automations')} primary={!empty && newButton}
+        chipsClassName="mb-3 flex items-center gap-2"
+        chips={
+          <Segmented kind="tabs" controls="automations-tab" label={t('Kind of automation')} value={tab} onChange={setTab}
+            options={[
+              { value: 'agent', label: t('Automations##agent') },
+              { value: 'script', label: scripts.some((s) => s.script_pending) ? <>{t('Scripts')} <span className="text-warning">●</span></> : t('Scripts'), ariaLabel: t('Scripts') },
+            ]} />
+        } />
       <p className="mb-4 max-w-2xl text-sm text-muted">
         {tab === 'agent'
           ? rich('Things an agent does by itself on a schedule, and reports back as a <a>notification</a>.', { a: (c) => <Link to="/notifications" className="text-accent underline">{c}</Link> })
@@ -278,6 +281,6 @@ export function AutomationsPage() {
 
       <Lingering value={editing}>{(shown) => <AutomationDialog automation={shown.automation} template={shown.template} onClose={() => setEditing(null)} />}</Lingering>
       <Lingering value={editingScript}>{(shown) => <ScriptDialog automation={shown.automation} onClose={() => setEditingScript(null)} />}</Lingering>
-    </div>
+    </PageBody>
   )
 }

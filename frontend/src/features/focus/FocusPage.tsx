@@ -4,8 +4,8 @@
  * Space starts and pauses, R resets, S skips, + adds a minute.
  */
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
-import { BellRing, Check, ChevronDown, Clock, Flame, Plus, Settings2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { BarChart3, BellRing, Check, ChevronDown, Clock, Flame, Plus, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Segmented } from '@/components/ui/Segmented'
@@ -25,6 +25,7 @@ import { PHASE_LABEL, type Phase } from './timer'
 import { timerActions, useTimer, useTimerStore } from './timerStore'
 import { useSettings } from '@/features/settings/api'
 import { useToggleDone } from '@/features/tasks/useToggleDone'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
 
@@ -96,6 +97,7 @@ function DoneButton() {
 }
 
 export function FocusPage() {
+  const navigate = useNavigate()
   const timer = useTimer()
   const [showSettings, setShowSettings] = useState(false)
   useShortcut('focus.toggle', () => timerActions.toggle())
@@ -104,10 +106,8 @@ export function FocusPage() {
   useShortcut('focus.addMinute', () => timerActions.addMinute())
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Focus')}>
-        <Link to="/stats" className="shrink-0 text-sm font-medium text-accent hover:underline">{t('Stats')}</Link>
-      </PageHeader>
+    <PageBody>
+      <PageHeader title={t('Focus')} menu={[{ label: t('Stats'), icon: <BarChart3 />, onSelect: () => void navigate('/stats') }]} />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="flex flex-col items-center bg-linear-to-b from-accent-soft/60 to-card to-55% px-4 py-6 lg:min-h-[34rem] lg:justify-center">
@@ -161,6 +161,6 @@ export function FocusPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageBody>
   )
 }

@@ -27,6 +27,7 @@ import {
 } from './api'
 import { MemoryDialog } from './MemoryDialog'
 import { Lingering } from '@/components/ui/Lingering'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { msg, rich, t } from '@/lib/i18n'
 
@@ -134,16 +135,14 @@ export function MemoryPage() {
   const items = memories.data ?? []
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Memory')}>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} aria-label={t('Add memory')} onClick={() => setEditing({ memory: null })}
-            className="max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:rounded-full max-sm:px-0 max-sm:[&>span]:sr-only">
-            <span>{t('Add memory')}</span>
+    <PageBody>
+      <PageHeader title={t('Memory')}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ memory: null })}>
+            <span className="max-md:sr-only">{t('Add memory')}</span>
           </Button>
-          <ActionMenu actions={[{ label: t('Export all (JSON)'), icon: <Download />, download: memoryExportUrl }]} />
-        </div>
-      </PageHeader>
+        }
+        menu={[{ label: t('Export all (JSON)'), icon: <Download />, download: memoryExportUrl }]} />
       <p className="mb-4 max-w-2xl text-sm text-muted">
         {rich('What the assistant remembers about you across conversations. You can change or delete anything. <a>Settings</a>', { a: (c) => <Link to="/settings/memory" className="text-accent underline">{c}</Link> })}
         </p>
@@ -192,6 +191,6 @@ export function MemoryPage() {
       </div>
 
       <Lingering value={editing}>{(shown) => <MemoryDialog memory={shown.memory} onClose={() => setEditing(null)} />}</Lingering>
-    </div>
+    </PageBody>
   )
 }

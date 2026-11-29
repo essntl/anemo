@@ -22,6 +22,7 @@ import { useProfiles } from '@/features/profiles/api'
 import { useModels } from '@/features/providers/api'
 import { useShareDialog } from '@/features/shares/shareStore'
 import { type Project, useDeleteProject, useProjects, useSaveProject } from '@/features/tasks/api'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { plural, t } from '@/lib/i18n'
 
@@ -167,12 +168,13 @@ export function ProjectsPage() {
   const [editing, setEditing] = useState<{ project: Project | null } | null>(null)
   const all = projects.data ?? []
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Projects')}>
-        <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ project: null })}>
-          {t('New project')}
-        </Button>
-      </PageHeader>
+    <PageBody>
+      <PageHeader title={t('Projects')}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ project: null })}>
+            <span className="max-md:sr-only">{t('New project')}</span>
+          </Button>
+        } />
       <p className="mb-4 max-w-2xl text-sm text-muted">{t('Each project has its own chats, tasks, calendar, documents and files.')}</p>
       {projects.error && <p className="mb-2 text-sm text-error">{errorMessage(projects.error)}</p>}
       {projects.isSuccess && all.length === 0 ? (
@@ -188,6 +190,6 @@ export function ProjectsPage() {
           <ProjectDialog project={shown.project} nextColor={COLORS[all.length % COLORS.length]} onClose={() => setEditing(null)} />
         )}
       </Lingering>
-    </div>
+    </PageBody>
   )
 }

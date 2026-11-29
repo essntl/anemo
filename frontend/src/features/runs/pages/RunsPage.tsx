@@ -13,6 +13,7 @@ import { formatCost, formatDuration, formatWhen } from '@/lib/format'
 import { msg, plural, t } from '@/lib/i18n'
 import { type RunKindFilter, type RunListItem, type RunStatusFilter, useRuns } from '../api'
 import { RunStatusBadge } from '../components/RunStatusBadge'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
 const STATUS_OPTIONS: { value: RunStatusFilter; label: string }[] = [
@@ -81,23 +82,24 @@ export function RunsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Runs')} />
+    <PageBody>
+      <PageHeader title={t('Runs')}
+        chips={
+          <>
+            <Select variant="pill" aria-label={t('Status')} value={status} options={STATUS_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+              onValueChange={(v) => setParam('status', v, 'all')} />
+            <Select variant="pill" aria-label={t('Kind')} value={kind} options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+              onValueChange={(v) => setParam('kind', v, 'agent')} />
+          </>
+        } />
       <p className="mb-4 max-w-2xl text-sm text-muted">{t('What your agents did: every step, tool call, approval and file change.')}</p>
 
-      {/* The search, then the two filters as small pills next to each other. */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <form className="relative w-full md:w-auto md:min-w-48 md:flex-1" onSubmit={(e) => { e.preventDefault(); setParam('q', query.trim(), '') }}>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} onBlur={() => setParam('q', query.trim(), '')}
-            placeholder={t('Search requests')} aria-label={t('Search requests')}
-            className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
-        </form>
-        <Select variant="pill" aria-label={t('Status')} value={status} options={STATUS_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-          onValueChange={(v) => setParam('status', v, 'all')} />
-        <Select variant="pill" aria-label={t('Kind')} value={kind} options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-          onValueChange={(v) => setParam('kind', v, 'agent')} />
-      </div>
+      <form className="relative mb-4" onSubmit={(e) => { e.preventDefault(); setParam('q', query.trim(), '') }}>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} onBlur={() => setParam('q', query.trim(), '')}
+          placeholder={t('Search requests')} aria-label={t('Search requests')}
+          className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+      </form>
 
       {runs.isError && <p className="text-sm text-error">{errorMessage(runs.error)}</p>}
       {runs.isSuccess && items.length === 0 && (
@@ -114,6 +116,6 @@ export function RunsPage() {
           </Button>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

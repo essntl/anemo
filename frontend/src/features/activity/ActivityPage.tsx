@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { confirmDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
 import { toast } from '@/components/ui/toast'
@@ -221,28 +222,30 @@ export function ActivityPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Activity')} />
+    <PageBody>
+      <PageHeader title={t('Activity')}
+        chips={
+          <>
+            <Filter label={t('Who')} value={actorKind} options={ACTOR_FILTERS} onChange={(v) => set('actor', v)} />
+            <Filter label={t('What')} value={objectType} options={OBJECT_FILTERS} onChange={(v) => set('object_type', v)} />
+            <Filter label={t('When')} value={range} options={TIME_FILTERS} onChange={(v) => set('time', v)} />
+            {objectId && (
+              <span className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft pl-3 pr-1 text-sm text-accent">
+                {t('History of one item')}
+                <button type="button" aria-label={t('Show everything')} onClick={() => set('object_id', '')} className="rounded-full p-1 hover:bg-surface-hover">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+          </>
+        } />
       <p className="mb-3 max-w-2xl text-sm text-muted">{t('What was changed, by whom, and Undo where it can be put back. Kept for 90 days.')}</p>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Filter label={t('Who')} value={actorKind} options={ACTOR_FILTERS} onChange={(v) => set('actor', v)} />
-        <Filter label={t('What')} value={objectType} options={OBJECT_FILTERS} onChange={(v) => set('object_type', v)} />
-        <Filter label={t('When')} value={range} options={TIME_FILTERS} onChange={(v) => set('time', v)} />
-        {objectId && (
-          <span className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft pl-3 pr-1 text-sm text-accent">
-            {t('History of one item')}
-            <button type="button" aria-label={t('Show everything')} onClick={() => set('object_id', '')} className="rounded-full p-1 hover:bg-surface-hover">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </span>
-        )}
-      </div>
       <Card className="p-0">{body}</Card>
       {activity.hasNextPage && (
         <div className="mt-3 flex justify-center">
           <Button variant="secondary" loading={activity.isFetchingNextPage} onClick={() => void activity.fetchNextPage()}>{t('Show more')}</Button>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

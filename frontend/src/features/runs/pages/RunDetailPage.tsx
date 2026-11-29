@@ -3,6 +3,7 @@
  * (time, tokens, cost), and the activity timeline with the final answer.
  * While the run is active it follows the live event stream.
  */
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -77,7 +78,7 @@ export function RunDetailPage() {
   const limits = data.limits as { max_steps?: number; max_runtime_s?: number } | null
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
+    <PageBody>
       <PageHeader title={t('Run')} />
       <Link to="/runs" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
         <ArrowLeft className="h-4 w-4" /> {t('Runs')}
@@ -165,6 +166,6 @@ export function RunDetailPage() {
           </div>
         ) : null}
       </div>
-    </div>
+    </PageBody>
   )
 }
