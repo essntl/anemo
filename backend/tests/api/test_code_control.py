@@ -592,7 +592,9 @@ async def test_the_tools_go_with_the_page(authed):
     offered = {t.name for t in FakeAdapter.requests[-1].tools}
     assert set(code_tools.CODE_TOOL_NAMES) <= offered
     navigation = (await authed.get("/api/settings")).json()["navigation"]
-    navigation["more"].remove("code")
+    # Code is on the rail by default (spec 28); take it from wherever it is.
+    for place in ("pinned", "more"):
+        navigation[place] = [p for p in navigation[place] if p != "code"]
     navigation["off"].append("code")
     assert (await authed.put("/api/settings/navigation", json=navigation)).status_code == 200
     script("hello again", [TextDelta("Hi."), Done("end")])
