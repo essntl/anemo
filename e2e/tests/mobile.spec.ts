@@ -364,7 +364,7 @@ test('Chats on a phone: the list full screen; a chat opens over it and back retu
     await expect(page).toHaveURL(/\/chats$/)
 
     // The All chats page (filters, archive, several at once) is behind the ⋯ menu.
-    await page.getByRole('button', { name: 'Page actions' }).tap()
+    // The page's only other action: a button of its own (spec 30).
     await page.getByRole('button', { name: 'Select and manage chats' }).tap()
     await expect(page).toHaveURL(/\/chats\?all=1$/)
     await expect(page.getByRole('heading', { level: 1, name: 'All chats' })).toBeVisible()
@@ -791,9 +791,10 @@ test('the Island sits in the top bar, at the right where that end is free, and p
       return Math.abs(Math.round(pill.x + pill.width / 2 - width / 2))
     }).toBeLessThanOrEqual(2)
     await expect(island).toHaveAttribute('data-mode', 'compact', { timeout: 10_000 })
-    // The Trash is in the page's ⋯ (spec 28 §1): the bar holds New task and the ⋯ only.
-    await expect(bar.getByRole('button', { name: 'Trash' })).toHaveCount(0)
-    await expect(bar.getByRole('button', { name: 'Page actions' })).toBeVisible()
+    // The Trash is the page's only other action on a phone: a button of its own, not a "⋯"
+    // that holds one item (spec 30).
+    await expect(bar.getByRole('button', { name: 'Trash' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Page actions' })).toHaveCount(0)
     await island.getByRole('button', { name: /Show controls/ }).tap()
     await island.getByRole('button', { name: 'Pause music' }).tap()
     await expect(island.getByRole('button', { name: 'Play music' })).toBeVisible()

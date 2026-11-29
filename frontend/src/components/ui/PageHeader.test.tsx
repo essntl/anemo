@@ -93,7 +93,7 @@ describe('PageHeader', () => {
 
   it('without a top bar (or inline) shows it all in place, chips under the title', () => {
     render(
-      <PageHeader title="Automations" count="3" primary={<Button>New</Button>} menu={[{ label: 'Export', icon: <Pencil /> }]}
+      <PageHeader title="Automations" count="3" primary={<Button>New</Button>} menu={[{ label: 'Export', icon: <Pencil /> }, { label: 'Import', icon: <Pencil /> }]}
         chips={<button type="button">Scripts</button>} />,
     )
     const heading = screen.getByRole('heading', { level: 1, name: 'Automations' })
@@ -101,6 +101,23 @@ describe('PageHeader', () => {
     expect(within(row).getByRole('button', { name: 'New' })).toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Page actions' })).toBeInTheDocument()
     expect(row.nextElementSibling).toBe(screen.getByRole('group', { name: 'Filters' }))
+  })
+})
+
+describe('PageHeader with a single secondary action (spec 30)', () => {
+  it('shows it as a button of its own, not a "⋯" that holds one item', async () => {
+    const onSelect = vi.fn()
+    render(<PageHeader title="Tasks" menu={[{ label: 'Trash', icon: <Pencil />, onSelect }]} />)
+    expect(screen.queryByRole('button', { name: 'Page actions' })).not.toBeInTheDocument()
+    const trash = screen.getByRole('button', { name: 'Trash' })
+    expect(trash).toHaveAttribute('title', 'Trash')
+    await userEvent.click(trash)
+    expect(onSelect).toHaveBeenCalledOnce()
+  })
+
+  it('keeps an on/off action pressed or not', () => {
+    render(<PageHeader title="Code" menu={[{ label: 'Full width', icon: <Pencil />, checked: true }]} />)
+    expect(screen.getByRole('button', { name: 'Full width' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

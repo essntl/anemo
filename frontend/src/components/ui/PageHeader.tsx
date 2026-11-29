@@ -2,6 +2,7 @@ import { useContext, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '@/lib/i18n'
 import { ActionMenu, type MenuAction } from './ActionMenu'
+import { cn } from '@/lib/cn'
 import { ScopeChipContext } from './pageChips'
 import { getSlots, subscribe } from './topBarSlots'
 
@@ -66,8 +67,11 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
   const buttons = children || primary || actions ? (
     <>
       {children}
-      {primary}
-      {actions && <ActionMenu actions={actions} label={menuLabel ?? t('Page actions')} />}
+      {/* On a phone the primary button is its icon alone: a round button as tall as the
+          others in the bar, not a square block (spec 30). */}
+      {primary && <span className="contents max-md:[&>button]:h-9 max-md:[&>button]:w-9 max-md:[&>button]:justify-center max-md:[&>button]:rounded-full max-md:[&>button]:px-0">{primary}</span>}
+      {/* No "⋯" that holds a single item (spec 30): that item is the button itself. */}
+      {actions && actions.length === 1 ? <SoleAction action={actions[0]} /> : actions && <ActionMenu actions={actions} label={menuLabel ?? t('Page actions')} />}
     </>
   ) : null
   const row = <PageChips className={chipsClassName}>{chips}</PageChips>
@@ -107,5 +111,25 @@ export function PageChips({ children, className }: { children?: ReactNode; class
       {scope}
       {children}
     </div>
+  )
+}
+
+/** A page's only secondary action, as an icon button (its name is its label and tooltip). */
+function SoleAction({ action }: { action: MenuAction }) {
+  const cls = cn('relative touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text [&>svg]:h-4.5 [&>svg]:w-4.5',
+    action.danger ? 'text-error' : action.checked ? 'text-accent' : 'text-muted')
+  if (action.download || action.href) {
+    return (
+      <a href={action.download ?? action.href} download={action.download ? '' : undefined} target={action.href ? '_blank' : undefined}
+        rel={action.href ? 'noreferrer noopener' : undefined} aria-label={action.label} title={action.label} className={cls}>
+        {action.icon}
+      </a>
+    )
+  }
+  return (
+    <button type="button" aria-label={action.label} title={action.label} onClick={() => action.onSelect?.()}
+      aria-pressed={action.checked === undefined ? undefined : action.checked} className={cls}>
+      {action.icon}
+    </button>
   )
 }

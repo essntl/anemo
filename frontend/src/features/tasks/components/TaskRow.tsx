@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Bell, CalendarDays, Check, ChevronRight, CornerDownRight, Flag, ListChecks, ListTree, Lock, PanelRightOpen, Repeat,
+  Bell, CalendarDays, Check, CornerDownRight, Flag, ListChecks, ListTree, Lock, NotebookText, Repeat,
   Timer, Trash2,
 } from 'lucide-react'
 import { ActionMenu } from '@/components/ui/ActionMenu'
@@ -181,18 +181,14 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
             <ListTree className={cn('h-4 w-4', showSubtasks && 'text-accent')} />
           </button>
         )}
-        {hasNotes && (
-          <button type="button" aria-expanded={expanded} aria-label={t('Notes of “{title}”', { title: task.title })} title={expanded ? t('Hide notes') : t('Show notes')}
-            onClick={() => onToggleNotes(task.id)} className={cn(side, 'hover:text-text')}>
-            <ChevronRight className={cn('h-4 w-4 transition-transform', expanded && 'rotate-90')} />
-          </button>
-        )}
+        {/* One way in (spec 30): the row opens the task; its other actions, the notes among
+            them, are in the ⋯ (a › beside the ⋯ read as a second way in). */}
         {!finished && (
           <ActionMenu label={t('More for “{title}”', { title: task.title })}
             className="-my-1 h-8 w-8 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target pointer-coarse:opacity-100"
             actions={[
               { label: t('Focus on this'), icon: <Timer />, onSelect: () => focusOnTask(task) },
-              { label: t('Open'), icon: <PanelRightOpen />, onSelect: () => onOpen(task) },
+              ...(hasNotes ? [{ label: expanded ? t('Hide notes') : t('Show notes'), icon: <NotebookText />, onSelect: () => onToggleNotes(task.id) }] : []),
             ]} />
         )}
         {finished && (
