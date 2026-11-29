@@ -17,6 +17,10 @@ ToolName = Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[a-zA-Z
 # Defaults for new automations (existing ones keep None: the agent's own limits).
 DEFAULT_MAX_TOOL_CALLS = 30
 DEFAULT_MAX_RUNTIME_S = 5 * 60
+# A run with the full toolset sends ~30k tokens per request: a cap below this would stop
+# it before it could do anything.
+MIN_TOKEN_CAP = 10_000
+MAX_TOKEN_CAP = 100_000_000
 
 
 class ChangeCheck(BaseModel):
@@ -44,6 +48,10 @@ class AutomationIn(BaseModel):
     tool_allowlist: list[ToolName] | None = Field(None, max_length=200)
     max_tool_calls: int | None = Field(DEFAULT_MAX_TOOL_CALLS, ge=1, le=500)
     max_runtime_s: int | None = Field(DEFAULT_MAX_RUNTIME_S, ge=30, le=24 * 3600)
+    # Caps on one run with its sub-agents (input tokens, cached included, plus output;
+    # the cost where the provider or the price table gives it). None: no cap.
+    max_tokens: int | None = Field(None, ge=MIN_TOKEN_CAP, le=MAX_TOKEN_CAP)
+    max_cost_usd: float | None = Field(None, gt=0, le=1000)
     chat_retention_days: int | None = Field(None, ge=1, le=3650)  # None: kept
     # Tools that reach other people that its runs may use without asking.
     contact_tools_allowed: list[ToolName] = Field(default_factory=list, max_length=20)
@@ -77,6 +85,8 @@ class AutomationPatch(BaseModel):
     tool_allowlist: list[ToolName] | None = Field(None, max_length=200)
     max_tool_calls: int | None = Field(None, ge=1, le=500)
     max_runtime_s: int | None = Field(None, ge=30, le=24 * 3600)
+    max_tokens: int | None = Field(None, ge=MIN_TOKEN_CAP, le=MAX_TOKEN_CAP)
+    max_cost_usd: float | None = Field(None, gt=0, le=1000)
     chat_retention_days: int | None = Field(None, ge=1, le=3650)
     contact_tools_allowed: list[ToolName] | None = Field(None, max_length=20)
     change_check: list[ChangeCheck] | None = Field(None, max_length=5)
@@ -133,6 +143,8 @@ class AutomationOut(BaseModel):
     tool_allowlist: list[str] | None = None
     max_tool_calls: int | None = None
     max_runtime_s: int | None = None
+    max_tokens: int | None = None
+    max_cost_usd: float | None = None
     chat_retention_days: int | None = None
     contact_tools_allowed: list[str] = []
     change_check: list[ChangeCheck] | None = None
@@ -203,6 +215,45 @@ class RunEvent(BaseModel):
     coalesced: int = 1  # how many events this one firing stands for
 
 
+class RunUsage(BaseModel):
+    """Tokens and cost of a run (with its sub-agents) or of several runs."""
+
+    input_tokens: int = 0  # cached ones included
+    output_tokens: int = 0
+    cached_tokens: int = 0  # read from the provider's prompt cache (cheaper)
+    cache_write_tokens: int = 0  # written to it
+    # USD where the provider or the price table gives it; None: not known for any of it.
+    cost_usd: float | None = None
+    cost_unknown: bool = False  # some of it has no price (no pricing, a subscription)
+    # Claude subscription: what it would have cost on the API (information only).
+    api_equivalent_cost_usd: float | None = None
+
+    @property
+    def tokens(self) -> int:
+        """What max_tokens counts: input (cached included) and output."""
+        return self.input_tokens + self.output_tokens
+
+
+class SubagentUsage(BaseModel):
+    """A sub-agent of an automation run: its task and what it used."""
+
+    run_id: uuid.UUID
+    parent_run_id: uuid.UUID | None
+    depth: int
+    task: str  # trimmed
+    status: str
+    usage: RunUsage
+
+
+class AutomationUsageOut(BaseModel):
+    """An automation's runs over the last days: how many, and what they used."""
+
+    automation_id: uuid.UUID
+    days: int
+    runs: int
+    usage: RunUsage
+
+
 class AutomationRunOut(BaseModel):
     """One run in an automation's run log."""
 
@@ -219,6 +270,9 @@ class AutomationRunOut(BaseModel):
     # How long it took, as the chat shows it: finished_at - started_at - waiting_ms.
     timing: RunTiming
     event: RunEvent | None = None  # trigger "event": which event started it
+    # What it used, its sub-agents included, and each sub-agent on its own.
+    usage: RunUsage = Field(default_factory=lambda: RunUsage())
+    subagents: list[SubagentUsage] = []
 
 
 # -- scripts (docs/specs/08-automation-scripts.md) ----------------------------------------

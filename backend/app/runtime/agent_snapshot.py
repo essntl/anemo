@@ -92,9 +92,17 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
         # And nobody watches the clock: the user's cap for scheduled runs applies.
         cap = (await automations.protections(db)).max_run_minutes * 60
         runtime = automation.max_runtime_s or settings.limits.max_runtime_s
-        own: dict[str, int] = {"max_runtime_s": min(runtime, cap)}
+        own: dict[str, int | float] = {"max_runtime_s": min(runtime, cap)}
         if automation.max_tool_calls is not None:
             own["max_tool_calls"] = automation.max_tool_calls  # its own limit, not the agent's
+        if automation.max_tokens is not None:
+            own["max_tokens"] = automation.max_tokens
+        if automation.max_cost_usd is not None:
+            # The lower of its cap and the agent's own cost limit.
+            agent_cost = settings.limits.max_cost_usd
+            own["max_cost_usd"] = min(
+                automation.max_cost_usd, agent_cost or automation.max_cost_usd
+            )
         limits = settings.limits.model_copy(update=own)
         settings = settings.model_copy(update={"plan_review": "off", "limits": limits})
     sub = run.options.get("subagent")
@@ -233,7 +241,9 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
             "contacts_allowed": list(automation.contact_tools_allowed or []),
             # With limits of its own, a run that reaches one fails.
             "limit_fails": automation.max_tool_calls is not None
-            or automation.max_runtime_s is not None,
+            or automation.max_runtime_s is not None
+            or automation.max_tokens is not None
+            or automation.max_cost_usd is not None,
         }
         if automation
         else inherited,

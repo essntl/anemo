@@ -138,8 +138,20 @@ def limit_message(limit: str, limits: Limits, *, own: bool = False) -> str:
         return f"Stopped after {limits.max_tool_calls} tool calls (the limit for agent runs)."
     if limit == "time":
         return f"Stopped: the run reached its time limit ({limits.max_runtime_s // 60} min)."
+    if limit == "cost" and own:
+        return (
+            f"Stopped: the run reached this automation's cost cap "
+            f"(${limits.max_cost_usd:.2f}, sub-agents included)."
+        )
     if limit == "cost":
         return f"Stopped: the run reached its cost limit (${limits.max_cost_usd:.2f})."
+    if limit == "tokens" and own:
+        return (
+            f"Stopped: the run reached this automation's token cap "
+            f"({limits.max_tokens:,} tokens, sub-agents included)."
+        )
+    if limit == "tokens":
+        return f"Stopped: the run reached its token limit ({limits.max_tokens:,} tokens)."
     return f"Stopped after {limits.max_consecutive_errors} failed or blocked actions in a row."
 
 
@@ -185,6 +197,8 @@ class AgentRun:
         # policy snapshot: which tools reach other people without asking, whether a limit
         # fails the run. None for other runs.
         self.automation = automation
+        owner = (automation or {}).get("id")
+        self.automation_id_for_usage = uuid.UUID(owner) if owner else automation_id
         # Which model session this run continues (claude_code), and the turn context
         # of its user message (see runtime/turn_context.py).
         self.session_key = session_key
@@ -288,6 +302,8 @@ class AgentRun:
             return "time"
         if limits.max_cost_usd is not None and totals.get("cost_usd", 0.0) >= limits.max_cost_usd:
             return "cost"
+        if limits.max_tokens is not None and subagents.tokens_used(totals) >= limits.max_tokens:
+            return "tokens"
         if totals.get("consecutive_errors", 0) >= limits.max_consecutive_errors:
             return "errors"
         return None
@@ -304,7 +320,14 @@ class AgentRun:
         totals = dict(run.totals)
         for part in used if isinstance(used, list) else [used]:
             rec = usage.record(
-                db, model, part, kind, run_id=run.id, conversation_id=run.conversation_id
+                db,
+                model,
+                part,
+                kind,
+                run_id=run.id,
+                conversation_id=run.conversation_id,
+                # Its automation, also for a sub-agent: the per-automation totals.
+                automation_id=self.automation_id_for_usage,
             )
             totals["input_tokens"] = totals.get("input_tokens", 0) + (part.input_tokens or 0)
             totals["output_tokens"] = totals.get("output_tokens", 0) + (part.output_tokens or 0)
@@ -344,7 +367,8 @@ class AgentRun:
         if options.get("compact_first"):
             await self._compact_first(uuid.UUID(options["compact_first"]))
         outcome = await self.run()
-        if outcome.startswith("limit:") and outcome != "limit:cost":
+        # A cap on spending: no wrap-up, which would spend more.
+        if outcome.startswith("limit:") and outcome not in ("limit:cost", "limit:tokens"):
             await self._wrap_up(outcome.removeprefix("limit:"))
         return outcome
 

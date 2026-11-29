@@ -46,10 +46,13 @@ from app.features.automations.schemas import (
     AutomationOut,
     AutomationPatch,
     AutomationRunOut,
+    AutomationUsageOut,
     ChangeCheck,
     PendingApproval,
     RunChange,
     RunEvent,
+    RunUsage,
+    SubagentUsage,
 )
 from app.features.conversations.models import ChatMessage, Conversation
 from app.features.documents import service as documents
@@ -64,6 +67,7 @@ from app.features.settings import service as settings_service
 from app.features.settings.sections import AutomationSettings
 from app.features.tasks.models import Project
 from app.features.triggers import events as trigger_events
+from app.features.usage.models import UsageRecord
 from app.jobs import queue
 from app.jobs.models import Job
 from app.workspace import files
@@ -240,6 +244,8 @@ async def automation_out(db: AsyncSession, a: Automation) -> AutomationOut:
         tool_allowlist=a.tool_allowlist,
         max_tool_calls=a.max_tool_calls,
         max_runtime_s=a.max_runtime_s,
+        max_tokens=a.max_tokens,
+        max_cost_usd=a.max_cost_usd,
         chat_retention_days=a.chat_retention_days,
         contact_tools_allowed=list(a.contact_tools_allowed or []),
         change_check=[ChangeCheck.model_validate(c) for c in a.change_check]
@@ -282,12 +288,111 @@ async def run_log(
         stmt = stmt.where(Run.id == run_id)
     found = list(await db.scalars(stmt))
     counts = await runs.tool_call_counts(db, (r.id for r in found))
-    return [run_log_entry(r, counts.get(r.id, 0)) for r in found]
+    subs = await subagents_of(db, [r.id for r in found])
+    return [run_log_entry(r, counts.get(r.id, 0), subs.get(r.id, [])) for r in found]
 
 
-def run_log_entry(run: Run, tool_calls: int = 0) -> AutomationRunOut:
+TASK_CHARS = 200  # of a sub-agent's task, in the run log
+
+
+def run_usage(run: Run) -> RunUsage:
+    """What a run used, its sub-agents included (they are charged to it when they end,
+    runtime/subagents.charge_parent)."""
+    t = run.totals or {}
+
+    def both(key: str) -> int:
+        return int(t.get(key) or 0) + int(t.get(f"child_{key}") or 0)
+
+    cost = t.get("cost_usd")
+    equivalent = float(t.get("api_equivalent_cost_usd") or 0) + float(
+        t.get("child_api_equivalent_cost_usd") or 0
+    )
+    return RunUsage(
+        input_tokens=both("input_tokens"),
+        output_tokens=both("output_tokens"),
+        cached_tokens=both("cache_read_tokens"),
+        cache_write_tokens=both("cache_creation_tokens"),
+        cost_usd=round(float(cost), 6) if cost is not None else None,
+        cost_unknown=bool(t.get("cost_unknown")),
+        api_equivalent_cost_usd=round(equivalent, 6) if equivalent else None,
+    )
+
+
+async def subagents_of(
+    db: AsyncSession, run_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[SubagentUsage]]:
+    """The sub-agents (at any depth) of these runs, oldest first, by top-level run."""
+    if not run_ids:
+        return {}
+    rows = await db.scalars(
+        select(Run).where(Run.root_run_id.in_(run_ids)).order_by(Run.created_at)
+    )
+    out: dict[uuid.UUID, list[SubagentUsage]] = {}
+    for child in rows:
+        assert child.root_run_id is not None
+        out.setdefault(child.root_run_id, []).append(
+            SubagentUsage(
+                run_id=child.id,
+                parent_run_id=child.parent_run_id,
+                depth=child.depth,
+                task=_clip(child.request, TASK_CHARS),
+                status=child.status,
+                usage=run_usage(child),
+            )
+        )
+    return out
+
+
+async def usage_totals(
+    db: AsyncSession, days: int, automation_id: uuid.UUID | None = None
+) -> list[AutomationUsageOut]:
+    """What each automation's runs used over the last `days` days, from the usage records:
+    they stay when a run and its chat are deleted (retention). A record names its
+    automation (sub-agents' too); older ones only through their run. Runs are counted by
+    their chats (a run's sub-agents share it)."""
+    since = _now() - timedelta(days=days)
+    owner = func.coalesce(UsageRecord.automation_id, Run.automation_id)
+    stmt = (
+        select(
+            owner,
+            func.count(func.distinct(UsageRecord.conversation_id)),
+            func.coalesce(func.sum(UsageRecord.input_tokens), 0),
+            func.coalesce(func.sum(UsageRecord.output_tokens), 0),
+            func.coalesce(func.sum(UsageRecord.cached_tokens), 0),
+            func.coalesce(func.sum(UsageRecord.cache_creation_tokens), 0),
+            func.sum(UsageRecord.cost_usd),
+            func.bool_or(UsageRecord.cost_usd.is_(None)),
+        )
+        .select_from(UsageRecord)
+        .outerjoin(Run, Run.id == UsageRecord.run_id)
+        .where(UsageRecord.ts >= since, owner.is_not(None))
+        .group_by(owner)
+    )
+    if automation_id is not None:
+        stmt = stmt.where(owner == automation_id)
+    return [
+        AutomationUsageOut(
+            automation_id=owner_id,
+            days=days,
+            runs=n,
+            usage=RunUsage(
+                input_tokens=int(inp),
+                output_tokens=int(out),
+                cached_tokens=int(cached),
+                cache_write_tokens=int(written),
+                cost_usd=round(float(cost), 6) if cost is not None else None,
+                cost_unknown=bool(unknown),
+            ),
+        )
+        for owner_id, n, inp, out, cached, written, cost, unknown in (await db.execute(stmt)).all()
+    ]
+
+
+def run_log_entry(
+    run: Run, tool_calls: int = 0, subagents: list[SubagentUsage] | None = None
+) -> AutomationRunOut:
     """One line of the automation's run log, with how long the run took (`tool_calls`:
-    how many calls it made)."""
+    how many calls it made) and what it used (`subagents`: its sub-agents)."""
     return AutomationRunOut(
         run_id=run.id,
         status=run.status,
@@ -301,6 +406,8 @@ def run_log_entry(run: Run, tool_calls: int = 0) -> AutomationRunOut:
         error=(run.error or {}).get("message"),
         timing=runs.run_timing(run, tool_calls),
         event=_event_of(run),
+        usage=run_usage(run),
+        subagents=subagents or [],
     )
 
 
@@ -415,6 +522,8 @@ async def create(db: AsyncSession, data: AutomationIn, *, created_by: str = "use
         tool_allowlist=_names(data.tool_allowlist),
         max_tool_calls=data.max_tool_calls,
         max_runtime_s=data.max_runtime_s,
+        max_tokens=data.max_tokens,
+        max_cost_usd=data.max_cost_usd,
         chat_retention_days=data.chat_retention_days,
         contact_tools_allowed=_names(data.contact_tools_allowed) or None,
         change_check=_checks(data.change_check),
@@ -459,7 +568,14 @@ async def update(db: AsyncSession, automation: Automation, data: AutomationPatch
         automation.state_note = (data.state_note or "").strip() or None
     if "tool_allowlist" in fields:
         automation.tool_allowlist = _names(data.tool_allowlist)
-    for name in ("max_tool_calls", "max_runtime_s", "chat_retention_days", "run_anyway_hours"):
+    for name in (
+        "max_tool_calls",
+        "max_runtime_s",
+        "max_tokens",
+        "max_cost_usd",
+        "chat_retention_days",
+        "run_anyway_hours",
+    ):
         if name in fields:
             setattr(automation, name, getattr(data, name))
     if "contact_tools_allowed" in fields:
