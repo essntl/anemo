@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -66,6 +67,10 @@ class Automation(Base, IdMixin, TimestampMixin):
     # Its own limits; a run that reaches one fails. None: the agent's limits, as before.
     max_tool_calls: Mapped[int | None] = mapped_column(Integer)
     max_runtime_s: Mapped[int | None] = mapped_column(Integer)
+    # Caps on what one run (with its sub-agents) may use: tokens (input, cached included,
+    # plus output) and cost in USD. None: no cap.
+    max_tokens: Mapped[int | None] = mapped_column(Integer)
+    max_cost_usd: Mapped[float | None] = mapped_column(Numeric(10, 4, asdecimal=False))
     # Run chats are deleted this many days after the run. None: kept.
     chat_retention_days: Mapped[int | None] = mapped_column(Integer)
     # Tools that reach other people which its runs may use without asking (by name).

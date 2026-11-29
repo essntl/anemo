@@ -21,6 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.profiles.models import AgentProfile
+from app.features.providers.models import Model, Provider
 from app.features.runs import service as runs
 from app.features.runs.models import ACTIVE_STATUSES, TERMINAL_STATUSES, Run, ToolCall
 from app.jobs import queue
@@ -52,12 +53,29 @@ def remaining_budget(parent: Run, limits: Limits, active_s: float) -> dict[str, 
     cost = None
     if limits.max_cost_usd is not None:
         cost = max(limits.max_cost_usd - float(totals.get("cost_usd", 0.0)), 0.0)
+    tokens = None
+    if limits.max_tokens is not None:
+        tokens = max(limits.max_tokens - tokens_used(totals), 1000)
     return {
         "max_steps": max(limits.max_steps - steps_used, 1),
         "max_tool_calls": max(limits.max_tool_calls - int(totals.get("tool_calls", 0)), 1),
         "max_runtime_s": max(int(limits.max_runtime_s - active_s), 10),
         "max_cost_usd": cost,
+        "max_tokens": tokens,
     }
+
+
+# The run's token counters; a sub-agent's are added to its parent's child_<key>.
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens")
+
+
+def tokens_used(totals: dict[str, Any]) -> int:
+    """What a max_tokens limit counts: input (cached included) and output tokens, the
+    run's own and its sub-agents'."""
+    return sum(
+        int(totals.get(key) or 0) + int(totals.get(f"child_{key}") or 0)
+        for key in ("input_tokens", "output_tokens")
+    )
 
 
 def clamp_limits(own: Limits, budget: dict[str, Any]) -> Limits:
@@ -67,12 +85,16 @@ def clamp_limits(own: Limits, budget: dict[str, Any]) -> Limits:
         cost = min(cost, own.max_cost_usd)
     elif cost is None:
         cost = own.max_cost_usd
+    tokens = budget.get("max_tokens")
+    if tokens is None or (own.max_tokens is not None and own.max_tokens < tokens):
+        tokens = own.max_tokens
     return own.model_copy(
         update={
             "max_steps": min(own.max_steps, int(budget["max_steps"])),
             "max_tool_calls": min(own.max_tool_calls, int(budget["max_tool_calls"])),
             "max_runtime_s": min(own.max_runtime_s, int(budget["max_runtime_s"])),
             "max_cost_usd": cost,
+            "max_tokens": tokens,
         }
     )
 
@@ -91,6 +113,52 @@ async def find_profile(db: AsyncSession, name: str | None, parent: Run) -> uuid.
     return found
 
 
+MAX_LISTED_MODELS = 30  # in the refusal for a model that isn't there
+
+
+def _label(model: Model, provider: Provider) -> str:
+    return f"{model.display_name} · {provider.name}"
+
+
+async def find_model(db: AsyncSession, name: str | None) -> uuid.UUID | None:
+    """The model a sub-agent was asked to use: one set up in Settings > Providers &
+    Models that is on and can use tools (an agent needs them), found by its name, its
+    key, "name · provider" or its id. None: the model it gets anyway. Refuses an unknown
+    or ambiguous name with the names it may use."""
+    if not name or not name.strip():
+        return None
+    rows = (
+        await db.execute(
+            select(Model, Provider)
+            .join(Provider, Provider.id == Model.provider_id)
+            .where(Model.enabled, Provider.enabled)
+            .order_by(Provider.name, Model.display_name)
+        )
+    ).all()
+    usable = [
+        (m, p)
+        for m, p in rows
+        if m.capabilities.get("tools") and m.capabilities.get("chat", True) is not False
+    ]
+    wanted = name.strip().lower()
+    found = [
+        (m, p)
+        for m, p in usable
+        if wanted in (m.display_name.lower(), m.model_key.lower(), _label(m, p).lower(), str(m.id))
+    ]
+    if len(found) == 1:
+        model_id: uuid.UUID = found[0][0].id
+        return model_id
+    if found:
+        same = "; ".join(_label(m, p) for m, p in found)
+        raise SpawnRefused(f"Several models are called '{name}': {same}. Name one of them.")
+    labels = [_label(m, p) for m, p in usable]
+    listing = "; ".join(labels[:MAX_LISTED_MODELS]) or "none"
+    if len(labels) > MAX_LISTED_MODELS:
+        listing += f"; and {len(labels) - MAX_LISTED_MODELS} more"
+    raise SpawnRefused(f"There is no model '{name}' a sub-agent can use. Models: {listing}.")
+
+
 async def spawn(
     db: AsyncSession,
     parent: Run,
@@ -100,6 +168,7 @@ async def spawn(
     max_depth: int,
     budget: dict[str, Any],
     tools: list[str] | None = None,
+    model_name: str | None = None,
 ) -> Run:
     """Create and queue a sub-agent run. Adds to the caller's transaction.
     Raises SpawnRefused when a cap is reached."""
@@ -123,6 +192,8 @@ async def spawn(
             "Do the rest yourself."
         )
     profile_id = await find_profile(db, profile_name, parent)
+    # A model it was asked for; otherwise the parent's choice, then the profile's default.
+    model_id = await find_model(db, model_name) or parent.requested_model_id
     snapshot = parent.policy or {}
     child = Run(
         kind="agent",
@@ -133,7 +204,7 @@ async def spawn(
         root_run_id=root_id,
         depth=depth,
         profile_id=profile_id,
-        requested_model_id=parent.requested_model_id,
+        requested_model_id=model_id,
         request=task[:2000],
         transcript=[Message(role="user", content=[TextBlock(text=task)]).model_dump()],
         options={
@@ -181,6 +252,19 @@ def charge_parent(parent: Run, child: Run) -> None:
     )
     if used.get("cost_usd"):
         totals["cost_usd"] = round(float(totals.get("cost_usd", 0.0)) + float(used["cost_usd"]), 6)
+    # Tokens are kept apart from the run's own (its totals say what its own requests
+    # used), and add up across levels: the child's own and its sub-agents'.
+    for key in TOKEN_KEYS:
+        theirs = int(used.get(key) or 0) + int(used.get(f"child_{key}") or 0)
+        if theirs:
+            totals[f"child_{key}"] = int(totals.get(f"child_{key}") or 0) + theirs
+    equivalent = float(used.get("api_equivalent_cost_usd") or 0) + float(
+        used.get("child_api_equivalent_cost_usd") or 0
+    )
+    if equivalent:
+        totals["child_api_equivalent_cost_usd"] = round(
+            float(totals.get("child_api_equivalent_cost_usd") or 0) + equivalent, 6
+        )
     if used.get("cost_unknown"):
         totals["cost_unknown"] = True
     parent.totals = totals
