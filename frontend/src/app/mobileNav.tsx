@@ -3,11 +3,11 @@
  * (MobileTabBar); a conversation, which has no tab bar, has a back button and a
  * new-chat button in its own header.
  */
+import { useSyncExternalStore } from 'react'
 import { Link } from 'react-router'
 import { SquarePen } from 'lucide-react'
-import { topBarEnd, topBarStart } from '@/components/ui/topBarSlots'
+import { getColumn, subscribeColumn, topBarEnd, topBarStart } from '@/components/ui/topBarSlots'
 import { cn } from '@/lib/cn'
-import { ScopeControl } from './ScopeControl'
 import { t } from '@/lib/i18n'
 
 const iconButton =
@@ -22,29 +22,34 @@ export function NewChatButton({ className }: { className?: string }) {
 }
 
 /**
- * The bar at the top of every page (a conversation has its own): the page's title on the
- * left and its buttons on the right (a page fills both with <PageHeader>), with the
- * middle kept free for the Dynamic Island, which floats over it (on a phone it moves to
- * the right end when the page has no buttons there). A phone has no menu button here:
- * the tab bar along the bottom is on every page that has this bar.
+ * The bar at the top of every page (a conversation has its own): the page's title and
+ * count on the left and its buttons on the right (a page fills both with <PageHeader>),
+ * with the middle kept free for the Dynamic Island, which floats over it (on a phone it
+ * moves to the right end when the page has no buttons there). A phone has no menu button
+ * here: the tab bar along the bottom is on every page that has this bar.
  *
- * `scoped`: the page filters by project; the chip that chooses (All projects, Uncategorized
- * or one project, kept per page) sits right after the title.
+ * While the page shows a content column (<PageBody>), the title and buttons line up with
+ * it (the column is centred in the page, as is the Island). The project chip of a page
+ * that filters by project is in the page's row of chips, not here (<PageChips>).
  * `phoneHidden`: the page has a header of its own on a phone (an open document, a Claude Code job).
  */
-export function TopBar({ scoped, phoneHidden }: { scoped?: boolean; phoneHidden?: boolean }) {
+export function TopBar({ phoneHidden }: { phoneHidden?: boolean }) {
+  const column = useSyncExternalStore(subscribeColumn, getColumn)
   // Each half stops short of the Island while it shows (.island-clear-left in app.css).
   const half = 'island-clear-left flex min-w-0 flex-1 [--island-gap:0.5rem] md:[--island-gap:1.75rem]'
   return (
     // overflow-x-clip: a page's buttons can never make the window scroll sideways.
-    <header className={cn('flex h-12 shrink-0 items-center gap-1 overflow-x-clip px-1.5 md:h-14 md:gap-3 md:px-8', phoneHidden && 'max-md:hidden')}>
-      <div className={cn(half, 'items-center gap-2.5 max-md:pl-2.5')}>
-        <div ref={topBarStart} className="flex min-w-0 items-center gap-2.5" />
-        {scoped && <ScopeControl />}
+    // min-h: a title on two lines makes the bar taller rather than being cut.
+    <header data-column={column ?? 'none'}
+      className={cn('flex min-h-12 shrink-0 items-center overflow-x-clip px-1.5 md:min-h-14 md:px-8', phoneHidden && 'max-md:hidden')}>
+      <div className={cn('flex min-w-0 flex-1 items-center gap-1 md:gap-3', column === 'content' && 'mx-auto max-w-content', column === 'chat' && 'mx-auto max-w-chat')}>
+        <div className={cn(half, 'items-center gap-2.5 max-md:pl-2.5')}>
+          <div ref={topBarStart} className="flex min-w-0 items-center gap-2.5" />
+        </div>
+        {/* On a phone the buttons take the room they need, at their full width (the Island
+            makes way for them, not they for it), and the title gets the rest. */}
+        <div ref={topBarEnd} className={cn(half, 'ml-auto items-center justify-end gap-1.5 max-md:flex-none max-md:whitespace-nowrap max-md:pr-1 max-md:*:shrink-0')} />
       </div>
-      {/* On a phone the buttons take the room they need, at their full width (the Island
-          makes way for them, not they for it), and the title gets the rest. */}
-      <div ref={topBarEnd} className={cn(half, 'ml-auto items-center justify-end gap-1.5 max-md:flex-none max-md:whitespace-nowrap max-md:pr-1 max-md:*:shrink-0')} />
     </header>
   )
 }

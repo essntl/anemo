@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { MoreHorizontal } from 'lucide-react'
+import { Check, MoreHorizontal } from 'lucide-react'
 import { useCloseOnScroll } from '@/hooks/useCloseOnScroll'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
@@ -16,6 +16,8 @@ export interface MenuAction {
   /** Renders a link that opens in a new tab (e.g. a track on YouTube). */
   href?: string
   danger?: boolean
+  /** An on/off choice (e.g. Full width): the item says whether it is on (`aria-pressed`) and shows a check. */
+  checked?: boolean
 }
 
 /**
@@ -103,9 +105,10 @@ function ActionList({ actions, large, onDone }: { actions: MenuAction[]; large: 
         {a.icon} {a.label}
       </a>
     ) : (
-      <button key={a.label} type="button" className={item(a.danger)}
+      <button key={a.label} type="button" className={item(a.danger)} aria-pressed={a.checked}
         onClick={() => { onDone(); a.onSelect?.() }}>
         {a.icon} {a.label}
+        {a.checked && <Check className="ml-auto text-accent" />}
       </button>
     ),
   )

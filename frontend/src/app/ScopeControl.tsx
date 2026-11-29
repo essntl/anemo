@@ -33,7 +33,7 @@ function Choice({ checked, mark, label, hint, onSelect }: {
  * What a page shows, as one button that names it and opens the choices: All projects
  * (the default), Uncategorized (only what is in no project), or one project. Each page
  * keeps its own choice (projectStore).
- * It is the small pill next to a page's title in the top bar.
+ * It is the first chip of the page's row of filters (<PageChips>).
  */
 export function ScopeControl({ className }: { className?: string }) {
   const navigate = useNavigate()
@@ -55,15 +55,14 @@ export function ScopeControl({ className }: { className?: string }) {
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      {/* A pill as tall as a small button; the area that takes a tap reaches a little past it on touch screens.
-          On a phone the title needs the room: the pill is its mark alone (the name is in its label). */}
+      {/* A pill as tall as the page's other filter pills; the area that takes a tap reaches a little past it on touch screens. */}
       <Popover.Trigger asChild>
           <button type="button" aria-label={t('Showing {what}', { what: label })} title={t('Choose what is shown: what is in no project, everything, or one project')}
-            className={cn('relative flex h-7 min-w-0 max-w-48 items-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium text-muted transition-colors max-md:shrink-0 md:shrink',
+            className={cn('relative flex h-8 min-w-0 max-w-48 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors',
               'hover:border-border-strong hover:text-text pointer-coarse:before:absolute pointer-coarse:before:-inset-2',
               open && 'border-border-strong text-text', className)}>
             <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">{mark}</span>
-            <span className="min-w-0 truncate max-md:hidden">{label}</span>
+            <span className="min-w-0 truncate">{label}</span>
             <ChevronDown className={cn('h-3 w-3 shrink-0 transition-transform', open && 'rotate-180')} />
           </button>
       </Popover.Trigger>

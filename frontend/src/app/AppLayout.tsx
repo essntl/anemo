@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Navigate, Outlet, useLocation, useMatches } from 'react-router'
 import { DialogHost } from '@/components/ui/DialogHost'
+import { ScopeChipContext } from '@/components/ui/pageChips'
 import { ToastHost } from '@/components/ui/ToastHost'
 import { ReauthDialog } from '@/features/auth/ReauthDialog'
 import { MoveChatsDialog } from '@/features/chat/components/MoveChatsDialog'
@@ -30,6 +31,7 @@ import type { RouteHandle } from './mobileNavStore'
 import { useNavigationKeys } from './navigationKeys'
 import { hasPanel, placeAt } from './placePanels'
 import { Rail } from './Rail'
+import { ScopeControl } from './ScopeControl'
 import { useSidebar } from './sidebarStore'
 import { useBackToClose } from './useBackToClose'
 import { useSheetSwipe } from './useSheetSwipe'
@@ -73,6 +75,7 @@ export function AppLayout() {
   const ownHeader = handles.some((h) => h?.ownMobileHeader)
   const ownPhoneHeader = handles.some((h) => h?.ownPhoneHeader)
   const scoped = SCOPED.some((p) => (p === '/' ? location.pathname === '/' : location.pathname === p || location.pathname.startsWith(`${p}/`)))
+  const scopeChip = useMemo(() => (scoped ? <ScopeControl /> : null), [scoped])
 
   return (
     <div className="flex h-full">
@@ -84,13 +87,16 @@ export function AppLayout() {
       {/* The page column. The Dynamic Island floats at the top centre of it (not of the
           window), over the page header; see features/island/Island.tsx. */}
       <div id="main-column" className="relative flex min-w-0 flex-1 flex-col">
-        {/* The project chip (All projects, Uncategorized, a project) by the title, on the pages it filters. */}
-        {!ownHeader && <TopBar scoped={scoped} phoneHidden={ownPhoneHeader} />}
+        {!ownHeader && <TopBar phoneHidden={ownPhoneHeader} />}
         <Island />
         {/* relative: anything absolutely placed inside a page is held (and clipped) here,
             so it can never make the whole window scroll. */}
         <main className="page relative min-h-0 flex-1 overflow-y-auto">
-          {off ? <Navigate to="/home" replace /> : <Outlet />}
+          {/* The project chip (All projects, Uncategorized, a project) leads the page's row of
+              chips (<PageChips>) on the pages that filter by project. */}
+          <ScopeChipContext.Provider value={scopeChip}>
+            {off ? <Navigate to="/home" replace /> : <Outlet />}
+          </ScopeChipContext.Provider>
         </main>
         {/* Phones: the tabs along the bottom (a conversation keeps that edge for its message box). */}
         {phone && !ownHeader && <MobileTabBar />}
