@@ -131,6 +131,8 @@ Reference: `frontend/src/features/stats/`.
 - **A request field with a default becomes required in TypeScript** (openapi-typescript).
   New optional fields on existing request models are `X | None = None`; after `make gen-api`
   also run `cd extension && npm run typecheck`.
+- **Touch screens**: size for `pointer-coarse:`, not width; a small control gets `touch-target`
+  (a 44 px hit area, `styles/app.css`; it needs a position and no clipping parent close by).
 - **Every new UI text needs uk and ru translations** (`src/locales/<lang>/<area>.ts`), or
   `locales.test.ts` fails.
 - **Import boundaries are enforced** (`lint-imports`, `npm run lint:imports`, the no-cycles
