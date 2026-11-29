@@ -89,7 +89,8 @@ test('runs page filters and settings show the new limits', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Status' }).click()
   await page.getByRole('option', { name: 'Failed' }).click()
   await expect(page).toHaveURL(/status=failed/)
-  await expect(page.getByRole('link', { name: 'Runs' }).first()).toBeVisible()
+  // Still the Runs page (the rail lists only the pinned places, and Runs is not one by default).
+  await expect(page.getByRole('heading', { name: 'Runs', exact: true })).toBeVisible()
 
   // Opening a run (if there is one) shows its numbers.
   const first = page.locator('a[href^="/runs/"]').first()

@@ -387,7 +387,7 @@ test('a document on a phone: small bars, one row of formatting, the panel slides
   const title = `E2E phone doc ${Math.random().toString(36).slice(2, 8)}`
   const doc = (await (await page.request.post('/api/documents', { data: { title } })).json()) as { id: string; path: string }
   try {
-    // The list: what is shown (Uncategorized, a project, All) is a line under the title, not a row of its own.
+    // The list: what is shown (All projects, Uncategorized, a project) is a chip by the title, not a row of its own.
     await page.goto('/documents')
     const bar = page.locator('#main-column > header')
     await expect(bar.getByRole('button', { name: /^Showing / })).toBeVisible()

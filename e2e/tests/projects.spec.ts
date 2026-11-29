@@ -31,7 +31,7 @@ test('the all-chats overview filters, sorts and changes several chats at once', 
   try {
     for (const name of ['Banana', 'apple', 'Cherry']) await createChat(page, { title: `${name} ${mark}` })
     await page.goto(`/chats?q=${mark}`)
-    // The same chats are also in the sidebar: look at the page itself.
+    // The same chats are also in the Chats panel: look at the page itself.
     const rows = page.getByRole('main').getByRole('link', { name: new RegExp(mark) })
     await expect(rows).toHaveCount(3)
 
@@ -90,25 +90,25 @@ test('the all-chats overview filters, sorts and changes several chats at once', 
   }
 })
 
-test('the pages are pinned above the chats, which are the only thing that scrolls', async ({ page }) => {
+test('the rail holds the pinned places, the launcher the rest; only the chat list scrolls', async ({ page }) => {
   await login(page)
-  const sidebar = page.locator('aside').first()
-  const pages = sidebar.getByRole('navigation', { name: 'Pages' })
-  // Six pages are always there; the other nine open from More.
-  await expect(pages.getByRole('link')).toHaveCount(6)
-  await expect(pages.getByRole('link', { name: 'Files', exact: true })).toBeVisible()
-  // The chat list takes the free height and scrolls by itself; the column around it does not.
-  const list = sidebar.getByLabel('Chats', { exact: true })
-  expect(await list.evaluate((el) => [getComputedStyle(el).flexGrow, getComputedStyle(el).overflowY])).toEqual(['1', 'auto'])
-  expect(await sidebar.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
-  await pages.getByRole('button', { name: 'More pages' }).click()
-  const more = page.getByRole('navigation', { name: 'More pages' })
-  await expect(more.getByRole('link')).toHaveCount(9)
-  // Short names in the card; the full one is the tooltip.
+  await page.goto('/chats')
+  const rail = page.getByRole('navigation', { name: 'Places' })
+  // Seven places are on the rail; the rest open from All (the launcher).
+  await expect(rail.getByRole('link')).toHaveCount(7)
+  await expect(rail.getByRole('link', { name: 'Documents', exact: true })).toBeVisible()
+  // Neither the rail nor the Chats panel scrolls as a whole: the chat list inside does.
+  const panel = page.getByTestId('context-panel')
+  expect(await panel.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+  expect(await rail.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+  await rail.getByRole('button', { name: 'All pages' }).click()
+  const more = page.getByTestId('launcher')
+  await expect(more.getByRole('region', { name: 'Work' }).getByRole('link')).toHaveCount(5)
+  // Short names on the tiles; the full one is the tooltip.
   await expect(more.getByRole('link', { name: 'Agents' })).toHaveAttribute('title', 'Profiles & Skills')
-  // A page from More joins the list while you are on it.
   await more.getByRole('link', { name: 'Focus' }).click()
-  await expect(pages.getByRole('link', { name: 'Focus' })).toBeVisible()
+  await expect(page).toHaveURL(/\/focus$/)
+  await expect(more).toHaveCount(0)
 })
 
 test('a project narrows the chat list, and new chats start in it', async ({ page }) => {
@@ -134,13 +134,16 @@ test('a project narrows the chat list, and new chats start in it', async ({ page
     await createChat(page, { title: inside, project_id: projectId })
     await createChat(page, { title: outside })
 
-    // Choose the project in the sidebar: only its chats are listed.
-    const sidebar = page.locator('aside').first()
-    const switcher = sidebar.getByRole('button', { name: /^Showing / })
+    // Choose the project with the chip by the title of a new chat (part of Chats): only its
+    // chats are listed in the Chats panel, whose chip for it is on.
+    await page.goto('/')
+    const switcher = page.locator('#main-column > header').getByRole('button', { name: /^Showing / })
+    await expect(switcher).toHaveAccessibleName('Showing All projects')
     await switcher.click()
     await page.getByRole('menuitemradio', { name }).click()
-    await expect(sidebar.getByRole('button', { name: `Showing ${name}` })).toBeVisible()
-    const chats = sidebar.getByLabel('Chats', { exact: true })
+    await expect(page.getByRole('button', { name: `Showing ${name}` })).toBeVisible()
+    const chats = page.getByTestId('context-panel')
+    await expect(chats.getByRole('group', { name: 'Project' }).getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(chats.getByRole('link', { name: inside })).toBeVisible()
     await expect(chats.getByRole('link', { name: outside })).toHaveCount(0)
 
@@ -155,16 +158,17 @@ test('a project narrows the chat list, and new chats start in it', async ({ page
     expect(chat.project_id).toBe(projectId)
 
     // Uncategorized: only what is in no project.
+    await page.goto('/')
     await switcher.click()
     await page.getByRole('menuitemradio', { name: 'Uncategorized' }).click()
     await expect(chats.getByRole('link', { name: outside })).toBeVisible()
     await expect(chats.getByRole('link', { name: inside })).toHaveCount(0)
 
-    // All: everything together.
-    await switcher.click()
-    await page.getByRole('menuitemradio', { name: 'All', exact: true }).click()
+    // All, the panel's first chip: everything together.
+    await chats.getByRole('group', { name: 'Project' }).getByRole('button', { name: 'All', exact: true }).click()
     await expect(chats.getByRole('link', { name: outside })).toBeVisible()
     await expect(chats.getByRole('link', { name: inside })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Showing All projects' })).toBeVisible()
   } finally {
     await deleteChats(page, name)
     if (projectId) await page.request.delete(`/api/projects/${projectId}`)
