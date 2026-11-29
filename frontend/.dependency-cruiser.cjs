@@ -26,9 +26,9 @@ module.exports = {
       severity: 'error',
       comment:
         'app/ puts the features together (router, layout, sidebar); a feature must not depend on that. ' +
-        'The shared stores in app/ (projectStore, sidebarStore, mobileNav) are fine.',
+        'The shared stores in app/ (projectStore, sidebarStore, recentStore, mobileNav) are fine.',
       from: { path: '^src/features/' },
-      to: { path: '^src/app/', pathNot: '^src/app/(projectStore|sidebarStore|mobileNavStore|mobileNav)\\.tsx?$' },
+      to: { path: '^src/app/', pathNot: '^src/app/(projectStore|sidebarStore|recentStore|mobileNavStore|mobileNav)\\.tsx?$' },
     },
     {
       name: 'tests-are-not-imported',

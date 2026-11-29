@@ -41,6 +41,7 @@ import { HubList } from './HubList'
 import { NewTaskDialog } from '@/features/links/NewTaskDialog'
 import { documentLink } from '@/lib/appLinks'
 import { PropertiesBar, showsProperties } from './PropertiesBar'
+import { useRecordRecent } from '@/app/recentStore'
 
 function EditorSession({ doc, server, onServerChanged, onLoadOther, list }: SessionProps) {
   const navigate = useNavigate()
@@ -181,6 +182,8 @@ function EditorSession({ doc, server, onServerChanged, onLoadOther, list }: Sess
 
 export function DocumentEditor({ id, list }: { id: string; list?: ListToggle }) {
   const doc = useDocument(id)
+  // The launcher's Recent.
+  useRecordRecent(doc.data && { kind: 'document', id, title: doc.data.title, to: `/documents/${id}` })
   // The version being edited, and a counter that restarts the editing session.
   const [session, setSession] = useState<DocumentContent | null>(null)
   const [version, setVersion] = useState(0)

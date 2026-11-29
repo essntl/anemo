@@ -39,6 +39,7 @@ import { useFollowEnd } from './useFollowEnd'
 import { JobUsage } from './UsageMeter'
 import { LimitPanel } from './LimitPanel'
 import { type ResultInfo, buildTimeline, num, resultOf, todoProgress, toTodos } from './timeline'
+import { useRecordRecent } from '@/app/recentStore'
 
 function Fact({ icon, children, className }: { icon: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -391,6 +392,8 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
     return toThreads(jobs)[0]?.jobs ?? jobs
   }, [data])
   const latest = thread.at(-1)
+  // The launcher's Recent: the thread under its first job's title.
+  useRecordRecent(thread[0] && { kind: 'code', id: jobId, title: thread[0].title, to: `/code/${jobId}` })
   // A thread opens on its latest result, a running one on what it does now, and both
   // follow what comes until the user scrolls up.
   const { scroller, content, away, toEnd } = useFollowEnd()

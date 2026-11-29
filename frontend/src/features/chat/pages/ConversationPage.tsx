@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { AppWindow, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { MenuButton, NewChatButton } from '@/app/mobileNav'
+import { useRecordRecent } from '@/app/recentStore'
 import { fixRequest } from '@/components/diagrams/context'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
@@ -132,6 +133,8 @@ function Conversation() {
   }
   const qc = useQueryClient()
   const conversation = useConversation(conversationId)
+  // The launcher's Recent.
+  useRecordRecent(conversation.data && { kind: 'chat', id: conversation.data.id, title: conversation.data.title, to: `/c/${conversation.data.id}` })
   const messages = useMessages(conversationId)
   const settings = useSettings()
   const send = useSendTurn()

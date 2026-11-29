@@ -37,6 +37,7 @@ import { REMINDER_OPTIONS } from '../dates'
 import { askAboutSubtasks, openSubtasksLeft, parentCandidates } from '../relations'
 import { repeatOptions } from '../repeat'
 import { BlockedByEditor, ChecklistEditor, SubtaskList } from './TaskStructure'
+import { useRecordRecent } from '@/app/recentStore'
 
 // The notes editor (Tiptap, ~500 kB) is not loaded with the pages that can open a task
 // (Home, Tasks, Calendar), but once the browser is idle after them, so the first task
@@ -88,6 +89,8 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
   const detach = useDetachTaskSource()
   // The source fields as they are now (detaching clears them while the editor is open).
   const [synced, setSynced] = useState<Synced>(task ?? {})
+  // The launcher's Recent (an existing task; a new one has nothing to reopen yet).
+  useRecordRecent(task && { kind: 'task', id: task.id, title: task.title, to: `/tasks?task=${task.id}` })
   const saveProject = useSaveProject()
   const navigate = useNavigate()
   const [title, setTitle] = useState(task?.title ?? '')
