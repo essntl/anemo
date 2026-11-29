@@ -198,8 +198,9 @@ export function Board<T>({ label, columns, itemId, itemLabel, renderCard, onOpen
   return (
     <>
       <div ref={scroller} role="group" aria-label={label}
-        // No snapping while a card is dragged: the board scrolls a little at a time near its edges.
-        className={cn('-mx-1 flex snap-x scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain px-1 pb-2 md:snap-none', lifted ? 'snap-none' : 'snap-mandatory')}>
+        // Columns snap into place on phones and tablets (spec 28 §4), not from 1280px where they
+        // usually all fit; nor while a card is dragged: the board then scrolls a little at a time near its edges.
+        className={cn('-mx-1 flex snap-x scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain px-1 pb-2 xl:snap-none', lifted ? 'snap-none' : 'snap-mandatory')}>
         {columns.map((column, columnIndex) => {
           const isTarget = moving && target?.column === column.id
           const columnIds = ids(column)

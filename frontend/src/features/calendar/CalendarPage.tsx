@@ -41,8 +41,9 @@ import { MissingEventNotice } from './components/MissingEventNotice'
 import { SyncedEventContent } from './components/SyncedEventContent'
 import { isSynced, onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
+import { type CalendarView, defaultView, PORTRAIT_TABLET_QUERY } from './defaultView'
 
-type View = 'month' | 'week' | 'day' | 'agenda'
+type View = CalendarView
 /** The FullCalendar view behind each choice; a phone has no room for seven time columns. */
 const FC_VIEW: Record<View, { desktop: string; phone: string }> = {
   month: { desktop: 'dayGridMonth', phone: 'dayGridMonth' },
@@ -80,7 +81,11 @@ export function CalendarPage() {
   const startDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') ?? '') ? params.get('date')! : undefined
   const desktop = useMediaQuery(DESKTOP)
   const device = desktop ? 'desktop' : 'phone'
-  const [view, setView] = useState<View>(desktop ? 'month' : 'agenda')
+  const portraitTablet = useMediaQuery(PORTRAIT_TABLET_QUERY)
+  // Until a view is chosen on the switch, the one that suits the screen (and follows it when
+  // a tablet is turned); once chosen, that one.
+  const [chosen, setChosen] = useState<View | null>(null)
+  const view = chosen ?? defaultView({ desktop, portraitTablet })
   // Phone month: the day whose entries are listed under the grid.
   const [selected, setSelected] = useState(startDate ?? today())
   const phoneMonth = !desktop && view === 'month'
@@ -156,14 +161,15 @@ export function CalendarPage() {
     setParams((p) => { p.delete('event'); return p }, { replace: true })
   }
   const changeView = (next: View) => {
-    setView(next)
+    setChosen(next)
     api()?.changeView(FC_VIEW[next][device])
   }
-  // Turning a tablet or resizing the window: the same choice, in the other layout.
+  // Turning a tablet or resizing the window: the same choice, in the other layout (or the
+  // view that suits it, while none was chosen).
   useEffect(() => {
     api()?.changeView(FC_VIEW[view][device])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device])
+  }, [device, view])
   // A time grid opens at 7:00 (scrollTime only applies to the first view shown, and a
   // phone starts in the agenda).
   useEffect(() => {

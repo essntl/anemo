@@ -42,6 +42,13 @@ describe('the board', () => {
     expect(todo.querySelector('header')!.textContent).toBe('To do 2')
   })
 
+  it('scrolls its columns sideways inside its own box, snapping them into place below 1280px', () => {
+    setup(twoColumns())
+    const scroller = screen.getByRole('group', { name: 'Test board' })
+    expect(scroller).toHaveClass('overflow-x-auto', 'snap-x', 'snap-mandatory', 'xl:snap-none')
+    for (const column of screen.getAllByRole('region')) expect(column).toHaveClass('snap-start')
+  })
+
   it('opens a card with a click or Enter', () => {
     const { onOpen } = setup(twoColumns())
     fireEvent.click(cardEl('Card c'))
