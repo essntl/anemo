@@ -81,7 +81,7 @@ test('the tab bar: Home, Chats, the new chat, Tasks and More lead there; dialogs
     await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
     await page.goto('/home')
     const bar = page.getByRole('navigation', { name: 'Main' })
-    expect(await tabBar(page)).toEqual(['Home', 'Chats', '+', 'Tasks', 'More'])
+    await expect.poll(() => tabBar(page)).toEqual(['Home', 'Chats', '+', 'Tasks', 'More'])
     // Slim, along the bottom edge; no menu drawer any more.
     const box = (await bar.boundingBox())!
     expect(box.height).toBeLessThanOrEqual(60)
@@ -169,7 +169,8 @@ test('the phone tabs are chosen in Settings > Pages, and the bar follows', async
     await page.getByRole('option', { name: 'Calendar' }).tap()
     await expect.poll(async () => (await navigationOf(page)).phone_tabs).toEqual(['home', 'chats', 'calendar', 'more'])
     await page.goto('/home')
-    expect(await tabBar(page)).toEqual(['Home', 'Chats', '+', 'Calendar', 'More'])
+    // (once the settings have loaded: until then the bar has the default tabs)
+    await expect.poll(() => tabBar(page)).toEqual(['Home', 'Chats', '+', 'Calendar', 'More'])
 
     // More can move (choosing it in another slot swaps the two), never go.
     await page.goto('/settings/pages#phone-tabs')
@@ -603,7 +604,11 @@ test('installable: manifest, icons and a service worker that never caches /api',
 test('the Island sits in the top bar, at the right where that end is free, and plays and pauses', async ({ page, baseURL }) => {
   await ignoreAppEvents(page)
   await login(page)
+  // The default phone tabs: the Inbox is in More, Tasks a tab.
+  await useNavigationLock()
+  const before = await navigationOf(page)
   try {
+    await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
     await startMusic(page, baseURL!)
     const island = page.getByTestId('island')
     const bar = page.locator('#main-column > header')
@@ -616,7 +621,8 @@ test('the Island sits in the top bar, at the right where that end is free, and p
 
     // The Inbox has no buttons at the right of its bar: the Island moves there, and the
     // title and the line under it have the room (it is still playing).
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Inbox/ }).tap()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
+    await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /Inbox/ }).tap()
     await expect(title).toHaveText('Inbox')
     await expect.poll(async () => {
       const pill = (await island.boundingBox())!
@@ -628,8 +634,7 @@ test('the Island sits in the top bar, at the right where that end is free, and p
     expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 
     // Tasks has buttons there: the Island stays in the middle.
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
-    await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Tasks', exact: true }).tap()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Tasks' }).tap()
     await expect(title).toHaveText('Tasks')
     await expect.poll(async () => {
       const pill = (await island.boundingBox())!
@@ -645,6 +650,7 @@ test('the Island sits in the top bar, at the right where that end is free, and p
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   } finally {
     await removeTrack(page, baseURL!)
+    await page.request.put('/api/settings/navigation', { data: before })
   }
 })
 
