@@ -32,6 +32,7 @@ test('sketches: draw, autosave with an image, embed in a document', async ({ pag
   try {
     // Made from the list, with its title (an endless sheet by default).
     await page.goto('/documents')
+    await page.getByRole('button', { name: 'Page actions' }).click()
     await page.getByRole('button', { name: 'New sketch', exact: true }).click()
     await answerPrompt(page, title)
     await page.waitForURL(/\/documents\/[0-9a-f-]{36}$/)
@@ -62,7 +63,7 @@ test('sketches: draw, autosave with an image, embed in a document', async ({ pag
     await page.getByRole('textbox', { name: 'Find by title' }).fill('')
 
     // Embedded in a text document: its image shows, and the file has the sketch's address.
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await page.getByRole('button', { name: 'New document', exact: true }).click()
     await answerPrompt(page, docTitle)
     await page.waitForURL((url) => /\/documents\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(id))
     const docId = page.url().split('/').pop()!

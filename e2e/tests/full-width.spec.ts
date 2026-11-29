@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import { ignoreAppEvents, login, signOutAfterEach, useHomeLayout } from './helpers'
 
 /*
- * Full width (Settings > Appearance): the switch, a page's own button, and Home's free
+ * Full width (Settings > Appearance): the switch, a page's own (in its ⋯), and Home's free
  * grid (move and resize by mouse and keyboard; the places are saved and survive a reload).
  *
  * The appearance is kept on this device only ("Use a different appearance on this
@@ -96,11 +96,15 @@ test('full width: the setting, a page button, and Home as a free grid', async ({
     await expect(music).toHaveAttribute('data-place', '0,4,4,2')
     expect((await focus.boundingBox())!.width).toBeGreaterThan(slots.width) // the page is wider
 
-    // Home's own button switches just this page back, and on again.
+    // Home's own switch, in its ⋯, turns just this page back, and on again.
+    const menu = page.getByRole('button', { name: 'Page actions' })
     const toggle = page.getByRole('button', { name: 'Full width' })
+    await menu.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await toggle.click()
     await expect(grid).not.toHaveAttribute('data-grid', 'free')
+    await menu.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await toggle.click()
     await expect(grid).toHaveAttribute('data-grid', 'free')
 
@@ -147,7 +151,9 @@ test('full width: the setting, a page button, and Home as a free grid', async ({
 
     // The other pages with a button follow the setting too.
     await page.goto('/tasks')
+    await page.getByRole('button', { name: 'Page actions' }).click()
     await expect(page.getByRole('button', { name: 'Full width' })).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
   } finally {
     await page.request.put('/api/settings/home', { data: before })
   }

@@ -16,7 +16,7 @@ test('documents: write, autosave, outside changes, history and delete', async ({
   await login(page)
   try {
     await page.goto('/documents')
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await page.getByRole('button', { name: 'New document', exact: true }).click()
     await answerPrompt(page, title)
     await page.waitForURL(/\/documents\/[0-9a-f-]{36}$/)
     id = page.url().split('/').pop()!

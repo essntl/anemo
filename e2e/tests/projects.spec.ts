@@ -134,10 +134,10 @@ test('a project narrows the chat list, and new chats start in it', async ({ page
     await createChat(page, { title: inside, project_id: projectId })
     await createChat(page, { title: outside })
 
-    // Choose the project with the chip by the title of a new chat (part of Chats): only its
+    // Choose the project with the chip over a new chat (part of Chats): only its
     // chats are listed in the Chats panel, whose chip for it is on.
     await page.goto('/')
-    const switcher = page.locator('#main-column > header').getByRole('button', { name: /^Showing / })
+    const switcher = page.getByRole('main').getByRole('group', { name: 'Filters' }).getByRole('button', { name: /^Showing / })
     await expect(switcher).toHaveAccessibleName('Showing All projects')
     await switcher.click()
     await page.getByRole('menuitemradio', { name }).click()

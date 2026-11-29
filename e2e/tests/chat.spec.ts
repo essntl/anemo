@@ -175,10 +175,13 @@ test('file manager: create, edit, save, trash and restore', async ({ page }) => 
   const folder = `e2e-${Date.now()}`
   try {
     await page.goto('/files')
-    await page.getByRole('button', { name: 'Folder', exact: true }).click()
+    // New folder, New file and the Trash are in the page's ⋯.
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New folder' }).click()
     await answerPrompt(page, folder)
     await page.getByRole('button', { name: folder }).click()
-    await page.getByRole('button', { name: 'File', exact: true }).click()
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New file' }).click()
     await answerPrompt(page, 'note.md')
     await expect(page.getByText(`${folder}/note.md`).first()).toBeVisible()
 
@@ -199,6 +202,7 @@ test('file manager: create, edit, save, trash and restore', async ({ page }) => 
     await page.getByRole('button', { name: 'Delete' }).click()
     await confirmWith(page, 'Move to trash')
     await expect(page.getByRole('button', { name: 'note.md' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Page actions' }).click()
     await page.getByRole('button', { name: 'Trash', exact: true }).click()
     // Other tests' files may be in the trash too: restore this one.
     const ours = page.getByRole('dialog').locator('div').filter({ hasText: `${folder}/note.md` })

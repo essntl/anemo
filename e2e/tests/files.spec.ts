@@ -155,6 +155,7 @@ test('upload many files at once, and a whole folder with the folders inside it',
 
     // A folder keeps its structure.
     const folder = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Page actions' }).click()
     await page.getByRole('button', { name: 'Upload a folder' }).click()
     await (await folder).setFiles(join(disk, 'album'))
     await expect(row(page, 'album')).toBeVisible()

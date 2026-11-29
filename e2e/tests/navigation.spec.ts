@@ -130,9 +130,10 @@ test('Ctrl+\\ hides and shows the Chats panel; tapping Chats again brings it bac
   await expect(panel).toHaveCount(0)
 })
 
-test('the project chip by the title starts at All projects, and each page keeps its own', async ({ page }) => {
+test('the project chip leads the page's chips, starts at All projects, and each page keeps its own', async ({ page }) => {
   await login(page)
-  const header = page.locator('#main-column > header')
+  // The first of the page's filter chips, at the top of the page (spec 28 §1, A3).
+  const header = page.getByRole('main').getByRole('group', { name: 'Filters' })
   await page.goto('/tasks')
   const chip = header.getByRole('button', { name: /^Showing / })
   await expect(chip).toHaveAccessibleName('Showing All projects')

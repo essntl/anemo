@@ -354,7 +354,7 @@ test('Chats on a phone: the list full screen; a chat opens over it and back retu
     await expect(page).toHaveURL(/\/chats$/)
 
     // The All chats page (filters, archive, several at once) is behind the ⋯ menu.
-    await page.getByRole('button', { name: 'More actions' }).tap()
+    await page.getByRole('button', { name: 'Page actions' }).tap()
     await page.getByRole('button', { name: 'Select and manage chats' }).tap()
     await expect(page).toHaveURL(/\/chats\?all=1$/)
     await expect(page.getByRole('heading', { level: 1, name: 'All chats' })).toBeVisible()
@@ -524,10 +524,13 @@ test('files: open a file full screen, go back, and use the row menu', async ({ p
   const folder = `e2e-m-${Date.now()}`
   try {
     await page.goto('/files')
-    await page.getByRole('button', { name: 'Folder', exact: true }).click()
+    // New folder and New file are in the page's ⋯ (a sheet on a phone).
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New folder' }).click()
     await answerPrompt(page, folder)
     await page.getByRole('button', { name: folder, exact: true }).click()
-    await page.getByRole('button', { name: 'File', exact: true }).click()
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New file' }).click()
     await answerPrompt(page, 'note.md')
     // The editor takes the whole screen; the list is hidden until you go back.
     await expect(page.locator('.cm-content')).toBeVisible()
@@ -554,10 +557,11 @@ test('a document on a phone: small bars, one row of formatting, the panel slides
   const title = `E2E phone doc ${Math.random().toString(36).slice(2, 8)}`
   const doc = (await (await page.request.post('/api/documents', { data: { title } })).json()) as { id: string; path: string }
   try {
-    // The list: what is shown (All projects, Uncategorized, a project) is a chip by the title, not a row of its own.
+    // The list: what is shown (All projects, Uncategorized, a project) is the first of the
+    // page's chips, over the list; the bar stays small.
     await page.goto('/documents')
     const bar = page.locator('#main-column > header')
-    await expect(bar.getByRole('button', { name: /^Showing / })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('group', { name: 'Filters' }).getByRole('button', { name: /^Showing / })).toBeVisible()
     expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(48)
 
     await page.goto(`/documents/${doc.id}`)
@@ -772,9 +776,9 @@ test('the Island sits in the top bar, at the right where that end is free, and p
       return Math.abs(Math.round(pill.x + pill.width / 2 - width / 2))
     }).toBeLessThanOrEqual(2)
     await expect(island).toHaveAttribute('data-mode', 'compact', { timeout: 10_000 })
-    // On a phone the Trash is not in the bar, where it ran under the Island, but beside the view switch.
+    // The Trash is in the page's ⋯ (spec 28 §1): the bar holds New task and the ⋯ only.
     await expect(bar.getByRole('button', { name: 'Trash' })).toHaveCount(0)
-    await expect(page.getByRole('main').getByRole('button', { name: 'Trash' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Page actions' })).toBeVisible()
     await island.getByRole('button', { name: /Show controls/ }).tap()
     await island.getByRole('button', { name: 'Pause music' }).tap()
     await expect(island.getByRole('button', { name: 'Play music' })).toBeVisible()
