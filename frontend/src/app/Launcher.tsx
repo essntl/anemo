@@ -131,7 +131,8 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
         {tile.icon}
         {tile.badge && <span className="absolute -right-2 -top-2 scale-90 empty:hidden">{tile.badge}</span>}
       </span>
-      <span className="w-full text-sm font-medium leading-tight [overflow-wrap:anywhere] line-clamp-2">{narrow ? (tile.short ?? tile.label) : tile.label}</span>
+      {/* One line, never broken inside a word ("Automation / s"): too long, it ends in "…". */}
+      <span className={cn('w-full truncate font-medium leading-tight', narrow ? 'text-xs' : 'text-sm')}>{narrow ? (tile.short ?? tile.label) : tile.label}</span>
       {/* The rail's pin means nothing on a phone, which has no rail. */}
       {tile.pinned && !narrow && <Pin aria-label={t('On the rail')} className="absolute left-2 top-1.5 h-3 w-3 text-accent" />}
       {letters && letters.then && (

@@ -46,10 +46,16 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fade fixed inset-0 z-40 bg-black/35" />
         {/* .sheet: a pull bar on top, follows a pull down (useSheetSwipe); back closes it (useBackToClose). */}
+        {/* No search field focused on opening a touch screen: the keyboard would cover half
+            the sheet (spec 30); a tap on the field brings it. */}
         <RadixDialog.Content aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            if (window.matchMedia?.('(pointer: coarse)').matches) e.preventDefault()
+          }}
           className="sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-panel border border-border bg-card px-4 pt-2 shadow-float focus:outline-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <RadixDialog.Title className="sr-only">{t('More')}</RadixDialog.Title>
-          <div className="min-h-0 overflow-y-auto pt-1">
+          {/* Up and down only: a tile a little too wide must never make it scroll sideways. */}
+          <div className="min-h-0 overflow-y-auto overflow-x-hidden pt-1">
             <LauncherContent narrow onNavigate={() => onOpenChange(false)} />
           </div>
         </RadixDialog.Content>
