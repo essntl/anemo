@@ -1239,6 +1239,7 @@ class AgentRun:
                 task=args.task,
                 profile_name=args.profile,
                 tools=args.tools,
+                model_name=args.model,
                 max_depth=self.policy.limits.max_subagent_depth,
                 budget=subagents.remaining_budget(run, self.policy.limits, active),
             )

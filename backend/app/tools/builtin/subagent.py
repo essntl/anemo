@@ -19,6 +19,12 @@ class SubagentInput(BaseModel):
     profile: str | None = Field(
         None, max_length=100, description="Name of an agent profile to use (default: yours)"
     )
+    model: str | None = Field(
+        None,
+        max_length=200,
+        description="A model's name as in Settings > Providers & Models, e.g. a cheaper one "
+        "for simple reading. Default: the model it would get anyway (yours, or its profile's)",
+    )
     tools: list[str] | None = Field(
         None,
         max_length=60,
@@ -43,7 +49,8 @@ class RunSubagent(Tool):
 
     def actions(self, args: SubagentInput, ctx: ToolContext) -> list[Action]:
         task = args.task if len(args.task) <= 120 else args.task[:117] + "..."
-        who = f" ({args.profile})" if args.profile else ""
+        named = [n for n in (args.profile, args.model) if n]
+        who = f" ({', '.join(named)})" if named else ""
         return [
             Action(
                 capability=self.capability,
