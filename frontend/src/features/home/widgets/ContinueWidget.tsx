@@ -30,7 +30,7 @@ export function ContinueWidget({ item }: { item: WidgetLayout }) {
   return (
     <>
       <WidgetHeader title={t('Continue')} icon={<MessagesSquare />}>
-        <Link to="/chats" className="flex h-8 items-center px-1 text-sm font-medium text-accent hover:underline pointer-coarse:h-11">{t('All chats')}</Link>
+        <Link to="/chats" className="relative touch-target flex h-8 items-center px-1 text-sm font-medium text-accent hover:underline pointer-coarse:h-11">{t('All chats')}</Link>
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
         {empty && <p className="px-2 py-2 text-sm text-muted">{t('No chats yet.')}</p>}

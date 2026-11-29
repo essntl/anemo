@@ -67,7 +67,7 @@ function Chip({ on, label, color, large, onClick }: { on: boolean; label: string
     <button type="button" aria-pressed={on} onClick={onClick}
       className={cn('flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border font-medium transition-colors',
         // A phone's page: the area that takes a tap reaches into the gap around it (44px).
-        large ? 'relative h-10 max-w-44 px-3.5 text-base before:absolute before:inset-x-0 before:-inset-y-0.5' : 'h-7 max-w-36 px-2.5 text-sm pointer-coarse:h-9',
+        large ? 'relative h-10 max-w-44 px-3.5 text-base before:absolute before:inset-x-0 before:-inset-y-0.5' : 'relative h-7 max-w-36 px-2.5 text-sm touch-target pointer-coarse:h-9',
         on ? 'border-transparent bg-accent-soft text-accent' : 'border-border text-muted hover:border-border-strong hover:text-text')}>
       {color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
       <span className="truncate">{label}</span>

@@ -284,7 +284,7 @@ function Conversation() {
       {/* The title is a button: press it to rename the chat. */}
       {conversation.data ? (
         <button type="button" title={t('Rename')} aria-label={t('Rename “{title}”', { title: conversation.data.title })} onClick={() => void rename()}
-          className="-mx-1.5 min-w-0 truncate rounded-md px-1.5 py-1 font-semibold hover:bg-surface-hover">
+          className="-ml-1.5 min-w-0 truncate rounded-md px-1.5 py-1 font-semibold hover:bg-surface-hover pointer-coarse:min-h-11">
           {conversation.data.title}
         </button>
       ) : ' '}
@@ -422,7 +422,7 @@ function Conversation() {
           {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list
               (spec 28 §3, §4), or to the page of the app it was opened from. */}
           <Link to="/chats" onClick={back} aria-label={t('Back')} title={t('Back')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:h-10 md:w-10 lg:hidden">
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:h-10 md:w-10 lg:hidden pointer-coarse:h-11 pointer-coarse:w-11">
             <ChevronLeft className="h-5 w-5" />
           </Link>
           {!stacked && title}

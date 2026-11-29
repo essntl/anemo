@@ -91,7 +91,7 @@ function AnswerForm({ question }: { question: NonNullable<NeedsRow['question']> 
         <input value={own} onChange={(e) => setOwn(e.target.value)} aria-label={t('Your answer')}
           placeholder={question.options.length ? t('Or write your own answer…') : t('Your answer…')}
           className="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
-        <Button type="submit" size="icon" variant="secondary" className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10" aria-label={t('Send answer')} disabled={!own.trim() || decide.isPending}>
+        <Button type="submit" size="icon" variant="secondary" className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target" aria-label={t('Send answer')} disabled={!own.trim() || decide.isPending}>
           <Send className="h-3.5 w-3.5" />
         </Button>
       </form>

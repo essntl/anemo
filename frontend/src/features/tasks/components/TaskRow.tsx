@@ -152,18 +152,18 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
         }),
       () => undefined, // shown by the mutation's error state
     )
-  const side = '-my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-subtle hover:bg-surface-2 disabled:opacity-50 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10'
+  const side = '-my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-subtle hover:bg-surface-2 disabled:opacity-50 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
 
   return (
     <div ref={row} aria-current={linked || undefined} className={cn('rounded-control', linked && 'flash')}>
       <div className="group flex items-start gap-3 rounded-control px-2 py-(--list-row-y) hover:bg-surface-hover">
         <button type="button" role="checkbox" aria-checked={done} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
           onClick={() => void toggle(task)}
-          className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6',
+          className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
             done ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
           {done && <Check className="h-3 w-3" strokeWidth={3} />}
         </button>
-        <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
+        <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left pointer-coarse:min-h-11">
           <span className={cn('block break-words text-base', finished && 'text-muted line-through')}>
             {task.title}
           </span>
@@ -189,7 +189,7 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
         )}
         {!finished && (
           <ActionMenu label={t('More for “{title}”', { title: task.title })}
-            className="-my-1 h-8 w-8 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10 pointer-coarse:opacity-100"
+            className="-my-1 h-8 w-8 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target pointer-coarse:opacity-100"
             actions={[
               { label: t('Focus on this'), icon: <Timer />, onSelect: () => focusOnTask(task) },
               { label: t('Open'), icon: <PanelRightOpen />, onSelect: () => onOpen(task) },

@@ -43,7 +43,7 @@ export function RunningWidget({ item }: { item: WidgetLayout }) {
   return (
     <>
       <WidgetHeader title={t('Running')} icon={<SquareTerminal />}>
-        <Link to="/code" className="flex h-8 items-center px-1 text-sm font-medium text-accent hover:underline pointer-coarse:h-11">{t('Code')}</Link>
+        <Link to="/code" className="relative touch-target flex h-8 items-center px-1 text-sm font-medium text-accent hover:underline pointer-coarse:h-11">{t('Code')}</Link>
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
         {empty && <p className="px-2 py-2 text-sm text-muted">{t('Nothing running.')}</p>}

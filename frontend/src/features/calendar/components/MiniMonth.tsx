@@ -35,7 +35,7 @@ export function MiniMonth({ shown, today, onPick }: {
   const title = new Date(year, month, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
   // A week or a few days on show are marked; a whole month on show would mark every day.
   const partOfMonth = shown !== null && new Date(`${shown.end}T12:00:00`).getTime() - new Date(`${shown.start}T12:00:00`).getTime() <= 14 * 86_400_000
-  const arrow = 'flex h-7 w-7 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
+  const arrow = 'relative flex h-7 w-7 touch-target items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
   return (
     <div className="rounded-card border border-border bg-card p-3 shadow-soft">
       <div className="mb-1 flex items-center">

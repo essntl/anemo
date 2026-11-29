@@ -61,7 +61,7 @@ export function AskWidget() {
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Ask anything…')} aria-label={t('Ask Anemo')}
             enterKeyHint="send" className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
           <button type="submit" aria-label={t('Ask')} disabled={!text.trim() || busy}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10">
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
             <ArrowUp className="h-4 w-4" />
           </button>
         </div>

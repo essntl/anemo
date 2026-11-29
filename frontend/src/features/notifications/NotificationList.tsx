@@ -68,7 +68,7 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
-          <button type="button" onClick={open} tabIndex={-1} className="min-w-0 flex-1 text-left">
+          <button type="button" onClick={open} tabIndex={-1} className="min-w-0 flex-1 text-left pointer-coarse:min-h-11">
             <span className={cn('break-words text-base', unread ? 'font-semibold' : 'font-medium')}>{note.title}</span>
             {unread && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" aria-label={t('Unread')} />}
           </button>
@@ -81,10 +81,10 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
           {note.link && (
-            <button type="button" onClick={open} className="rounded-control px-1.5 py-0.5 font-medium text-accent hover:bg-surface-hover">{t('Open')}</button>
+            <button type="button" onClick={open} className="relative touch-target rounded-control px-1.5 py-0.5 font-medium text-accent hover:bg-surface-hover">{t('Open')}</button>
           )}
           {unread && (
-            <button type="button" onClick={() => markRead.mutate([note.id])} className="inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-muted hover:bg-surface-hover hover:text-text">
+            <button type="button" onClick={() => markRead.mutate([note.id])} className="relative inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-muted touch-target hover:bg-surface-hover hover:text-text">
               <Check aria-hidden className="h-3.5 w-3.5" />{t('Mark as read')}
             </button>
           )}
@@ -96,7 +96,7 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
         </div>
       </div>
       <button type="button" aria-label={t('Delete notification')} title={t('Delete notification')} onClick={() => remove.mutate(note.id, { onError: fail })}
-        className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+        className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
         <X className="h-4 w-4" />
       </button>
     </li>
@@ -146,7 +146,7 @@ export function NotificationList({ unread }: { unread: number }) {
     rows[next].focus()
   }
 
-  const chip = (on: boolean) => cn('inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
+  const chip = (on: boolean) => cn('relative touch-target inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
     on ? 'border-accent bg-accent-soft text-accent' : 'border-border text-muted hover:border-border-strong hover:text-text')
 
   return (
@@ -165,7 +165,7 @@ export function NotificationList({ unread }: { unread: number }) {
           <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label={t('Which notifications')}>
             {[{ id: false, label: t('All') }, { id: true, label: unread ? t('Unread ({n})', { n: unread }) : t('Unread') }].map((tab) => (
               <button key={String(tab.id)} type="button" role="tab" aria-selected={unreadOnly === tab.id} onClick={() => setUnreadOnly(tab.id)}
-                className={cn('flex h-7 items-center rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
+                className={cn('relative touch-target flex h-7 items-center rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
                   unreadOnly === tab.id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
                 {tab.label}
               </button>

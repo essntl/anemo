@@ -258,7 +258,7 @@ export function CalendarPage() {
     <div className="flex rounded-lg bg-surface-2 p-0.5 max-md:w-full" role="radiogroup" aria-label={t('View')}>
       {(Object.keys(FC_VIEW) as View[]).map((v) => (
         <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => changeView(v)}
-          className={cn('h-8 rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1',
+          className={cn('relative touch-target h-8 rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1',
             view === v ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
           {t(VIEW_LABEL[v][device])}
         </button>

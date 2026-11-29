@@ -173,7 +173,7 @@ export function NewChatPage() {
         primary={
           <button type="button" aria-pressed={temporary} aria-label={t('Temporary chat')} onClick={() => setTemporary(!temporary)}
             title={t('Temporary chat: deleted 5 minutes after the last message')}
-            className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors pointer-coarse:h-10 pointer-coarse:w-10',
+            className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
               temporary ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
             <Timer className="h-4 w-4" />
           </button>

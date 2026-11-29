@@ -54,7 +54,7 @@ interface SideChatProps {
 }
 
 const same = (text: string) => text
-const HEAD_BUTTON = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9'
+const HEAD_BUTTON = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target'
 
 /** The column both states share: a row that stays (the chat's name), what scrolls, and the message box under it. */
 function Column({ header, scroll, children, footer }: { header?: ReactNode; scroll?: React.Ref<HTMLDivElement>; children: ReactNode; footer: ReactNode }) {

@@ -6,7 +6,7 @@ import { t } from '@/lib/i18n'
 import { MAX_ZOOM, MIN_ZOOM } from './viewport'
 
 const BUTTON =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 [&_svg]:h-4 [&_svg]:w-4'
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target [&_svg]:h-4 [&_svg]:w-4'
 
 export function SketchZoom({ zoom, onZoomIn, onZoomOut, onReset, onFit, className }: {
   zoom: number

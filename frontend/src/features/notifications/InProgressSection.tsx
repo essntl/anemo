@@ -27,7 +27,7 @@ const KIND_LABEL: Record<InProgressItem['kind'], string> = {
 export function InProgressSection({ items }: { items: InProgressItem[] }) {
   return (
     <InboxSection id="in-progress" title={t('In progress')} count={items.length} tone="accent"
-      actions={items.some((i) => i.kind === 'job') ? <Link to="/code" className="rounded-control px-2 py-1 text-sm font-medium text-accent hover:bg-surface-hover">{t('All jobs')}</Link> : undefined}>
+      actions={items.some((i) => i.kind === 'job') ? <Link to="/code" className="relative touch-target rounded-control px-2 py-1 text-sm font-medium text-accent hover:bg-surface-hover">{t('All jobs')}</Link> : undefined}>
       {items.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted">{t('Nothing is running. Claude Code jobs, automations and chats waiting for an event show up here.')}</p>
       ) : (

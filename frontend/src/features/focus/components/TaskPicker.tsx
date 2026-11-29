@@ -56,7 +56,7 @@ export function TaskPicker({ className }: { className?: string }) {
       <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); setActive(0) }}>
         <Popover.Trigger asChild>
           <button type="button"
-            className={cn('flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10',
+            className={cn('relative touch-target flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10',
               !linked && 'border border-dashed border-border-strong')}>
             {linked ? <>{t('Change')} <ChevronDown className="h-3.5 w-3.5" /></> : <><Target className="h-4 w-4" /> {t('Link a task')}</>}
           </button>

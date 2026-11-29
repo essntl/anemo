@@ -69,7 +69,7 @@ export function Select({
         aria-label={ariaLabel}
         title={title}
         className={cn(
-          'group inline-flex min-w-0 items-center justify-between gap-2 text-left focus:outline-none disabled:opacity-60',
+          'group relative inline-flex min-w-0 items-center justify-between gap-2 text-left touch-target focus:outline-none disabled:opacity-60',
           'data-[placeholder]:text-subtle',
           VARIANTS[variant],
           className,

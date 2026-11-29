@@ -60,7 +60,7 @@ function GeneralForm({ initial }: { initial: General }) {
             ]}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -69,7 +69,7 @@ function GeneralForm({ initial }: { initial: General }) {
           />
           {t('Carry unticked notes in the daily note over to the next day')}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -106,7 +106,7 @@ function LongChatsForm({ initial }: { initial: ChatSettings }) {
       <CardHeader title={t('Long chats')}
         description={t('A long chat is summarized, so every message no longer re-reads all of it. The chat itself stays as it is; /compact in the message box does it at once.')} />
       <CardBody className="flex flex-col gap-4">
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"

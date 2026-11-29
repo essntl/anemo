@@ -94,7 +94,7 @@ export function UserBubble({ text, attachments = [], references = [], skill, pag
       )}
       {onEdit && (
         <button type="button" onClick={() => setDraft(text)}
-          className="-mr-1.5 -mt-1 flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle opacity-70 transition-opacity hover:bg-surface-hover hover:text-text group-hover:opacity-100">
+          className="relative -mr-1.5 -mt-1 flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle opacity-70 touch-target transition-opacity hover:bg-surface-hover hover:text-text group-hover:opacity-100">
           <Pencil className="h-3.5 w-3.5" /> {t('Edit')}
         </button>
       )}
@@ -133,7 +133,7 @@ function ReasoningPanel({ text, active }: { text: string; active: boolean }) {
 const ANSWER_INSET = 'px-1'
 
 const FOOTER_BUTTON =
-  'relative flex shrink-0 items-center justify-center gap-1 rounded-md px-1.5 py-1 hover:bg-surface-hover hover:text-text max-md:h-9 max-md:w-9 max-md:px-0'
+  'relative flex shrink-0 items-center justify-center gap-1 rounded-md px-1.5 py-1 touch-target hover:bg-surface-hover hover:text-text max-md:h-9 max-md:w-9 max-md:px-0'
 
 /** Where the agent stopped to ask you something: a quiet line between the text it
  *  wrote before and after your answer. */
@@ -215,14 +215,14 @@ function AnswerFiles({ files }: { files: AttachmentSummary[] }) {
               className="max-h-48 max-w-64 rounded-xl border border-border object-cover" />
             <a href={`/api/attachments/${a.id}/content`} download={a.filename} title={t('Download {name}', { name: a.filename })}
               aria-label={t('Download {name}', { name: a.filename })}
-              className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-surface/90 text-muted shadow-sm hover:text-text">
+              className="absolute bottom-1.5 right-1.5 flex h-7 w-7 touch-target items-center justify-center rounded-lg bg-surface/90 text-muted shadow-sm hover:text-text">
               <Download className="h-3.5 w-3.5" />
             </a>
             {a.path && (
               // A picture the assistant made (generate_image): the copy saved in the workspace.
               <Link to={fileLink(a.path)} title={t('Open in Files: {path}', { path: a.path })}
                 aria-label={t('Open {name} in Files', { name: a.filename })}
-                className="absolute bottom-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-surface/90 text-muted shadow-sm hover:text-text">
+                className="absolute bottom-1.5 left-1.5 flex h-7 w-7 touch-target items-center justify-center rounded-lg bg-surface/90 text-muted shadow-sm hover:text-text">
                 <FolderOpen className="h-3.5 w-3.5" />
               </Link>
             )}

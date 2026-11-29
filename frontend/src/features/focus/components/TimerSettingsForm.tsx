@@ -27,7 +27,7 @@ function Stepper({ value, onChange, min, max, label, unit }: {
     if (Number.isFinite(n) && raw.trim() !== '') onChange(Math.min(max, Math.max(min, n)))
     setDraft(null)
   }
-  const step = 'flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10'
+  const step = 'flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-control bg-surface-2 p-0.5">
       <button type="button" className={step} aria-label={t('Less: {label}', { label })} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>

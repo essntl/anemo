@@ -38,7 +38,7 @@ export function TaskBoard({ tasks, info, projects, onOpen, onAdd, done, label, c
     ordered: status !== 'done',
     add: status === 'done' ? undefined : { label: t('Add a task to {status}', { status: t(STATUS_LABELS[status]) }), onAdd: () => onAdd(status) },
     footer: status === 'done' && done ? (
-      <Link to={done.allTo} className="mt-2 block rounded-md px-1.5 py-1 text-xs font-medium text-accent hover:underline">
+      <Link to={done.allTo} className="relative touch-target mt-2 block rounded-md px-1.5 py-1 text-xs font-medium text-accent hover:underline">
         {t('Show all')}
       </Link>
     ) : undefined,

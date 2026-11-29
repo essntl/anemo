@@ -504,6 +504,23 @@
    Give it equal padding above and below (~0.3em) so clipping never cuts descenders. */
 @utility text-trim { text-box: trim-both cap alphabetic; }
 
+/* On a touch screen (pointer: coarse; spec 28 §4) a small control takes taps in at least
+   44 x 44px around its middle, without looking bigger: an invisible ::after. The element
+   needs a position (`relative`, or the `absolute` it has); it must not clip its overflow. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 /* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone). */
 @utility no-scrollbar {
   scrollbar-width: none;

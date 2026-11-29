@@ -15,7 +15,7 @@ export function PlanEditor({ steps, onChange }: { steps: EditableStep[]; onChang
     onChange(next)
   }
   const iconButton =
-    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-30 pointer-coarse:h-10 pointer-coarse:w-10'
+    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-30 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
 
   return (
     <div className="flex flex-col gap-1.5">

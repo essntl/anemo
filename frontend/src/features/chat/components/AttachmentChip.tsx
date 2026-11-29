@@ -48,7 +48,8 @@ export function AttachmentChip({ name, size, kind, imageUrl, status = 'ready', e
           type="button"
           aria-label={t('Remove {name}', { name })}
           onClick={onRemove}
-          className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-text text-bg group-hover:flex"
+          // Shown on hover; always on a touch screen, which has none.
+          className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-text text-bg touch-target group-hover:flex pointer-coarse:flex"
         >
           <X className="h-3 w-3" />
         </button>

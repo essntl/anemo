@@ -36,7 +36,7 @@ export function FileFinder({ start = '', onPick }: { start?: string; onPick: (en
         <div className="mt-2 flex items-center gap-1 text-sm text-muted">
           {folder && (
             <button type="button" onClick={() => setFolder(parent(folder))} aria-label={t('Up one folder')}
-              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:w-9">
+              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
               <ChevronLeft className="h-4 w-4" />
             </button>
           )}

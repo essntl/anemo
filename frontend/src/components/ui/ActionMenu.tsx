@@ -50,7 +50,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
   useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), [setOpen]))
   const trigger = (
     <button type="button" aria-label={label}
-      className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text', className)}>
+      className={cn('relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target hover:bg-surface-hover hover:text-text', className)}>
       {icon ?? <MoreHorizontal className="h-4.5 w-4.5" />}
     </button>
   )

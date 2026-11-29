@@ -90,7 +90,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
-          className="color-input h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10" />
+          className="color-input h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target" />
         <Input aria-label={t('{label} (hex)', { label })} value={text} spellCheck={false} maxLength={7}
           aria-invalid={!valid || undefined} aria-describedby={valid ? undefined : errorId}
           onChange={(e) => {

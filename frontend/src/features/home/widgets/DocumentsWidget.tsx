@@ -37,7 +37,7 @@ export function DocumentsWidget({ item }: { item: WidgetLayout }) {
       <WidgetHeader title={t('Recent documents')} icon={<FileText />} to="/documents">
         <button type="button" aria-label={t('New document')} title={t('New document')} disabled={create.isPending}
           onClick={() => create.mutate({ title: t('Untitled'), folder: project?.slug ?? '' }, { onSuccess: (doc) => void navigate(`/documents/${doc.id}`) })}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
           <Plus className="h-4 w-4" />
         </button>
       </WidgetHeader>

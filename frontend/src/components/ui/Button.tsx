@@ -41,7 +41,8 @@ export function Button({
       type="button"
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center rounded-control font-medium transition-colors',
+        // relative + touch-target: at least 44px to tap on a touch screen, whatever the size.
+        'relative inline-flex items-center rounded-control font-medium transition-colors touch-target',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         sizes[size],

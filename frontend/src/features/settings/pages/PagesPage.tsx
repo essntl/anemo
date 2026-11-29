@@ -23,7 +23,7 @@ const PLACE_HINT: Record<Place, string> = {
   more: msg('One step away, under “All” on the rail and under “More” on a phone.'),
   off: msg('Not part of your Anemo: in no menu and not in search.'),
 }
-const ARROW = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-30 pointer-coarse:h-10 pointer-coarse:w-10'
+const ARROW = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-30 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
 
 function PageRow({ id, index, count, place, onMove, onShift }: {
   id: PageId

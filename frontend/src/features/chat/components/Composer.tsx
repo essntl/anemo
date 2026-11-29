@@ -576,7 +576,7 @@ export function Composer({
           <Popover.Root open={adding} onOpenChange={setAdding}>
             <Popover.Trigger asChild>
               <button type="button" aria-label={t('Add to the message')} title={t('Attach files, reference a chat or use a skill')} disabled={disabled}
-                className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-hover disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10',
+                className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-hover disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
                   skill ? 'text-accent' : 'text-text')}>
                 <Plus className={cn('h-4 w-4 transition-transform', adding && 'rotate-45')} />
               </button>
@@ -665,7 +665,7 @@ export function Composer({
               type="button"
               onClick={onStop}
               aria-label={t('Stop')}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-text text-bg transition-opacity hover:opacity-85 pointer-coarse:h-10 pointer-coarse:w-10"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-text text-bg transition-opacity hover:opacity-85 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
             </button>

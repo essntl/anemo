@@ -46,7 +46,7 @@ export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mo
           aria-checked={mode === m}
           onClick={() => onChange(m)}
           className={cn(
-            'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9 pointer-coarse:px-3',
+            'relative touch-target flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9 pointer-coarse:px-3',
             mode === m ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text',
           )}
         >

@@ -66,7 +66,7 @@ export function GitToolbar({ devices, choice, onChoice, graph, refreshing, onRef
         {choice && (
           <button type="button" onClick={onBranches} aria-pressed={branchesOpen}
             aria-label={branchesOpen ? t('Hide the branches') : t('Show the branches')} title={branchesOpen ? t('Hide the branches') : t('Show the branches')}
-            className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+            className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
             {branchesOpen ? <PanelLeftClose aria-hidden="true" className="h-4 w-4" /> : <PanelLeft aria-hidden="true" className="h-4 w-4" />}
           </button>
         )}
@@ -91,7 +91,7 @@ export function GitToolbar({ devices, choice, onChoice, graph, refreshing, onRef
             </button>
           )}
           {remote && device && (
-            <ActionMenu className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10" label={t('More Git actions')}
+            <ActionMenu className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target" label={t('More Git actions')}
               actions={[{
                 label: clearing ? t('Clearing…') : t('Clear cached clones on {device}', { device: device.name }),
                 icon: <Trash2 className="h-4 w-4" />,

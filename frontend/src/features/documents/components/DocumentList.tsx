@@ -34,7 +34,7 @@ const GROUP_SHORT: Record<GroupBy, string> = { folder: msg('Folder'), type: msg(
 const SORT_OPTIONS: Record<SortBy, string> = { title: msg('Sort by title'), changed: msg('Sort by last change') }
 const SORT_SHORT: Record<SortBy, string> = { title: msg('Title'), changed: msg('Recent') }
 const TOOLBAR_MENU = 'h-7 gap-1 px-1.5 text-xs [&_svg]:h-3.5 [&_svg]:w-3.5 pointer-coarse:h-9'
-const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-subtle pointer-coarse:h-9 pointer-coarse:w-9'
+const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-subtle pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target'
 
 /**
  * The documents of the place being looked at, in groups (docs/specs/26-document-organisation.md):
@@ -263,7 +263,7 @@ function GroupHeading({ row, groupBy, first, onToggle }: {
       : groupBy === 'folder' ? <Folder className="h-3 w-3" /> : null
   return (
     <button type="button" data-row-focus aria-expanded={!row.folded} onClick={onToggle}
-      className={cn('flex w-full items-center gap-1.5 rounded-control px-2 pb-1 pt-2 text-left text-xs font-semibold uppercase tracking-wider text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft', !first && 'mt-2')}>
+      className={cn('flex w-full items-center gap-1.5 pointer-coarse:min-h-11 rounded-control px-2 pb-1 pt-2 text-left text-xs font-semibold uppercase tracking-wider text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft', !first && 'mt-2')}>
       <ChevronRight aria-hidden className={cn('h-3 w-3 shrink-0 transition-transform', !row.folded && 'rotate-90')} />
       {icon}
       <span className="min-w-0 truncate">{row.label}</span>

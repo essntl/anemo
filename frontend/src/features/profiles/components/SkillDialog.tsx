@@ -102,7 +102,7 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
           {SKILL_ICON_NAMES.map((name) => (
             <button key={name} type="button" role="radio" aria-checked={form.icon === name} aria-label={name} title={name}
               onClick={() => set({ icon: name })}
-              className={cn('flex h-8 w-8 items-center justify-center rounded-control border transition-colors pointer-coarse:h-10 pointer-coarse:w-10',
+              className={cn('flex h-8 w-8 items-center justify-center rounded-control border transition-colors pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
                 form.icon === name ? 'border-accent bg-accent-soft text-accent' : 'border-transparent text-muted hover:bg-surface-hover hover:text-text')}>
               <SkillIcon name={name} />
             </button>

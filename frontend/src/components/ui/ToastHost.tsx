@@ -110,7 +110,7 @@ function Toast({ item, paused, onDismiss, onRemove }: {
           </button>
         )}
         <button type="button" aria-label={t('Dismiss##close')} onClick={onDismiss}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9">
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
           <X className="h-3.5 w-3.5" />
         </button>
       </div>

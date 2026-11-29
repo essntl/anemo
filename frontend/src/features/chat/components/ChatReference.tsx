@@ -41,7 +41,7 @@ export function ReferenceChip({ chat, onRemove, link }: { chat: ChatRef; onRemov
       {body}
       {onRemove && (
         <button type="button" aria-label={t('Remove reference to {title}', { title: chat.title })} onClick={onRemove}
-          className="-mr-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
+          className="relative -mr-1.5 flex h-6 w-6 shrink-0 touch-target items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
           <X className="h-3.5 w-3.5" />
         </button>
       )}

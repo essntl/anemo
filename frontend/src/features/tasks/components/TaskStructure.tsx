@@ -16,7 +16,7 @@ import { type ChecklistItem, blockerCandidates, checklistProgress, isOpen, newIt
 import { useToggleDone } from '../useToggleDone'
 
 const iconButton =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
 
 /** A small heading with an icon, like Attachments. */
 function Heading({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
@@ -103,7 +103,7 @@ function DoneButton({ task }: { task: Task }) {
   return (
     <button type="button" role="checkbox" aria-checked={done} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
       onClick={() => void toggle(task)}
-      className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6',
+      className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
         done ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
       {done && <Check className="h-3 w-3" strokeWidth={3} />}
     </button>

@@ -40,7 +40,7 @@ interface Tool {
 }
 
 const BUTTON =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-30 pointer-coarse:h-10 pointer-coarse:w-10 [&>svg]:h-4 [&>svg]:w-4'
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-30 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target [&>svg]:h-4 [&>svg]:w-4'
 const ON = 'bg-accent-soft text-accent'
 // Keep the text selection: a button must not take the focus from the editor.
 const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault()

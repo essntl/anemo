@@ -160,7 +160,7 @@ export function CommitPanel({ choice, hash, commit, remote, known, onJump, onClo
           {shortHash(hash)}<Copy aria-hidden="true" className="h-3 w-3 text-subtle" />
         </button>
         <button type="button" onClick={onClose} aria-label={t('Close')} title={t('Close (Esc)')}
-          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
           <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>

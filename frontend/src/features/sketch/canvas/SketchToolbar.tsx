@@ -74,7 +74,7 @@ const BACKGROUNDS: { value: SketchBackground; label: string; icon: ReactNode }[]
 ]
 
 const BUTTON =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 [&_svg]:h-[18px] [&_svg]:w-[18px]'
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target [&_svg]:h-[18px] [&_svg]:w-[18px]'
 const ON = 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent'
 
 const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
@@ -133,7 +133,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
           return (
             <button key={swatch.color} type="button" role="radio" aria-checked={chosen} aria-label={t(swatch.label)} title={t(swatch.label)}
               onClick={() => onChange(swatch.color)}
-              className={cn('relative flex h-8 w-8 items-center justify-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10',
+              className={cn('relative flex h-8 w-8 items-center justify-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10 touch-target',
                 chosen ? 'ring-2 ring-accent ring-offset-2 ring-offset-card' : 'hover:scale-110 transition-transform')}>
               <ColorDot color={swatch.color} className="h-6 w-6" />
               {chosen && <Check aria-hidden className="absolute h-3.5 w-3.5 text-white mix-blend-difference" strokeWidth={3} />}
@@ -143,7 +143,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
       </div>
       <label className="flex items-center gap-2 text-sm text-muted">
         <input type="color" aria-label={t('Your own colour')} value={custom ? value : '#1c7ed6'} onChange={(e) => onChange(e.target.value.toLowerCase())}
-          className={cn('color-input h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10', custom && 'ring-2 ring-accent ring-offset-2 ring-offset-card')} />
+          className={cn('color-input h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', custom && 'ring-2 ring-accent ring-offset-2 ring-offset-card')} />
         {t('Your own colour')}
       </label>
     </div>

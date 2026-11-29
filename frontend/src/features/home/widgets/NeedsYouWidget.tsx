@@ -37,7 +37,7 @@ export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLay
         <button type="button" onClick={() => onPin(!item.pinned)} aria-pressed={!!item.pinned}
           aria-label={item.pinned ? t('Hide when there is nothing') : t('Keep showing when there is nothing')}
           title={item.pinned ? t('Pinned: shown even when empty') : t('Hidden when there is nothing')}
-          className={cn('flex h-8 w-8 items-center justify-center rounded-full hover:bg-surface-hover pointer-coarse:h-10 pointer-coarse:w-10', item.pinned ? 'text-accent' : 'text-muted')}>
+          className={cn('flex h-8 w-8 items-center justify-center rounded-full hover:bg-surface-hover pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', item.pinned ? 'text-accent' : 'text-muted')}>
           {item.pinned ? <Pin className="h-4 w-4" /> : <PinOff className="h-4 w-4" />}
         </button>
       </WidgetHeader>

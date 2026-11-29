@@ -51,7 +51,7 @@ export function UpNext() {
               {task.title}
             </button>
             <button type="button" aria-label={t('Take “{title}” off the queue', { title: task.title })} onClick={() => focusQueue.remove(task.id)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <X className="h-3.5 w-3.5" />
             </button>
           </li>

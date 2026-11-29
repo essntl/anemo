@@ -20,7 +20,7 @@ import { useInProgress } from './useInProgress'
 function Jump({ to, n, tone, children }: { to: string; n: number; tone: string; children: ReactNode }) {
   return (
     <a href={`#${to}`} onClick={(e) => { e.preventDefault(); document.getElementById(`${to}-title`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-      className={cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors hover:bg-surface-hover pointer-coarse:h-9',
+      className={cn('relative touch-target inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors hover:bg-surface-hover pointer-coarse:h-9',
         n > 0 ? 'border-border-strong text-text' : 'border-border text-muted')}>
       <span aria-hidden className={cn('h-2 w-2 rounded-full', n > 0 ? tone : 'bg-border-strong')} />
       {children}

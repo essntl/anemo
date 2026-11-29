@@ -107,7 +107,7 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
 function NavButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:w-9">
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
       {children}
     </button>
   )
@@ -271,13 +271,13 @@ function NoteRow({ note, position, count, apply, onDragEnd, phone = false }: {
         <button type="button" aria-label={t('Move “{text}”', { text: note.text })} title={t('Drag, or use the arrow keys, to move')}
           aria-description={t('Note {position} of {count}. Up and down arrows move it.', { position: position + 1, count })}
           onPointerDown={(e) => controls.start(e)} onKeyDown={onGripKey}
-          className="flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-subtle opacity-0 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+          className="relative flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-subtle opacity-0 touch-target hover:text-text focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
           <GripVertical className="h-3.5 w-3.5" />
         </button>
       )}
       <button type="button" role="checkbox" aria-checked={note.done} aria-label={note.done ? t('Untick “{text}”', { text: note.text }) : t('Tick off “{text}”', { text: note.text })}
         onClick={() => apply(toggleNote(note.index, !note.done))}
-        className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6',
+        className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
           note.done ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
         {note.done && <Check className="h-3 w-3" strokeWidth={3} />}
       </button>
@@ -300,7 +300,7 @@ function NoteRow({ note, position, count, apply, onDragEnd, phone = false }: {
           cancelled.current = false
           setEditing(true)
         }} title={t('Edit')}
-          className={cn('min-w-0 flex-1 truncate text-left text-base', phone && 'min-h-8', note.done && 'text-muted line-through')}>
+          className={cn('min-w-0 flex-1 truncate text-left pointer-coarse:min-h-11 text-base', phone && 'min-h-8', note.done && 'text-muted line-through')}>
           {note.text || <span className="text-subtle">{t('Empty note')}</span>}
         </button>
       )}
@@ -312,7 +312,7 @@ function NoteRow({ note, position, count, apply, onDragEnd, phone = false }: {
         </span>
       ) : (
         <button type="button" aria-label={t('Delete “{text}”', { text: note.text })} title={t('Delete')} onClick={() => apply(removeNote(note.index))}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-subtle opacity-0 hover:bg-surface-2 hover:text-error focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+          className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-subtle opacity-0 touch-target hover:bg-surface-2 hover:text-error focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
           <X className="h-3.5 w-3.5" />
         </button>
       )}

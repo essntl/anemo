@@ -33,7 +33,7 @@ function Thumb({ asset, chosen, onChoose, onDelete }: { asset: AppearanceAsset; 
         {!still && <Film className="h-6 w-6 text-muted" />}
       </button>
       <button type="button" onClick={onDelete} aria-label={t('Delete {name}', { name: asset.filename })}
-        className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted shadow-soft hover:text-error">
+        className="absolute -right-1.5 -top-1.5 flex h-6 w-6 touch-target items-center justify-center rounded-full border border-border bg-card text-muted shadow-soft hover:text-error">
         <Trash2 className="h-3 w-3" />
       </button>
     </li>
