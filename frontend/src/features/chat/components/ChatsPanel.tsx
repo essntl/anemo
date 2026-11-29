@@ -7,7 +7,8 @@
  * `variant="page"`: a phone's Chats (spec 28 §3), the list full screen. The title and a
  * search button are in the top bar, the chips scroll sideways, and each chat is a taller
  * row with its time (and the matching text while searching); opening one pushes the chat,
- * whose back button returns here.
+ * whose back button returns here. A tablet upright (spec 28 §4) shows the same list,
+ * with the filter field always there and New chat as the page's button (it has no ＋ tab).
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -16,6 +17,7 @@ import { useProjectStore, useScope } from '@/app/projectStore'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { type Project, useProjects } from '@/features/tasks/api'
+import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { useShiftHeld } from '@/hooks/useShiftHeld'
 import { cn } from '@/lib/cn'
 import { formatListTime } from '@/lib/format'
@@ -107,6 +109,8 @@ function ListRow({ conv, project }: { conv: Conversation; project?: Project }) {
 
 export function ChatsPanel({ className, variant = 'panel' }: { className?: string; variant?: 'panel' | 'page' }) {
   const page = variant === 'page'
+  // A phone's page opens its filter field from a search button; a tablet's always has it.
+  const phone = useDeviceClass().device === 'phone'
   const navigate = useNavigate()
   const scope = useScope('chats')
   const setProjectId = useProjectStore((s) => s.setProjectId)
@@ -140,13 +144,15 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
     <section aria-label={t('Chats')} className={cn('flex min-h-0 flex-col', !page && 'h-full', className)}>
       {page ? (
         <PageHeader title={t('Chats')}
-          primary={
+          primary={!phone ? (
+            <Button variant="primary" size="sm" icon={<Plus className="h-4 w-4" />} onClick={() => void navigate('/')}>{t('New chat')}</Button>
+          ) : (
             <button type="button" aria-label={searching ? t('Close the search') : t('Search chats')} aria-pressed={searching}
               onClick={() => (searching ? closeSearch() : setSearching(true))}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
               {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
-          }
+          )}
           // All chats with its filters, the archive and actions on several chats at once.
           menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]} />
       ) : (
@@ -158,12 +164,12 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
         </div>
       )}
       <div className={cn('shrink-0', page ? 'px-4' : 'px-3')}>
-        {(!page || searching) && (
+        {(!page || searching || !phone) && (
           <label className={cn('flex items-center gap-2 rounded-control border border-border bg-surface-2 px-2.5 focus-within:border-accent',
             page ? 'mb-2 h-11' : 'h-9 pointer-coarse:h-11')}>
             <Search className="h-4 w-4 shrink-0 text-subtle" />
             {/* On a phone the field opens from the search button: ready to type in. */}
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter chats')} aria-label={t('Filter chats')} autoFocus={page}
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter chats')} aria-label={t('Filter chats')} autoFocus={page && phone}
               className={cn('min-w-0 flex-1 bg-transparent placeholder:text-subtle focus:outline-none', page ? 'text-base' : 'text-sm')} />
           </label>
         )}

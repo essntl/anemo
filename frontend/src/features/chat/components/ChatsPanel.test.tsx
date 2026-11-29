@@ -28,9 +28,19 @@ function show(chats: Conversation[] = [], projects: Project[] = [], variant: 'pa
 }
 const lastFilters = () => useConversations.mock.calls.at(-1)?.[1]
 
+/** The window's width: what each `(min-width: …)` query answers. */
+const windowWidth = (width: number) =>
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    return { matches: min ? width >= Number(min[1]) : false, media: query, addEventListener: () => {}, removeEventListener: () => {} }
+  })
+
 beforeEach(() => {
   useConversations.mockClear()
   useProjectStore.setState({ page: '/c/1', scopes: {} })
+  // A desktop window, where the panel sits beside the page.
+  windowWidth(1440)
+  return () => vi.unstubAllGlobals()
 })
 
 describe('the groups of the Chats panel', () => {
@@ -108,8 +118,7 @@ describe('the Chats panel', () => {
 describe('a phone’s Chats page (the panel as a page)', () => {
   // A phone's window (its ⋯ menu asks).
   beforeEach(() => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
-    return () => vi.unstubAllGlobals()
+    windowWidth(390)
   })
 
   it('lists each chat as a row that opens it, with its time and the matching text', () => {
@@ -140,5 +149,20 @@ describe('a phone’s Chats page (the panel as a page)', () => {
     const chips = screen.getByRole('group', { name: 'Project' })
     expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'A', 'B', 'C', 'D', 'E'])
     expect(chips).toHaveClass('overflow-x-auto')
+  })
+})
+
+describe('a tablet’s Chats page, upright (spec 28 §4)', () => {
+  beforeEach(() => {
+    windowWidth(820)
+  })
+
+  it('has the filter field at hand and New chat as its button', async () => {
+    show([chat('a', at(0))], [], 'page')
+    expect(screen.getByRole('link', { name: /Chat a/ })).toHaveAttribute('href', '/c/a')
+    expect(screen.queryByRole('button', { name: 'Search chats' })).toBeNull()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Filter chats' }), 'bus')
+    await vi.waitFor(() => expect(useConversations.mock.calls.at(-1)?.[0]).toBe('bus'))
+    expect(screen.getByRole('button', { name: 'New chat' })).toBeInTheDocument()
   })
 })

@@ -3,7 +3,8 @@
  * and change several at once. Filters are kept in the URL (?q=…&project=…&tag=…&show=…&sort=…),
  * so a filtered view can be bookmarked.
  *
- * On a phone, /chats is the chat list itself (ChatsPanel as a page, spec 28 §3); this page
+ * On a phone and a tablet upright (below 1024px, where no Chats panel sits beside the
+ * page), /chats is the chat list itself (ChatsPanel as a page, spec 28 §3, §4); this page
  * opens from its ⋯ menu (/chats?all=1) or from any address with filters.
  */
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
@@ -82,10 +83,20 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
   )
 }
 
+/**
+ * Whether /chats is the plain chat list (the Chats panel as a page): below 1024px, where no
+ * panel sits beside the page, unless the address asks for All chats (?all=1, filters).
+ */
+export function showsChatList(wide: boolean, params: URLSearchParams): boolean {
+  return !wide && [...params.keys()].length === 0
+}
+
 export function ChatsPage() {
   const [params] = useSearchParams()
-  const phone = useDeviceClass().device === 'phone'
-  return phone && [...params.keys()].length === 0 ? <ChatsPanel variant="page" /> : <AllChats />
+  const { device, wide } = useDeviceClass()
+  if (!showsChatList(wide, params)) return <AllChats />
+  // A tablet's list sits in the content column, as the other pages do.
+  return device === 'phone' ? <ChatsPanel variant="page" /> : <PageBody className="px-0 md:px-4"><ChatsPanel variant="page" /></PageBody>
 }
 
 function AllChats() {

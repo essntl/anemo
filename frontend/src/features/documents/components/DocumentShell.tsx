@@ -79,11 +79,11 @@ export function DocumentHeader({ list, heading, children }: { list?: ListToggle;
   return (
     <header className="shrink-0 border-b border-border">
       <div className="flex h-12 items-center gap-2 px-2 md:px-4">
-        <Link to="/documents" onClick={back} aria-label={t('All documents')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text md:hidden pointer-coarse:h-11 pointer-coarse:w-11">
+        <Link to="/documents" onClick={back} aria-label={t('All documents')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text lg:hidden pointer-coarse:h-11 pointer-coarse:w-11">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         {list && (
-          <Button size="icon" variant="ghost" className="hidden shrink-0 md:inline-flex" aria-pressed={!list.hidden}
+          <Button size="icon" variant="ghost" className="hidden shrink-0 lg:inline-flex" aria-pressed={!list.hidden}
             aria-label={list.hidden ? t('Show the document list') : t('Hide the document list')} title={list.hidden ? t('Show the document list') : t('Hide the document list')}
             onClick={list.toggle}>
             <PanelLeft className="h-4 w-4" />

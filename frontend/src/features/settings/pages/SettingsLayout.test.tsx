@@ -1,0 +1,62 @@
+import { screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderRoutes } from '@/test/pluginFixtures'
+import { settingsKey } from '../api'
+import { SettingsIndex, SettingsLayout } from './SettingsLayout'
+
+/** The window's width: what each `(min-width: …)` query answers. */
+const windowWidth = (width: number) =>
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    return { matches: min ? width >= Number(min[1]) : false, media: query, addEventListener: () => {}, removeEventListener: () => {} }
+  })
+
+const routes = [{
+  path: '/settings',
+  element: <SettingsLayout />,
+  children: [
+    { index: true, element: <SettingsIndex /> },
+    { path: 'general', element: <p>General section</p> },
+    { path: 'usage', element: <p>Usage section</p> },
+  ],
+}]
+const show = (at: string) => renderRoutes(routes, at, (client) => client.setQueryData(settingsKey, {}))
+/** The list of sections; hidden (by class) where one section shows at a time. */
+const list = () => screen.getByRole('link', { name: 'General' }).closest('nav')!.parentElement!
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Settings below 1024px (a tablet upright): the list, then a section', () => {
+  it('shows the list of sections at /settings, no section', () => {
+    windowWidth(820)
+    const { router } = show('/settings')
+    expect(router.state.location.pathname).toBe('/settings')
+    expect(list()).not.toHaveClass('hidden')
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+  })
+
+  it('shows a section alone, titled by its name, with the way back to the list', () => {
+    windowWidth(820)
+    show('/settings/usage')
+    expect(screen.getByText('Usage section')).toBeInTheDocument()
+    expect(list()).toHaveClass('hidden')
+    expect(screen.getByRole('heading', { level: 1, name: 'Usage' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Settings' })).toHaveAttribute('href', '/settings')
+  })
+})
+
+describe('Settings from 1024px (a tablet on its side, desktop): list and section side by side', () => {
+  it('opens the first section at /settings', async () => {
+    windowWidth(1180)
+    const { router } = show('/settings')
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/settings/general'))
+  })
+
+  it('keeps the list beside a section, without a back link', () => {
+    windowWidth(1180)
+    show('/settings/usage')
+    expect(screen.getByText('Usage section')).toBeInTheDocument()
+    expect(list()).toHaveClass('lg:block')
+    expect(screen.queryByRole('link', { name: 'Back to Settings' })).toBeNull()
+  })
+})
