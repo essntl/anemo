@@ -129,7 +129,7 @@ export function AppLayout() {
           {off ? <Navigate to="/home" replace /> : <Outlet />}
         </main>
         {/* Phones: the tabs along the bottom (a conversation keeps that edge for its message box). */}
-        {!ownHeader && <MobileTabBar />}
+        {phone && !ownHeader && <MobileTabBar />}
       </div>
       <PersistentLayer />
       {/* Plugins' overlays: over the pages, under every dialog; outside the routes, so they stay. */}
