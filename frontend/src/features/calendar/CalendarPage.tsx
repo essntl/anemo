@@ -267,22 +267,24 @@ export function CalendarPage() {
   return (
     <div className={cn('flex h-full flex-col px-3 pb-3 pt-2 md:px-6 md:pb-6 md:pt-1', phoneMonth && 'overflow-y-auto pb-24')}>
       {/* The month or week shown is the page's title, with the arrows around it. On a phone the
-          title is short and stands alone (what is shown is the line under it), the arrows sit
-          with Today at the right, and the Trash is beside the view switch: nothing is cut off. */}
+          title is short and stands alone (what is shown is the line under it) and the arrows sit
+          at the right; the view switch and Today are the page's chips, the Trash is in its ⋯. */}
       <PageHeader title={<span aria-live="polite">{(desktop || !shown ? title : shortTitle(shown, view === 'month', dateLocale() ?? navigator.language)) || t('Calendar')}</span>}
-        before={desktop ? previous : undefined} after={desktop ? next : undefined}>
+        before={desktop ? previous : undefined} after={desktop ? next : undefined}
+        // On a phone "+" floats at the bottom instead.
+        primary={desktop && (
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent}>{t('New event')}</Button>
+        )}
+        menu={[{ label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) }]}
+        chipsClassName="mb-3 flex items-center gap-2"
+        chips={
+          <>
+            <div className="min-w-0 max-md:flex-1">{segmented}</div>
+            <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
+          </>
+        }>
         {!desktop && <span className="-mr-1 flex shrink-0 items-center">{previous}{next}</span>}
-        <Button size="sm" variant="secondary" className="shrink-0" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
-        {desktop && <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setTrashOpen(true)}>{t('Trash')}</Button>}
-        <div className="hidden md:block">{segmented}</div>
-        <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent} className="hidden md:inline-flex">
-          {t('New event')}
-        </Button>
       </PageHeader>
-      <div className="mb-3 flex items-center gap-1 md:hidden">
-        <div className="min-w-0 flex-1">{segmented}</div>
-        <Button size="icon" variant="ghost" className="shrink-0" aria-label={t('Trash')} title={t('Deleted events')} onClick={() => setTrashOpen(true)}><Trash2 className="h-4 w-4" /></Button>
-      </div>
       {error && <p className="mb-2 text-sm text-error">{errorMessage(error)}</p>}
       {missing && <MissingEventNotice eventId={missing} onOpenTrash={() => setTrashOpen(true)} onClose={() => setMissing(null)} />}
 

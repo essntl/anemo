@@ -7,8 +7,8 @@
  * opens from its ⋯ menu (/chats?all=1) or from any address with filters.
  */
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { Archive, ArchiveRestore, FolderInput, MessagesSquare, Star, StarOff, Tags, Trash2, X } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Archive, ArchiveRestore, FolderInput, MessagesSquare, Plus, Star, StarOff, Tags, Trash2, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
@@ -24,6 +24,7 @@ import { msg, plural, rich, t } from '@/lib/i18n'
 import { AGES, ageRange } from '../age'
 import { type BulkAction, type ChatFilters, type Conversation, useBulkChats, useChatTags, useConversations } from '../api'
 import { useChatActions, useMoveChats } from '../chatActions'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { ChatsPanel } from '../components/ChatsPanel'
@@ -88,6 +89,7 @@ export function ChatsPage() {
 }
 
 function AllChats() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const projectId = params.get('project') ?? ''
@@ -168,28 +170,32 @@ function AllChats() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('All chats')} />
-
-      {/* The search and the project share a row (the search gives way to a long project
-          name); the other filters sit below it, in one row that scrolls sideways on a
-          phone instead of wrapping onto a second. */}
-      <div className="mb-2 flex items-center gap-1.5">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search in titles and messages')} aria-label={t('Search chats')}
-          className="h-10 min-w-[7rem] flex-1 rounded-control border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
-        <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
-          options={[{ value: '', label: t('All projects') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
-          className="h-10 pointer-coarse:h-10" />
-      </div>
-      <div className="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
-        <Select variant="pill" aria-label={t('Sort by')} value={sort} onValueChange={(v) => setParam('sort', v === 'recent' ? '' : v)} options={translated(SORTS)} />
-        {(tags.data?.length ?? 0) > 0 && (
-          <Select variant="pill" aria-label={t('Tag')} value={tag} onValueChange={(v) => setParam('tag', v)}
-            options={[{ value: '', label: t('All tags') }, ...(tags.data ?? []).map((t) => ({ value: t.tag, label: `#${t.tag} (${t.count})` }))]} />
-        )}
-        <Select variant="pill" aria-label={t('Show')} value={show} onValueChange={(v) => setParam('show', v)} options={translated(SHOW)} />
-        <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={translated(AGES)} />
-      </div>
+    <PageBody>
+      {/* The filters are the page's chips: one row that scrolls sideways on a phone instead
+          of wrapping onto a second. The search is under them. */}
+      <PageHeader title={t('All chats')}
+        count={chats.isSuccess ? plural(shown.length, '{count} chat', '{count} chats', { count: `${shown.length}${hasMore ? '+' : ''}` }) : undefined}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => void navigate('/')}>
+            <span className="max-md:sr-only">{t('New chat')}</span>
+          </Button>
+        }
+        chipsClassName="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
+        chips={
+          <>
+            <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
+              options={[{ value: '', label: t('All projects') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
+            <Select variant="pill" aria-label={t('Sort by')} value={sort} onValueChange={(v) => setParam('sort', v === 'recent' ? '' : v)} options={translated(SORTS)} />
+            {(tags.data?.length ?? 0) > 0 && (
+              <Select variant="pill" aria-label={t('Tag')} value={tag} onValueChange={(v) => setParam('tag', v)}
+                options={[{ value: '', label: t('All tags') }, ...(tags.data ?? []).map((t) => ({ value: t.tag, label: `#${t.tag} (${t.count})` }))]} />
+            )}
+            <Select variant="pill" aria-label={t('Show')} value={show} onValueChange={(v) => setParam('show', v)} options={translated(SHOW)} />
+            <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={translated(AGES)} />
+          </>
+        } />
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search in titles and messages')} aria-label={t('Search chats')}
+        className="mb-3 h-10 w-full rounded-control border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
 
       {(chats.error ?? bulk.error) && <p className="mb-2 text-sm text-error">{errorMessage(chats.error ?? bulk.error)}</p>}
 
@@ -237,6 +243,6 @@ function AllChats() {
           <Button variant="secondary" loading={chats.isFetching} onClick={() => setPages(pages + 1)}>{t('Show more')}</Button>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

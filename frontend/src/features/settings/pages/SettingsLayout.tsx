@@ -1,3 +1,4 @@
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import type { ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router'
@@ -44,21 +45,19 @@ export function SettingsLayout() {
   const sections = visibleSections(useOffPages())
   const section = useMatch('/settings/:section')?.params.section
   const current = sections.find((s) => s.to === section)
-  // A phone shows one section at a time: its name is the title, with the way back before it.
+  // The section's name is the page's title. A phone shows one section at a time, with the
+  // way back to the list before its name.
   const phoneSection = !desktop && !isIndex && current
   return (
-    <div className="mx-auto flex max-w-5xl gap-8 p-4 md:px-8 md:pb-8 md:pt-2">
-      {phoneSection ? (
-        <PageHeader title={t(current.label)}
-          before={
-            <Link to="/settings" aria-label={t('Back to Settings')}
-              className="-ml-2 flex h-10 w-8 items-center justify-center rounded-control text-muted hover:text-text">
-              <ChevronLeft className="h-5 w-5" />
-            </Link>
-          } />
-      ) : (
-        <PageHeader title={t('Settings')} />
-      )}
+    // The section list and the section share the content column.
+    <PageBody className="flex gap-8">
+      <PageHeader title={current && !isIndex ? t(current.label) : t('Settings')}
+        before={phoneSection ? (
+          <Link to="/settings" aria-label={t('Back to Settings')}
+            className="-ml-2 flex h-10 w-8 items-center justify-center rounded-control text-muted hover:text-text">
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+        ) : undefined} />
       <div className={cn('w-full shrink-0 md:block md:w-52', !isIndex && 'hidden')}>
         <nav className="flex flex-col gap-0.5">
           {sections.map((s) => (
@@ -72,6 +71,6 @@ export function SettingsLayout() {
       <div key={pathname} className={cn('swap-in min-w-0 flex-1', isIndex && 'hidden md:block')}>
         <Outlet />
       </div>
-    </div>
+    </PageBody>
   )
 }

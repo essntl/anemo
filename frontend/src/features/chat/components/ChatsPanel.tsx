@@ -13,7 +13,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ListChecks, Loader2, Plus, Search, Star, Timer, X } from 'lucide-react'
 import { useProjectStore, useScope } from '@/app/projectStore'
-import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { type Project, useProjects } from '@/features/tasks/api'
@@ -140,16 +139,16 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
   return (
     <section aria-label={t('Chats')} className={cn('flex min-h-0 flex-col', !page && 'h-full', className)}>
       {page ? (
-        <PageHeader title={t('Chats')}>
-          <button type="button" aria-label={searching ? t('Close the search') : t('Search chats')} aria-pressed={searching}
-            onClick={() => (searching ? closeSearch() : setSearching(true))}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
-            {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-          </button>
-          {/* All chats with its filters, the archive and actions on several chats at once. */}
-          <ActionMenu className="h-11 w-11"
-            actions={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]} />
-        </PageHeader>
+        <PageHeader title={t('Chats')}
+          primary={
+            <button type="button" aria-label={searching ? t('Close the search') : t('Search chats')} aria-pressed={searching}
+              onClick={() => (searching ? closeSearch() : setSearching(true))}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
+              {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </button>
+          }
+          // All chats with its filters, the archive and actions on several chats at once.
+          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]} />
       ) : (
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{t('Chats')}</h2>

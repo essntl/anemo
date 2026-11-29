@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useNeedsYou } from '@/features/home/useNeedsYou'
 import { cn } from '@/lib/cn'
@@ -36,8 +37,8 @@ export function NotificationsPage() {
   return (
     // overflow-x-clip: whatever a section holds, the page itself never scrolls sideways.
     // (Rows that should scroll, like the kind chips, do so inside themselves.)
-    <div className="mx-auto max-w-3xl overflow-x-clip p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Inbox')} />
+    <PageBody className="overflow-x-clip">
+      <PageHeader title={t('Inbox')} count={unread > 0 ? t('{n} unread', { n: unread }) : undefined} />
       <p className="mb-3 max-w-2xl text-sm text-muted">
         {rich('What waits for you, what is running, then reminders, automation results and messages from agents. <a>Settings</a>', { a: (c) => <Link to="/settings/notifications" className="text-accent underline">{c}</Link> })}
       </p>
@@ -50,6 +51,6 @@ export function NotificationsPage() {
       <NeedsYouSection rows={needs} />
       <InProgressSection items={progress.items} />
       <NotificationList unread={unread} />
-    </div>
+    </PageBody>
   )
 }
