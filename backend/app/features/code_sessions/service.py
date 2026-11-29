@@ -82,6 +82,7 @@ def job_out(
         dir=job.dir,
         job_dir=job.job_dir,
         title=job.title,
+        short_title=job.short_title,
         prompt=job.prompt,
         state=job.state,
         started_at=job.started_at,

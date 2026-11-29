@@ -75,6 +75,21 @@ def default_handlers() -> dict[str, Handler]:
 
         await code_messages_service.run_job(uuid.UUID(payload["thread_id"]))
 
+    async def code_title(payload: dict[str, Any]) -> None:
+        from app.features.code_sessions import ingest as code_ingest
+        from app.features.code_sessions import titles as code_titles
+
+        job_id = uuid.UUID(payload["job_id"])
+        if await code_titles.write(job_id):
+            await code_ingest.publish_job(job_id)
+
+    async def code_titles_backfill(payload: dict[str, Any]) -> None:
+        from app.features.code_sessions import ingest as code_ingest
+        from app.features.code_sessions import titles as code_titles
+
+        for job_id in await code_titles.backfill():
+            await code_ingest.publish_job(job_id)
+
     async def code_continue(payload: dict[str, Any]) -> None:
         from app.features.code_sessions import autocontinue
 
@@ -141,6 +156,8 @@ def default_handlers() -> dict[str, Handler]:
         "notify.deliver": notify_deliver,
         "code.messages": code_messages,
         "code.continue": code_continue,
+        "code.title": code_title,
+        "code.titles": code_titles_backfill,
         "document.index": document_index,
         "chats.index": chats_index,
         "sketch.transcribe": sketch_transcribe,

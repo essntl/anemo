@@ -57,6 +57,11 @@ class CodeJob(Base, IdMixin, TimestampMixin):
     dir: Mapped[str] = mapped_column(String(1000))
     # The first non-blank line of the prompt, at most 120 characters.
     title: Mapped[str] = mapped_column(String(200))
+    # A few words the background model wrote from the prompt (titles.py), at most 60
+    # characters; None until then, or when it couldn't. Shown instead of `title`.
+    short_title: Mapped[str | None] = mapped_column(String(80))
+    # When the model was asked for it (set before the call: one try per job).
+    short_title_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     prompt: Mapped[str] = mapped_column(Text)
     state: Mapped[State] = mapped_column(String(30))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

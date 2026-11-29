@@ -7431,6 +7431,8 @@ export interface components {
             job_dir: string;
             /** Title */
             title: string;
+            /** Short Title */
+            short_title?: string | null;
             /** Prompt */
             prompt: string;
             /**

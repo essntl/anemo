@@ -50,7 +50,10 @@ class CodeJobOut(BaseModel):
     project: str
     dir: str
     job_dir: str
-    title: str
+    title: str  # the prompt's first non-blank line
+    # A few words the background model wrote from the prompt; None until then, or when
+    # it couldn't. What names the job: short_title, else title.
+    short_title: str | None = None
     prompt: str
     state: State
     started_at: datetime

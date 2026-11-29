@@ -28570,6 +28570,17 @@
             "type": "string",
             "title": "Title"
           },
+          "short_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Title"
+          },
           "prompt": {
             "type": "string",
             "title": "Prompt"
