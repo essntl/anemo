@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTriggers } from '@/features/automations/api'
 import { useCodeJobs } from '@/features/code/api'
+import { jobTitle } from '@/features/code/jobTitle'
 import { useRuns } from '@/features/runs/api'
 
 export interface InProgressItem {
@@ -31,7 +32,7 @@ export function useInProgress(): { items: InProgressItem[]; ready: boolean } {
     const items: InProgressItem[] = []
     for (const j of jobs.data?.pages.flatMap((p) => p.jobs) ?? []) {
       if (j.state !== 'running') continue
-      items.push({ key: `j-${j.id}`, kind: 'job', title: j.title || j.prompt, detail: [j.project, j.device.name].filter(Boolean).join(' · '), since: j.started_at, to: `/code/${j.id}` })
+      items.push({ key: `j-${j.id}`, kind: 'job', title: jobTitle(j), detail: [j.project, j.device.name].filter(Boolean).join(' · '), since: j.started_at, to: `/code/${j.id}` })
     }
     for (const tr of triggers.data ?? []) {
       if (tr.kind !== 'wake' || !tr.enabled || !tr.conversation_id) continue

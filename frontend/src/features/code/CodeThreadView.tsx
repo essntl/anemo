@@ -32,6 +32,8 @@ import { useCodeEvents, useCodeJob, useThreadEvents } from './api'
 import { CodeTimeline } from './CodeTimeline'
 import { CancelJobButton, FollowUpBox, FromChat } from './controls'
 import { JobContext } from './jobContext'
+import { jobTitle } from './jobTitle'
+import { useRecordRecent } from '@/app/recentStore'
 import { StateBadge, TodoChecklist } from './parts'
 import { type CodeJob, jobDurationMs, pullRequest, toThreads } from './threads'
 import { PromptImages } from './ImageAttachments'
@@ -39,7 +41,6 @@ import { useFollowEnd } from './useFollowEnd'
 import { JobUsage } from './UsageMeter'
 import { LimitPanel } from './LimitPanel'
 import { type ResultInfo, buildTimeline, num, resultOf, todoProgress, toTodos } from './timeline'
-import { useRecordRecent } from '@/app/recentStore'
 
 function Fact({ icon, children, className }: { icon: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -272,7 +273,7 @@ function Header({ thread }: { thread: CodeJob[] }) {
   const session = latest.session_id
   return (
     <header className="mb-4 px-2">
-      <h2 className="break-words text-xl font-semibold [overflow-wrap:anywhere]">{first.title || t('(no title)')}</h2>
+      <h2 className="break-words text-xl font-semibold [overflow-wrap:anywhere]">{jobTitle(first) || t('(no title)')}</h2>
       <p className="mt-0.5 text-xs text-muted">{t('started {when}', { when: formatWhen(first.started_at) })}</p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted">
         <Fact icon={<Folder />}>
@@ -341,7 +342,7 @@ function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: strin
     <>
       <StateBadge state={latest.state} />
       {latest.state === 'running' && <Elapsed since={latest.started_at} className="shrink-0 text-sm text-muted max-sm:hidden" />}
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">{thread[0].title || t('(no title)')}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{jobTitle(thread[0]) || t('(no title)')}</span>
       {switcher}
       <CancelJobButton job={latest} />
     </>
@@ -392,8 +393,8 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
     return toThreads(jobs)[0]?.jobs ?? jobs
   }, [data])
   const latest = thread.at(-1)
-  // The launcher's Recent: the thread under its first job's title.
-  useRecordRecent(thread[0] && { kind: 'code', id: jobId, title: thread[0].title, to: `/code/${jobId}` })
+  // The launcher's Recent: the thread under its first job's (short) title.
+  useRecordRecent(thread[0] && { kind: 'code', id: jobId, title: jobTitle(thread[0]), to: `/code/${jobId}` })
   // A thread opens on its latest result, a running one on what it does now, and both
   // follow what comes until the user scrolls up.
   const { scroller, content, away, toEnd } = useFollowEnd()

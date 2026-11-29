@@ -17,6 +17,7 @@ import { formatCost, formatDuration, formatWhen } from '@/lib/format'
 import { msg, plural, t } from '@/lib/i18n'
 import { withoutAgent } from './agents'
 import { type CodeFilters, useCodeJobs, usePrefetchCodeJob } from './api'
+import { jobTitle } from './jobTitle'
 import { NewJobDialog } from './NewJobDialog'
 import { CodeUsageBar } from './UsageMeter'
 import { StateBadge } from './parts'
@@ -55,7 +56,7 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
         onPointerEnter={() => prefetch(job.id)} onFocus={() => prefetch(job.id)}
         className={cn('block rounded-lg px-3 py-2 hover:bg-surface-hover', selected && 'bg-accent-soft hover:bg-accent-soft')}>
         <div className="flex min-w-0 items-start gap-2">
-          <span className="min-w-0 flex-1 break-words text-base font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{thread.first.title || t('(no title)')}</span>
+          <span className="min-w-0 flex-1 break-words text-base font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{jobTitle(thread.first) || t('(no title)')}</span>
           <StateBadge state={job.state} />
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">

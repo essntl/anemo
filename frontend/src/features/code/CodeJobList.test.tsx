@@ -80,6 +80,14 @@ describe('the Code list', () => {
     expect(site).toHaveTextContent('Laptop · offline')
   })
 
+  it('names a thread by its short title when the model wrote one', () => {
+    state = { jobs: [{ ...JOBS[2], short_title: 'Footer fix' }], projects: ['site'] }
+    show('/code')
+    const row = screen.getByTestId('code-thread')
+    expect(row).toHaveTextContent('Footer fix')
+    expect(row).not.toHaveTextContent('Fix the footer')
+  })
+
   it('reads the filters from the address and keeps them in the links', () => {
     state = { jobs: [JOBS[2]], projects: ['anemo', 'site'] }
     show('/code?project=site&state=failed')
