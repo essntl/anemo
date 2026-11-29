@@ -92,7 +92,7 @@ describe('touch screens (spec 28 §4)', () => {
       <>
         <Button size="sm">Save</Button>
         <Button size="icon" aria-label="Close" className="absolute right-0" />
-        <ActionMenu actions={[{ label: 'Rename', onSelect: () => {} }]} label="Row actions" />
+        <ActionMenu actions={[{ label: 'Rename', icon: <span />, onSelect: () => {} }]} label="Row actions" />
       </>,
     )
     expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('relative', 'touch-target')
