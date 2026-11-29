@@ -132,3 +132,22 @@ def test_max_tokens_stays_within_what_the_model_can_write():
         ChatRequest(model="claude-x", messages=msg, max_tokens=2000, output_limit=4096)
     )
     assert asked["max_tokens"] == 2000
+
+
+def test_an_hourly_automation_caches_tools_and_system_for_an_hour():
+    """Runs an hour apart: the next run reads the tools and system prompt this one wrote.
+    The conversation's end keeps the default (only the run's next step reads it), and a
+    longer lifetime comes before the shorter one, as the API requires."""
+    req = ChatRequest(
+        model="claude-opus-5-5",
+        system="You are Anemo.",
+        tools=tools(),
+        messages=[Message.user("check the bookings")],
+        cache_ttl="1h",
+    )
+    params = adapter()._params(req)
+    hour = {"type": "ephemeral", "ttl": "1h"}
+    assert params["tools"][-1]["cache_control"] == hour
+    assert params["system"][0]["cache_control"] == hour
+    assert params["messages"][-1]["content"][-1]["cache_control"] == CACHE
+    assert count_breakpoints(params) == 3

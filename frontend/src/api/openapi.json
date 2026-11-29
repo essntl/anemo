@@ -18902,6 +18902,74 @@
         }
       }
     },
+    "/api/automations/usage": {
+      "get": {
+        "tags": [
+          "automations"
+        ],
+        "summary": "Usage",
+        "description": "What each automation's runs used (tokens and cost, sub-agents included) over the\nlast days. Automations that used nothing are left out.",
+        "operationId": "usage_api_automations_usage_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "description": "Over the last this many days",
+              "default": 7,
+              "title": "Days"
+            },
+            "description": "Over the last this many days"
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationUsageOut"
+                  },
+                  "title": "Response Usage Api Automations Usage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/automations/{automation_id}": {
       "get": {
         "tags": [
@@ -26082,6 +26150,32 @@
             "title": "Max Runtime S",
             "default": 300
           },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 10000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "max_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost Usd"
+          },
           "chat_retention_days": {
             "anyOf": [
               {
@@ -26314,6 +26408,28 @@
               }
             ],
             "title": "Max Runtime S"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "max_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost Usd"
           },
           "chat_retention_days": {
             "anyOf": [
@@ -26696,6 +26812,32 @@
             ],
             "title": "Max Runtime S"
           },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 10000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "max_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost Usd"
+          },
           "chat_retention_days": {
             "anyOf": [
               {
@@ -26856,6 +26998,17 @@
                 "type": "null"
               }
             ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RunUsage"
+          },
+          "subagents": {
+            "items": {
+              "$ref": "#/components/schemas/SubagentUsage"
+            },
+            "type": "array",
+            "title": "Subagents",
+            "default": []
           }
         },
         "type": "object",
@@ -26940,6 +27093,35 @@
         ],
         "title": "AutomationToolOut",
         "description": "A tool an automation's runs can be given (catalog.tools)."
+      },
+      "AutomationUsageOut": {
+        "properties": {
+          "automation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Automation Id"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RunUsage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "automation_id",
+          "days",
+          "runs",
+          "usage"
+        ],
+        "title": "AutomationUsageOut",
+        "description": "An automation's runs over the last days: how many, and what they used."
       },
       "Backlinks": {
         "properties": {
@@ -34227,6 +34409,19 @@
               }
             ],
             "title": "Max Cost Usd"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
           },
           "max_consecutive_errors": {
             "type": "integer",
@@ -42129,6 +42324,60 @@
         "type": "object",
         "title": "RunTotals"
       },
+      "RunUsage": {
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "cache_write_tokens": {
+            "type": "integer",
+            "title": "Cache Write Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "cost_unknown": {
+            "type": "boolean",
+            "title": "Cost Unknown",
+            "default": false
+          },
+          "api_equivalent_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Equivalent Cost Usd"
+          }
+        },
+        "type": "object",
+        "title": "RunUsage",
+        "description": "Tokens and cost of a run (with its sub-agents) or of several runs."
+      },
       "SaveOut": {
         "properties": {
           "path": {
@@ -44427,6 +44676,53 @@
         ],
         "title": "Stroke",
         "description": "A freehand line: `points` is flat, three numbers a point (x, y, pressure 0-1)."
+      },
+      "SubagentUsage": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "parent_run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Run Id"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RunUsage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "parent_run_id",
+          "depth",
+          "task",
+          "status",
+          "usage"
+        ],
+        "title": "SubagentUsage",
+        "description": "A sub-agent of an automation run: its task and what it used."
       },
       "SuggestionIds": {
         "properties": {

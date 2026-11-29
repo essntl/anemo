@@ -1,6 +1,7 @@
-/** An automation's run log: its past runs with their outcome, what they changed and how
- * long they took (shown as the chat shows an answer's duration). Shared by agent
- * automations and scripts. */
+/** An automation's run log: its past runs with their outcome, what they changed, how
+ * long they took (shown as the chat shows an answer's duration) and what they used
+ * (tokens and cost, sub-agents included), under the total of the last 7 or 30 days.
+ * Shared by agent automations and scripts. */
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Zap } from 'lucide-react'
@@ -12,6 +13,7 @@ import { cn } from '@/lib/cn'
 import { formatWhen } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { type Automation, type AutomationRun, useAutomationRun, useAutomationRuns } from '../api'
+import { RunUsageLine, UsageTotals } from './RunUsage'
 
 
 /** How long a run took, quietly, with the details on hover or click (as in the chat);
@@ -42,6 +44,7 @@ function RunLogEntry({ run, highlighted }: { run: AutomationRun; highlighted: bo
           className="w-32 shrink-0 text-muted hover:underline">{formatWhen(run.created_at)}</Link>
         <RunStatusBadge status={run.status} />
         <RunDuration run={run} />
+        <RunUsageLine run={run} />
         {run.nothing_to_do && <Badge tone="neutral">{t('Nothing to do')}</Badge>}
         {run.event && (
           <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted" title={t('Started by an event')}>
@@ -85,9 +88,12 @@ export function RunHistory({ automation, highlight }: { automation: Automation; 
   const older = listed ? [] : (linked.data ?? [])
   if (runs.data.length === 0 && older.length === 0) return <p className="text-sm text-muted">{t('It has not run yet.')}</p>
   return (
-    <ul className="flex flex-col">
-      {older.map((run) => <RunLogEntry key={run.run_id} run={run} highlighted />)}
-      {runs.data.map((run) => <RunLogEntry key={run.run_id} run={run} highlighted={run.run_id === highlight} />)}
-    </ul>
+    <>
+      <UsageTotals automationId={automation.id} />
+      <ul className="flex flex-col">
+        {older.map((run) => <RunLogEntry key={run.run_id} run={run} highlighted />)}
+        {runs.data.map((run) => <RunLogEntry key={run.run_id} run={run} highlighted={run.run_id === highlight} />)}
+      </ul>
+    </>
   )
 }
