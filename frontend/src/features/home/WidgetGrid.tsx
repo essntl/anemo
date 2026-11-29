@@ -1,11 +1,13 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { m, useDragControls } from 'motion/react'
-import { EyeOff, GripVertical, Plus } from 'lucide-react'
+import { ChevronRight, EyeOff, GripVertical, Plus } from 'lucide-react'
+import { Link } from 'react-router'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
-import { MAX_SPAN, type WidgetId, type WidgetLayout, widgetName } from './layout'
+import { EmptyNoteContext, foldedNote } from './emptyWidget'
+import { isPluginWidget, MAX_SPAN, type WidgetId, type WidgetLayout, WIDGETS, widgetName } from './layout'
 
 // Written out in full so Tailwind finds them. Phones are always one column.
 const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 xl:col-span-3']
@@ -48,6 +50,9 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
   const resize = useRef<{ x: number; y: number; w: number; h: number; cols: number; colStep: number; rowStep: number } | null>(null)
   const [lifted, setLifted] = useState(false)
   const [resizing, setResizing] = useState(false)
+  // What the widget says while it has nothing to show (emptyWidget.ts): a phone shows only that line.
+  const [emptyNote, setEmptyNote] = useState<string | null>(null)
+  const folded = foldedNote(emptyNote, editing)
 
   function startResize(e: PointerEvent<HTMLDivElement>) {
     const grid = gridRef.current
@@ -161,6 +166,8 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
       aria-label={editing ? t('{name}, {w} by {h}. Arrow keys move it, Shift and arrows resize it.', { name, w: item.w, h: item.h }) : undefined}
       className={cn(
         'relative flex min-h-[9.5rem] min-w-0 flex-col rounded-card border border-border bg-card shadow-soft',
+        // Phones: a soft surface with no frame of its own, as tall as what it holds.
+        'max-md:min-h-0 max-md:border-transparent max-md:shadow-none',
         COL_SPAN[item.w],
         ROW_SPAN[item.h],
         editing && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
@@ -168,8 +175,9 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
         (lifted || resizing) && 'z-20',
       )}
     >
-      <div inert={editing} className="flex min-h-0 flex-1 flex-col">
-        {children}
+      {folded && <FoldedLine id={item.id} name={name} note={folded} />}
+      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', folded && 'max-md:hidden')}>
+        <EmptyNoteContext.Provider value={setEmptyNote}>{children}</EmptyNoteContext.Provider>
       </div>
 
       {editing && (
@@ -200,6 +208,24 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
   )
 }
 
+/** A phone's one line for a widget with nothing to show; it leads to the widget's page. */
+function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: string }) {
+  const body = (
+    <>
+      <span className="shrink-0 text-[14px] font-semibold">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{note}</span>
+    </>
+  )
+  const line = 'flex min-h-11 items-center gap-2 px-4 md:hidden'
+  if (isPluginWidget(id)) return <div className={line} data-testid="folded-widget">{body}</div>
+  return (
+    <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-card hover:bg-surface-hover')}>
+      {body}
+      <ChevronRight className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
+    </Link>
+  )
+}
+
 /**
  * The Home grid: one column on a phone, two on `md`, three on `xl`. While `editing`,
  * widgets are dragged into place (mouse anywhere on them, touch by the grip),
@@ -223,7 +249,7 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, nam
 
   return (
     <>
-      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 xl:grid-cols-3">
+      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-3 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 xl:grid-cols-3">
         {visible.map((index, v) => {
           const item = layout[index]
           return (

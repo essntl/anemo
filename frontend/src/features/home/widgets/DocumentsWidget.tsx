@@ -6,6 +6,7 @@ import { useProjects } from '@/features/tasks/api'
 import { useCreateDocument } from '@/features/documents/api'
 import { t } from '@/lib/i18n'
 import { useRecentDocuments } from '../api'
+import { useEmptyNote } from '../emptyWidget'
 import type { WidgetLayout } from '../layout'
 import { ROWS } from './rows'
 import { WidgetHeader } from './parts'
@@ -28,6 +29,9 @@ export function DocumentsWidget({ item }: { item: WidgetLayout }) {
     return all.filter((d) => !folders.some((f) => d.folder === f || d.folder.startsWith(`${f}/`))).slice(0, rows)
   }, [docs.data, projects.data, unfiled, rows])
   const create = useCreateDocument()
+  const empty = docs.isSuccess && shown.length === 0
+  // A phone folds it to one line while there is nothing.
+  useEmptyNote(empty ? t('No documents yet.') : null)
   return (
     <>
       <WidgetHeader title={t('Recent documents')} icon={<FileText />} to="/documents">
@@ -38,7 +42,7 @@ export function DocumentsWidget({ item }: { item: WidgetLayout }) {
         </button>
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
-        {docs.isSuccess && shown.length === 0 && <p className="px-2 py-2 text-[13px] text-muted">{t('No documents yet.')}</p>}
+        {empty && <p className="px-2 py-2 text-[13px] text-muted">{t('No documents yet.')}</p>}
         <ul>
           {shown.map((d) => (
             <li key={d.id}>

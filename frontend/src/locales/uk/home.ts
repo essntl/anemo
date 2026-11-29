@@ -114,5 +114,18 @@ const messages: Messages = {
   "{n} open | {n} open": "{n} відкрите | {n} відкриті | {n} відкритих",
   "{name}, {w} by {h}, at column {x}, row {y}. Arrow keys move it, Shift and arrows resize it.": "{name}, {w} на {h}, у стовпці {x}, рядку {y}. Стрілки переміщують його, Shift зі стрілками змінює розмір.",
   "Drag a widget anywhere on the grid and its corner to resize it; widgets in the way move down. With the keyboard, focus a widget and use the arrow keys to move it by a cell, Shift and the arrows to resize it. Phones keep their own layout.": "Перетягуйте віджет будь-куди на сітці, а його кут – щоб змінити розмір; віджети на шляху зсуваються вниз. З клавіатури: перейдіть на віджет і переміщуйте його стрілками на одну клітинку, а з Shift змінюйте розмір. У телефонів свій макет.",
+  "{n} to approve": "підтвердити: {n}",
+  "{n} question | {n} questions": "{n} запитання | {n} запитання | {n} запитань",
+  "{n} to review": "перевірити: {n}",
+  "{n} failed": "збоїв: {n}",
+  "{n} overdue": "прострочено: {n}",
+  "{n} memory | {n} memories": "{n} спогад | {n} спогади | {n} спогадів",
+  "Updated": "Оновлено",
+  "Update available": "Є оновлення",
+  "Add a note…": "Додати нотатку…",
+  "Other days": "Інші дні",
+  "Actions for “{text}”": "Дії для «{text}»",
+  "Nothing queued": "Черга порожня",
+  "Nothing coming up after today.": "Після сьогодні нічого не заплановано.",
 }
 export default messages

@@ -4,9 +4,12 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import type { WidgetLayout } from '../layout'
+import { needsChips } from '../needsChips'
 import { type NeedsRow, useNeedsYou } from '../useNeedsYou'
 import { ROWS } from './rows'
 import { MoreLink, WidgetHeader } from './parts'
+
+const tone = (kind: NeedsRow['kind']) => (kind === 'overdue' || kind === 'automation' ? 'text-error' : kind === 'update' ? 'text-accent' : 'text-warning')
 
 const ICON: Record<NeedsRow['kind'], ReactNode> = {
   approval: <ShieldQuestion />,
@@ -18,10 +21,15 @@ const ICON: Record<NeedsRow['kind'], ReactNode> = {
   update: <Sparkles />,
 }
 
-/** Needs you: approvals, questions, reviews, memory suggestions, failed automations, overdue tasks. */
-export function NeedsYouWidget({ item, onPin }: { item: WidgetLayout; onPin: (pinned: boolean) => void }) {
+/**
+ * Needs you: approvals, questions, reviews, memory suggestions, failed automations, overdue
+ * tasks. A row each; on a phone a chip per kind ("3 overdue", "9 memories"), which carry
+ * the counts themselves (no badge), and no pin: there it always hides when empty.
+ */
+export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLayout; onPin: (pinned: boolean) => void; phone?: boolean }) {
   const { rows } = useNeedsYou()
   const n = ROWS[item.h] + 1
+  if (phone) return <NeedsYouChips rows={rows} />
   return (
     <>
       <WidgetHeader title={t('Needs you')} icon={<Inbox />}>
@@ -39,7 +47,7 @@ export function NeedsYouWidget({ item, onPin }: { item: WidgetLayout; onPin: (pi
           {rows.slice(0, n).map((r) => (
             <li key={r.key}>
               <Link to={r.to} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover">
-                <span className={cn('shrink-0 [&>svg]:h-4 [&>svg]:w-4', r.kind === 'overdue' || r.kind === 'automation' ? 'text-error' : r.kind === 'update' ? 'text-accent' : 'text-warning')}>{ICON[r.kind]}</span>
+                <span className={cn('shrink-0 [&>svg]:h-4 [&>svg]:w-4', tone(r.kind))}>{ICON[r.kind]}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-medium">{r.title}</span>
                   {r.detail && <span className="block truncate text-[12px] text-muted">{r.detail}</span>}
@@ -49,6 +57,30 @@ export function NeedsYouWidget({ item, onPin }: { item: WidgetLayout; onPin: (pi
           ))}
         </ul>
         <MoreLink to="/notifications" count={rows.length - n} />
+      </div>
+    </>
+  )
+}
+
+function NeedsYouChips({ rows }: { rows: NeedsRow[] }) {
+  const chips = needsChips(rows)
+  return (
+    <>
+      <WidgetHeader title={t('Needs you')} icon={<Inbox />} to="/notifications" />
+      <div className="px-4 pb-3">
+        {/* Shown empty only while editing the layout. */}
+        {chips.length === 0 && <p className="py-1 text-[13px] text-muted">{t('Nothing needs you right now.')}</p>}
+        <ul className="flex flex-wrap gap-1.5" aria-label={t('Needs you')}>
+          {chips.map((c) => (
+            <li key={c.kind}>
+              <Link to={c.to} data-testid="needs-chip"
+                className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-2.5 pr-3 text-[13px] font-medium tabular-nums hover:bg-surface-hover">
+                <span className={cn('shrink-0 [&>svg]:h-[15px] [&>svg]:w-[15px]', tone(c.kind))} aria-hidden>{ICON[c.kind]}</span>
+                {c.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </>
   )

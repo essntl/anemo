@@ -8,14 +8,15 @@ import { t } from '@/lib/i18n'
 import { InboxBadge } from './badges'
 import { usePages } from './pageList'
 
-const TAB = 'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium'
+const TAB = 'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium leading-none'
+const ICON = 'flex h-7 items-center [&>svg]:h-5 [&>svg]:w-5'
 
 function Tab({ to, label, icon, badge, end }: { to: string; label: string; icon: ReactNode; badge?: ReactNode; end?: boolean }) {
   return (
     <NavLink to={to} end={end} className={({ isActive }) => cn(TAB, isActive ? 'text-accent' : 'text-muted')}>
-      <span className="relative [&>svg]:h-[22px] [&>svg]:w-[22px]">
+      <span className={cn('relative', ICON)}>
         {icon}
-        {badge && <span className="absolute -right-3 -top-1.5 scale-[0.8] empty:hidden">{badge}</span>}
+        {badge && <span className="absolute -right-3 -top-0.5 scale-[0.8] empty:hidden">{badge}</span>}
       </span>
       {label}
     </NavLink>
@@ -73,13 +74,15 @@ export function MobileTabBar() {
       <nav ref={bar} aria-label={t('Main')} className="flex h-14 shrink-0 items-stretch border-t border-border bg-surface px-1 md:hidden">
         <Tab to="/home" label={t('Home')} icon={<House />} />
         <Tab to="/chats" label={t('Chats')} icon={<MessagesSquare />} />
-        <NavLink to="/" end aria-label={t('New chat')} className="flex flex-1 items-center justify-center">
-          <span className="flex h-10 w-12 items-center justify-center rounded-control bg-accent text-accent-contrast shadow-soft"><Plus className="h-5 w-5" /></span>
+        {/* A new chat: a tab like the others, its icon on a small accent circle. */}
+        <NavLink to="/" end aria-label={t('New chat')} className={({ isActive }) => cn(TAB, isActive ? 'text-accent' : 'text-muted')}>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-accent-contrast" aria-hidden><Plus className="h-4 w-4" strokeWidth={2.5} /></span>
+          {t('New')}
         </NavLink>
         <Tab to="/notifications" label={t('Inbox')} icon={<Inbox />} badge={<InboxBadge />} />
         <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}
           className={cn(TAB, inMore ? 'text-accent' : 'text-muted')}>
-          <span className="[&>svg]:h-[22px] [&>svg]:w-[22px]"><LayoutGrid /></span>
+          <span className={ICON}><LayoutGrid /></span>
           {t('More')}
         </button>
       </nav>

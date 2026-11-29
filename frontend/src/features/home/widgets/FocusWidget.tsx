@@ -13,8 +13,8 @@ import { WidgetHeader } from './parts'
 
 const small = 'flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:w-11'
 
-/** Focus: the dial with its controls (a single row when the widget is one row tall). */
-export function FocusWidget({ item }: { item: WidgetLayout }) {
+/** Focus: the dial with its controls (a single row when the widget is one row tall, and on a phone). */
+export function FocusWidget({ item, phone = false }: { item: WidgetLayout; phone?: boolean }) {
   const timer = useTimer()
   const scope = useScope()
   const project = scope.kind === 'project' ? scope.project : null
@@ -29,7 +29,7 @@ export function FocusWidget({ item }: { item: WidgetLayout }) {
   return (
     <>
       <WidgetHeader title={t('Focus')} icon={<Timer />} to="/focus" />
-      {item.h === 1 ? (
+      {item.h === 1 || phone ? (
         <div className="flex flex-1 flex-col justify-center gap-2 px-4 pb-4">
           <div className="flex items-center gap-3">
             <Ring progress={timer.progress} size={44} stroke={4} color={PHASE_COLOR[timer.phase]} track="var(--ring-track)" />

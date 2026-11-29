@@ -7,16 +7,19 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { useOccurrencesIn } from '@/features/calendar/api'
 import { useTasks } from '@/features/tasks/api'
-import { addDays, dayOf, formatDay } from '@/features/tasks/dates'
+import { dayOf, formatDay } from '@/features/tasks/dates'
 import { dayRange, timeOf } from '../dates'
+import { useEmptyNote } from '../emptyWidget'
 import type { WidgetLayout } from '../layout'
+import { type UpcomingItem, upcomingItems, upcomingWindow } from '../upcoming'
 import { ROWS } from './rows'
 import { MoreLink, WidgetHeader } from './parts'
 
-interface Item { key: string; day: string; time: string; title: string; to: string; color?: string; task?: boolean }
-
-/** Upcoming: the next 7 days of events and dated tasks, by day. */
-export function UpcomingWidget({ item }: { item: WidgetLayout }) {
+/**
+ * Upcoming: the next 7 days of events and dated tasks, by day. `afterToday`: the Today
+ * widget is shown, so this starts tomorrow (the rule is in upcoming.ts).
+ */
+export function UpcomingWidget({ item, afterToday = false }: { item: WidgetLayout; afterToday?: boolean }) {
   const scope = useScope()
   const day = useToday()
   const range = useMemo(() => dayRange(new Date(day), 8), [day])
@@ -24,20 +27,24 @@ export function UpcomingWidget({ item }: { item: WidgetLayout }) {
   const tasks = useTasks()
   const today = dayOf(new Date(day))
   const items = useMemo(() => {
-    const last = addDays(today, 7)
-    const out: Item[] = [
+    const { first, last } = upcomingWindow(today, afterToday)
+    const all: UpcomingItem[] = [
       ...(events.data ?? []).map((e) => {
         const day = e.all_day ? (e.start_date ?? dayOf(new Date(e.start_at))) : dayOf(new Date(e.start_at))
         return { key: `e-${e.id}-${e.start_at}`, day, time: e.all_day ? '' : timeOf(e.start_at), title: e.title, to: `/calendar?date=${day}`, color: e.color ?? undefined }
       }),
       ...(tasks.data ?? [])
-        .filter((t) => t.due_date && t.due_date >= today && t.due_date <= last && t.status !== 'done' && t.status !== 'cancelled')
+        .filter((t) => t.due_date && t.due_date >= first && t.due_date <= last && t.status !== 'done' && t.status !== 'cancelled')
         .filter((t) => inScope(scope, t.project_id))
         .map((t) => ({ key: `t-${t.id}`, day: t.due_date!, time: t.due_time?.slice(0, 5) ?? '', title: t.title, to: `/tasks?task=${t.id}`, task: true })),
     ]
-    return out.filter((i) => i.day >= today && i.day <= last).sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time))
-  }, [events.data, tasks.data, scope, today])
+    return upcomingItems(all, today, afterToday)
+  }, [events.data, tasks.data, scope, today, afterToday])
 
+  const empty = events.isSuccess && tasks.isSuccess && items.length === 0
+  // A phone folds it to one line while there is nothing.
+  const emptyText = afterToday ? t('Nothing coming up after today.') : t('Nothing in the next 7 days.')
+  useEmptyNote(empty ? emptyText : null)
   const rows = ROWS[item.h] + 1
   const shown = items.slice(0, rows)
   const wide = item.w > 1
@@ -46,8 +53,8 @@ export function UpcomingWidget({ item }: { item: WidgetLayout }) {
     <>
       <WidgetHeader title={t('Upcoming')} icon={<CalendarClock />} to="/calendar" />
       <div className="flex-1 px-2 pb-3">
-        {events.isSuccess && tasks.isSuccess && items.length === 0 && (
-          <p className="px-2 py-2 text-[13px] text-muted">{t('Nothing in the next 7 days.')}</p>
+        {empty && (
+          <p className="px-2 py-2 text-[13px] text-muted">{emptyText}</p>
         )}
         <div className={cn(wide && 'grid grid-cols-2 gap-x-3')}>
           {days.map((day) => (

@@ -15,6 +15,8 @@ export interface NeedsRow {
   title: string
   detail?: string
   to: string
+  /** How many things the row stands for ("9 memory suggestions" is 9); 1 when not set. */
+  count?: number
   /** When it started waiting (approvals and questions), to say how long it has waited. */
   since?: string
   /** An approval that can be allowed or denied as it is (not a plan to review or a question). */
@@ -72,7 +74,7 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
     }
     const pending = memory.data?.pending ?? 0
     if (pending) {
-      rows.push({ key: 'memory', kind: 'memory', title: plural(pending, '{n} memory suggestion', '{n} memory suggestions'), detail: t('Keep or drop them'), to: '/memory?tab=pending' })
+      rows.push({ key: 'memory', kind: 'memory', count: pending, title: plural(pending, '{n} memory suggestion', '{n} memory suggestions'), detail: t('Keep or drop them'), to: '/memory?tab=pending' })
     }
     for (const a of automations.data ?? []) {
       if (a.script_pending) {
@@ -84,7 +86,7 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
     const overdue = (tasks.data ?? []).filter(
       (t) => t.due_date && t.due_date < now && t.status !== 'done' && t.status !== 'cancelled' && inScope(scope, t.project_id),
     ).length
-    if (overdue) rows.push({ key: 'overdue', kind: 'overdue', title: plural(overdue, '{n} overdue task', '{n} overdue tasks'), to: '/tasks' })
+    if (overdue) rows.push({ key: 'overdue', kind: 'overdue', count: overdue, title: plural(overdue, '{n} overdue task', '{n} overdue tasks'), to: '/tasks' })
     const u = updates.data
     if (u?.whats_new) {
       rows.push({ key: 'whats-new', kind: 'update', title: t('Anemo was updated'), detail: t('See what’s new'), to: '/settings/advanced' })

@@ -1,22 +1,36 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ArrowUpRight, Check, Plus } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Plus } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import type { Task } from '@/features/tasks/api'
 import { bucketOf, formatDue } from '@/features/tasks/dates'
 import { useToggleDone } from '@/features/tasks/useToggleDone'
 
-/** A widget's title row: icon, name, extra bits, and ↗ to its full page. */
+/**
+ * A widget's title row: icon, name, extra bits, and ↗ to its full page. On a phone the
+ * row is lighter: a smaller icon, and the name itself (with a ›) leads to the page
+ * instead of a button of its own.
+ */
 export function WidgetHeader({ title, icon, to, children }: { title: string; icon: ReactNode; to?: string; children?: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 px-4 pb-2 pt-3.5">
-      <span className="text-muted [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{icon}</span>
-      <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold">{title}</h2>
+    <div className="flex items-center gap-2 px-4 pb-2 pt-3.5 max-md:min-h-11 max-md:pb-1 max-md:pt-2">
+      <span className="text-muted [&>svg]:h-4 [&>svg]:w-4 max-md:[&>svg]:h-[15px] max-md:[&>svg]:w-[15px]" aria-hidden>{icon}</span>
+      <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold max-md:text-[15px]">
+        {to ? (
+          <>
+            <span className="max-md:hidden">{title}</span>
+            <Link to={to} className="inline-flex max-w-full items-center gap-0.5 py-1.5 hover:text-accent md:hidden">
+              <span className="truncate">{title}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
+            </Link>
+          </>
+        ) : title}
+      </h2>
       {children}
       {to && (
         <Link to={to} aria-label={t('Open {title}', { title })} title={t('Open {title}', { title })}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text max-md:hidden pointer-coarse:h-10 pointer-coarse:w-10">
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       )}
