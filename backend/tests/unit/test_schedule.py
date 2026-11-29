@@ -5,7 +5,13 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from app.features.automations.schedule import Schedule, describe, next_run, upcoming
+from app.features.automations.schedule import (
+    Schedule,
+    cache_ttl,
+    describe,
+    next_run,
+    upcoming,
+)
 
 AMS = "Europe/Amsterdam"
 
@@ -156,3 +162,21 @@ def test_a_rule_that_ends_has_no_next_run_after_its_last():
 def test_repeat_rules_in_words(rule, text):
     schedule = Schedule(kind="rrule", rrule=rule, at=datetime(2026, 11, 2, 9, 15), tz=OSLO)
     assert describe(schedule) == text
+
+
+@pytest.mark.parametrize(
+    ("fields", "ttl"),
+    [
+        ({"kind": "interval", "every_minutes": 60}, "1h"),  # hourly: the next run reads it
+        ({"kind": "interval", "every_minutes": 30}, "1h"),
+        ({"kind": "cron", "cron": "0 9-17 * * *"}, "1h"),  # hourly in the day
+        ({"kind": "interval", "every_minutes": 5}, None),  # the short cache stays warm
+        ({"kind": "interval", "every_minutes": 90}, None),  # gone before the next run
+        ({"kind": "cron", "cron": "0 8 * * *"}, None),  # daily
+        ({"kind": "manual"}, None),
+        ({"kind": "once", "at": "2026-12-01T10:00:00Z"}, None),
+    ],
+)
+def test_cache_lifetime_by_how_often_it_runs(fields, ttl):
+    schedule = Schedule.model_validate({"tz": AMS, **fields})
+    assert cache_ttl(schedule, utc(2026, 11, 29, 10, 0)) == ttl

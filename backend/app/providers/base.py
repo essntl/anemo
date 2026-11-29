@@ -183,6 +183,10 @@ class ChatRequest(BaseModel):
     # claude_code: Claude Code compacts its session near this many tokens (Settings >
     # General > Long chats; the API providers' chats are compacted by Anemo instead).
     compact_window: int | None = None
+    # How long the provider should keep the stable start of the prompt (tools and system)
+    # in its cache: None for its default (5 minutes at Anthropic), "1h" for runs that come
+    # back within the hour (an hourly automation). Only adapters with a choice use it.
+    cache_ttl: Literal["1h"] | None = None
 
 
 # ---------------------------------------------------------------------------

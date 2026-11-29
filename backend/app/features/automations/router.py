@@ -19,6 +19,7 @@ from app.features.automations.schemas import (
     AutomationPatch,
     AutomationRunOut,
     AutomationToolOut,
+    AutomationUsageOut,
     RunStarted,
     SchedulePreviewIn,
     SchedulePreviewOut,
@@ -46,6 +47,15 @@ async def tool_catalog(db: Db) -> list[AutomationToolOut]:
     """The tools its runs can be given: the built-in ones and those of the connected MCP
     servers (by the names runs call them)."""
     return await catalog.tools(db)
+
+
+@router.get("/usage", response_model=list[AutomationUsageOut])
+async def usage(
+    db: Db, days: int = Query(7, ge=1, le=90, description="Over the last this many days")
+) -> list[AutomationUsageOut]:
+    """What each automation's runs used (tokens and cost, sub-agents included) over the
+    last days. Automations that used nothing are left out."""
+    return await service.usage_totals(db, days)
 
 
 @router.post("", response_model=AutomationOut, status_code=201)

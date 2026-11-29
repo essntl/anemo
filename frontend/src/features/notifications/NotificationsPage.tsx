@@ -34,7 +34,9 @@ export function NotificationsPage() {
   const unread = useNotificationSummary().data?.unread ?? 0
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
+    // overflow-x-clip: whatever a section holds, the page itself never scrolls sideways.
+    // (Rows that should scroll, like the kind chips, do so inside themselves.)
+    <div className="mx-auto max-w-3xl overflow-x-clip p-4 md:px-8 md:pb-8 md:pt-2">
       <PageHeader title={t('Inbox')} />
       <p className="mb-3 max-w-2xl text-[13px] text-muted">
         {rich('What waits for you, what is running, then reminders, automation results and messages from agents. <a>Settings</a>', { a: (c) => <Link to="/settings/notifications" className="text-accent underline">{c}</Link> })}
