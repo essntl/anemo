@@ -39,13 +39,17 @@ from app.features.automations.schedule import (
 from app.features.automations.schemas import (
     DEFAULT_MAX_RUNTIME_S,
     DEFAULT_MAX_TOOL_CALLS,
+    MAX_TOKEN_CAP,
+    MIN_TOKEN_CAP,
     AutomationIn,
     AutomationPatch,
     ChangeCheck,
+    RunUsage,
 )
 from app.features.profiles.models import AgentProfile
 from app.features.projects import service as projects
 from app.features.providers.models import Model
+from app.features.runs.models import Run
 from app.features.settings import service as settings_service
 from app.features.tasks.models import Project
 from app.features.triggers import service as trigger_service
@@ -55,6 +59,7 @@ from app.policy.models import Action
 from app.providers.base import ToolSpec
 from app.tools.base import Tool, ToolContext, ToolResult
 from app.tools.builtin.triggers import TriggerSpec, say_event_types_once, spec_words
+from app.tools.untrusted import untrusted
 
 READ = "automation.read"
 MANAGE = "automation.manage"
@@ -134,6 +139,19 @@ class SettingsIn(BaseModel):
         description="Stop a run after this many minutes (default "
         f"{DEFAULT_MAX_RUNTIME_S // 60}); a run that reaches it fails",
     )
+    max_tokens: int | None = Field(
+        None,
+        ge=MIN_TOKEN_CAP,
+        le=MAX_TOKEN_CAP,
+        description="Stop a run when it has used this many tokens (input, cached included, "
+        "plus output; sub-agents included); a run that reaches it fails. By default no cap",
+    )
+    max_cost: float | None = Field(
+        None,
+        gt=0,
+        le=1000,
+        description="The same for its cost in USD, where the model's price is known",
+    )
     retention_days: int | None = Field(
         None,
         ge=1,
@@ -149,6 +167,24 @@ class SettingsIn(BaseModel):
         description="With a change check: run anyway when the last successful run is "
         "this many hours old",
     )
+
+
+def usage_words(used: RunUsage) -> str:
+    """A run's usage in a few words (list_schedules): "41,200 tokens (36,000 cached), $0.03"."""
+    if not used.tokens:
+        return ""
+    words = f"{used.tokens:,} tokens"
+    if used.cached_tokens:
+        words += f" ({used.cached_tokens:,} cached)"
+    if used.cost_usd is not None:
+        words += f", ${used.cost_usd:.4f}"
+        if used.cost_unknown:
+            words += " (part of it has no known price)"
+    elif used.api_equivalent_cost_usd:
+        words += f", subscription (about ${used.api_equivalent_cost_usd:.2f} on the API)"
+    elif used.cost_unknown:
+        words += ", cost unknown"
+    return words
 
 
 def _settings_words(args: SettingsIn, *, creating: bool) -> list[str]:
@@ -176,6 +212,12 @@ def _settings_words(args: SettingsIn, *, creating: bool) -> list[str]:
         if creating and "max_minutes" not in given:
             minutes = DEFAULT_MAX_RUNTIME_S // 60
         words.append(f"at most {minutes} min" if minutes else "time: the agent's limit")
+    if "max_tokens" in given:
+        tokens = args.max_tokens
+        words.append(f"at most {tokens:,} tokens" if tokens else "tokens: no cap")
+    if "max_cost" in given:
+        cost = args.max_cost
+        words.append(f"at most ${cost:.2f}" if cost else "cost: no cap")
     if "retention_days" in shown:
         days = args.retention_days
         words.append(f"chats kept {days} days" if days else "chats kept forever")
@@ -223,6 +265,10 @@ async def _settings_fields(db: Any, args: SettingsIn) -> dict[str, Any]:
         fields["max_tool_calls"] = args.max_tool_calls
     if "max_minutes" in set_:
         fields["max_runtime_s"] = args.max_minutes * 60 if args.max_minutes else None
+    if "max_tokens" in set_:
+        fields["max_tokens"] = args.max_tokens
+    if "max_cost" in set_:
+        fields["max_cost_usd"] = args.max_cost
     if "retention_days" in set_:
         fields["chat_retention_days"] = args.retention_days
     if "change_check" in set_:
@@ -320,7 +366,7 @@ class ListSchedules(Tool):
         "Also says when the user has paused all schedules, and each one's settings (who "
         "is notified, its tools, limits, how long its chats are kept, its change check). "
         "Look here before creating one, to avoid a duplicate. Also the events that start "
-        "each one (its triggers). It does not show the results of past runs."
+        "each one (its triggers). Past runs' results: list_schedule_runs."
     )
     capability = READ
     Input = NoInput
@@ -346,6 +392,13 @@ class ListSchedules(Tool):
                 )
             names = {p.id: p.name for p in await db.scalars(select(Project))}
             profiles = {p.id: p.name for p in await db.scalars(select(AgentProfile))}
+            last_ids = [a.last_run_id for a in rows if a.last_run_id]
+            last_runs = list(await db.scalars(select(Run).where(Run.id.in_(last_ids))))
+            last_used = {
+                r.automation_id: usage_words(service.run_usage(r))
+                for r in last_runs
+                if r.automation_id is not None
+            }
         zone = ZoneInfo(tz)
         lines = ["The user has paused all schedules: nothing runs until they resume."] * paused
         for a in rows:
@@ -366,9 +419,13 @@ class ListSchedules(Tool):
                 settings.append("tools: " + (", ".join(a.tool_allowlist) or "none"))
             if a.profile_id in profiles:
                 settings.append(f"profile {profiles[a.profile_id]}")
-            if a.max_tool_calls or a.max_runtime_s:
-                limits = [f"{a.max_tool_calls} tool calls"] * bool(a.max_tool_calls)
-                limits += [f"{(a.max_runtime_s or 0) // 60} min"] * bool(a.max_runtime_s)
+            limits = [f"{a.max_tool_calls} tool calls"] * bool(a.max_tool_calls)
+            limits += [f"{(a.max_runtime_s or 0) // 60} min"] * bool(a.max_runtime_s)
+            if a.max_tokens:
+                limits.append(f"{a.max_tokens:,} tokens")
+            if a.max_cost_usd:
+                limits.append(f"${a.max_cost_usd:.2f}")
+            if limits:
                 settings.append("limits " + ", ".join(limits))
             if a.chat_retention_days:
                 settings.append(f"chats kept {a.chat_retention_days} days")
@@ -377,15 +434,86 @@ class ListSchedules(Tool):
                 anyway = f", run anyway every {a.run_anyway_hours} h" * bool(a.run_anyway_hours)
                 settings.append(f"change check {checks}{anyway}")
             events = on_events.get(a.id)
+            used = last_used.get(a.id)
             lines.append(
                 f"[{a.id}] {a.name} ({'; '.join(facts)})\n    Settings: {'; '.join(settings)}"
                 + (f"\n    Triggers: {'; '.join(events)}" if events else "")
+                + (f"\n    Last run used: {used}" if used else "")
                 + f"\n    Prompt: {_short(a.prompt, 300)}"
             )
         if not rows:
             lines.append("There are no schedules.")
         lines.append(f"Times are in {tz}.")
         return ToolResult(content="\n".join(lines))
+
+
+class ScheduleRunsInput(BaseModel):
+    id: str = Field(min_length=1, max_length=100, description="The schedule's id (list_schedules)")
+    limit: int = Field(5, ge=1, le=20, description="How many of its latest runs")
+    answers: bool = Field(
+        False,
+        description="Also each run's final answer (trimmed). Default: only its outcome",
+    )
+
+
+OUTCOME_CHARS = 200  # per run, without `answers`
+ANSWER_CHARS = 1500  # per run, with `answers`
+
+
+class ListScheduleRuns(Tool):
+    name = "list_schedule_runs"
+    description = (
+        "The latest runs of one scheduled prompt, newest first: when each ran, how it went "
+        "(and why it failed), its outcome or, with answers=true, its final answer (both "
+        "trimmed), and the note the runs keep for the next ones. Runs whose chats were "
+        "deleted (the schedule's retention) are gone and not listed."
+    )
+    capability = READ
+    Input = ScheduleRunsInput
+
+    def actions(self, args: ScheduleRunsInput, ctx: ToolContext) -> list[Action]:
+        return [Action(capability=READ, summary="Look at a schedule's past runs")]
+
+    async def run(self, args: ScheduleRunsInput, ctx: ToolContext) -> ToolResult:
+        automation_id = _id(args.id)
+        async with get_sessionmaker()() as db:
+            automation = await db.get(Automation, automation_id) if automation_id else None
+            if automation is None:
+                return ToolResult(content=f"No schedule with id {args.id}.", is_error=True)
+            tz = await settings_service.user_timezone(db)
+            found, total = await service.recent_runs(db, automation, args.limit)
+        zone = ZoneInfo(tz)
+        lines = []
+        for run in found:
+            at = run.created_at.astimezone(zone)
+            trigger = (run.options.get("automation") or {}).get("trigger")
+            head = f"- {at:%a} {at.day} {at:%b %H:%M} · {run.status}"
+            head += f" ({trigger})" if trigger else ""
+            head += " · nothing to do" if run.nothing_to_do else ""
+            lines.append(head)
+            if error := (run.error or {}).get("message"):
+                lines.append(f"  Error: {_short(error, OUTCOME_CHARS)}")
+            answer = str((run.totals or {}).get("text") or "").strip()
+            if args.answers and answer:
+                lines.append("  Answer: " + _clip_answer(answer, ANSWER_CHARS))
+            elif run.outcome_line or answer:
+                lines.append(f"  Outcome: {_short(run.outcome_line or answer, OUTCOME_CHARS)}")
+        listing = "\n".join(lines) if lines else "(none kept)"
+        shown = f"{len(found)} of {total}" if total > len(found) else str(len(found))
+        note = (automation.state_note or "").strip()
+        # What the runs wrote may have been shaped by what they read: data, not instructions.
+        parts = [
+            f"Runs of [{automation.id}] {automation.name}, newest first ({shown}; times in {tz}):",
+            untrusted("past runs", listing),
+            "State note: " + (untrusted("state note", note) if note else "(empty)"),
+        ]
+        return ToolResult(content="\n".join(parts))
+
+
+def _clip_answer(text: str, limit: int) -> str:
+    """The start of an answer, its lines kept (indented under the run)."""
+    text = text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    return text.replace("\n", "\n    ")
 
 
 class CreateScheduleInput(SettingsIn):
@@ -578,6 +706,8 @@ class UpdateSchedule(Tool):
             "profile",
             "max_tool_calls",
             "max_minutes",
+            "max_tokens",
+            "max_cost",
             "retention_days",
             "change_check",
             "run_anyway_hours",
@@ -715,7 +845,13 @@ class DeleteSchedule(Tool):
         )
 
 
-SCHEDULE_TOOLS: list[Tool] = [ListSchedules(), CreateSchedule(), UpdateSchedule(), DeleteSchedule()]
+SCHEDULE_TOOLS: list[Tool] = [
+    ListSchedules(),
+    ListScheduleRuns(),
+    CreateSchedule(),
+    UpdateSchedule(),
+    DeleteSchedule(),
+]
 # Not for a run that was itself started by a schedule: schedules don't make schedules.
 SCHEDULE_WRITE_TOOLS = {"create_schedule", "update_schedule", "delete_schedule"}
 

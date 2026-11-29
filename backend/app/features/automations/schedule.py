@@ -250,3 +250,21 @@ def describe(schedule: Schedule) -> str:
         return CronSim(schedule.cron or "", datetime.now(zone)).explain()
     except (CronSimError, AttributeError):
         return f"Cron: {schedule.cron}"
+
+
+# The provider's default cache lifetime (5 minutes at Anthropic) and the longer one.
+SHORT_CACHE = timedelta(minutes=5)
+LONG_CACHE = timedelta(hours=1)
+
+
+def cache_ttl(schedule: Schedule, now: datetime) -> Literal["1h"] | None:
+    """How long the provider should keep the start of this automation's prompt (its tools
+    and system prompt, the same for every run) in its cache. "1h" when runs come back
+    within the hour but further apart than the default lifetime: the next run then reads
+    what this one wrote. Otherwise the default: runs that close keep the short cache warm
+    by themselves, and for rarer ones the longer lifetime only costs more to write."""
+    times = upcoming(schedule, now, 4)
+    gaps = [b - a for a, b in pairwise(times)]
+    if gaps and SHORT_CACHE < min(gaps) <= LONG_CACHE:
+        return "1h"
+    return None
