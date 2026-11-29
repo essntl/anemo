@@ -301,7 +301,8 @@ test('More: what was opened last is under Recent, above the pages in their group
     await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const recent = sheet.getByRole('region', { name: 'Recent' })
-    await expect(recent.getByRole('link', { name: new RegExp(title) })).toBeVisible()
+    // By its address: the server names the document after its file (packing-list-…).
+    await expect(recent.locator(`a[href="/documents/${doc.id}"]`)).toBeVisible()
     // Recent comes before the pages, which are grouped under headings.
     const recentBox = (await recent.boundingBox())!
     const pages = sheet.getByRole('region', { name: 'All pages' })
