@@ -135,6 +135,9 @@ const messages: Messages = {
   "Ask for more…": "Попросіть більше…",
   "Repository": "Репозиторій",
   "All repositories": "Усі репозиторії",
+  "Repository: {name}": "Репозиторій: {name}",
+  "Filter by repository": "Фільтр за репозиторієм",
+  "Show all repositories": "Показати всі репозиторії",
 }
 
 export default messages

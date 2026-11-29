@@ -70,8 +70,8 @@ describe('the Code list', () => {
       state = { jobs: JOBS, projects: ['anemo', 'site'] }
       show('/code')
       expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['anemo'])
-      // The repository filter is its own thing, named so.
-      expect(screen.getByRole('combobox', { name: 'Repository' })).toHaveTextContent('All repositories')
+      // The repository filter is in the ⋯ now: the row has the project chip and the state only.
+      expect(screen.queryByRole('combobox', { name: 'Repository' })).toBeNull()
       act(() => useProjectStore.setState({ scope: { projectId: null, view: 'uncategorized' } }))
       expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['site'])
     } finally {
@@ -117,6 +117,13 @@ describe('the Code list', () => {
     show('/code?project=site&state=failed')
     expect(asked.at(-1)).toEqual({ project: 'site', state: 'failed' })
     expect(screen.getByTestId('code-thread')).toHaveAttribute('href', '/code/s1?project=site&state=failed')
+  })
+
+  it('a repository chosen in the ⋯: its heading leads back to all of them', async () => {
+    state = { jobs: [JOBS[2]], projects: ['anemo', 'site'] }
+    show('/code?project=site&state=failed')
+    await userEvent.click(within(screen.getByRole('region', { name: 'site' })).getByRole('button', { name: 'All repositories' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/code\?state=failed$/)
   })
 
   it('ignores a state it does not know', () => {
