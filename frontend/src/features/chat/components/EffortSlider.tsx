@@ -126,7 +126,7 @@ export function EffortSlider({
             key={l.id}
             aria-hidden
             className={cn(
-              'absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-200',
+              'absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-(--motion-base)',
               i === 0 || i === LAST ? 'opacity-0' : i <= shown ? 'bg-accent-contrast/70' : 'bg-border-strong',
             )}
             style={{ left: `${(i / LAST) * 100}%` }}
@@ -151,7 +151,7 @@ export function EffortSlider({
           <span
             key={l.id}
             className={cn(
-              'absolute -translate-x-1/2 whitespace-nowrap transition-colors duration-200',
+              'absolute -translate-x-1/2 whitespace-nowrap transition-colors duration-(--motion-base)',
               i === shown ? 'font-semibold text-text' : 'text-subtle',
             )}
             style={{ left: `${(i / LAST) * 100}%` }}

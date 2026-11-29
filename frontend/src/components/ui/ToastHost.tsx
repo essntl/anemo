@@ -83,7 +83,7 @@ function Toast({ item, paused, onDismiss, onRemove }: {
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onKeyDown={onKeyDown}
       style={offset ? { transform: `translateX(${offset}px)`, opacity: Math.max(0.2, 1 - Math.abs(offset) / 200) } : undefined}
       className={cn('toast pointer-events-auto relative w-full touch-pan-y overflow-hidden rounded-card border border-border bg-card text-sm shadow-float',
-        !drag && 'transition-[transform,opacity] duration-150 motion-reduce:transition-none')}>
+        !drag && 'transition-[transform,opacity] duration-(--motion-fast) motion-reduce:transition-none')}>
       {level && <span aria-hidden className={cn('absolute inset-y-0 left-0 w-[3px]', LEVEL_EDGE[level])} />}
       <div className={cn('flex gap-3 pr-2', rich ? 'items-start py-3 pl-3.5' : 'items-center py-2 pl-4')}>
         {icon && (

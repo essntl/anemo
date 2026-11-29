@@ -132,7 +132,7 @@ export function Slider({
     >
       <span
         className={cn(
-          'h-1.5 w-full overflow-hidden rounded-full transition-[height] duration-150 group-hover:h-2',
+          'h-1.5 w-full overflow-hidden rounded-full transition-[height] duration-(--motion-fast) group-hover:h-2',
           island ? 'bg-island-track' : 'bg-border-strong',
         )}
       >
@@ -144,7 +144,7 @@ export function Slider({
       <span
         aria-hidden
         className={cn(
-          'absolute -translate-x-1/2 rounded-full bg-white shadow-soft ring-1 ring-border-strong transition-transform duration-150',
+          'absolute -translate-x-1/2 rounded-full bg-white shadow-soft ring-1 ring-border-strong transition-transform duration-(--motion-fast)',
           thumb === 'always' ? 'h-4 w-4 group-hover:scale-110 group-focus-visible:scale-110' : 'h-3.5 w-3.5',
           // Always visible on touch screens and while in use; on hover otherwise (unless thumb="always").
           thumb === 'always' || dragValue !== null ? 'scale-100' : 'scale-0 group-hover:scale-100 group-focus-visible:scale-100 pointer-coarse:scale-100',

@@ -186,7 +186,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
                 {cycling && rounds > 1 && (
                   <span className="flex items-center gap-1" aria-hidden>
                     {Array.from({ length: rounds }, (_, n) => (
-                      <span key={n} className={cn('h-1.5 rounded-full transition-all duration-300', n === round ? 'w-4 bg-accent' : 'w-1.5 bg-border-strong')} />
+                      <span key={n} className={cn('h-1.5 rounded-full transition-all duration-(--motion-slow)', n === round ? 'w-4 bg-accent' : 'w-1.5 bg-border-strong')} />
                     ))}
                   </span>
                 )}

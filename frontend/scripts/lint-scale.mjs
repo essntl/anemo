@@ -16,6 +16,9 @@ const RULES = [
     keep: (m) => Number(m[1]) % 2 === 1,
   },
   { re: /font-size:\s*\d+(?:\.\d+)?px/g, why: 'px font size in CSS: use var(--t-xs … --t-2xl)' },
+  // Motion (spec 30 §3): durations and easings come from the --motion-* / --ease-* tokens.
+  { re: /\bduration-\d+\b|\bduration-\[[^\]]+\]|\bease-\[[^\]]+\]/g, why: 'one-off duration or easing: use duration-(--motion-…) and ease-out / ease-in' },
+  { re: /\b(?:animation|transition)(?:-duration)?:[^;{}]*\b\d+ms\b/g, why: 'a duration in CSS: use var(--motion-…) (loops of a second or more are ambient and may stay)' },
 ]
 
 /** The problems in one file's text: [{ line, text, why }]. */

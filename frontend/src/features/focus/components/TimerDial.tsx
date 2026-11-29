@@ -19,7 +19,7 @@ export function SessionDots({ className }: { className?: string }) {
         const current = i === timer.cycleIndex && timer.phase === 'focus'
         return (
           <span key={i}
-            className={cn('h-1.5 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none', current ? 'w-[18px]' : 'w-1.5')}
+            className={cn('h-1.5 rounded-full transition-[width,background-color] duration-(--motion-slow) motion-reduce:transition-none', current ? 'w-[18px]' : 'w-1.5')}
             style={{ background: done || current ? color : 'var(--border-strong)', opacity: done ? 0.6 : 1 }} />
         )
       })}
@@ -45,13 +45,13 @@ export function TimerDial({ size = 'lg' }: { size?: 'lg' | 'md' }) {
     <div className="flex flex-col items-center">
       <div className="relative" style={{ width: px, height: px }}>
         {/* A soft glow in the phase colour, brighter while running. */}
-        <div aria-hidden className="absolute -inset-[8%] rounded-full transition-opacity duration-500"
+        <div aria-hidden className="absolute -inset-[8%] rounded-full transition-opacity duration-(--motion-meter)"
           style={{ background: `radial-gradient(closest-side, ${color}, transparent)`, opacity: timer.running ? 0.18 : 0.06 }} />
         <svg width={px} height={px} className="relative -rotate-90" aria-hidden>
           <circle cx={px / 2} cy={px / 2} r={r} fill="none" stroke="var(--ring-track)" strokeWidth={stroke} />
           <circle cx={px / 2} cy={px / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
             strokeDasharray={c} strokeDashoffset={c * (1 - timer.progress)}
-            className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none" />
+            className="transition-[stroke-dashoffset,stroke] duration-(--motion-slow) ease-linear motion-reduce:transition-none" />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color }}>

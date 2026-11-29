@@ -43,7 +43,7 @@ function Waveform({ seed, progress, tinted }: { seed: string | null; progress: n
     <div aria-hidden className="flex h-10 items-center gap-[3px]">
       {bars.map((h, i) => (
         <span key={i} style={{ height: `${Math.round(h * 100)}%` }}
-          className={cn('min-w-0 flex-1 rounded-full transition-colors duration-500 motion-reduce:transition-none',
+          className={cn('min-w-0 flex-1 rounded-full transition-colors duration-(--motion-meter) motion-reduce:transition-none',
             i / BARS >= progress ? 'bg-white/30' : tinted ? 'bg-accent' : 'bg-white')} />
       ))}
     </div>

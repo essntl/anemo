@@ -57,7 +57,7 @@ export function ColorSwatches({ label, colors, value, onChange }: {
             tabIndex={chosen || (current === -1 && i === 0) ? 0 : -1}
             onClick={() => onChange(c.hex)}
             className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-full shadow-soft transition-[transform,box-shadow] duration-150 hover:scale-110',
+              'flex h-8 w-8 items-center justify-center rounded-full shadow-soft transition-[transform,box-shadow] duration-(--motion-fast) hover:scale-110',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
               chosen && 'ring-2 ring-text/70 ring-offset-2 ring-offset-card',
             )}

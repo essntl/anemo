@@ -47,7 +47,7 @@ function DictationBar() {
             <span className="font-medium">{t('Listening')}</span>
             <span className="flex h-5 items-center gap-[3px]" aria-hidden>
               {BARS.map((f, i) => (
-                <span key={i} className="w-[3px] rounded-full bg-accent transition-[height] duration-75"
+                <span key={i} className="w-[3px] rounded-full bg-accent transition-[height] duration-(--motion-fast)"
                   style={{ height: `${4 + Math.round(f * level * 16)}px` }} />
               ))}
             </span>

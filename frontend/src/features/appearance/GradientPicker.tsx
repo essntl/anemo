@@ -74,7 +74,7 @@ export function GradientPicker({ background, accent, onChange }: PickerProps) {
                 className="group flex w-14 flex-col items-center gap-1.5 rounded-control focus-visible:outline-none">
                 <span
                   className={cn(
-                    'relative flex h-10 w-14 items-center justify-center rounded-[10px] shadow-soft transition-[transform,box-shadow] duration-150',
+                    'relative flex h-10 w-14 items-center justify-center rounded-[10px] shadow-soft transition-[transform,box-shadow] duration-(--motion-fast)',
                     'group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card',
                     chosen
                       ? 'ring-2 ring-accent ring-offset-2 ring-offset-card'

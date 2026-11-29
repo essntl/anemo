@@ -546,7 +546,7 @@ export function Composer({
       )}
       {/* At rest the text sits on the line of the buttons, between "+" and the microphone
           (pulled down over the empty middle of that row); in use it slides up to its own line. */}
-      <div className={cn('flex items-start', narrow && 'pointer-events-none relative z-10 transition-[margin,padding] duration-200 ease-out motion-reduce:transition-none',
+      <div className={cn('flex items-start', narrow && 'pointer-events-none relative z-10 transition-[margin,padding] duration-(--motion-base) ease-out motion-reduce:transition-none',
         resting && '-mb-10 pl-11 pr-[5.5rem]')}>
         {chosen && (
           <button type="button" onClick={() => chooseSkill(null, text)} title={t('Remove the skill (or Backspace in an empty box)')}
@@ -650,7 +650,7 @@ export function Composer({
           />
           {narrow && controls?.sheet ? (
             // Out of the way while the box rests (the text is on this line then).
-            <div inert={resting} className={cn('flex min-w-0 items-center gap-1 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none',
+            <div inert={resting} className={cn('flex min-w-0 items-center gap-1 transition-[opacity,translate] duration-(--motion-base) ease-out motion-reduce:transition-none',
               resting && 'translate-y-1.5 opacity-0')}>
               {controls.mode}
               <button type="button" aria-label={t('Model and options')} title={t('Model and options')} aria-haspopup="dialog" aria-expanded={optionsOpen}
