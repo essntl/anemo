@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_NAVIGATION, isOffAddress, movePage, normalizeNavigation, normalizePhoneTabs, pageAt, placeOf, shiftPage, type Navigation } from './navigation'
+import { DEFAULT_NAVIGATION, isOffAddress, movePage, normalizeNavigation, normalizePhoneTabs, pageAt, phoneTabChoices, setPhoneTab, placeOf, shiftPage, type Navigation } from './navigation'
 
 describe('normalizeNavigation', () => {
   it('is the default until something is saved', () => {
@@ -95,5 +95,33 @@ describe('addresses', () => {
     expect(isOffAddress('/stats?range=week', ['focus'])).toBe(true)
     expect(isOffAddress('/tasks', ['music'])).toBe(false)
     expect(isOffAddress('/c/123', ['music'])).toBe(false)
+  })
+})
+
+describe('choosing the phone tabs', () => {
+  const tabs = DEFAULT_NAVIGATION.phone_tabs // home, chats, tasks, more
+
+  it('puts a page into a slot', () => {
+    expect(setPhoneTab(tabs, 2, 'calendar')).toEqual(['home', 'chats', 'calendar', 'more'])
+  })
+
+  it('swaps a tab that is already in another slot, so none is there twice', () => {
+    expect(setPhoneTab(tabs, 0, 'tasks')).toEqual(['tasks', 'chats', 'home', 'more'])
+    // More moves, by a swap.
+    expect(setPhoneTab(tabs, 1, 'more')).toEqual(['home', 'more', 'tasks', 'chats'])
+    expect(setPhoneTab(tabs, 3, 'home')).toEqual(['more', 'chats', 'tasks', 'home'])
+  })
+
+  it('never lets More go', () => {
+    expect(setPhoneTab(tabs, 3, 'calendar')).toEqual(tabs)
+    expect(setPhoneTab(tabs, 3, 'more')).toEqual(tabs)
+  })
+
+  it('offers the pages that are on, and More; the slot of More only the other tabs', () => {
+    const nav = movePage(DEFAULT_NAVIGATION, 'music', 'off')
+    expect(phoneTabChoices(nav, 0)).toContain('calendar')
+    expect(phoneTabChoices(nav, 0)).toContain('more')
+    expect(phoneTabChoices(nav, 0)).not.toContain('music')
+    expect(phoneTabChoices(nav, 3)).toEqual(['home', 'chats', 'tasks', 'more'])
   })
 })

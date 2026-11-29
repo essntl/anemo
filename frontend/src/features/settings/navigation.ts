@@ -96,6 +96,28 @@ export function normalizePhoneTabs(saved: readonly string[] | undefined, off: re
 }
 
 /**
+ * The phone's tabs with `slot` set to `tab`. A tab that is already in another slot swaps
+ * places with the one there, so no tab is there twice; More only moves (a slot holding it
+ * takes another tab only by swapping with that tab's slot), so it is never lost.
+ */
+export function setPhoneTab(tabs: readonly PhoneTab[], slot: number, tab: PhoneTab): PhoneTab[] {
+  const next = [...tabs]
+  const from = next.indexOf(tab)
+  if (slot < 0 || slot >= next.length || from === slot) return next
+  if (from >= 0) next[from] = next[slot]
+  else if (next[slot] === 'more') return next
+  next[slot] = tab
+  return next
+}
+
+/** The choices for one of the phone's tab slots: the pages that are not off and More; for the slot
+ *  that holds More, only the other tabs (choosing one swaps them, see setPhoneTab). */
+export function phoneTabChoices(navigation: Navigation, slot: number): PhoneTab[] {
+  if (navigation.phone_tabs[slot] === 'more') return [...navigation.phone_tabs]
+  return [...PAGE_IDS.filter((id) => !navigation.off.includes(id)), 'more']
+}
+
+/**
  * A saved choice made usable: unknown pages and repeats are dropped, a page that is in
  * no list (one added in a later version) goes under "More", and Home and the Inbox are
  * never off.
