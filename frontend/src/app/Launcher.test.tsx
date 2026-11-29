@@ -21,7 +21,8 @@ const { LauncherContent } = await import('./Launcher')
 
 const show = (props: { onNavigate?: () => void; narrow?: boolean } = {}) =>
   render(<MemoryRouter><LauncherContent {...props} /></MemoryRouter>)
-const tiles = (group: string) => within(screen.getByRole('region', { name: group })).getAllByRole('link')
+// The tiles (Edit tabs, a link of the heading, has no title).
+const tiles = (group: string) => within(screen.getByRole('region', { name: group })).getAllByRole('link').filter((a) => a.hasAttribute('title'))
 const names = (group: string) => tiles(group).map((a) => a.getAttribute('title'))
 
 beforeEach(() => {
@@ -107,10 +108,32 @@ describe('the launcher', () => {
     expect(screen.getByText('Drag a tile onto the rail to pin it')).toBeInTheDocument()
   })
 
-  it('in a narrow sheet: four tiles a row, nothing to drag, no footer', () => {
+  it('in a phone sheet: every page but the tabs in one grid of four, nothing to drag, no footer', () => {
     show({ narrow: true })
-    expect(tiles('Work')[0].parentElement).toHaveClass('grid-cols-4')
-    expect(tiles('Work')[0]).toHaveAttribute('draggable', 'false')
+    const all = tiles('All pages')
+    // Home, Chats and Tasks are tabs (and More is the sheet itself); the Inbox, off the rail on a phone, gets a tile.
+    expect(names('All pages')).toEqual([
+      'Inbox', 'Calendar', 'Documents', 'Files', 'Projects', 'Code', 'Automations', 'Runs', 'Profiles & Skills', 'Memory', 'Activity',
+      'Focus', 'Music', 'Stats', 'Devices', 'Settings', 'Git graph', 'Reading list',
+    ])
+    expect(all[0].parentElement).toHaveClass('grid-cols-4')
+    expect(all[0]).toHaveAttribute('draggable', 'false')
+    // Short names where room is tight, and no rail pins on a phone.
+    expect(all[2]).toHaveTextContent('Docs')
+    expect(screen.queryByLabelText('On the rail')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Work' })).toBeNull()
     expect(screen.queryByText('Drag a tile onto the rail to pin it')).toBeNull()
+  })
+
+  it('in a phone sheet: the tiles follow the phone tabs, and Edit tabs leads to Settings > Pages', async () => {
+    const onNavigate = vi.fn()
+    navigation = { ...DEFAULT_NAVIGATION, phone_tabs: ['notifications', 'documents', 'code', 'more'] }
+    show({ narrow: true, onNavigate })
+    expect(names('All pages').slice(0, 4)).toEqual(['Home', 'Chats', 'Tasks', 'Calendar'])
+    expect(names('All pages')).not.toContain('Inbox')
+    const edit = screen.getByRole('link', { name: 'Edit tabs' })
+    expect(edit).toHaveAttribute('href', '/settings/pages#phone-tabs')
+    await userEvent.click(edit)
+    expect(onNavigate).toHaveBeenCalled()
   })
 })

@@ -46,5 +46,7 @@ const messages: Messages = {
   "Places": "Разделы",
   "{page} is on the rail": "{page} теперь на панели слева",
   "Docs": "Доки",
+  "Edit tabs": "Изменить вкладки",
+  "Search everything": "Искать везде",
 }
 export default messages
