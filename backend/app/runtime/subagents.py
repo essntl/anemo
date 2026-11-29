@@ -21,6 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.profiles.models import AgentProfile
+from app.features.providers.models import Model, Provider
 from app.features.runs import service as runs
 from app.features.runs.models import ACTIVE_STATUSES, TERMINAL_STATUSES, Run, ToolCall
 from app.jobs import queue
@@ -91,6 +92,52 @@ async def find_profile(db: AsyncSession, name: str | None, parent: Run) -> uuid.
     return found
 
 
+MAX_LISTED_MODELS = 30  # in the refusal for a model that isn't there
+
+
+def _label(model: Model, provider: Provider) -> str:
+    return f"{model.display_name} · {provider.name}"
+
+
+async def find_model(db: AsyncSession, name: str | None) -> uuid.UUID | None:
+    """The model a sub-agent was asked to use: one set up in Settings > Providers &
+    Models that is on and can use tools (an agent needs them), found by its name, its
+    key, "name · provider" or its id. None: the model it gets anyway. Refuses an unknown
+    or ambiguous name with the names it may use."""
+    if not name or not name.strip():
+        return None
+    rows = (
+        await db.execute(
+            select(Model, Provider)
+            .join(Provider, Provider.id == Model.provider_id)
+            .where(Model.enabled, Provider.enabled)
+            .order_by(Provider.name, Model.display_name)
+        )
+    ).all()
+    usable = [
+        (m, p)
+        for m, p in rows
+        if m.capabilities.get("tools") and m.capabilities.get("chat", True) is not False
+    ]
+    wanted = name.strip().lower()
+    found = [
+        (m, p)
+        for m, p in usable
+        if wanted in (m.display_name.lower(), m.model_key.lower(), _label(m, p).lower(), str(m.id))
+    ]
+    if len(found) == 1:
+        model_id: uuid.UUID = found[0][0].id
+        return model_id
+    if found:
+        same = "; ".join(_label(m, p) for m, p in found)
+        raise SpawnRefused(f"Several models are called '{name}': {same}. Name one of them.")
+    labels = [_label(m, p) for m, p in usable]
+    listing = "; ".join(labels[:MAX_LISTED_MODELS]) or "none"
+    if len(labels) > MAX_LISTED_MODELS:
+        listing += f"; and {len(labels) - MAX_LISTED_MODELS} more"
+    raise SpawnRefused(f"There is no model '{name}' a sub-agent can use. Models: {listing}.")
+
+
 async def spawn(
     db: AsyncSession,
     parent: Run,
@@ -100,6 +147,7 @@ async def spawn(
     max_depth: int,
     budget: dict[str, Any],
     tools: list[str] | None = None,
+    model_name: str | None = None,
 ) -> Run:
     """Create and queue a sub-agent run. Adds to the caller's transaction.
     Raises SpawnRefused when a cap is reached."""
@@ -123,6 +171,8 @@ async def spawn(
             "Do the rest yourself."
         )
     profile_id = await find_profile(db, profile_name, parent)
+    # A model it was asked for; otherwise the parent's choice, then the profile's default.
+    model_id = await find_model(db, model_name) or parent.requested_model_id
     snapshot = parent.policy or {}
     child = Run(
         kind="agent",
@@ -133,7 +183,7 @@ async def spawn(
         root_run_id=root_id,
         depth=depth,
         profile_id=profile_id,
-        requested_model_id=parent.requested_model_id,
+        requested_model_id=model_id,
         request=task[:2000],
         transcript=[Message(role="user", content=[TextBlock(text=task)]).model_dump()],
         options={
