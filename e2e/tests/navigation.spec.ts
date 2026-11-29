@@ -204,7 +204,7 @@ test.describe('a tablet upright: list, then detail', () => {
       await page.getByRole('link', { name: title }).tap()
       await expect(page).toHaveURL(new RegExp(`/documents/${doc.id}`))
       // The document has the page: the list is put away.
-      await expect(page.getByRole('heading', { name: title })).toBeVisible()
+      await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
       await expect(find).toBeHidden()
       await page.getByRole('link', { name: 'All documents' }).tap()
       await expect(page).toHaveURL(/\/documents$/)
