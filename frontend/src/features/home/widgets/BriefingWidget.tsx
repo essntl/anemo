@@ -7,6 +7,7 @@ import { useAutomations } from '@/features/automations/api'
 import { formatWhen } from '@/lib/format'
 import { rich, t } from '@/lib/i18n'
 import { useRunAnswer } from '../api'
+import { useEmptyNote } from '../emptyWidget'
 import type { WidgetLayout } from '../layout'
 import { WidgetHeader } from './parts'
 
@@ -17,6 +18,8 @@ export function BriefingWidget({ item, onChoose }: { item: WidgetLayout; onChoos
   const chosen = automations.data?.find((a) => a.id === chosenId) ?? null
   const run = useRunAnswer(chosen?.last_run_id)
   const answer = run.data?.answer?.trim()
+  // A phone folds it to one line while there is no automation to show.
+  useEmptyNote(automations.isSuccess && automations.data.length === 0 ? t('No automations yet') : null)
   return (
     <>
       <WidgetHeader title={chosen?.name ?? t('Briefing')} icon={<Newspaper />} to="/automations">

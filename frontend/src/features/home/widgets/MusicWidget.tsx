@@ -7,6 +7,7 @@ import { SeekBar } from '@/features/music/components/NowPlayingCard'
 import { PasteLinkForm } from '@/features/music/components/PasteLinkForm'
 import { player, upNext, usePlayer } from '@/features/music/player/controller'
 import { SOURCE_LABEL } from '@/features/music/player/detect'
+import { useEmptyNote } from '../emptyWidget'
 import type { WidgetLayout } from '../layout'
 import { ROWS } from './rows'
 import { WidgetHeader } from './parts'
@@ -18,6 +19,8 @@ export function MusicWidget({ item }: { item: WidgetLayout }) {
   const p = usePlayer()
   const next = upNext(p)
   const big = item.h > 1 || item.w > 1
+  // A phone folds it to one line while nothing is queued (the paste field is on the Music page).
+  useEmptyNote(p.queue.length ? null : t('Nothing queued'))
   return (
     <>
       <WidgetHeader title={t('Music')} icon={<Music />} to="/music" />
