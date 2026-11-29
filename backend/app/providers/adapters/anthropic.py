@@ -6,6 +6,11 @@ stable start of every request; see runtime/turn_context.py), and a rolling one o
 the last block of the final message, so each request reads everything the previous
 request of the conversation wrote.
 
+The tools and system markers take the request's `cache_ttl`: "1h" for runs that come back
+within the hour (an hourly automation), so the next run reads what this one wrote; the
+rolling marker keeps the default 5 minutes (a longer lifetime must come before a shorter
+one, and the tail is only read by the next step of the same run).
+
 Thinking: current Claude models (4.6+) use adaptive thinking; thinking blocks
 carry a signature and must be sent back unchanged within a tool loop, so they are
 surfaced as ReasoningComplete events for the runtime to store. Which mode a model
@@ -53,6 +58,7 @@ from app.providers.catalog import anthropic_uses_adaptive_thinking, guess_capabi
 log = logging.getLogger(__name__)
 
 CACHE = {"type": "ephemeral"}
+CACHE_1H = {"type": "ephemeral", "ttl": "1h"}
 # Blocks the API lets carry a cache_control marker (thinking blocks cannot).
 _CACHEABLE = ("text", "image", "tool_use", "tool_result")
 
@@ -152,14 +158,15 @@ class AnthropicAdapter:
             or min(DEFAULT_MAX_TOKENS, req.output_limit or DEFAULT_MAX_TOKENS),
             "messages": to_anthropic_messages(req.messages),
         }
+        stable = CACHE_1H if req.cache_ttl == "1h" else CACHE
         if req.system:
-            params["system"] = [{"type": "text", "text": req.system, "cache_control": CACHE}]
+            params["system"] = [{"type": "text", "text": req.system, "cache_control": stable}]
         if req.tools:
             params["tools"] = [
                 {"name": t.name, "description": t.description, "input_schema": t.input_schema}
                 for t in req.tools
             ]
-            params["tools"][-1]["cache_control"] = CACHE
+            params["tools"][-1]["cache_control"] = stable
         mark_last_block(params["messages"])
         mode = req.provider_options.get("thinking") or (
             "adaptive" if anthropic_uses_adaptive_thinking(req.model) else "none"

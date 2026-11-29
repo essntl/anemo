@@ -598,6 +598,8 @@ class AgentRun:
                 session_key=self.session_key,
                 turn_context=self.turn_context,
                 compact_window=self.compact_window,
+                # An hourly automation (and its sub-agents): see automations.schedule.cache_ttl.
+                cache_ttl=(self.automation or {}).get("cache_ttl"),
             )
 
         return build
