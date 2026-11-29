@@ -410,7 +410,8 @@ export function CodeThreadView({ jobId, backTo, views }: { jobId: string; backTo
   useRecordRecent(thread[0] && { kind: 'code', id: jobId, title: jobTitle(thread[0]), to: `/code/${jobId}` })
   // A thread opens on its latest result, a running one on what it does now, and both
   // follow what comes until the user scrolls up.
-  const { scroller, content, away, toEnd } = useFollowEnd()
+  // A thread left scrolled up opens there again (spec 30).
+  const { scroller, content, away, toEnd } = useFollowEnd(`code:${jobId}`)
 
   // The agent shown: from the address; one this thread doesn't have (yet) shows the main one.
   const { perJob, all: agents } = useThreadAgents(thread)

@@ -207,6 +207,8 @@ export function NewChatPage() {
             disabled={busy || Boolean(needsSetup)}
             initialText={aboutDoc ? `About my document “${params.get('title') ?? aboutDoc}” (${aboutDoc}): ` : undefined}
             initialAttachments={startedWith}
+            // What was being typed for a new chat stays, also after a reload (spec 30).
+            draftKey="chat:new"
             onSend={start}
             // Skills that need tools (e.g. web search for /fact-check) switch to Agent mode.
             onSkillChange={(skill) => skill?.mode === 'agent' && setModeOverride('agent')}
