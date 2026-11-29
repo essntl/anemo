@@ -41,8 +41,9 @@ import { MissingEventNotice } from './components/MissingEventNotice'
 import { SyncedEventContent } from './components/SyncedEventContent'
 import { isSynced, onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
+import { type CalendarView, defaultView, PORTRAIT_TABLET_QUERY } from './defaultView'
 
-type View = 'month' | 'week' | 'day' | 'agenda'
+type View = CalendarView
 /** The FullCalendar view behind each choice; a phone has no room for seven time columns. */
 const FC_VIEW: Record<View, { desktop: string; phone: string }> = {
   month: { desktop: 'dayGridMonth', phone: 'dayGridMonth' },
@@ -80,7 +81,11 @@ export function CalendarPage() {
   const startDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') ?? '') ? params.get('date')! : undefined
   const desktop = useMediaQuery(DESKTOP)
   const device = desktop ? 'desktop' : 'phone'
-  const [view, setView] = useState<View>(desktop ? 'month' : 'agenda')
+  const portraitTablet = useMediaQuery(PORTRAIT_TABLET_QUERY)
+  // Until a view is chosen on the switch, the one that suits the screen (and follows it when
+  // a tablet is turned); once chosen, that one.
+  const [chosen, setChosen] = useState<View | null>(null)
+  const view = chosen ?? defaultView({ desktop, portraitTablet })
   // Phone month: the day whose entries are listed under the grid.
   const [selected, setSelected] = useState(startDate ?? today())
   const phoneMonth = !desktop && view === 'month'
@@ -156,14 +161,15 @@ export function CalendarPage() {
     setParams((p) => { p.delete('event'); return p }, { replace: true })
   }
   const changeView = (next: View) => {
-    setView(next)
+    setChosen(next)
     api()?.changeView(FC_VIEW[next][device])
   }
-  // Turning a tablet or resizing the window: the same choice, in the other layout.
+  // Turning a tablet or resizing the window: the same choice, in the other layout (or the
+  // view that suits it, while none was chosen).
   useEffect(() => {
     api()?.changeView(FC_VIEW[view][device])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device])
+  }, [device, view])
   // A time grid opens at 7:00 (scrollTime only applies to the first view shown, and a
   // phone starts in the agenda).
   useEffect(() => {
@@ -252,7 +258,7 @@ export function CalendarPage() {
     <div className="flex rounded-lg bg-surface-2 p-0.5 max-md:w-full" role="radiogroup" aria-label={t('View')}>
       {(Object.keys(FC_VIEW) as View[]).map((v) => (
         <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => changeView(v)}
-          className={cn('h-8 rounded-md px-3 text-[13px] font-medium transition-colors max-md:h-9 max-md:flex-1',
+          className={cn('relative touch-target h-8 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1 max-md:px-2',
             view === v ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
           {t(VIEW_LABEL[v][device])}
         </button>
@@ -267,23 +273,27 @@ export function CalendarPage() {
   return (
     <div className={cn('flex h-full flex-col px-3 pb-3 pt-2 md:px-6 md:pb-6 md:pt-1', phoneMonth && 'overflow-y-auto pb-24')}>
       {/* The month or week shown is the page's title, with the arrows around it. On a phone the
-          title is short and stands alone (what is shown is the line under it), the arrows sit
-          with Today at the right, and the Trash is beside the view switch: nothing is cut off. */}
+          title is short and stands alone (what is shown is the line under it) and the arrows sit
+          at the right; the view switch and Today are the page's chips, the Trash is in its ⋯. */}
       <PageHeader title={<span aria-live="polite">{(desktop || !shown ? title : shortTitle(shown, view === 'month', dateLocale() ?? navigator.language)) || t('Calendar')}</span>}
-        before={desktop ? previous : undefined} after={desktop ? next : undefined}>
+        before={desktop ? previous : undefined} after={desktop ? next : undefined}
+        // On a phone "+" floats at the bottom instead.
+        primary={desktop && (
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent}>{t('New event')}</Button>
+        )}
+        menu={[{ label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) }]}
+        // On a phone the view switch has a line of its own under the project chip and Today:
+        // in one line with them it was squeezed, and Today's touch area covered "Agenda".
+        chipsClassName="mb-3 flex flex-wrap items-center gap-2"
+        chips={
+          <>
+            <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
+            <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
+          </>
+        }>
         {!desktop && <span className="-mr-1 flex shrink-0 items-center">{previous}{next}</span>}
-        <Button size="sm" variant="secondary" className="shrink-0" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
-        {desktop && <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setTrashOpen(true)}>{t('Trash')}</Button>}
-        <div className="hidden md:block">{segmented}</div>
-        <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent} className="hidden md:inline-flex">
-          {t('New event')}
-        </Button>
       </PageHeader>
-      <div className="mb-3 flex items-center gap-1 md:hidden">
-        <div className="min-w-0 flex-1">{segmented}</div>
-        <Button size="icon" variant="ghost" className="shrink-0" aria-label={t('Trash')} title={t('Deleted events')} onClick={() => setTrashOpen(true)}><Trash2 className="h-4 w-4" /></Button>
-      </div>
-      {error && <p className="mb-2 text-[13px] text-error">{errorMessage(error)}</p>}
+      {error && <p className="mb-2 text-sm text-error">{errorMessage(error)}</p>}
       {missing && <MissingEventNotice eventId={missing} onOpenTrash={() => setTrashOpen(true)} onClose={() => setMissing(null)} />}
 
       <div className={desktop ? 'flex min-h-0 flex-1 gap-3' : 'contents'}>
@@ -292,8 +302,8 @@ export function CalendarPage() {
         <aside aria-label={t('Calendar tools')} className="hidden w-60 shrink-0 flex-col gap-3 lg:flex">
           <MiniMonth shown={shown} today={today()} onPick={(day) => { api()?.gotoDate(day); setSelected(day) }} />
           {legend.length > 0 && (
-            <section aria-label={t('Projects')} className="rounded-card border border-border bg-card p-3 text-[13px] shadow-soft">
-              <h2 className="pb-1 text-[12px] font-semibold">{t('Projects')}</h2>
+            <section aria-label={t('Projects')} className="rounded-card border border-border bg-card p-3 text-sm shadow-soft">
+              <h2 className="pb-1 text-xs font-semibold">{t('Projects')}</h2>
               {legend.map((p) => (
                 <div key={p.id} className="flex h-7 items-center gap-2">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />

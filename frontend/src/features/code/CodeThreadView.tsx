@@ -32,6 +32,10 @@ import { useCodeEvents, useCodeJob, useThreadEvents } from './api'
 import { CodeTimeline } from './CodeTimeline'
 import { CancelJobButton, FollowUpBox, FromChat } from './controls'
 import { JobContext } from './jobContext'
+import { jobTitle } from './jobTitle'
+import { isJobList } from './codeTab'
+import { useBackLink } from '@/hooks/historyTrail'
+import { useRecordRecent } from '@/app/recentStore'
 import { StateBadge, TodoChecklist } from './parts'
 import { type CodeJob, jobDurationMs, pullRequest, toThreads } from './threads'
 import { PromptImages } from './ImageAttachments'
@@ -52,8 +56,8 @@ function Fact({ icon, children, className }: { icon: ReactNode; children: ReactN
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-subtle">{label}</div>
-      <div className="mt-0.5 text-[13px] tabular-nums">{children}</div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-subtle">{label}</div>
+      <div className="mt-0.5 text-sm tabular-nums">{children}</div>
     </div>
   )
 }
@@ -89,13 +93,13 @@ function ResultCard({ job, result }: { job: CodeJob; result?: ResultInfo }) {
   }[state]
   return (
     <section aria-label={t('Result')} className={cn('mx-2 mt-3 rounded-xl border bg-surface p-3', failed ? 'border-error/40' : 'border-border')}>
-      <div className="flex items-center gap-2 text-[13px] font-semibold">{head.icon}{head.label}</div>
-      {text && <div className="mt-2 min-w-0 text-[14px]"><Markdown text={text} /></div>}
+      <div className="flex items-center gap-2 text-sm font-semibold">{head.icon}{head.label}</div>
+      {text && <div className="mt-2 min-w-0 text-base"><Markdown text={text} /></div>}
       {state === 'exited_without_result' && job.stderr_tail && (
-        <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-2.5 font-mono text-[11.5px] text-error">{job.stderr_tail}</pre>
+        <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-2.5 font-mono text-xs text-error">{job.stderr_tail}</pre>
       )}
       {state === 'exited_without_result' && !job.stderr_tail && (
-        <p className="mt-2 text-[12.5px] text-muted">{t('The process ended without writing a result.')}</p>
+        <p className="mt-2 text-sm text-muted">{t('The process ended without writing a result.')}</p>
       )}
       {(turns !== undefined || ms !== null || cost !== undefined || tokens) && (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4">
@@ -125,10 +129,10 @@ function Prompt({ text, images = [] }: { text: string; images?: readonly { id: s
   return (
     // As in a chat, no avatar beside your own message: its place on the right says who wrote it.
     <div className="flex justify-end">
-      <div className="max-w-[min(42rem,92%)] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2.5 text-[13.5px]">
+      <div className="max-w-[min(42rem,92%)] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2.5 text-base">
         <p className={cn('whitespace-pre-wrap break-words', long && !all && 'line-clamp-[12]')}>{text}</p>
         {long && (
-          <button type="button" onClick={() => setAll(!all)} className="mt-1 text-[12px] font-medium text-accent hover:underline">
+          <button type="button" onClick={() => setAll(!all)} className="mt-1 text-xs font-medium text-accent hover:underline">
             {all ? t('Show less') : t('Show all')}
           </button>
         )}
@@ -142,14 +146,14 @@ function Prompt({ text, images = [] }: { text: string; images?: readonly { id: s
 function AgentHead({ agent, onMain }: { agent: AgentInfo; onMain: () => void }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-sm text-muted">
         <button type="button" onClick={onMain} className="inline-flex items-center gap-1 rounded px-1 font-medium text-accent hover:underline">
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />{t('Main agent')}
         </button>
         <span aria-hidden="true">/</span>
         <AgentStatusIcon status={agent.status} />
         <span className="min-w-0 break-words font-medium text-text">{agent.description}</span>
-        {agent.type && <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]">{agent.type}</span>}
+        {agent.type && <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs">{agent.type}</span>}
         <span className="text-subtle"><AgentFacts agent={agent} /></span>
       </div>
       {agent.prompt && <Prompt text={agent.prompt} />}
@@ -182,14 +186,14 @@ function JobPart({ job, index, last, agent, agents, onMain }: { job: CodeJob; in
           <div className="min-w-0">
             <CodeTimeline items={items} />
             {own.status === 'running' && (
-              <p className="flex items-center gap-2 px-2 py-1.5 text-[12.5px] text-muted">
+              <p className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted">
                 <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin text-tool-running" />
                 <span className="shimmer">{items.length ? t('Working…') : t('Waiting for the first events…')}</span>
               </p>
             )}
             {own.resultText && (
               <section aria-label={t('Result')} className={cn('mx-2 mt-3 rounded-xl border bg-surface p-3', own.status === 'failed' ? 'border-error/40' : 'border-border')}>
-                <div className="min-w-0 text-[14px]"><Markdown text={own.resultText} /></div>
+                <div className="min-w-0 text-base"><Markdown text={own.resultText} /></div>
               </section>
             )}
           </div>
@@ -201,7 +205,7 @@ function JobPart({ job, index, last, agent, agents, onMain }: { job: CodeJob; in
     <JobContext.Provider value={view}>
       <div data-testid="code-job" className="flex flex-col gap-2">
         {index > 0 && (
-          <div className="my-3 flex items-center gap-3 text-[11.5px] font-medium text-subtle" role="separator">
+          <div className="my-3 flex items-center gap-3 text-xs font-medium text-subtle" role="separator">
             <span className="h-px flex-1 bg-border" />
             {t('Follow-up · started {when}', { when: formatWhen(job.started_at) })}
             <span className="h-px flex-1 bg-border" />
@@ -210,16 +214,16 @@ function JobPart({ job, index, last, agent, agents, onMain }: { job: CodeJob; in
         <FromChat job={job} />
         <Prompt text={job.prompt} images={job.images ?? []} />
         <div className="min-w-0">
-          {events.isPending && <DelayedLoading className="px-2 py-1 text-[12.5px]" />}
+          {events.isPending && <DelayedLoading className="px-2 py-1 text-sm" />}
           {events.isError && (
-            <p className="px-2 py-1 text-[12.5px] text-error">
+            <p className="px-2 py-1 text-sm text-error">
               {errorMessage(events.error)}{' '}
               <button type="button" className="font-medium text-accent hover:underline" onClick={() => void events.refetch()}>{t('Retry')}</button>
             </p>
           )}
           <CodeTimeline items={items} />
           {running && events.isSuccess && (
-            <p className="flex items-center gap-2 px-2 py-1.5 text-[12.5px] text-muted">
+            <p className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted">
               <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin text-tool-running" />
               <span className="shimmer">{items.length ? t('Working…') : t('Waiting for the first events…')}</span>
             </p>
@@ -247,7 +251,7 @@ function Todos({ job }: { job: CodeJob }) {
   return (
     <div className={cn('z-10 mb-3 rounded-xl border border-border bg-surface px-3 py-2 shadow-soft', running && 'sticky top-0')}>
       <button type="button" onClick={() => setChosen(!open)} aria-expanded={open}
-        className="-my-1 flex w-full min-w-0 items-center gap-2 py-1 text-left text-[12px] font-semibold uppercase tracking-wider text-subtle pointer-coarse:-my-2 pointer-coarse:py-3">
+        className="-my-1 flex w-full min-w-0 items-center gap-2 py-1 text-left text-xs font-semibold uppercase tracking-wider text-subtle pointer-coarse:-my-2 pointer-coarse:py-3">
         <span className="shrink-0">{t('Todo list')}</span>
         <span className="shrink-0 font-mono normal-case tracking-normal text-muted" aria-label={t('{done} of {total} done', { done: todos.filter((x) => x.status === 'completed').length, total: todos.length })}>
           {todoProgress(todos)}
@@ -271,17 +275,17 @@ function Header({ thread }: { thread: CodeJob[] }) {
   const session = latest.session_id
   return (
     <header className="mb-4 px-2">
-      <h2 className="break-words text-lg font-semibold [overflow-wrap:anywhere]">{first.title || t('(no title)')}</h2>
-      <p className="mt-0.5 text-[12px] text-muted">{t('started {when}', { when: formatWhen(first.started_at) })}</p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted">
+      <h2 className="break-words text-xl font-semibold [overflow-wrap:anywhere]">{jobTitle(first) || t('(no title)')}</h2>
+      <p className="mt-0.5 text-xs text-muted">{t('started {when}', { when: formatWhen(first.started_at) })}</p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted">
         <Fact icon={<Folder />}>
           <span className="font-medium text-text">{latest.project}</span>
-          <span className="min-w-0 break-all font-mono text-[11.5px]">{latest.dir}</span>
+          <span className="min-w-0 break-all font-mono text-xs">{latest.dir}</span>
         </Fact>
         <Fact icon={<Monitor />}>
           <span>{device.name}</span>
           {!device.online && (
-            <span data-testid="device-offline" className="rounded-full bg-warning/12 px-1.5 text-[11px] font-medium text-warning">
+            <span data-testid="device-offline" className="rounded-full bg-warning/12 px-1.5 text-xs font-medium text-warning">
               {device.last_seen_at ? t('offline since {when}', { when: formatWhen(device.last_seen_at) }) : t('offline')}
             </span>
           )}
@@ -290,8 +294,8 @@ function Header({ thread }: { thread: CodeJob[] }) {
           <Fact icon={<GitBranch />}>
             {pr ? (
               <a href={`https://github.com/${pr.repo}/tree/${encodeURIComponent(branch).replace(/%2F/g, '/')}`} target="_blank" rel="noreferrer noopener"
-                className="min-w-0 break-all font-mono text-[11.5px] text-accent hover:underline">{branch}</a>
-            ) : <span className="min-w-0 break-all font-mono text-[11.5px]">{branch}</span>}
+                className="min-w-0 break-all font-mono text-xs text-accent hover:underline">{branch}</a>
+            ) : <span className="min-w-0 break-all font-mono text-xs">{branch}</span>}
           </Fact>
         )}
         {pr && (
@@ -309,7 +313,7 @@ function Header({ thread }: { thread: CodeJob[] }) {
         {session && (
           <Stat label={t('Session')}>
             <span className="inline-flex max-w-full items-center gap-1">
-              <span className="min-w-0 truncate font-mono text-[11.5px]">{session}</span>
+              <span className="min-w-0 truncate font-mono text-xs">{session}</span>
               <button type="button" onClick={() => void copy(session)} aria-label={t('Copy session id')} title={t('Copy session id')}
                 className="shrink-0 rounded p-1 text-muted hover:bg-surface-hover hover:text-text">
                 <Copy className="h-3.5 w-3.5" />
@@ -331,6 +335,8 @@ function Header({ thread }: { thread: CodeJob[] }) {
  */
 function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: string; switcher?: ReactNode }) {
   const location = useLocation()
+  // Back to the list it came from (history back), else the link to it.
+  const back = useBackLink(isJobList)
   const latest = thread.at(-1)
   // A phone while the Dynamic Island shows: it floats over the middle of this bar, so the
   // state and the title move to a slim row underneath, as in a chat.
@@ -339,8 +345,8 @@ function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: strin
   const about = latest && (
     <>
       <StateBadge state={latest.state} />
-      {latest.state === 'running' && <Elapsed since={latest.started_at} className="shrink-0 text-[12.5px] text-muted max-sm:hidden" />}
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{thread[0].title || t('(no title)')}</span>
+      {latest.state === 'running' && <Elapsed since={latest.started_at} className="shrink-0 text-sm text-muted max-sm:hidden" />}
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{jobTitle(thread[0]) || t('(no title)')}</span>
       {switcher}
       <CancelJobButton job={latest} />
     </>
@@ -348,8 +354,8 @@ function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: strin
   return (
     <div className="shrink-0 border-b border-border">
       <div className="flex min-h-11 items-center gap-2 px-2.5 py-1 md:px-4 md:py-1.5">
-        <Link to={backTo} state={location.state} aria-label={t('All jobs')} title={t('All jobs')}
-          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-control px-1.5 text-[13px] pointer-coarse:h-10 pointer-coarse:min-w-10 text-muted hover:bg-surface-hover hover:text-text lg:hidden">
+        <Link to={backTo} state={location.state} onClick={back} aria-label={t('All jobs')} title={t('All jobs')}
+          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-control px-1.5 text-sm pointer-coarse:h-11 pointer-coarse:min-w-11 text-muted hover:bg-surface-hover hover:text-text lg:hidden">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /><span className="max-sm:hidden">{t('All jobs')}</span>
         </Link>
         {!stacked && about}
@@ -391,6 +397,8 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
     return toThreads(jobs)[0]?.jobs ?? jobs
   }, [data])
   const latest = thread.at(-1)
+  // The launcher's Recent: the thread under its first job's (short) title.
+  useRecordRecent(thread[0] && { kind: 'code', id: jobId, title: jobTitle(thread[0]), to: `/code/${jobId}` })
   // A thread opens on its latest result, a running one on what it does now, and both
   // follow what comes until the user scrolls up.
   const { scroller, content, away, toEnd } = useFollowEnd()
@@ -428,9 +436,9 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
             <div className="relative min-h-0 flex-1">
               <div ref={scroller} className="h-full overflow-y-auto overscroll-contain">
                 <div ref={content} className={cn('mx-auto px-2 pb-6 pt-4 md:px-6', fullWidth ? 'full-width max-w-none md:px-8' : 'max-w-3xl')}>
-                  {detail.isPending && <DelayedLoading className="p-2 text-[13px]" />}
+                  {detail.isPending && <DelayedLoading className="p-2 text-sm" />}
                   {detail.isError && (
-                    <div className="p-2 text-[13px]">
+                    <div className="p-2 text-sm">
                       <p className="text-error">{errorMessage(detail.error)}</p>
                       <Button size="sm" className="mt-2" onClick={() => void detail.refetch()}>{t('Try again')}</Button>
                     </div>

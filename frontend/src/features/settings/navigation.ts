@@ -1,22 +1,27 @@
 /**
- * Where each page of the app goes: in the sidebar's list ("pinned"), behind "More", or
- * off. Chosen in Settings > Pages and stored on the server (settings section
- * `navigation`), so every device shows the same. A page that is off is in no menu and
- * not in search, its address leads Home, and the agents don't get its tools.
+ * Where each page of the app goes: on the rail ("pinned"), in the launcher ("more", the
+ * rail's "All" and a phone's More), or off. Chosen in Settings > Pages and stored on the
+ * server (settings section `navigation`), so every device shows the same. A page that is
+ * off is in no menu and not in search, its address leads Home, and the agents don't get
+ * its tools. A phone has its own four bottom tabs (`phone_tabs`), More always among them.
+ * docs/specs/28-cross-platform-navigation.md.
  */
 import {
-  Bot, Brain, CalendarDays, CheckSquare, Clock, FileText, FolderKanban, FolderOpen, History, House, Inbox, type LucideIcon, Music, SquareTerminal, Timer, Undo2,
+  Bot, Brain, CalendarDays, CheckSquare, Clock, FileText, FolderKanban, FolderOpen, History, House, Inbox, type LucideIcon, MessagesSquare, Music, SquareTerminal, Timer, Undo2,
 } from 'lucide-react'
 import type { Schemas } from '@/api/client'
 import { msg } from '@/lib/i18n'
 import { useSettings } from './api'
 
 export type PageId = NonNullable<Schemas['NavigationSettings']['pinned']>[number]
-/** The three lists; every page is in exactly one. */
+/** A phone's bottom tab: a page, or More (the launcher as a sheet). */
+export type PhoneTab = PageId | 'more'
+/** The three lists (every page is in exactly one), and the phone's tabs. */
 export interface Navigation {
   pinned: PageId[]
   more: PageId[]
   off: PageId[]
+  phone_tabs: PhoneTab[]
 }
 export type Place = 'pinned' | 'more' | 'off'
 export const PLACES: Place[] = ['pinned', 'more', 'off']
@@ -28,6 +33,8 @@ export interface PageInfo {
   label: string
   /** The full name, when `label` is a short one. */
   title?: string
+  /** A shorter name where room is tight (the rail, a phone tab), e.g. "Docs". */
+  short?: string
   /** Other addresses that are part of it. */
   alsoAt?: string[]
   /** Turning it off also takes its tools from the agents. */
@@ -37,9 +44,11 @@ export interface PageInfo {
 export const PAGE_INFO: Record<PageId, PageInfo> = {
   home: { to: '/home', icon: House, label: msg('Home') },
   notifications: { to: '/notifications', icon: Inbox, label: msg('Inbox') },
+  // A conversation (/c/…) and a new chat (/) are part of Chats.
+  chats: { to: '/chats', icon: MessagesSquare, label: msg('Chats'), alsoAt: ['/c'] },
   tasks: { to: '/tasks', icon: CheckSquare, label: msg('Tasks'), hasTools: true },
   calendar: { to: '/calendar', icon: CalendarDays, label: msg('Calendar'), hasTools: true },
-  documents: { to: '/documents', icon: FileText, label: msg('Documents') },
+  documents: { to: '/documents', icon: FileText, label: msg('Documents'), short: msg('Docs') },
   files: { to: '/files', icon: FolderOpen, label: msg('Files') },
   projects: { to: '/projects', icon: FolderKanban, label: msg('Projects') },
   focus: { to: '/focus', icon: Timer, label: msg('Focus'), alsoAt: ['/stats'], hasTools: true },
@@ -53,13 +62,59 @@ export const PAGE_INFO: Record<PageId, PageInfo> = {
 }
 export const PAGE_IDS = Object.keys(PAGE_INFO) as PageId[]
 
-/** Home is where the app opens and the Inbox is where approvals wait: these cannot be turned off. */
-export const ALWAYS_ON: readonly PageId[] = ['home', 'notifications']
+/** Home is where the app opens, the Inbox is where approvals wait, Chats is where the
+ *  conversations are: these cannot be turned off. */
+export const ALWAYS_ON: readonly PageId[] = ['home', 'notifications', 'chats']
+
+/** How many bottom tabs a phone has (with the new-chat button in the middle). */
+export const PHONE_TAB_COUNT = 4
+export const DEFAULT_PHONE_TABS: PhoneTab[] = ['home', 'chats', 'tasks', 'more']
 
 export const DEFAULT_NAVIGATION: Navigation = {
-  pinned: ['home', 'notifications', 'tasks', 'calendar', 'documents', 'files'],
-  more: ['projects', 'focus', 'music', 'runs', 'code', 'automations', 'agents', 'memory', 'activity'],
+  pinned: ['home', 'notifications', 'chats', 'tasks', 'calendar', 'documents', 'code'],
+  more: ['files', 'projects', 'focus', 'music', 'runs', 'automations', 'agents', 'memory', 'activity'],
   off: [],
+  phone_tabs: DEFAULT_PHONE_TABS,
+}
+
+/**
+ * The phone's tabs made usable: known pages that are not off, each once, and More among
+ * them (in place of the last one if it was missing); short lists are filled from the
+ * defaults, then the rail's pages.
+ */
+export function normalizePhoneTabs(saved: readonly string[] | undefined, off: readonly PageId[], pinned: readonly PageId[] = DEFAULT_NAVIGATION.pinned): PhoneTab[] {
+  const ok = (id: string): id is PhoneTab => id === 'more' || (id in PAGE_INFO && !off.includes(id as PageId))
+  const tabs: PhoneTab[] = []
+  for (const id of saved ?? DEFAULT_PHONE_TABS) if (ok(id) && !tabs.includes(id)) tabs.push(id)
+  for (const id of [...DEFAULT_PHONE_TABS, ...pinned]) {
+    if (tabs.length >= PHONE_TAB_COUNT) break
+    if (ok(id) && !tabs.includes(id)) tabs.push(id)
+  }
+  const four = tabs.slice(0, PHONE_TAB_COUNT)
+  if (!four.includes('more')) four[four.length - 1] = 'more'
+  return four
+}
+
+/**
+ * The phone's tabs with `slot` set to `tab`. A tab that is already in another slot swaps
+ * places with the one there, so no tab is there twice; More only moves (a slot holding it
+ * takes another tab only by swapping with that tab's slot), so it is never lost.
+ */
+export function setPhoneTab(tabs: readonly PhoneTab[], slot: number, tab: PhoneTab): PhoneTab[] {
+  const next = [...tabs]
+  const from = next.indexOf(tab)
+  if (slot < 0 || slot >= next.length || from === slot) return next
+  if (from >= 0) next[from] = next[slot]
+  else if (next[slot] === 'more') return next
+  next[slot] = tab
+  return next
+}
+
+/** The choices for one of the phone's tab slots: the pages that are not off and More; for the slot
+ *  that holds More, only the other tabs (choosing one swaps them, see setPhoneTab). */
+export function phoneTabChoices(navigation: Navigation, slot: number): PhoneTab[] {
+  if (navigation.phone_tabs[slot] === 'more') return [...navigation.phone_tabs]
+  return [...PAGE_IDS.filter((id) => !navigation.off.includes(id)), 'more']
 }
 
 /**
@@ -79,7 +134,13 @@ export function normalizeNavigation(saved: Partial<Navigation> | undefined): Nav
   const off = take(saved.off, (id) => !ALWAYS_ON.includes(id))
   const pinned = take(saved.pinned)
   const more = take(saved.more)
-  return { pinned, more: [...more, ...PAGE_IDS.filter((id) => !seen.has(id))], off }
+  // Chats became a page of its own (spec 28): a choice saved before has it on the rail, after the Inbox.
+  if (!seen.has('chats')) {
+    seen.add('chats')
+    const at = pinned.indexOf('notifications')
+    pinned.splice(at < 0 ? Math.min(1, pinned.length) : at + 1, 0, 'chats')
+  }
+  return { pinned, more: [...more, ...PAGE_IDS.filter((id) => !seen.has(id))], off, phone_tabs: normalizePhoneTabs(saved.phone_tabs, off, pinned) }
 }
 
 export const placeOf = (navigation: Navigation, id: PageId): Place =>
@@ -89,9 +150,10 @@ export const placeOf = (navigation: Navigation, id: PageId): Place =>
 export function movePage(navigation: Navigation, id: PageId, place: Place): Navigation {
   if (place === 'off' && ALWAYS_ON.includes(id)) return navigation
   const without = (ids: PageId[]) => ids.filter((other) => other !== id)
-  const next = { pinned: without(navigation.pinned), more: without(navigation.more), off: without(navigation.off) }
+  const next = { ...navigation, pinned: without(navigation.pinned), more: without(navigation.more), off: without(navigation.off) }
   next[place] = [...next[place], id]
-  return next
+  // A page turned off leaves the phone's tabs too.
+  return place === 'off' ? { ...next, phone_tabs: normalizePhoneTabs(next.phone_tabs.filter((tab) => tab !== id), next.off, next.pinned) } : next
 }
 
 /** The page one step up (-1) or down (1) in its list. */

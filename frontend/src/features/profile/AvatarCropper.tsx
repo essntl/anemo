@@ -97,7 +97,7 @@ export function AvatarCropper({ file, url, onCancel, onDone, saving }: Props) {
           )}
         </div>
         <div className="flex w-full max-w-[240px] items-center gap-3">
-          <span className="text-[12.5px] text-muted">{t('Zoom')}</span>
+          <span className="text-sm text-muted">{t('Zoom')}</span>
           <Slider label={t('Zoom')} min={1} max={MAX_ZOOM} step={0.05} value={crop.zoom} className="flex-1"
             valueText={(v) => `${v.toFixed(1)}×`} disabled={!size}
             onChange={(v) => size && setCrop(zoomTo(size.w, size.h, crop, v))} />

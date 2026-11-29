@@ -59,12 +59,12 @@ export function PasteLinkForm({
         <input value={value} onChange={(e) => { setValue(e.target.value); setError(null) }}
           placeholder={placeholder} aria-label={label} inputMode="url" autoComplete="off" spellCheck={false}
           aria-invalid={!!error || undefined} aria-describedby={error ? `${label}-error` : undefined}
-          className={cn('min-w-0 flex-1 bg-transparent placeholder:text-subtle focus:outline-none', sm ? 'h-8 text-[13.5px]' : 'h-9 text-[14px]')} />
+          className={cn('min-w-0 flex-1 bg-transparent placeholder:text-subtle focus:outline-none', sm ? 'h-8 text-base' : 'h-9 text-base')} />
         <Button type="submit" variant="primary" size="sm" disabled={!value.trim() || busy} aria-label={busy ? t('Adding') : undefined}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t('Add')}
         </Button>
       </div>
-      {error && <p id={`${label}-error`} role="alert" className="px-1 pt-1.5 text-[12.5px] text-error">{error}</p>}
+      {error && <p id={`${label}-error`} role="alert" className="px-1 pt-1.5 text-sm text-error">{error}</p>}
     </form>
   )
 }

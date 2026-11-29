@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useNeedsYou } from '@/features/home/useNeedsYou'
 import { cn } from '@/lib/cn'
@@ -19,7 +20,7 @@ import { useInProgress } from './useInProgress'
 function Jump({ to, n, tone, children }: { to: string; n: number; tone: string; children: ReactNode }) {
   return (
     <a href={`#${to}`} onClick={(e) => { e.preventDefault(); document.getElementById(`${to}-title`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-      className={cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors hover:bg-surface-hover pointer-coarse:h-9',
+      className={cn('relative touch-target inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors hover:bg-surface-hover pointer-coarse:h-9',
         n > 0 ? 'border-border-strong text-text' : 'border-border text-muted')}>
       <span aria-hidden className={cn('h-2 w-2 rounded-full', n > 0 ? tone : 'bg-border-strong')} />
       {children}
@@ -36,9 +37,9 @@ export function NotificationsPage() {
   return (
     // overflow-x-clip: whatever a section holds, the page itself never scrolls sideways.
     // (Rows that should scroll, like the kind chips, do so inside themselves.)
-    <div className="mx-auto max-w-3xl overflow-x-clip p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Inbox')} />
-      <p className="mb-3 max-w-2xl text-[13px] text-muted">
+    <PageBody className="overflow-x-clip">
+      <PageHeader title={t('Inbox')} count={unread > 0 ? t('{n} unread', { n: unread }) : undefined} />
+      <p className="mb-3 max-w-2xl text-sm text-muted">
         {rich('What waits for you, what is running, then reminders, automation results and messages from agents. <a>Settings</a>', { a: (c) => <Link to="/settings/notifications" className="text-accent underline">{c}</Link> })}
       </p>
       <nav aria-label={t('Inbox overview')} className="mb-4 flex flex-wrap gap-1.5">
@@ -50,6 +51,6 @@ export function NotificationsPage() {
       <NeedsYouSection rows={needs} />
       <InProgressSection items={progress.items} />
       <NotificationList unread={unread} />
-    </div>
+    </PageBody>
   )
 }

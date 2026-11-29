@@ -5,6 +5,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { ConversationPage } from '@/features/chat/pages/ConversationPage'
 import { SettingsIndex, SettingsLayout } from '@/features/settings/pages/SettingsLayout'
 import { AppLayout } from './AppLayout'
+import { useProjectStore } from './projectStore'
 import type { RouteHandle } from './mobileNavStore'
 import { staysOnPage } from './pageTransition'
 import { RouteError } from './RouteError'
@@ -108,12 +109,17 @@ export const router = createBrowserRouter([
   },
 ])
 
+// The project chip of each page reads the page shown from here (projectStore), set before
+// the new page renders, so it never draws once with the last page's choice.
+useProjectStore.getState().setPage(router.state.location.pathname)
+router.subscribe((state) => useProjectStore.getState().setPage(state.location.pathname))
+
 /*
  * Page changes cross-fade (the .page rules in styles/app.css). React Router does this
  * per navigation (`viewTransition: true`), so it is switched on here for all of them,
  * except where it would get in the way:
  *  - it stays on the same page (staysOnPage: a tab, a filter, another item of the page);
- *  - a dialog, menu or the phone drawer is open: it has its own closing animation, and
+ *  - a dialog, menu or drawer is open: it has its own closing animation, and
  *    the page area would be drawn on top of it during a transition;
  *  - the user asked the system for less motion.
  */

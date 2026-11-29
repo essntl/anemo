@@ -34,18 +34,18 @@ export function SketchPickerDialog({ onPick, onClose, title, description }: {
       <Input value={search} autoFocus placeholder={t('Find a sketch by title')} aria-label={t('Find a sketch by title')}
         onChange={(e) => setSearch(e.target.value)} />
       <div className="mt-3 max-h-[45dvh] overflow-y-auto rounded-control border border-border">
-        {documents.isPending && <p className="p-4 text-[13px] text-muted">{t('Loading…')}</p>}
-        {documents.error && <p className="p-4 text-[13px] text-error">{errorMessage(documents.error)}</p>}
+        {documents.isPending && <p className="p-4 text-sm text-muted">{t('Loading…')}</p>}
+        {documents.error && <p className="p-4 text-sm text-error">{errorMessage(documents.error)}</p>}
         {documents.isSuccess && shown.length === 0 && (
-          <p className="p-4 text-[13px] text-muted">{sketches.length === 0 ? t('No sketches yet. Make one in Documents with New sketch.') : t('Nothing matches.')}</p>
+          <p className="p-4 text-sm text-muted">{sketches.length === 0 ? t('No sketches yet. Make one in Documents with New sketch.') : t('Nothing matches.')}</p>
         )}
         {shown.map((d) => (
           <button key={d.id} type="button" onClick={() => pick(d)}
             className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-hover">
             <PenLine className="h-4 w-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-medium">{d.title}</span>
-              <span className="block truncate text-[11.5px] text-muted">{formatWhen(d.updated_at)} · {d.path}</span>
+              <span className="block truncate text-base font-medium">{d.title}</span>
+              <span className="block truncate text-xs text-muted">{formatWhen(d.updated_at)} · {d.path}</span>
             </span>
           </button>
         ))}

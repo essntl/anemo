@@ -17,7 +17,7 @@
  */
 import { msg, t } from '@/lib/i18n'
 
-export const WIDGET_IDS = ['focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board'] as const
+export const WIDGET_IDS = ['focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board', 'running', 'continue'] as const
 export type BuiltinWidgetId = (typeof WIDGET_IDS)[number]
 /** A plugin's Home widget: `plugin:<plugin id>/<ui id>`. */
 export type PluginWidgetId = `plugin:${string}`
@@ -80,6 +80,8 @@ export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = 
   upcoming: { name: msg('Upcoming'), path: '/calendar' },
   briefing: { name: msg('Briefing'), path: '/automations' },
   board: { name: msg('Task board'), path: '/tasks?view=board' },
+  running: { name: msg('Running'), path: '/code' },
+  continue: { name: msg('Continue'), path: '/chats' },
 }
 
 /** The pages a widget shows something of: it leaves Home once all of them are turned off (Settings > Pages). */
@@ -94,6 +96,7 @@ const WIDGET_PAGES: Partial<Record<BuiltinWidgetId, string[]>> = {
   documents: ['documents'],
   daily: ['documents'],
   briefing: ['automations'],
+  running: ['code'],
 }
 
 /** Whether a widget has a page left to show, given the pages that are off. */
@@ -116,6 +119,8 @@ export const DEFAULT_LAYOUT: WidgetLayout[] = [
   { id: 'documents', w: 1, h: 1 },
   { id: 'board', w: 3, h: 2 },
   { id: 'briefing', w: 1, h: 1, hidden: true },
+  { id: 'running', w: 1, h: 1 },
+  { id: 'continue', w: 1, h: 1 },
 ]
 
 /** Widgets added in a later version that an existing layout gets next to a related
@@ -170,8 +175,9 @@ export function normalizeLayout(saved: unknown, plugins: readonly PluginWidget[]
   return out.slice(0, MAX_WIDGETS)
 }
 
-/** What a phone puts first, in this order: what needs you, today, the daily note, what is coming. */
-export const PHONE_FIRST: readonly BuiltinWidgetId[] = ['needs', 'today', 'daily', 'upcoming']
+/** What a phone puts first, in this order (spec 28 §3): what needs you, today, the Claude Code
+ *  jobs running, the chats to continue, the daily note, what is coming. */
+export const PHONE_FIRST: readonly BuiltinWidgetId[] = ['needs', 'today', 'running', 'continue', 'daily', 'upcoming']
 
 /** A layout in the phone's default order: PHONE_FIRST, then the others as they were.
  *  Sizes and what is hidden stay as they are. */

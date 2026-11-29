@@ -21,6 +21,7 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.code_sessions import autocontinue as code_continue
     from app.features.code_sessions import messages as code_messages
     from app.features.code_sessions import service as code_sessions
+    from app.features.code_sessions import titles as code_titles
     from app.features.conversations import recall as chat_recall
     from app.features.conversations import service as conversations
     from app.features.documents import properties as documents
@@ -44,6 +45,8 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
         ("chats.temporary", conversations.delete_expired_temporary),
         ("chats.index", chat_recall.index_due),  # claims quiet chats; a job embeds each
         ("code.prune", code_sessions.prune_if_due),  # at most every 10 minutes
+        # Jobs without a short title (from before, or no model then): a batch every 10 min.
+        ("code.titles", code_titles.backfill_if_due),
         # Messages for Claude Code jobs that can go now (a computer came back, a job ended).
         ("code.messages", code_messages.due),
         # Jobs stopped at the usage limit whose auto continue is due (§16).

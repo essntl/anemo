@@ -20,7 +20,7 @@ export function DictationButton({ target, disabled }: { target: RefObject<HTMLTe
       title={recording ? t('Finish (Caps Lock twice)') : t('Dictate: speak, and get tidy text (Caps Lock twice)')}
       aria-pressed={recording}
       className={cn(
-        'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors pointer-coarse:h-10 pointer-coarse:w-10',
+        'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors pointer-coarse:h-10 pointer-coarse:w-10 touch-target',
         'disabled:cursor-not-allowed disabled:opacity-40',
         recording ? 'bg-error/10 text-error hover:bg-error/15' : 'text-muted hover:bg-surface-hover hover:text-text',
       )}

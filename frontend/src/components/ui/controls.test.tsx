@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ActionMenu } from './ActionMenu'
+import { Button } from './Button'
 import { Segmented } from './Segmented'
 import { Slider } from './Slider'
 
@@ -80,5 +82,25 @@ describe('Segmented', () => {
     const tab = screen.getByRole('tab', { name: 'Queue' })
     expect(tab).toHaveAttribute('aria-selected', 'true')
     expect(tab).toHaveAttribute('aria-controls', 'music-queue')
+  })
+})
+
+describe('touch screens (spec 28 §4)', () => {
+  it('give the shared controls a 44px place to tap (touch-target), also when a caller places them', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    render(
+      <>
+        <Button size="sm">Save</Button>
+        <Button size="icon" aria-label="Close" className="absolute right-0" />
+        <ActionMenu actions={[{ label: 'Rename', icon: <span />, onSelect: () => {} }]} label="Row actions" />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('relative', 'touch-target')
+    // A caller's position wins over the button's own `relative`.
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveClass('absolute', 'touch-target')
+    expect(close).not.toHaveClass('relative')
+    expect(screen.getByRole('button', { name: 'Row actions' })).toHaveClass('relative', 'touch-target')
+    vi.unstubAllGlobals()
   })
 })

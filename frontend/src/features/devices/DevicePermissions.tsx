@@ -27,8 +27,8 @@ const quietReauth = (err: unknown) => {
 export function DevicePermissionsPanel({ deviceId, deviceName }: { deviceId: string; deviceName: string }) {
   const permissions = useDevicePermissions(deviceId)
   const profiles = useDeviceProfiles()
-  if (permissions.isError) return <p className="text-[13px] text-error">{errorMessage(permissions.error)}</p>
-  if (!permissions.data || !profiles.data) return <p className="text-[12.5px] text-muted">{t('Loading…')}</p>
+  if (permissions.isError) return <p className="text-sm text-error">{errorMessage(permissions.error)}</p>
+  if (!permissions.data || !profiles.data) return <p className="text-sm text-muted">{t('Loading…')}</p>
   return <PermissionsForm key={permissions.data.version} deviceId={deviceId} deviceName={deviceName} current={permissions.data} profiles={profiles.data} />
 }
 
@@ -57,34 +57,34 @@ function PermissionsForm({ deviceId, deviceName, current, profiles }: {
   return (
     <div className="flex flex-col gap-4 rounded-control border border-border bg-surface-2 p-3" data-testid="device-permissions">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] font-medium">{t('Profile')}</span>
+        <span className="text-sm font-medium">{t('Profile')}</span>
         <Select aria-label={t('Profile of “{name}”', { name: deviceName })} value={profile.id} disabled={save.isPending}
           onValueChange={(id) => { if (id !== profile.id) change({ profile_id: id }) }}
           options={profiles.map((p) => ({ value: p.id, label: profileName(p) }))} />
       </div>
-      {profile.preset && PRESETS[profile.preset] && <p className="-mt-2 text-[12px] text-muted">{t(PRESETS[profile.preset].description)}</p>}
+      {profile.preset && PRESETS[profile.preset] && <p className="-mt-2 text-xs text-muted">{t(PRESETS[profile.preset].description)}</p>}
       {current.waiting_for_confirmation && (
-        <p role="status" className="rounded-control bg-warning/10 px-2 py-1.5 text-[12.5px] text-warning">
+        <p role="status" className="rounded-control bg-warning/10 px-2 py-1.5 text-sm text-warning">
           {t('Waiting for confirmation on {name}: it keeps the old permissions until someone allows the change there.', { name: deviceName })}
         </p>
       )}
       {current.device_version != null && !current.analyser && usesFolders && (
-        <p className="text-[12px] text-muted">{t('This computer’s Anemo Desktop doesn’t check commands itself yet; update it for work folders to apply to the shell.')}</p>
+        <p className="text-xs text-muted">{t('This computer’s Anemo Desktop doesn’t check commands itself yet; update it for work folders to apply to the shell.')}</p>
       )}
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-5" aria-label={t('What the profile allows')}>
         {CATEGORIES.map((c) => (
           <div key={c.key} className="flex flex-col" title={t(c.hint)}>
-            <span className="text-[12px] text-muted">{t(c.label)}</span>
-            <span className="text-[12.5px] font-medium">{t(LEVEL_LABELS[profile.categories[c.key] ?? 'deny'])}</span>
+            <span className="text-xs text-muted">{t(c.label)}</span>
+            <span className="text-sm font-medium">{t(LEVEL_LABELS[profile.categories[c.key] ?? 'deny'])}</span>
           </div>
         ))}
       </div>
 
       <section className="flex flex-col gap-2">
         <div>
-          <div className="text-[13px] font-medium">{t('Work folders')}</div>
-          <div className="text-[12px] text-muted">
+          <div className="text-sm font-medium">{t('Work folders')}</div>
+          <div className="text-xs text-muted">
             {profile.preset === 'unrestricted'
               ? t('On Unrestricted the whole computer is a work folder; these apply to automations unless “Unrestricted for automations” is on.')
               : usesFolders
@@ -93,19 +93,19 @@ function PermissionsForm({ deviceId, deviceName, current, profiles }: {
           </div>
         </div>
         {folders.map((f, i) => (
-          <div key={f.path} className="flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="work-folder">
+          <div key={f.path} className="flex flex-wrap items-center gap-2 text-sm" data-testid="work-folder">
             <code className="min-w-0 flex-1 truncate font-mono">{f.path}</code>
             <label className="flex items-center gap-1.5 text-muted">
               <Checkbox checked={f.recycle} onChange={(e) => setFolders(folders.map((x, j) => (j === i ? { ...x, recycle: e.target.checked } : x)))} />
               {t('Recycle Bin')}
             </label>
-            <span className="text-[11.5px] text-subtle">{addedFrom(f.added_from)}</span>
+            <span className="text-xs text-subtle">{addedFrom(f.added_from)}</span>
             <Button size="sm" variant="ghost" className="px-2" aria-label={t('Remove {path}', { path: f.path })} icon={<Trash2 className="h-3.5 w-3.5" />}
               onClick={() => setFolders(folders.filter((_, j) => j !== i))} />
           </div>
         ))}
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); addFolder() }}>
-          <Input className="min-w-0 flex-1 font-mono text-[12.5px]" value={newPath} maxLength={400} aria-label={t('New work folder')}
+          <Input className="min-w-0 flex-1 font-mono text-sm" value={newPath} maxLength={400} aria-label={t('New work folder')}
             placeholder={t('e.g. C:\\Users\\you\\Documents\\notes')} onChange={(e) => setNewPath(e.target.value)} />
           <Button size="sm" type="submit" variant="ghost" icon={<FolderPlus className="h-3.5 w-3.5" />} disabled={!newPath.trim()}>{t('Add')}</Button>
           <Button size="sm" variant="primary" disabled={!foldersDirty} loading={save.isPending} onClick={() => change({ work_folders: folders })}>{t('Save folders')}</Button>
@@ -113,10 +113,10 @@ function PermissionsForm({ deviceId, deviceName, current, profiles }: {
       </section>
 
       <section className="flex flex-col gap-1.5">
-        <div className="text-[13px] font-medium">{t('Protected folders')}</div>
-        <div className="text-[12px] text-muted">{t('Checked before the work folders; a work folder can’t open them up.')}</div>
+        <div className="text-sm font-medium">{t('Protected folders')}</div>
+        <div className="text-xs text-muted">{t('Checked before the work folders; a work folder can’t open them up.')}</div>
         {current.protected.map((p) => (
-          <div key={p.key} className="flex flex-wrap items-center gap-2 text-[12.5px]" title={p.paths.join('\n')}>
+          <div key={p.key} className="flex flex-wrap items-center gap-2 text-sm" title={p.paths.join('\n')}>
             <span className="min-w-0 flex-1">{PROTECTED_LABELS[p.key] ? t(PROTECTED_LABELS[p.key]) : p.label}</span>
             {p.adjustable ? (
               <Select variant="pill" aria-label={t('Level for {folder}', { folder: PROTECTED_LABELS[p.key] ? t(PROTECTED_LABELS[p.key]) : p.label })} value={p.level}
@@ -132,9 +132,9 @@ function PermissionsForm({ deviceId, deviceName, current, profiles }: {
 
       {(current.grants ?? []).length > 0 && (
         <section className="flex flex-col gap-1.5">
-          <div className="text-[13px] font-medium">{t('Approved for the next hour')}</div>
+          <div className="text-sm font-medium">{t('Approved for the next hour')}</div>
           {(current.grants ?? []).map((g) => (
-            <div key={g.id} className="flex items-center gap-2 text-[12.5px]">
+            <div key={g.id} className="flex items-center gap-2 text-sm">
               <code className="min-w-0 flex-1 truncate font-mono">{g.folder ?? t('one exact command')}</code>
               <span className="text-muted">{t('until {time}', { time: new Date(g.expires_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) })}</span>
               <Button size="sm" variant="ghost" onClick={() => revoke.mutate(g.id, { onError: quietReauth })}>{t('Revoke')}</Button>
@@ -145,8 +145,8 @@ function PermissionsForm({ deviceId, deviceName, current, profiles }: {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-[13px] font-medium">{t('Unrestricted for automations')}</div>
-          <div className="text-[12px] text-muted">{t('Off: an automation on an Unrestricted computer works as Scoped, with the same work folders.')}</div>
+          <div className="text-sm font-medium">{t('Unrestricted for automations')}</div>
+          <div className="text-xs text-muted">{t('Off: an automation on an Unrestricted computer works as Scoped, with the same work folders.')}</div>
         </div>
         <Switch label={t('Unrestricted for automations')} checked={current.automations_unrestricted} disabled={save.isPending}
           onChange={(v) => change({ automations_unrestricted: v })} />

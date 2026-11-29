@@ -29,7 +29,7 @@ export function FilesTab({ onLink, onImage }: { onLink: (entry: Entry) => void; 
     return (
       <div className="flex flex-col items-center gap-3 py-2">
         <img src={`/api/files/download?path=${encodeURIComponent(image.path)}`} alt="" className="max-h-40 rounded-lg shadow-soft" />
-        <p className="text-[13px] text-muted">{image.name}</p>
+        <p className="text-sm text-muted">{image.name}</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="primary" icon={<Image className="h-4 w-4" />} onClick={() => onImage?.(image)}>{t('Show the image in the text')}</Button>
           <Button icon={<Link2 className="h-4 w-4" />} onClick={() => onLink(image)}>{t('Insert a link')}</Button>
@@ -44,14 +44,14 @@ export function FilesTab({ onLink, onImage }: { onLink: (entry: Entry) => void; 
         <Button size="sm" icon={<Upload className="h-3.5 w-3.5" />} loading={upload.isPending} onClick={() => input.current?.click()}>
           {t('Upload a file')}
         </Button>
-        <span className="text-[12px] text-muted">{t('Goes to {folder}/', { folder: project ? `projects/${project.slug}` : 'files' })}</span>
+        <span className="text-xs text-muted">{t('Goes to {folder}/', { folder: project ? `projects/${project.slug}` : 'files' })}</span>
         <input ref={input} type="file" hidden onChange={(e) => {
           const files = Array.from(e.target.files ?? [])
           if (files.length) void uploadFiles(files).catch(() => undefined)
           e.target.value = ''
         }} />
       </div>
-      {upload.isError && <p className="mt-1 text-[12.5px] text-error">{errorMessage(upload.error)}</p>}
+      {upload.isError && <p className="mt-1 text-sm text-error">{errorMessage(upload.error)}</p>}
     </div>
   )
 }

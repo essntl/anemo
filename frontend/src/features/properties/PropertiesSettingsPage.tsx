@@ -107,7 +107,7 @@ function ValueChip({ definition, option }: { definition: PropertyDefinition; opt
     }
   }
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-0.5 text-[12.5px]">
+    <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-0.5 text-sm">
       <span title={option.slug}>{option.label}</span>
       {option.count > 0 && <span className="text-subtle">{option.count}</span>}
       {hub && <span className="text-subtle" title={t('Hub page: {title}', { title: hub.title })}>· {hub.title}</span>}
@@ -144,11 +144,11 @@ function PropertyRow({ definition }: { definition: PropertyDefinition }) {
   return (
     <li className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[14px] font-semibold">{definition.label}</span>
-        <code className="text-[12px] text-muted">{definition.key}</code>
+        <span className="text-base font-semibold">{definition.label}</span>
+        <code className="text-xs text-muted">{definition.key}</code>
         <Badge>{typeLabel(definition.type)}</Badge>
-        <span className="text-[12px] text-muted">{scope}</span>
-        {definition.open_vocabulary && <span className="text-[12px] text-muted">· {t('new values need no approval')}</span>}
+        <span className="text-xs text-muted">{scope}</span>
+        {definition.open_vocabulary && <span className="text-xs text-muted">· {t('new values need no approval')}</span>}
         <span className="flex-1" />
         {!definition.builtin && (
           <Button size="icon" variant="ghost" aria-label={t('Remove {label}', { label: definition.label })} onClick={() => void del()}>
@@ -239,10 +239,10 @@ function FolderDefaults({ definitions }: { definitions: PropertyDefinition[] }) 
   const listed = definition && (definition.type === 'select' || definition.type === 'multi_select')
   return (
     <div className="flex flex-col gap-3">
-      {rules.length === 0 && <p className="text-[13px] text-muted">{t('No folder has default properties yet.')}</p>}
+      {rules.length === 0 && <p className="text-sm text-muted">{t('No folder has default properties yet.')}</p>}
       <ul className="flex flex-col gap-1.5">
         {rules.map((r) => (
-          <li key={r.folder} className="flex flex-wrap items-center gap-2 text-[13px]">
+          <li key={r.folder} className="flex flex-wrap items-center gap-2 text-sm">
             <code className="rounded bg-surface-2 px-1.5 py-0.5">documents/{r.folder}/</code>
             <span className="text-muted">→</span>
             <span className="min-w-0 flex-1">{Object.entries(r.properties ?? {}).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`).join(' · ')}</span>
@@ -278,7 +278,7 @@ export function PropertiesSettingsPage() {
         <CardHeader title={t('Properties')}
           description={t('What a document is about: its type, status, tags, client… A folder says where a document lives; properties say what it is, and views and search filter by them. They are written at the top of each file.')} />
         <CardBody>
-          {properties.isError && <p className="text-[13px] text-error">{errorMessage(properties.error)}</p>}
+          {properties.isError && <p className="text-sm text-error">{errorMessage(properties.error)}</p>}
           <ul className="flex flex-col">
             {definitions.map((d) => <PropertyRow key={d.id} definition={d} />)}
           </ul>

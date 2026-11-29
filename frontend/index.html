@@ -18,6 +18,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- Browser/status bar colour; kept in sync with the theme by applyAppearance(). -->
     <meta name="theme-color" content="#f4f5f8" />
+    <!-- No white flash (spec 28 §1): the page is the theme's background colour from the
+         first paint, before the app's CSS and JS arrive (the script below sets data-theme
+         and, for a custom look, --bg). Keep in step with --bg in src/styles/tokens.css. -->
+    <style>
+      html { background: var(--bg, #eceef2); color-scheme: light; }
+      html[data-theme='dark'] { background: var(--bg, #0e1014); color-scheme: dark; }
+    </style>
     <script>
       // Apply the cached appearance before first paint, so nothing flashes in the default
       // colours. The values were worked out by src/features/appearance/apply.ts (lookFor)

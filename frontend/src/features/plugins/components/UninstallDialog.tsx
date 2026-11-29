@@ -26,8 +26,8 @@ function Option({ value, choice, onChoose, title, children }: { value: Choice; c
         {on && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold">{title}</span>
-        <span className="mt-0.5 block text-[12.5px] text-muted">{children}</span>
+        <span className="block text-base font-semibold">{title}</span>
+        <span className="mt-0.5 block text-sm text-muted">{children}</span>
       </span>
     </button>
   )
@@ -52,7 +52,7 @@ export function UninstallDialog({ plugin, onClose, onDone }: { plugin: PluginOut
       description={t('Its files and all its versions are deleted either way. What about what it made?')}
       footer={
         <>
-          {uninstall.isError && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(uninstall.error)}</span>}
+          {uninstall.isError && <span className="mr-auto self-center text-sm text-error">{errorMessage(uninstall.error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="danger" loading={uninstall.isPending} onClick={() => uninstall.mutate({ id: plugin.id, data: choice }, { onSuccess: onDone })}>
             {t('Uninstall')}
@@ -72,7 +72,7 @@ export function UninstallDialog({ plugin, onClose, onDone }: { plugin: PluginOut
           {(storageKeys > 0 || assets > 0) && <span className="mt-1 block text-text">{t('Its storage: {size}', { size: formatSize(storage) })}</span>}
           {adopted && <span className="mt-1 block text-text">{t('Stays, as it was yours before: {list}', { list: adopted })}</span>}
         </Option>
-        {data.isPending && <p className="text-[12.5px] text-muted">{t('Looking at what it made…')}</p>}
+        {data.isPending && <p className="text-sm text-muted">{t('Looking at what it made…')}</p>}
       </div>
     </Dialog>
   )

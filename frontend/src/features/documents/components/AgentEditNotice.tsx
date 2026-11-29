@@ -10,12 +10,12 @@ import type { AgentEdit } from '../agentEdit'
  */
 export function AgentEditNotice({ edit, onReview }: { edit: AgentEdit; onReview: () => void }) {
   return (
-    <div role="status" className="m-2 mb-0 shrink-0 rounded-card border border-accent/25 bg-accent-soft p-2.5 text-[13px]">
+    <div role="status" className="m-2 mb-0 shrink-0 rounded-card border border-accent/25 bg-accent-soft p-2.5 text-sm">
       <div className="flex items-start gap-2 px-0.5">
         <Bot className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <div className="min-w-0 flex-1">
           <div className="font-medium leading-snug">{t('An agent edited this document')}</div>
-          <div className="text-[12px] text-muted">{formatWhen(edit.at)}</div>
+          <div className="text-xs text-muted">{formatWhen(edit.at)}</div>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-1">

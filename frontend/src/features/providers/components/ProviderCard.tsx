@@ -26,7 +26,7 @@ import { plural, t } from '@/lib/i18n'
 
 function TestOutcome({ ok, message }: { ok: boolean; message: string }) {
   return (
-    <span className={`flex items-center gap-1.5 text-[12px] ${ok ? 'text-success' : 'text-error'}`}>
+    <span className={`flex items-center gap-1.5 text-xs ${ok ? 'text-success' : 'text-error'}`}>
       {ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
       {message}
     </span>
@@ -46,8 +46,8 @@ function ModelRow({ model }: { model: Model }) {
         onChange={(enabled) => update.mutate({ id: model.id, body: { enabled } })}
       />
       <div className="min-w-40 flex-1">
-        <div className="text-[13px] font-medium">{model.display_name}</div>
-        <div className="font-mono text-[11px] text-muted">
+        <div className="text-sm font-medium">{model.display_name}</div>
+        <div className="font-mono text-xs text-muted">
           {model.model_key}
           {model.context_window ? ` · ${Math.round(model.context_window / 1000)}k` : ''}
           {model.pricing ? ' · ' + t('${input}/${output} per M', { input: String(model.pricing.input_per_mtok?.toFixed(2)), output: String(model.pricing.output_per_mtok?.toFixed(2)) }) : ''}
@@ -99,14 +99,14 @@ export function ProviderCard({ provider, models }: { provider: Provider; models:
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-[15px] font-semibold">{provider.name}</h3>
+            <h3 className="text-lg font-semibold">{provider.name}</h3>
             <Badge>{provider.type.replace('_', '-')}</Badge>
             {!provider.enabled && <Badge tone="warning">{t('Disabled')}</Badge>}
           </div>
           {provider.type === 'claude_code' ? (
             <div className="mt-1"><ClaudeCodeStatus /></div>
           ) : (
-            <div className="mt-0.5 truncate text-[12px] text-muted">
+            <div className="mt-0.5 truncate text-xs text-muted">
               {t('{url} · key {key}', { url: provider.effective_base_url ?? t('built-in'), key: provider.api_key_masked ?? t('not set') })}
             </div>
           )}
@@ -137,7 +137,7 @@ export function ProviderCard({ provider, models }: { provider: Provider; models:
       {models.map((m) => <ModelRow key={m.id} model={m} />)}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 md:px-5">
-        <span className="text-[12px] text-muted">
+        <span className="text-xs text-muted">
           {models.length === 0 ? t('No models added yet.') : plural(models.length, '{n} model', '{n} models')}
         </span>
         <Button size="sm" variant="secondary" icon={<Search className="h-3.5 w-3.5" />} onClick={() => setDiscovering(true)}>

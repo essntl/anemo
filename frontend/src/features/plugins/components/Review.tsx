@@ -18,7 +18,7 @@ import { useApproveVersion, usePluginDiff, useRejectVersion } from '../api'
 import { groupByRisk, groupContributions, permissionText, READ_WARNING, readsData, RISK_GROUPS, RISK_LABELS } from '../permissions'
 import type { ContributionOut, PermissionOut, PluginDetailOut, PluginDiffFile, PluginOut, PluginVersionOut, Risk } from '../types'
 
-const SECTION = 'text-[11px] font-semibold uppercase tracking-wider text-subtle'
+const SECTION = 'text-xs font-semibold uppercase tracking-wider text-subtle'
 const RISK_DOT: Record<Risk, string> = { low: 'bg-border-strong', medium: 'bg-accent', high: 'bg-warning', critical: 'bg-error' }
 
 /** One permission: what it allows, in plain words, and the host or tool it names. */
@@ -28,13 +28,13 @@ function PermissionItem({ permission, change }: { permission: PermissionOut; cha
     <li className={cn('flex items-start gap-2.5 py-(--item-y)', change === 'removed' && 'opacity-70')}>
       <span aria-hidden className={cn('mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full', RISK_DOT[permission.risk])} />
       <div className="min-w-0 flex-1">
-        <div className={cn('flex flex-wrap items-center gap-1.5 text-[13.5px] font-medium', change === 'removed' && 'line-through')}>
+        <div className={cn('flex flex-wrap items-center gap-1.5 text-base font-medium', change === 'removed' && 'line-through')}>
           {text.label}
           {change === 'added' && <Badge tone="warning"><Plus className="mr-0.5 h-3 w-3" />{t('New')}</Badge>}
           {change === 'removed' && <Badge><Minus className="mr-0.5 h-3 w-3" />{t('Taken out')}</Badge>}
         </div>
-        <p className="text-[12.5px] text-muted">{text.explanation}</p>
-        <code className="mt-0.5 block break-all font-mono text-[11px] text-subtle">{permission.name}</code>
+        <p className="text-sm text-muted">{text.explanation}</p>
+        <code className="mt-0.5 block break-all font-mono text-xs text-subtle">{permission.name}</code>
       </div>
     </li>
   )
@@ -46,17 +46,17 @@ function PermissionItem({ permission, change }: { permission: PermissionOut; cha
  */
 export function PermissionGroups({ permissions, added = [], removed = [] }: { permissions: PermissionOut[]; added?: string[]; removed?: PermissionOut[] }) {
   if (permissions.length === 0 && removed.length === 0) {
-    return <p className="text-[13px] text-muted">{t('No permissions: it can show its own view and keep a little data of its own, nothing more.')}</p>
+    return <p className="text-sm text-muted">{t('No permissions: it can show its own view and keep a little data of its own, nothing more.')}</p>
   }
   return (
     <div className="flex flex-col gap-(--stack-gap)">
       {groupByRisk([...permissions, ...removed]).map(({ risk, items }) => (
         <section key={risk} aria-label={t(RISK_GROUPS[risk].title)}>
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-[13.5px] font-semibold">{t(RISK_GROUPS[risk].title)}</h4>
+            <h4 className="text-base font-semibold">{t(RISK_GROUPS[risk].title)}</h4>
             <Badge tone={RISK_GROUPS[risk].tone}>{t(RISK_LABELS[risk])}</Badge>
           </div>
-          <p className="text-[12.5px] text-muted">{t(RISK_GROUPS[risk].description)}</p>
+          <p className="text-sm text-muted">{t(RISK_GROUPS[risk].description)}</p>
           <ul className="mt-1">
             {items.map((p) => (
               <PermissionItem key={p.name} permission={p}
@@ -66,7 +66,7 @@ export function PermissionGroups({ permissions, added = [], removed = [] }: { pe
         </section>
       ))}
       {readsData(permissions) && (
-        <p role="note" className="flex items-start gap-2 rounded-control bg-warning/12 px-3 py-2 text-[12.5px] text-warning">
+        <p role="note" className="flex items-start gap-2 rounded-control bg-warning/12 px-3 py-2 text-sm text-warning">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{t(READ_WARNING)}</span>
         </p>
@@ -77,7 +77,7 @@ export function PermissionGroups({ permissions, added = [], removed = [] }: { pe
 
 /** What the version adds to Anemo, by kind (panels, commands, scripts, …). */
 export function ContributionList({ contributions, action }: { contributions: ContributionOut[]; action?: (item: ContributionOut) => ReactNode }) {
-  if (contributions.length === 0) return <p className="text-[13px] text-muted">{t('It adds nothing to Anemo besides its own settings.')}</p>
+  if (contributions.length === 0) return <p className="text-sm text-muted">{t('It adds nothing to Anemo besides its own settings.')}</p>
   return (
     <div className="flex flex-col gap-(--stack-gap)">
       {groupContributions(contributions).map((group) => (
@@ -88,8 +88,8 @@ export function ContributionList({ contributions, action }: { contributions: Con
               <li key={`${item.kind}:${item.id}`} className="flex items-center gap-3 py-(--item-y)">
                 <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full', RISK_DOT[item.risk])} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-medium">{item.label}</div>
-                  {item.detail && <p className="break-words text-[12.5px] text-muted">{item.detail}</p>}
+                  <div className="text-base font-medium">{item.label}</div>
+                  {item.detail && <p className="break-words text-sm text-muted">{item.detail}</p>}
                 </div>
                 {item.risk !== 'low' && <Badge tone={RISK_GROUPS[item.risk].tone}>{t(RISK_LABELS[item.risk])}</Badge>}
                 {action?.(item)}
@@ -114,12 +114,12 @@ export function SourceInfo({ plugin, chats = [] }: { plugin: PluginOut; chats?: 
   const s = plugin.source
   const linked = chats.length > 0 ? chats : s.conversation_ids.map((id) => ({ id, title: t('A chat') }))
   return (
-    <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[8rem_minmax(0,1fr)]">
+    <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
       <dt className="text-muted">{t('Source')}</dt>
       <dd>{t(SOURCE_KINDS[s.kind])}{s.kind === 'zip' && s.label ? `: ${s.label}` : ''}</dd>
-      {s.url && (<><dt className="text-muted">{t('Address')}</dt><dd className="break-all font-mono text-[12px]">{s.url}</dd></>)}
-      {s.ref && (<><dt className="text-muted">{t('Branch or tag')}</dt><dd className="font-mono text-[12px]">{s.ref}</dd></>)}
-      {s.commit && (<><dt className="text-muted">{t('Commit')}</dt><dd className="break-all font-mono text-[12px]">{s.commit}</dd></>)}
+      {s.url && (<><dt className="text-muted">{t('Address')}</dt><dd className="break-all font-mono text-xs">{s.url}</dd></>)}
+      {s.ref && (<><dt className="text-muted">{t('Branch or tag')}</dt><dd className="font-mono text-xs">{s.ref}</dd></>)}
+      {s.commit && (<><dt className="text-muted">{t('Commit')}</dt><dd className="break-all font-mono text-xs">{s.commit}</dd></>)}
       {linked.length > 0 && (
         <>
           <dt className="text-muted">{t('Chats')}</dt>
@@ -148,14 +148,14 @@ function FileDiff({ file }: { file: PluginDiffFile }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-2 rounded-control px-1 py-1 text-left hover:bg-surface-hover">
         <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted transition-transform motion-reduce:transition-none', !open && '-rotate-90')} />
-        <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{file.path}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>
         <Badge tone={FILE_STATUS[file.status].tone}>{t(FILE_STATUS[file.status].label)}</Badge>
       </button>
       {open && (text
         ? <DiffView className="mt-1 max-h-[40vh]" label={file.path}
             before={file.status === 'added' ? null : file.status === 'removed' ? (file.before ?? '') : (file.before ?? null)}
             after={file.status === 'removed' ? '' : (file.after ?? '')} />
-        : <p className="mt-1 px-1 font-mono text-[11.5px] text-muted">{t('A picture or font (not shown as text).')} sha256 {file.sha256}</p>)}
+        : <p className="mt-1 px-1 font-mono text-xs text-muted">{t('A picture or font (not shown as text).')} sha256 {file.sha256}</p>)}
     </li>
   )
 }
@@ -163,8 +163,8 @@ function FileDiff({ file }: { file: PluginDiffFile }) {
 /** The diff of an update against the approved version: permissions, manifest and files. */
 function UpdateDiff({ pluginId, version }: { pluginId: string; version: PluginVersionOut }) {
   const diff = usePluginDiff(pluginId, version.version)
-  if (diff.isError) return <p className="text-[12.5px] text-error">{errorMessage(diff.error)}</p>
-  if (!diff.data) return <p className="text-[13px] text-muted">{t('Loading…')}</p>
+  if (diff.isError) return <p className="text-sm text-error">{errorMessage(diff.error)}</p>
+  if (!diff.data) return <p className="text-sm text-muted">{t('Loading…')}</p>
   const d = diff.data
   const changed = d.files.filter((f) => f.status !== 'same')
   return (
@@ -172,7 +172,7 @@ function UpdateDiff({ pluginId, version }: { pluginId: string; version: PluginVe
       <section aria-label={t('Permissions')}>
         <h4 className={SECTION}>{t('Permissions')}</h4>
         {d.permissions.added.length === 0 && d.permissions.removed.length === 0 && (
-          <p className="mt-1 text-[13px] text-muted">{t('The same permissions as the approved version.')}</p>
+          <p className="mt-1 text-sm text-muted">{t('The same permissions as the approved version.')}</p>
         )}
         <div className="mt-1.5">
           <PermissionGroups permissions={[...d.permissions.kept, ...d.permissions.added]} added={d.permissions.added.map((p) => p.name)} removed={d.permissions.removed} />
@@ -215,7 +215,7 @@ export function VersionReview({ plugin, version, onDone, onClose }: {
   return (
     // No plugin overlay is drawn while a review is on screen (host/dialogWatch.ts).
     <div data-hides-plugin-overlays="" className="flex flex-col gap-(--stack-gap)">
-      <p className="text-[13px] text-muted">
+      <p className="text-sm text-muted">
         {plugin.made_by_assistant
           ? t('An assistant made this version. Nothing of it runs until you approve it, exactly as shown here.')
           : t('Nothing of it runs until you approve it, exactly as shown here.')}
@@ -240,7 +240,7 @@ export function VersionReview({ plugin, version, onDone, onClose }: {
         <h4 className={SECTION}>{t('Source')}</h4>
         <div className="mt-1.5"><SourceInfo plugin={plugin} chats={plugin.chats} /></div>
       </section>
-      {error && <p role="alert" className="text-[12.5px] text-error">{errorMessage(error)}</p>}
+      {error && <p role="alert" className="text-sm text-error">{errorMessage(error)}</p>}
       <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-(--card-y)">
         {onClose ? (
           <Button variant="ghost" onClick={onClose}>{t('Not now')}</Button>

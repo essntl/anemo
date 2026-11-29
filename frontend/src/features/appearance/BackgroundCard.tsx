@@ -33,7 +33,7 @@ function Thumb({ asset, chosen, onChoose, onDelete }: { asset: AppearanceAsset; 
         {!still && <Film className="h-6 w-6 text-muted" />}
       </button>
       <button type="button" onClick={onDelete} aria-label={t('Delete {name}', { name: asset.filename })}
-        className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted shadow-soft hover:text-error">
+        className="absolute -right-1.5 -top-1.5 flex h-6 w-6 touch-target items-center justify-center rounded-full border border-border bg-card text-muted shadow-soft hover:text-error">
         <Trash2 className="h-3 w-3" />
       </button>
     </li>
@@ -93,7 +93,7 @@ export function BackgroundCard() {
               <Button size="sm" icon={<Upload className="h-3.5 w-3.5" />} loading={upload.isPending} onClick={() => input.current?.click()}>
                 {t('Upload')}
               </Button>
-              <span className="text-[12px] text-muted">{t('PNG, JPEG, WebP, AVIF or GIF up to 15 MB; WebM or MP4 up to 40 MB. Photo details such as the location are removed.')}</span>
+              <span className="text-xs text-muted">{t('PNG, JPEG, WebP, AVIF or GIF up to 15 MB; WebM or MP4 up to 40 MB. Photo details such as the location are removed.')}</span>
             </div>
           </div>
         )}
@@ -102,7 +102,7 @@ export function BackgroundCard() {
           <>
             {/* A small group label: the controls under it are what matters. */}
             <section aria-labelledby="background-effects" className="-mx-(--card-x) flex flex-col gap-3 border-t border-border px-(--card-x) pt-(--card-y)">
-              <h4 id="background-effects" className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">{t('Effects')}</h4>
+              <h4 id="background-effects" className="text-xs font-semibold uppercase tracking-wider text-muted">{t('Effects')}</h4>
               <SliderField label={t('Blur')} min={0} max={40} step={1} value={background.blur}
                 format={(v) => `${v} px`} onChange={(v) => change({ blur: Math.round(v) })} />
               <SliderField label={t('Dim')} min={0} max={90} step={5} value={background.dim}

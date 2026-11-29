@@ -56,12 +56,12 @@ function Row({ active, onClick, depth, icon, title, children }: {
   return (
     <button type="button" onClick={onClick} aria-current={active ? 'true' : undefined} title={title}
       style={{ paddingLeft: `${0.5 + Math.min(depth, 4) * 0.875}rem` }}
-      className={cn('flex w-full min-w-0 items-start gap-2 rounded-control py-1.5 pr-2 text-left text-[13px] pointer-coarse:py-2.5',
+      className={cn('flex w-full min-w-0 items-start gap-2 rounded-control py-1.5 pr-2 text-left text-sm pointer-coarse:py-2.5',
         active ? 'bg-accent-soft text-text' : 'hover:bg-surface-hover')}>
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate', active && 'font-medium')}>{title}</span>
-        {children && <span className="block truncate text-[11.5px] text-muted">{children}</span>}
+        {children && <span className="block truncate text-xs text-muted">{children}</span>}
       </span>
     </button>
   )
@@ -95,7 +95,7 @@ export function AgentList({ agents, selected, onSelect }: { agents: readonly Thr
 export function AgentSidebar(props: { agents: readonly ThreadAgent[]; selected: string; onSelect: (agent: string) => void }) {
   return (
     <aside aria-label={t('Agents')} className="h-full w-64 shrink-0 overflow-y-auto border-l border-border px-2 py-3">
-      <h3 className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t('Agents')}</h3>
+      <h3 className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Agents')}</h3>
       <AgentList {...props} />
     </aside>
   )
@@ -114,7 +114,7 @@ export function AgentSwitcher({ agents, selected, onSelect }: { agents: readonly
   }
   const trigger = (
     <button type="button" aria-label={t('Agent: {name}', { name: current?.description ?? t('Main agent') })}
-      className="inline-flex h-8 min-w-0 max-w-[9rem] shrink-0 items-center gap-1 rounded-control border border-border px-2 text-[12.5px] hover:bg-surface-hover pointer-coarse:h-10 sm:max-w-[13rem]">
+      className="inline-flex h-8 min-w-0 max-w-[9rem] shrink-0 items-center gap-1 rounded-control border border-border px-2 text-sm hover:bg-surface-hover pointer-coarse:h-10 sm:max-w-[13rem]">
       {current ? <AgentStatusIcon status={current.status} />
         : <Bot aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', running ? 'animate-pulse text-tool-running' : 'text-muted')} />}
       <span className="min-w-0 truncate">{current?.description ?? t('Main agent')}</span>
@@ -131,7 +131,7 @@ export function AgentSwitcher({ agents, selected, onSelect }: { agents: readonly
           <RadixDialog.Overlay className="fade fixed inset-0 z-50 bg-black/30" />
           <RadixDialog.Content aria-describedby={undefined}
             className="sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[70dvh] flex-col rounded-t-panel border border-border bg-card px-2 pt-3 shadow-float focus:outline-none pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            <RadixDialog.Title className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t('Agents')}</RadixDialog.Title>
+            <RadixDialog.Title className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Agents')}</RadixDialog.Title>
             <div className="min-h-0 overflow-y-auto">{list}</div>
           </RadixDialog.Content>
         </RadixDialog.Portal>

@@ -39,7 +39,7 @@ export function SharedLinksPage() {
         )}
       />
       <CardBody>
-        {(links.error ?? revokeAll.error) && <p className="mb-3 text-[13px] text-error">{errorMessage(links.error ?? revokeAll.error)}</p>}
+        {(links.error ?? revokeAll.error) && <p className="mb-3 text-sm text-error">{errorMessage(links.error ?? revokeAll.error)}</p>}
         {links.isSuccess && all.length === 0 ? (
           <EmptyState icon={<Link2 className="h-5 w-5" />} title={t('Nothing is shared')}
             description={t('No link gives access to anything. Only you, logged in, can see your workspace.')} />

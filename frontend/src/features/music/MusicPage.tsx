@@ -19,6 +19,7 @@ import { PlaylistsPanel } from './components/PlaylistsPanel'
 import { QueuePanel } from './components/QueuePanel'
 import { YouTubeCheck } from './components/YouTubeCheck'
 import { player, usePlayer, usePlayerStore } from './player/controller'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
 import { SLEEP_CHOICES, stopAfter, useSleepTimer } from './player/sleep'
@@ -38,16 +39,17 @@ export function MusicPage() {
     if (name?.trim()) create.mutate({ name: name.trim(), tracks: usePlayerStore.getState().queue }, { onSuccess: () => setTab('playlists') })
   }
   const sleep = useSleepTimer((s) => s.minutes)
-  const count = (n: number) => <span className="text-[11px] text-muted tabular-nums">{n}</span>
+  const count = (n: number) => <span className="text-xs text-muted tabular-nums">{n}</span>
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Music')}>
-        {/* Stop after: the music pauses by itself (for falling asleep, or the end of a work block). */}
-        <Select variant="pill" aria-label={t('Stop after')} value={sleep === null ? '' : String(sleep)}
-          onValueChange={(v) => stopAfter(v ? Number(v) : null)}
-          options={[{ value: '', label: t('Keep playing') }, ...SLEEP_CHOICES.map((m) => ({ value: String(m), label: t('Stop after {n} min', { n: m }) }))]} />
-      </PageHeader>
+    <PageBody>
+      {/* Stop after (a chip): the music pauses by itself (for falling asleep, or the end of a work block). */}
+      <PageHeader title={t('Music')}
+        chips={
+          <Select variant="pill" aria-label={t('Stop after')} value={sleep === null ? '' : String(sleep)}
+            onValueChange={(v) => stopAfter(v ? Number(v) : null)}
+            options={[{ value: '', label: t('Keep playing') }, ...SLEEP_CHOICES.map((m) => ({ value: String(m), label: t('Stop after {n} min', { n: m }) }))]} />
+        } />
 
       {/* The player takes the left side in full height; the queue and the ambient sound are beside it. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -83,6 +85,6 @@ export function MusicPage() {
             songTitle={p.track?.source === 'youtube' ? p.track.title : undefined} />
         )}
       </Lingering>
-    </div>
+    </PageBody>
   )
 }

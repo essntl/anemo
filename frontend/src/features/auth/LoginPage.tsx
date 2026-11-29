@@ -32,8 +32,8 @@ export function LoginPage() {
       >
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo className="mb-2 h-14 w-14 text-accent" />
-          <h1 className="text-lg font-semibold">Anemo</h1>
-          <p className="text-[13px] text-muted">{t('Sign in to continue')}</p>
+          <h1 className="text-xl font-semibold">Anemo</h1>
+          <p className="text-sm text-muted">{t('Sign in to continue')}</p>
         </div>
 
         <div className="flex flex-col gap-4">
@@ -54,7 +54,7 @@ export function LoginPage() {
             />
           </Field>
           {login.isError && (
-            <p role="alert" className="rounded-control bg-error/10 px-3 py-2 text-[13px] text-error">
+            <p role="alert" className="rounded-control bg-error/10 px-3 py-2 text-sm text-error">
               {errorMessage(login.error)}
             </p>
           )}

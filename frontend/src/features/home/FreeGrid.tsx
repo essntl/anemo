@@ -231,15 +231,15 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
                 <>
                   <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-control border border-border bg-card p-0.5 shadow-soft">
                     <span data-grip title={t('Drag to move')} aria-hidden
-                      className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-10">
+                      className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                       <GripVertical className="h-4 w-4" />
                     </span>
                     <button type="button" data-no-drag aria-label={t('Hide {name}', { name })} title={t('Hide')} onClick={() => actions.setHidden(item.id, true)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                       <EyeOff className="h-4 w-4" />
                     </button>
                   </div>
-                  <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-muted tabular-nums">
+                  <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-muted tabular-nums">
                     {p.w} × {p.h}
                   </span>
                   <div data-no-drag data-resize role="presentation" title={t('Drag to resize')}

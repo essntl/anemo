@@ -21,7 +21,7 @@ import { RunUsageLine, UsageTotals } from './RunUsage'
 function RunDuration({ run }: { run: AutomationRun }) {
   const { timing } = run
   return (
-    <span className="shrink-0 text-[12px] text-muted">
+    <span className="shrink-0 text-xs text-muted">
       {timing.finished_at ? <AnswerDuration timing={timing} label={t('How long the run took:')} /> : <LiveTiming timing={timing} paused={run.status === 'paused'} />}
     </span>
   )
@@ -39,7 +39,7 @@ function RunLogEntry({ run, highlighted }: { run: AutomationRun; highlighted: bo
   const summary = run.error ?? run.outcome_line
   return (
     <li ref={ref} className={cn('rounded-control', highlighted && 'bg-surface-2')}>
-      <div className="flex flex-wrap items-center gap-2 px-2 py-1.5 text-[13px] pointer-coarse:py-2.5">
+      <div className="flex flex-wrap items-center gap-2 px-2 py-1.5 text-sm pointer-coarse:py-2.5">
         <Link to={run.conversation_id ? `/c/${run.conversation_id}` : `/runs/${run.run_id}`}
           className="w-32 shrink-0 text-muted hover:underline">{formatWhen(run.created_at)}</Link>
         <RunStatusBadge status={run.status} />
@@ -47,27 +47,27 @@ function RunLogEntry({ run, highlighted }: { run: AutomationRun; highlighted: bo
         <RunUsageLine run={run} />
         {run.nothing_to_do && <Badge tone="neutral">{t('Nothing to do')}</Badge>}
         {run.event && (
-          <span className="inline-flex min-w-0 items-center gap-1 text-[12px] text-muted" title={t('Started by an event')}>
+          <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted" title={t('Started by an event')}>
             <Zap className="h-3 w-3 shrink-0" aria-label={t('Started by an event')} />
             <span className="truncate">{run.event.summary}</span>
             {(run.event.coalesced ?? 1) > 1 && <span>{plural(run.event.coalesced ?? 1, '({n} event)', '({n} events)')}</span>}
           </span>
         )}
-        <span className={cn('min-w-0 flex-1 truncate text-[12.5px]', run.error ? 'text-error' : 'text-subtle')} title={summary ?? undefined}>
+        <span className={cn('min-w-0 flex-1 truncate text-sm', run.error ? 'text-error' : 'text-subtle')} title={summary ?? undefined}>
           {summary}
         </span>
         {changes.length > 0 && (
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-            className="text-[12px] text-accent hover:underline">
+            className="text-xs text-accent hover:underline">
             {plural(changes.length, '{n} change', '{n} changes')}
           </button>
         )}
       </div>
       {open && changes.length > 0 && (
-        <ul className="mb-1.5 ml-36 flex flex-col gap-0.5 text-[12.5px] text-muted max-md:ml-4">
+        <ul className="mb-1.5 ml-36 flex flex-col gap-0.5 text-sm text-muted max-md:ml-4">
           {changes.map((c, i) => (
             <li key={i} className="min-w-0 truncate">
-              <span className="font-mono text-[11.5px] text-subtle">{c.tool}</span>{' '}
+              <span className="font-mono text-xs text-subtle">{c.tool}</span>{' '}
               {c.ref ? <Link to={c.ref} className="text-accent hover:underline">{c.summary}</Link> : c.summary}
             </li>
           ))}
@@ -83,10 +83,10 @@ export function RunHistory({ automation, highlight }: { automation: Automation; 
   const runs = useAutomationRuns(automation.id, [automation.active_run_id, automation.last_status, automation.last_run_at].join('|'))
   const listed = runs.data?.some((run) => run.run_id === highlight) ?? true
   const linked = useAutomationRun(automation.id, highlight && !listed ? highlight : null)
-  if (runs.isError) return <p className="text-[12.5px] text-error">{errorMessage(runs.error)}</p>
-  if (!runs.data) return <p className="text-[12.5px] text-muted">{t('Loading…')}</p>
+  if (runs.isError) return <p className="text-sm text-error">{errorMessage(runs.error)}</p>
+  if (!runs.data) return <p className="text-sm text-muted">{t('Loading…')}</p>
   const older = listed ? [] : (linked.data ?? [])
-  if (runs.data.length === 0 && older.length === 0) return <p className="text-[12.5px] text-muted">{t('It has not run yet.')}</p>
+  if (runs.data.length === 0 && older.length === 0) return <p className="text-sm text-muted">{t('It has not run yet.')}</p>
   return (
     <>
       <UsageTotals automationId={automation.id} />

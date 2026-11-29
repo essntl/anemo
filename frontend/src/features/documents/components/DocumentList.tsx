@@ -14,7 +14,7 @@ import { type PropertyDefinition, useProperties, valueLabel } from '@/features/p
 import { NewSketchDialog } from '@/features/sketch/NewSketchDialog'
 import { cn } from '@/lib/cn'
 import { formatAge, formatDateTime } from '@/lib/format'
-import { msg, rich, t } from '@/lib/i18n'
+import { msg, plural, rich, t } from '@/lib/i18n'
 import { ARCHIVED, isFinished, type ListRow, listRows, PINNED, type Vocabulary } from '../listRows'
 import { type GroupBy, OUTSIDE, type SortBy, useDocListStore, useListView } from '../docListStore'
 import { useDocumentPins } from '../usePins'
@@ -33,8 +33,8 @@ const GROUP_OPTIONS: Record<GroupBy, string> = {
 const GROUP_SHORT: Record<GroupBy, string> = { folder: msg('Folder'), type: msg('Type'), status: msg('Status'), changed: msg('Last change') }
 const SORT_OPTIONS: Record<SortBy, string> = { title: msg('Sort by title'), changed: msg('Sort by last change') }
 const SORT_SHORT: Record<SortBy, string> = { title: msg('Title'), changed: msg('Recent') }
-const TOOLBAR_MENU = 'h-7 gap-1 px-1.5 text-[12px] [&_svg]:h-3.5 [&_svg]:w-3.5 pointer-coarse:h-9'
-const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-subtle pointer-coarse:h-9 pointer-coarse:w-9'
+const TOOLBAR_MENU = 'h-7 gap-1 px-1.5 text-xs [&_svg]:h-3.5 [&_svg]:w-3.5 pointer-coarse:h-9'
+const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-subtle pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target'
 
 /**
  * The documents of the place being looked at, in groups (docs/specs/26-document-organisation.md):
@@ -45,8 +45,8 @@ const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-sub
  *
  * `?new=document` or `?new=sketch` in the address (the command palette) asks for a new one.
  */
-export function DocumentList({ currentFolder, projectFolder, projectName, outside }: {
-  currentFolder: string; projectFolder?: string; projectName?: string; outside?: string[]
+export function DocumentList({ currentFolder, projectFolder, outside }: {
+  currentFolder: string; projectFolder?: string; outside?: string[]
 }) {
   const navigate = useNavigate()
   const documents = useDocuments()
@@ -166,14 +166,17 @@ export function DocumentList({ currentFolder, projectFolder, projectName, outsid
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title={t('Documents')} detail={projectName ?? (outside ? t('Uncategorized') : undefined)}>
-      <Button size="icon" variant="ghost" aria-label={t('New sketch')} title={t('New sketch')} onClick={() => setNewSketch(true)}>
-        <PenLine className="h-4 w-4" />
-      </Button>
-      <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} loading={create.isPending && !newSketch} onClick={() => void newDocument()}>
-        {t('New')}
-      </Button>
-      </PageHeader>
+      {/* The project chip (and so the project being looked at) leads the list, over its search. */}
+      <PageHeader title={t('Documents')}
+        count={documents.isSuccess ? plural(all.length, '1 document', '{n} documents') : undefined}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />}
+            loading={create.isPending && !newSketch} onClick={() => void newDocument()}>
+            <span className="max-md:sr-only">{t('New document')}</span>
+          </Button>
+        }
+        menu={[{ label: t('New sketch'), icon: <PenLine />, onSelect: () => setNewSketch(true) }]}
+        chipsClassName="flex flex-wrap items-center gap-2 px-3 pt-3" />
       {tidying && <TidyDialog ids={tidyIds} within={projectFolder ?? null} onClose={() => setTidying(false)} />}
       <Lingering value={newSketch}>
         {() => <NewSketchDialog busy={create.isPending} onCreate={createSketch} onClose={() => setNewSketch(false)} />}
@@ -181,7 +184,7 @@ export function DocumentList({ currentFolder, projectFolder, projectName, outsid
       <div className="relative px-3 pt-3">
         <Search className="pointer-events-none absolute left-5.5 top-[calc(50%+0.375rem)] h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find by title')} aria-label={t('Find by title')}
-          className="h-9 w-full rounded-control bg-surface-2 pl-8 pr-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
+          className="h-9 w-full rounded-control bg-surface-2 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
       </div>
       {/* One toolbar row: how the list is grouped and sorted on the left, what acts on it
           (archived shown or not, Tidy up) on the right. The menus show short labels, and
@@ -215,11 +218,11 @@ export function DocumentList({ currentFolder, projectFolder, projectName, outsid
         </div>
       </div>
       {(documents.error ?? create.error) && (
-        <p className="px-3 text-[12.5px] text-error">{errorMessage(documents.error ?? create.error)}</p>
+        <p className="px-3 text-sm text-error">{errorMessage(documents.error ?? create.error)}</p>
       )}
       <nav ref={scroller} onKeyDown={moveFocus} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {documents.isSuccess && all.length === 0 && (
-          <p className="px-2 py-6 text-center text-[13px] text-muted">
+          <p className="px-2 py-6 text-center text-sm text-muted">
             {projectFolder
               ? rich('No documents in this project yet. They are Markdown files in <code>documents/{folder}</code>.', { code: (c) => <code className="font-mono">{c}</code> }, { folder: projectFolder })
               : outside && (everything?.length ?? 0) > 0
@@ -228,7 +231,7 @@ export function DocumentList({ currentFolder, projectFolder, projectName, outsid
           </p>
         )}
         {documents.isSuccess && all.length > 0 && rows.length === 0 && (
-          <p className="px-2 py-6 text-center text-[13px] text-muted">{t('No document matches.')}</p>
+          <p className="px-2 py-6 text-center text-sm text-muted">{t('No document matches.')}</p>
         )}
         <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
           {virtual.getVirtualItems().map((item) => {
@@ -260,12 +263,12 @@ function GroupHeading({ row, groupBy, first, onToggle }: {
       : groupBy === 'folder' ? <Folder className="h-3 w-3" /> : null
   return (
     <button type="button" data-row-focus aria-expanded={!row.folded} onClick={onToggle}
-      className={cn('flex w-full items-center gap-1.5 rounded-control px-2 pb-1 pt-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft', !first && 'mt-2')}>
+      className={cn('flex w-full items-center gap-1.5 pointer-coarse:min-h-11 rounded-control px-2 pb-1 pt-2 text-left text-xs font-semibold uppercase tracking-wider text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft', !first && 'mt-2')}>
       <ChevronRight aria-hidden className={cn('h-3 w-3 shrink-0 transition-transform', !row.folded && 'rotate-90')} />
       {icon}
       <span className="min-w-0 truncate">{row.label}</span>
       {/* The count as a small pill, so it reads as a count and not as part of the name. */}
-      <span className="ml-auto shrink-0 rounded-full bg-surface-hover px-1.5 text-[10.5px] font-semibold leading-4 tracking-normal tabular-nums">{row.count}</span>
+      <span className="ml-auto shrink-0 rounded-full bg-surface-hover px-1.5 text-xs font-semibold leading-4 tracking-normal tabular-nums">{row.count}</span>
     </button>
   )
 }
@@ -302,7 +305,7 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
       <NavLink to={`/documents/${doc.id}`} data-row-focus title={doc.title}
         onPointerEnter={() => prefetch(doc.id)} onFocus={() => prefetch(doc.id)}
         className={({ isActive }) =>
-          cn('group/row flex items-start gap-2 rounded-control py-(--list-row-y) pl-2 pr-8 text-[13.5px] leading-snug transition-colors',
+          cn('group/row flex items-start gap-2 rounded-control py-(--list-row-y) pl-2 pr-8 text-base leading-snug transition-colors',
             isActive ? 'bg-accent-soft text-accent' : 'hover:bg-surface-hover')}>
         {/* As tall as one line of the title, so the icon sits in the middle of the first line. */}
         <span aria-hidden className="flex h-[1lh] shrink-0 items-center opacity-75">
@@ -314,7 +317,7 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
             {prefix > 0 && <span className="font-normal opacity-60">{doc.title.slice(0, prefix)}</span>}
             {doc.title.slice(prefix)}
           </span>
-          <span className="mt-1 flex h-[18px] items-center gap-1.5 text-[11px] text-muted">
+          <span className="mt-1 flex h-[18px] items-center gap-1.5 text-xs text-muted">
             {chips.length > 0 && (
               <span className="flex min-w-0 gap-1">{chips}</span>
             )}

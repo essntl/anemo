@@ -25,7 +25,7 @@ test('search: Ctrl+K finds a task and a page, the results page filters by kind',
     await expect(page).toHaveURL(/\/calendar$/)
 
     // Find the task; Enter opens it.
-    await page.locator('aside[data-plugin-anchor="sidebar"]').getByRole('button', { name: 'Search', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Search', exact: true }).click()
     await box.fill(word)
     const hit = page.getByRole('option', { name: new RegExp(title) })
     await expect(hit).toBeVisible()
@@ -58,7 +58,7 @@ test('search: Ctrl+K finds a task and a page, the results page filters by kind',
 test('usage page shows totals, a breakdown and periods', async ({ page }) => {
   await login(page)
   await page.goto('/settings/usage')
-  await expect(page.getByRole('heading', { name: 'Usage', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Usage', exact: true })).toBeVisible()
   await expect(page.getByText('Model calls').first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Breakdown' })).toBeVisible()
   await page.getByRole('combobox', { name: 'Period' }).click()

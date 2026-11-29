@@ -78,13 +78,13 @@ export function ProjectPicker({ value, onChange, projects, loading, disabled, re
       className={cn('flex cursor-pointer items-center gap-2.5 rounded-control px-2.5 py-1.5 pointer-coarse:py-2.5', i === active && 'bg-surface-hover')}>
       <span className="shrink-0 text-subtle" aria-hidden="true">{o.dir ? <Folder className="h-4 w-4" /> : <Cloud className="h-4 w-4" />}</span>
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate text-[13.5px]', o.name === value.trim() && 'font-medium text-accent')}>{o.name}</span>
-        {o.dir && <span className="block truncate font-mono text-[11.5px] text-muted">{o.dir}</span>}
+        <span className={cn('block truncate text-base', o.name === value.trim() && 'font-medium text-accent')}>{o.name}</span>
+        {o.dir && <span className="block truncate font-mono text-xs text-muted">{o.dir}</span>}
       </span>
     </li>
   )
   const heading = (text: string) => (
-    <li role="presentation" className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-subtle first:pt-1">{text}</li>
+    <li role="presentation" className="px-2.5 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-subtle first:pt-1">{text}</li>
   )
 
   return (
@@ -112,7 +112,7 @@ export function ProjectPicker({ value, onChange, projects, loading, disabled, re
           <ul id={listId} role="listbox" aria-label={t('Projects')}
             onWheel={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}
             className="max-h-[min(17rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain p-1.5">
-            {loading && options.length === 0 && <li role="presentation" className="px-2.5 py-2 text-[13px] text-muted">{t('Asking the computer for its projects…')}</li>}
+            {loading && options.length === 0 && <li role="presentation" className="px-2.5 py-2 text-sm text-muted">{t('Asking the computer for its projects…')}</li>}
             {local.length > 0 && heading(t('On this computer'))}
             {local.map((o, i) => row(o, i))}
             {remote.length > 0 && heading(t('On GitHub, not cloned'))}

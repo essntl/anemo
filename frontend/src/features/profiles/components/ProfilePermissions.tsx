@@ -33,10 +33,10 @@ export function ProfilePermissions({
         const global = (globalLevels[cat.capability] as string | undefined) ?? cat.default_level
         return (
           <div key={cat.capability} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-            <span className="min-w-36 flex-1 text-[13px]">{t(cat.label)}</span>
+            <span className="min-w-36 flex-1 text-sm">{t(cat.label)}</span>
             <Select
               aria-label={t('{name} for this profile', { name: t(cat.label) })}
-              className="h-9 w-full text-[12.5px] sm:w-60"
+              className="h-9 w-full text-sm sm:w-60"
               value={value[cat.capability] ?? ''}
               onValueChange={(v) => set(cat.capability, v)}
               options={[

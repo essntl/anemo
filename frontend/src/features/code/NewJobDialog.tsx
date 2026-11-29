@@ -114,9 +114,9 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       <form className={cn('space-y-4 rounded-lg', drop.dragging && 'outline outline-2 outline-offset-4 outline-accent')} {...drop.box}
         onSubmit={(e) => { e.preventDefault(); submit() }}>
         {devices.isError ? (
-          <p className="text-[13px] text-error">{errorMessage(devices.error)}</p>
+          <p className="text-sm text-error">{errorMessage(devices.error)}</p>
         ) : devices.isSuccess && usable.length === 0 && !picked ? (
-          <p data-testid="no-start-device" className="rounded-lg bg-surface-2 p-3 text-[13px] text-muted">
+          <p data-testid="no-start-device" className="rounded-lg bg-surface-2 p-3 text-sm text-muted">
             {t('No computer lets Anemo start jobs now. In Anemo Desktop on a trusted computer, turn on “Share Claude Code jobs with Anemo” and “Let Anemo start Claude Code jobs”.')}
           </p>
         ) : (
@@ -134,10 +134,10 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <ProjectPicker ref={projectField} value={project} onChange={setProject} projects={projects.data} loading={projects.isFetching} />
         </Field>
         {offerNew && (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px]">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm">
             <span>
               <span className="font-medium">{t('New project')}</span>
-              <span className="block text-[12px] text-muted">{t('No folder or repository has this name: create an empty one (git init).')}</span>
+              <span className="block text-xs text-muted">{t('No folder or repository has this name: create an empty one (git init).')}</span>
             </span>
             <Switch checked={isNew} onChange={setNew} label={t('New project')} />
           </div>
@@ -151,7 +151,7 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
             <AddImagesButton onFiles={pictures.add} count={pictures.count} disabled={start.isPending} className="-ml-1.5" />
-            <span className="text-[12.5px] text-muted">{t('Add images (PNG, JPEG, WebP, GIF), or drop or paste them')}</span>
+            <span className="text-sm text-muted">{t('Add images (PNG, JPEG, WebP, GIF), or drop or paste them')}</span>
           </div>
           <ImageChips images={images} pending={pictures.pending} onRemove={pictures.remove} />
         </div>
@@ -160,7 +160,7 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <Select aria-label={t('Model')} value={model} onValueChange={(v) => setModel(v as '' | CodeModel)}
             options={MODELS.map((m) => ({ value: m.value, label: m.value ? m.label : t(m.label) }))} />
         </Field>
-        {start.isPending && <p className="text-[12.5px] text-muted">{t('Starting… Cloning a repository can take a few minutes.')}</p>}
+        {start.isPending && <p className="text-sm text-muted">{t('Starting… Cloning a repository can take a few minutes.')}</p>}
       </form>
     </Dialog>
   )

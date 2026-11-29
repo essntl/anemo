@@ -51,7 +51,7 @@ function Detail({ v }: { v: UsageView }) {
     <>
       <dt className="text-muted">{windowLabel(v.name)}</dt>
       <dd className="text-right tabular-nums">{v.reset ? t('has reset') : v.used !== null ? percent(v.used) : '–'}</dd>
-      <dd className="col-span-2 -mt-0.5 text-[11.5px] text-subtle">
+      <dd className="col-span-2 -mt-0.5 text-xs text-subtle">
         {when ? (v.reset ? t('reset at {when}', { when }) : t('resets {when}', { when })) : t('reset time not known')}
       </dd>
     </>
@@ -81,21 +81,21 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
         aria-describedby={open ? popupId : undefined}
         aria-label={[name ? usage.device_name : null, ...main.map(describe)].filter(Boolean).join('; ')}
         onClick={() => setPinned(!pinned)} onFocus={() => setPinned(true)} onBlur={() => setPinned(false)}
-        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-0.5 text-left text-[11.5px] hover:bg-surface-hover">
+        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-0.5 text-left text-xs hover:bg-surface-hover">
         <Gauge aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-subtle" />
         {name && <span className="min-w-0 max-w-[8rem] truncate font-medium text-muted">{usage.device_name}</span>}
         {main.map((v) => <Window key={v.name} v={v} />)}
       </button>
       {open && (
         <div id={popupId} role="tooltip"
-          className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-border bg-surface p-2.5 text-[12px] text-text shadow-float">
+          className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-border bg-surface p-2.5 text-xs text-text shadow-float">
           <p className="mb-1.5 font-medium">
             {name ? usage.device_name : t('Claude subscription usage')}
           </p>
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
             {[...main, ...other].map((v) => <Detail key={v.name} v={v} />)}
           </dl>
-          <p className="mt-2 border-t border-border pt-1.5 text-[11.5px] text-muted">
+          <p className="mt-2 border-t border-border pt-1.5 text-xs text-muted">
             {t('Measured {ago} ({when}), when a job last reported it.', {
               ago: formatAgo(usage.observed_at),
               when: formatDateTime(usage.observed_at),

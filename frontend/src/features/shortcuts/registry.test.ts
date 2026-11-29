@@ -1,4 +1,4 @@
-import { AREAS, comboLabels, matchesShortcut, sheetSections, SHORTCUTS, shortcutText, type Shortcut } from './registry'
+import { AREAS, comboLabels, matchesShortcut, sheetSections, SHORTCUTS, shortcutText, shownCombos, type Shortcut } from './registry'
 
 const press = (key: string, mods: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey', boolean>> = {}) => ({
   key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...mods,
@@ -19,7 +19,7 @@ describe('shortcut registry', () => {
     const seen = new Map<string, string>()
     for (const [id, s] of all) {
       for (const k of s.keys) {
-        const sig = `${s.area}:${k.mod ? 'mod+' : ''}${k.alt ? 'alt+' : ''}${k.shift === undefined ? '' : `shift=${k.shift}+`}${k.key.toLowerCase()}`
+        const sig = `${s.area}:${k.mod ? 'mod+' : ''}${k.alt ? 'alt+' : ''}${k.shift === undefined ? '' : `shift=${k.shift}+`}${k.key.toLowerCase()}${k.then ? ` then ${k.then}` : ''}`
         // Esc means "stop editing" on Home and "close" everywhere: different areas, fine.
         expect(seen.get(sig), `${id} and ${seen.get(sig)} share ${sig}`).toBeUndefined()
         seen.set(sig, id)
@@ -52,12 +52,19 @@ describe('shortcut registry', () => {
     expect(comboLabels({ key: 'Escape' }, false)).toEqual(['Esc'])
     expect(shortcutText('app.sidebar', false)).toBe('Ctrl+\\')
     expect(shortcutText('app.search', true)).toBe('⌘K')
+    // A sequence: one key after the other.
+    expect(comboLabels({ key: 'g', then: 't' }, false)).toEqual(['G', 'T'])
+    expect(shortcutText('goto.tasks', false)).toBe('G T')
+    expect(shownCombos(SHORTCUTS['app.pinned'], false)).toEqual([['Ctrl', '1'], ['Ctrl', '9']])
   })
 
   it('lists the page you are on first, then Everywhere', () => {
     expect(sheetSections('/focus').map((s) => s.area.id).slice(0, 2)).toEqual(['focus', 'everywhere'])
     expect(sheetSections('/c/123')[0].area.id).toBe('chat')
     expect(sheetSections('/calendar')[0].area.id).toBe('everywhere')
+    // The G letters have a section of their own.
+    expect(sheetSections('/calendar')[1]).toMatchObject({ area: { id: 'goto' } })
+    expect(sheetSections('/calendar')[1].shortcuts.map((s) => s.id)).toContain('goto.tasks')
     // Every entry appears exactly once.
     expect(sheetSections('/').flatMap((s) => s.shortcuts.map((x) => x.id)).sort()).toEqual(Object.keys(SHORTCUTS).sort())
   })

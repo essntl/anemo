@@ -40,19 +40,19 @@ export function RevisionsDialog({ documentId, unsaved, onClose, preview }: {
         <div className="flex max-h-48 flex-col gap-1 overflow-y-auto md:max-h-[60vh]">
           {revisions.data?.map((r) => (
             <button key={r.id} type="button" onClick={() => setSelected(r.id)}
-              className={cn('rounded-control px-3 py-2 text-left text-[13px] hover:bg-surface-hover',
+              className={cn('rounded-control px-3 py-2 text-left text-sm hover:bg-surface-hover',
                 selected === r.id && 'bg-accent-soft text-accent')}>
               <div className="font-medium">{formatWhen(r.updated_at)}</div>
-              <div className="text-[12px] text-muted">
+              <div className="text-xs text-muted">
                 {r.actor ? actorLabel(r.actor) : t(AUTHORS[r.author] ?? r.author)}
                 {r.current && ` · ${t('current')}`}
               </div>
             </button>
           ))}
-          {revisions.data?.length === 0 && <p className="px-3 text-[13px] text-muted">{t('No versions yet.')}</p>}
+          {revisions.data?.length === 0 && <p className="px-3 text-sm text-muted">{t('No versions yet.')}</p>}
         </div>
         <div className="min-w-0">
-          {!selected && <p className="text-[13px] text-muted">{t('Choose a version to look at it.')}</p>}
+          {!selected && <p className="text-sm text-muted">{t('Choose a version to look at it.')}</p>}
           {revision.data && (
             <>
               {preview ? preview(revision.data.content) : (
@@ -65,9 +65,9 @@ export function RevisionsDialog({ documentId, unsaved, onClose, preview }: {
                   onClick={() => restore.mutate(revision.data.id, { onSuccess: onClose })}>
                   {t('Restore this version')}
                 </Button>
-                {chosen?.current && <span className="text-[12.5px] text-muted">{t('This is the current text.')}</span>}
-                {unsaved && !chosen?.current && <span className="text-[12.5px] text-muted">{t('Wait until your changes are saved.')}</span>}
-                {restore.isError && <span className="text-[12.5px] text-error">{errorMessage(restore.error)}</span>}
+                {chosen?.current && <span className="text-sm text-muted">{t('This is the current text.')}</span>}
+                {unsaved && !chosen?.current && <span className="text-sm text-muted">{t('Wait until your changes are saved.')}</span>}
+                {restore.isError && <span className="text-sm text-error">{errorMessage(restore.error)}</span>}
               </div>
             </>
           )}

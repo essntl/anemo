@@ -52,18 +52,18 @@ function DesktopCard() {
     <Card>
       <CardHeader title={t('On this device')} />
       <CardBody className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4 text-[13px]">
+        <div className="flex items-center justify-between gap-4 text-sm">
           <div>
             <div className="font-medium">{t('Desktop notifications')}</div>
-            <div className="text-[12px] text-muted">
+            <div className="text-xs text-muted">
               {t('Shown by your browser while Anemo is open in a tab you are not looking at. Set per browser. With the app closed nothing can be shown; push notifications reach you then.')}
               {pushOnHere() && ' ' + t('Push is on in this browser, so it shows them instead.')}
             </div>
           </div>
           <Switch label={t('Desktop notifications')} checked={on} disabled={support !== 'ok'} onChange={(next) => void change(next)} />
         </div>
-        {support !== 'ok' && <p className="text-[12.5px] text-warning">{t(UNAVAILABLE[support])}</p>}
-        {refused && support === 'ok' && <p className="text-[12.5px] text-warning">{t('The browser did not give permission.')}</p>}
+        {support !== 'ok' && <p className="text-sm text-warning">{t(UNAVAILABLE[support])}</p>}
+        {refused && support === 'ok' && <p className="text-sm text-warning">{t('The browser did not give permission.')}</p>}
       </CardBody>
     </Card>
   )
@@ -102,13 +102,13 @@ function DestinationRow({ destination, onEdit, thisDevice = false, onRemoveThisD
     <div className="rounded-control border border-border px-3 py-2.5">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-[14px] font-medium">
+          <div className="flex flex-wrap items-center gap-2 text-base font-medium">
             <span className="truncate">{destination.name}</span>
             <Badge>{push ? t('Push') : 'Discord'}</Badge>
             {thisDevice && <Badge tone="accent">{t('This device')}</Badge>}
             {!destination.enabled && <Badge tone="warning">{t('Off')}</Badge>}
           </div>
-          <div className="mt-0.5 text-[12px] text-muted">
+          <div className="mt-0.5 text-xs text-muted">
             {destination.kinds.length === 0 ? t('Only automations that pick it') : t('{n} of {total} kinds', { n: destination.kinds.length, total: Object.keys(KIND_LABELS).length })}
             {destination.last_sent_at && <> · {t('last sent {when}', { when: formatWhen(destination.last_sent_at) })}</>}
           </div>
@@ -125,15 +125,15 @@ function DestinationRow({ destination, onEdit, thisDevice = false, onRemoveThisD
         ]} />
       </div>
       {test.data && (
-        <p className={`mt-2 flex items-center gap-1.5 text-[12.5px] ${test.data.ok ? 'text-success' : 'text-error'}`}>
+        <p className={`mt-2 flex items-center gap-1.5 text-sm ${test.data.ok ? 'text-success' : 'text-error'}`}>
           {test.data.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
           {test.data.message}
         </p>
       )}
       {!test.data && destination.last_error && (
-        <p className="mt-2 text-[12.5px] text-error">{t('Last attempt failed: {error}', { error: destination.last_error })}</p>
+        <p className="mt-2 text-sm text-error">{t('Last attempt failed: {error}', { error: destination.last_error })}</p>
       )}
-      {error && <p className="mt-2 text-[12.5px] text-error">{errorMessage(error)}</p>}
+      {error && <p className="mt-2 text-sm text-error">{errorMessage(error)}</p>}
     </div>
   )
 }
@@ -183,19 +183,19 @@ export function PushCard({ devices, onEdit }: { devices: Destination[]; onEdit: 
       <CardHeader title={t('Push notifications')}
         description={t('Notifications on your phone or computer even while Anemo is closed. Turn it on in each browser or phone you want them on; changes ask for your password.')} />
       <CardBody className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4 text-[13px]">
+        <div className="flex items-center justify-between gap-4 text-sm">
           <div>
             <div className="font-medium">{t('On this device')}</div>
-            <div className="text-[12px] text-muted">
+            <div className="text-xs text-muted">
               {rich('When an automation needs your approval, the notification has <em>Allow once</em> and <em>Deny</em> buttons. On an iPhone or iPad there are no buttons: tap the notification to answer in the app.', { em: (c) => <em>{c}</em> })}
             </div>
           </div>
           <Switch label={t('Push notifications on this device')} checked={on} disabled={support !== 'ok' || busy}
             onChange={change} />
         </div>
-        {support !== 'ok' && <p className="text-[12.5px] text-warning">{t(PUSH_UNAVAILABLE[support])}</p>}
+        {support !== 'ok' && <p className="text-sm text-warning">{t(PUSH_UNAVAILABLE[support])}</p>}
         {error && (
-          <p className="text-[12.5px] text-error">
+          <p className="text-sm text-error">
             {error instanceof PushPermissionError ? error.message : errorMessage(error)}
           </p>
         )}
@@ -208,7 +208,7 @@ export function PushCard({ devices, onEdit }: { devices: Destination[]; onEdit: 
           </div>
         )}
         {devices.length === 0 && support === 'ok' && (
-          <p className="text-[12.5px] text-muted">{t('No device has push on yet.')}</p>
+          <p className="text-sm text-muted">{t('No device has push on yet.')}</p>
         )}
       </CardBody>
     </Card>
@@ -225,13 +225,12 @@ export function NotificationSettingsPage() {
 
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <Bell className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">{t('Notifications')}</h2>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {rich('Reminders, automation results and agent messages are always listed under <a>Notifications</a>. Here you choose where else they go.', { a: (c) => <Link to="/notifications" className="text-accent underline">{c}</Link> })}
           </p>
         </div>
@@ -250,9 +249,9 @@ export function NotificationSettingsPage() {
             </Button>
           } />
         <CardBody className="flex flex-col gap-2">
-          {destinations.isError && <p className="text-[13px] text-error">{errorMessage(destinations.error)}</p>}
+          {destinations.isError && <p className="text-sm text-error">{errorMessage(destinations.error)}</p>}
           {destinations.isSuccess && items.length === 0 && (
-            <p className="text-[13px] text-muted">{t('No channel yet. Add one with a webhook URL from Discord.')}</p>
+            <p className="text-sm text-muted">{t('No channel yet. Add one with a webhook URL from Discord.')}</p>
           )}
           {items.map((d) => <DestinationRow key={d.id} destination={d} onEdit={() => setEditing({ destination: d })} />)}
         </CardBody>

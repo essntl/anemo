@@ -16,7 +16,7 @@ function Item({ branch, color, loaded, onJump }: { branch: Branch; color: number
   const Icon = branch.remote ? Cloud : GitBranch
   return (
     <li>
-      <div className={cn('group flex min-w-0 items-center gap-1.5 rounded-control px-2 py-(--list-row-y) text-[12.5px] hover:bg-surface-hover',
+      <div className={cn('group flex min-w-0 items-center gap-1.5 rounded-control px-2 py-(--list-row-y) text-sm hover:bg-surface-hover',
         branch.current && 'bg-accent-soft hover:bg-accent-soft')}
         title={branch.current ? t('The current branch') : undefined}>
         <button type="button" onClick={() => onJump(branch)} disabled={!loaded}
@@ -25,7 +25,7 @@ function Item({ branch, color, loaded, onJump }: { branch: Branch; color: number
           <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" style={{ color: color !== null ? laneColor(color) : 'var(--text-subtle)' }} />
           <span className={cn('min-w-0 truncate', branch.current ? 'font-semibold text-text' : branch.remote ? 'text-muted' : 'text-text')}>{branch.name}</span>
         </button>
-        <AheadBehind ahead={branch.ahead} behind={branch.behind} className="shrink-0 text-[11px] text-muted" />
+        <AheadBehind ahead={branch.ahead} behind={branch.behind} className="shrink-0 text-xs text-muted" />
         {branch.pullRequest && <PullRequestBadge pr={branch.pullRequest} />}
       </div>
     </li>
@@ -56,7 +56,7 @@ export function BranchList({ branches, remoteRepo, colorOf, loaded, allBranches,
 
   const group = (title: string, list: Branch[]) => list.length > 0 && (
     <div className="mt-2 first:mt-0">
-      <h3 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">
+      <h3 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-subtle">
         {title} <span className="font-normal tabular-nums">{list.length}</span>
       </h3>
       <ul>{list.map((b) => <Item key={b.name} branch={b} color={colorOf(b.commit)} loaded={loaded(b.commit)} onJump={onJump} />)}</ul>
@@ -73,14 +73,14 @@ export function BranchList({ branches, remoteRepo, colorOf, loaded, allBranches,
           <span className="sr-only">{t('Filter branches')}</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
           <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter branches')}
-            className="h-8 w-full rounded-control border border-border bg-surface pl-7 pr-2 text-[12.5px] placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+            className="h-8 w-full rounded-control border border-border bg-surface pl-7 pr-2 text-sm placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
         {group(remoteRepo ? t('On GitHub') : t('Local'), local)}
         {group(t('Remote'), remote)}
         {local.length + remote.length === 0 && (
-          <p className="px-2 py-3 text-[12.5px] text-muted">{filter ? t('No branch matches “{filter}”.', { filter }) : t('No branches yet.')}</p>
+          <p className="px-2 py-3 text-sm text-muted">{filter ? t('No branch matches “{filter}”.', { filter }) : t('No branches yet.')}</p>
         )}
       </div>
     </div>

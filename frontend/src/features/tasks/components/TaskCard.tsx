@@ -25,9 +25,9 @@ export function TaskCard({ task, project, info }: { task: Task; project?: Projec
           <span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: project.color }}
             title={project.name} role="img" aria-label={t('Project: {name}', { name: project.name })} />
         )}
-        <span className={cn('min-w-0 flex-1 break-words text-[13.5px] leading-snug', !open && 'text-muted line-through')}>{task.title}</span>
+        <span className={cn('min-w-0 flex-1 break-words text-base leading-snug', !open && 'text-muted line-through')}>{task.title}</span>
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-muted tabular-nums">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted tabular-nums">
         <span className={cn('flex items-center gap-1', overdue && 'font-medium text-error', !task.due_date && 'text-subtle')}>
           <CalendarDays className="h-3 w-3" aria-hidden />
           {task.due_date ? formatDue(task) : t('No date')}

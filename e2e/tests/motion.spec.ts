@@ -34,7 +34,7 @@ test('dialogs, dropdowns and the search palette animate when they close', async 
   const closings = () => count('pop-out')
   const afterDialog = await closings()
   // A dropdown: the project filter on All chats (reached within the app, so the record stays).
-  await page.getByRole('link', { name: 'All chats' }).click()
+  await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Chats' }).click()
   await expect(page).toHaveURL(/\/chats/)
   let openings = await count('pop-in')
   await page.getByRole('combobox', { name: 'Project' }).click()

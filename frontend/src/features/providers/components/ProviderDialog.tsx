@@ -115,7 +115,7 @@ export function ProviderDialog({
         {subscription ? (
           <div className="flex flex-col gap-2 rounded-control border border-border p-3">
             <ClaudeCodeStatus />
-            <p className="text-[12px] text-muted">
+            <p className="text-xs text-muted">
               {t("No key is needed or stored: Claude Code keeps its own login in the claude-runner container. Chat and agent runs on these models (automations too) count against your subscription's usage limits. See docs/claude-code.md.")}
             </p>
           </div>
@@ -145,7 +145,7 @@ export function ProviderDialog({
             >
               <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
             </Field>
-            <details className="text-[13px]">
+            <details className="text-sm">
               <summary className="cursor-pointer text-muted">{t('Advanced: extra HTTP headers')}</summary>
               <div className="mt-2">
                 <Field
@@ -157,7 +157,7 @@ export function ProviderDialog({
                   }
                 >
                   <textarea
-                    className="min-h-20 w-full rounded-control border border-border bg-surface p-3 font-mono text-[12px] focus:border-accent focus:outline-none"
+                    className="min-h-20 w-full rounded-control border border-border bg-surface p-3 font-mono text-xs focus:border-accent focus:outline-none"
                     value={headersText}
                     placeholder='{"X-Custom-Header": "value"}'
                     onChange={(e) => setHeadersText(e.target.value)}
@@ -167,7 +167,7 @@ export function ProviderDialog({
             </details>
           </>
         )}
-        {error && <p className="rounded-control bg-error/10 px-3 py-2 text-[13px] text-error">{error}</p>}
+        {error && <p className="rounded-control bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
       </div>
     </Dialog>
   )

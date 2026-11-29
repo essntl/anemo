@@ -46,8 +46,8 @@ const pick = (p: Profile): Form => ({
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h3 className="text-[13.5px] font-semibold">{title}</h3>
-      {hint && <p className="mb-2 text-[12px] text-muted">{hint}</p>}
+      <h3 className="text-base font-semibold">{title}</h3>
+      {hint && <p className="mb-2 text-xs text-muted">{hint}</p>}
       {children}
     </section>
   )
@@ -72,7 +72,7 @@ export function ProfileDialog({ profile, onClose }: { profile: Profile | null; o
       description={t('A named agent setup: its instructions, model, permissions and skills.')}
       footer={
         <>
-          {save.isError && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(save.error)}</span>}
+          {save.isError && <span className="mr-auto self-center text-sm text-error">{errorMessage(save.error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={save.isPending} disabled={!form.name.trim()} onClick={submit}>
             {profile ? t('Save') : t('Create profile')}
@@ -116,7 +116,7 @@ export function ProfileDialog({ profile, onClose }: { profile: Profile | null; o
       </Section>
 
       <Section title={t('Limits')}>
-        <div className="mb-3 flex items-center justify-between gap-3 text-[13px]">
+        <div className="mb-3 flex items-center justify-between gap-3 text-sm">
           <span>{t('Use custom limits for this profile')}</span>
           <Switch label={t('Custom limits')} checked={form.limits != null}
             onChange={(on) => set({ limits: on ? { ...DEFAULT_LIMITS, ...globalLimits } : null })} />
@@ -135,18 +135,18 @@ export function ProfileDialog({ profile, onClose }: { profile: Profile | null; o
           <div className="mt-2 flex flex-col gap-1">
             {/* Only skills agents may load by themselves (the others are /commands only). */}
             {(skills.data ?? []).filter((s) => s.model_invocable).map((s) => (
-              <label key={s.id} className="flex items-start gap-2 rounded-control px-2 py-1.5 text-[13px] hover:bg-surface-hover">
+              <label key={s.id} className="flex items-start gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
                 <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={form.skill_ids.includes(s.id)}
                   onChange={(e) => set({ skill_ids: e.target.checked ? [...form.skill_ids, s.id] : form.skill_ids.filter((id) => id !== s.id) })} />
                 <span>
                   <span className="font-medium">{s.name}</span>
                   {!s.enabled && <span className="text-subtle"> {t('(disabled)')}</span>}
-                  <span className="block text-[12px] text-muted">{s.description}</span>
+                  <span className="block text-xs text-muted">{s.description}</span>
                 </span>
               </label>
             ))}
             {skills.data?.every((s) => !s.model_invocable) && (
-              <p className="text-[12.5px] text-muted">{t('No skills agents may load yet. Add some under Settings → Skills.')}</p>
+              <p className="text-sm text-muted">{t('No skills agents may load yet. Add some under Settings → Skills.')}</p>
             )}
           </div>
         )}

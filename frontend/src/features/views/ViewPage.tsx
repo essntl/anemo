@@ -9,9 +9,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Filter, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { api, errorMessage, unwrap } from '@/api/client'
-import { ActionMenu } from '@/components/ui/ActionMenu'
 import { confirmDialog, promptDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { Select } from '@/components/ui/Select'
@@ -52,7 +52,7 @@ function Chips({ row, definitions }: { row: ViewRow; definitions: Map<string, Pr
   return (
     <span className="flex min-w-0 flex-wrap gap-1">
       {entries.map(([key, value]) => (
-        <span key={key} className="rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] text-muted">
+        <span key={key} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">
           {definitions.get(key)?.label ?? key}: {valueLabel(definitions.get(key), value)}
         </span>
       ))}
@@ -67,9 +67,9 @@ function ListLayout({ rows, definitions }: { rows: ViewRow[]; definitions: Map<s
         <li key={row.id} className="border-t border-border first:border-t-0">
           <Link to={row.url} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted">
             {TYPE_ICONS[row.type]}
-            <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{row.title}</span>
+            <span className="min-w-0 flex-1 truncate text-base font-medium">{row.title}</span>
             <Chips row={row} definitions={definitions} />
-            <span className="shrink-0 text-[12px] text-subtle">{formatWhen(row.updated_at)}</span>
+            <span className="shrink-0 text-xs text-subtle">{formatWhen(row.updated_at)}</span>
           </Link>
         </li>
       ))}
@@ -86,7 +86,7 @@ function Cell({ row, definition, onChange }: { row: ViewRow; definition: Propert
         options={[{ value: '', label: '–' }, ...definition.options.map((o) => ({ value: o.slug, label: o.label }))]} />
     )
   }
-  return <span className="text-[13px]">{valueLabel(definition, value)}</span>
+  return <span className="text-sm">{valueLabel(definition, value)}</span>
 }
 
 export function TableLayout({ view, rows, definitions, onChange }: { view: SavedView; rows: ViewRow[]; definitions: Map<string, PropertyDefinition>; onChange: (row: ViewRow, key: string, value: unknown) => void }) {
@@ -109,8 +109,8 @@ export function TableLayout({ view, rows, definitions, onChange }: { view: Saved
   )
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-card shadow-soft">
-      <table className="w-full min-w-[32rem] text-[13px]">
-        <thead className="border-b border-border text-[12px] text-muted">
+      <table className="w-full min-w-[32rem] text-sm">
+        <thead className="border-b border-border text-xs text-muted">
           <tr>
             {header('title', t('Title'))}
             {columns.map((key) => header(key, definitions.get(key)?.label ?? key))}
@@ -121,7 +121,7 @@ export function TableLayout({ view, rows, definitions, onChange }: { view: Saved
           <tbody key={value || '-'}>
             {groupBy && (
               <tr className="border-t border-border bg-surface-2">
-                <th scope="rowgroup" colSpan={columns.length + 2} className="px-3 py-1.5 text-left text-[12px] font-semibold text-muted">
+                <th scope="rowgroup" colSpan={columns.length + 2} className="px-3 py-1.5 text-left text-xs font-semibold text-muted">
                   {value ? valueLabel(groupBy, value) : t('No {property}', { property: groupBy.label })} <span className="text-subtle">{items.length}</span>
                 </th>
               </tr>
@@ -134,7 +134,7 @@ export function TableLayout({ view, rows, definitions, onChange }: { view: Saved
                   <Cell row={row} definition={definitions.get(key)} onChange={(v) => onChange(row, key, v)} />
                 </td>
               ))}
-              <td className="whitespace-nowrap px-3 py-1.5 text-[12px] text-subtle">{formatWhen(row.updated_at)}</td>
+              <td className="whitespace-nowrap px-3 py-1.5 text-xs text-subtle">{formatWhen(row.updated_at)}</td>
             </tr>
             ))}
           </tbody>
@@ -149,7 +149,7 @@ function BoardLayout({ view, rows, definitions, onChange }: { view: SavedView; r
   const selects = [...definitions.values()].filter((d) => d.type === 'select')
   const key = view.query.group_by ?? (selects.find((d) => d.key === 'status') ?? selects[0])?.key
   const definition = key ? definitions.get(key) : undefined
-  if (!definition) return <p className="text-[13px] text-muted">{t('A board needs a property with a list of values to group by.')}</p>
+  if (!definition) return <p className="text-sm text-muted">{t('A board needs a property with a list of values to group by.')}</p>
   const groupName = (value: string) => (value ? valueLabel(definition, value) : t('No {property}', { property: definition.label }))
   // The rows have no order of their own: a column only takes a card, it doesn't place it.
   const columns: BoardColumn<ViewRow>[] = groupRows(rows, definition.key, definition.options.map((o) => o.slug))
@@ -163,7 +163,7 @@ function BoardLayout({ view, rows, definitions, onChange }: { view: SavedView; r
       }}
       renderCard={(row, column) => (
         <div className="flex flex-col gap-1">
-          <Link to={row.url} className="text-[13px] font-medium hover:underline">{row.title}</Link>
+          <Link to={row.url} className="text-sm font-medium hover:underline">{row.title}</Link>
           <Select variant="ghost" value={column.id} aria-label={t('Move {title} to', { title: row.title })} onValueChange={(v) => onChange(row, definition.key, v)}
             options={[{ value: '', label: t('No {property}', { property: definition.label }) }, ...definition.options.map((o) => ({ value: o.slug, label: o.label }))]} />
         </div>
@@ -186,7 +186,7 @@ export function ViewPage() {
   const fail = (err: unknown) => toast({ message: errorMessage(err) })
 
   if (view.isError) {
-    return <div className="p-8 text-[13px] text-error">{errorMessage(view.error)}</div>
+    return <div className="p-8 text-sm text-error">{errorMessage(view.error)}</div>
   }
   const v = view.data
   if (!v) return null
@@ -228,11 +228,10 @@ export function ViewPage() {
   const onChange = (row: ViewRow, key: string, value: unknown) => setProperty.mutate({ row, key, value }, { onError: fail })
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-3 p-4 md:px-8 md:pb-8 md:pt-2">
+    <PageBody className="flex flex-col gap-3">
       <PageHeader title={v.name}
-        detail={rows.data ? plural(list.length, '{n} item', '{n} items') + (rows.data.truncated ? '+' : '') : undefined}
-        after={
-          <ActionMenu actions={[
+        count={rows.data ? plural(list.length, '{n} item', '{n} items') + (rows.data.truncated ? '+' : '') : undefined}
+        menu={[
             { label: t('Rename'), icon: <Pencil />, onSelect: () => void rename() },
             { label: t('Change what it shows'), icon: <Filter />, onSelect: () => void editFilters() },
             v.pinned
@@ -240,7 +239,6 @@ export function ViewPage() {
               : { label: t('Show in the sidebar'), icon: <Pin />, onSelect: () => update.mutate({ id: v.id, body: { pinned: true } }, { onError: fail, onSuccess: () => void view.refetch() }) },
             { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => void del() },
           ]} />
-        } />
       <div className="flex flex-wrap items-center gap-2">
         <Segmented label={t('Layout')} size="sm" value={v.layout} onChange={setLayout} options={LAYOUTS.map((l) => ({ value: l.value, label: t(l.label) }))} />
         <Select variant="pill" aria-label={t('Shows')} value={showsOf(v.query.types)}
@@ -254,11 +252,11 @@ export function ViewPage() {
             onValueChange={(key) => update.mutate({ id: v.id, body: { query: { ...v.query, group_by: key || null } } }, { onError: fail, onSuccess: () => void view.refetch() })}
             options={[{ value: '', label: t('Not grouped') }, ...[...definitions.values()].filter((d) => d.type === 'select' || d.type === 'multi_select').map((d) => ({ value: d.key, label: t('Grouped by {property}', { property: d.label }) }))]} />
         )}
-        <button type="button" onClick={() => void editFilters()} className={cn('min-w-0 flex-1 truncate rounded-control px-2 py-1 text-left text-[12.5px] text-muted hover:bg-surface-hover')}>
+        <button type="button" onClick={() => void editFilters()} className={cn('min-w-0 flex-1 truncate rounded-control px-2 py-1 text-left text-sm text-muted hover:bg-surface-hover')}>
           {text ? <code>{text}</code> : t('Every document')}
         </button>
       </div>
-      {rows.isError && <p className="text-[13px] text-error">{errorMessage(rows.error)}</p>}
+      {rows.isError && <p className="text-sm text-error">{errorMessage(rows.error)}</p>}
       {rows.data && list.length === 0 && (
         <EmptyState icon={<Filter className="h-5 w-5" />} title={t('Nothing matches this view yet')}
           description={t('Give documents, tasks or events the properties it looks for, or change what it shows.')} />
@@ -266,6 +264,6 @@ export function ViewPage() {
       {list.length > 0 && v.layout === 'list' && <ListLayout rows={list} definitions={definitions} />}
       {list.length > 0 && v.layout === 'table' && <TableLayout view={v} rows={list} definitions={definitions} onChange={onChange} />}
       {list.length > 0 && v.layout === 'board' && <BoardLayout view={v} rows={list} definitions={definitions} onChange={onChange} />}
-    </div>
+    </PageBody>
   )
 }

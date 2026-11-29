@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError
-from app.features.code_sessions import control, git, ingest, service, wait
+from app.features.code_sessions import control, git, ingest, service, titles, wait
 from app.features.code_sessions.models import TERMINAL, CodeJob, CodeJobEvent
 from app.features.code_sessions.schemas import MODEL, CodeJobOut, ProjectName, RepoName
 from app.features.conversations import compaction as chat_compaction
@@ -401,7 +401,7 @@ def _status_text(job: CodeJobOut, recent: list[str], *, show_report: bool = True
 
     body = [
         f"Project: {job.project} ({job.dir or '?'})",
-        f"Task: {_one_line(job.title, 120)}",
+        f"Task: {_one_line(titles.display_title(job), 120)}",
     ]
     if job.session_id and job.state in TERMINAL:
         # What a follow-up needs: a later turn has nowhere else to get it from.

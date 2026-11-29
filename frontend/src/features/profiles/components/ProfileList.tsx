@@ -40,15 +40,15 @@ export function ProfileList({ onEdit }: { onEdit: (profile: Profile) => void }) 
   }
   return (
     <div className="flex flex-col gap-2">
-      {remove.isError && <p className="text-[13px] text-error">{errorMessage(remove.error)}</p>}
+      {remove.isError && <p className="text-sm text-error">{errorMessage(remove.error)}</p>}
       {profiles.data?.map((p) => (
         <div key={p.id} className="flex items-start gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-soft">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
             <Bot className="h-4.5 w-4.5" />
           </div>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onEdit(p)}>
-            <div className="text-[14px] font-medium">{p.name}</div>
-            {p.description && <div className="text-[12.5px] text-muted">{p.description}</div>}
+            <div className="text-base font-medium">{p.name}</div>
+            {p.description && <div className="text-sm text-muted">{p.description}</div>}
             <div className="mt-1.5 flex flex-wrap gap-1">
               {describe(p).map((f) => <Badge key={f}>{f}</Badge>)}
             </div>

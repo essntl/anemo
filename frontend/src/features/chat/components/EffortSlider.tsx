@@ -146,7 +146,7 @@ export function EffortSlider({
         </span>
       </div>
       {/* The names of the stops, each under its stop (a tap there picks it). */}
-      <div aria-hidden className="relative mt-2.5 h-4 text-[11px] leading-4">
+      <div aria-hidden className="relative mt-2.5 h-4 text-xs leading-4">
         {EFFORT_LEVELS.map((l, i) => (
           <span
             key={l.id}

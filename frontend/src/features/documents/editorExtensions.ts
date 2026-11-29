@@ -21,10 +21,10 @@ function sketchEmbed(id: string, img: HTMLImageElement, alt: string | null): HTM
   const open = document.createElement('a')
   open.href = documentLink(id)
   open.textContent = t('Open sketch')
-  open.className = 'absolute right-2 top-2 rounded-md border border-border bg-surface px-2 py-0.5 text-[12px] font-medium text-text no-underline shadow-soft hover:bg-surface-hover'
+  open.className = 'absolute right-2 top-2 rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-medium text-text no-underline shadow-soft hover:bg-surface-hover'
   img.addEventListener('error', () => {
     const missing = document.createElement('span')
-    missing.className = 'inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 py-1 pl-2 pr-24 text-[12px] text-muted'
+    missing.className = 'inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 py-1 pl-2 pr-24 text-xs text-muted'
     missing.textContent = alt || t('Embedded sketch')
     img.replaceWith(missing)
   })
@@ -51,7 +51,7 @@ const SafeImage = Image.extend({
       const button = document.createElement('button')
       button.type = 'button'
       button.className =
-        'inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1 text-[12px] text-muted hover:text-text'
+        'inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1 text-xs text-muted hover:text-text'
       button.title = src ?? ''
       const alt = node.attrs.alt as string | null
       const host = imageHost(src ?? '')

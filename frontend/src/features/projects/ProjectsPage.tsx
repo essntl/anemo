@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Archive, ArchiveRestore, FolderKanban, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
-import { useProjectStore } from '@/app/projectStore'
+import { useProjectStore, useScopeChoice } from '@/app/projectStore'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -22,6 +22,7 @@ import { useProfiles } from '@/features/profiles/api'
 import { useModels } from '@/features/providers/api'
 import { useShareDialog } from '@/features/shares/shareStore'
 import { type Project, useDeleteProject, useProjects, useSaveProject } from '@/features/tasks/api'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { plural, t } from '@/lib/i18n'
 
@@ -92,7 +93,7 @@ function ProjectDialog({ project, nextColor, onClose }: { project: Project | nul
           </Field>
         </div>
       </div>
-      {save.isError && <p className="mt-3 text-[13px] text-error">{errorMessage(save.error)}</p>}
+      {save.isError && <p className="mt-3 text-sm text-error">{errorMessage(save.error)}</p>}
     </Dialog>
   )
 }
@@ -105,7 +106,9 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
   const navigate = useNavigate()
   const save = useSaveProject()
   const remove = useDeleteProject()
-  const { projectId, setProjectId } = useProjectStore()
+  // Working in a project: new chats go into it (the Chats page's choice).
+  const { projectId } = useScopeChoice('chats')
+  const setProjectId = useProjectStore((s) => s.setProjectId)
   const askShare = useShareDialog((s) => s.ask)
   const current = projectId === project.id
 
@@ -117,10 +120,10 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
       danger: true,
     })
     // mutateAsync: this card is gone before the answer arrives.
-    if (ok) void remove.mutateAsync(project.id).then(() => current && setProjectId(null), () => undefined)
+    if (ok) void remove.mutateAsync(project.id).then(() => current && setProjectId(null, 'chats'), () => undefined)
   }
   const open = () => {
-    setProjectId(project.id)
+    setProjectId(project.id, 'chats')
     void navigate('/')
   }
 
@@ -130,18 +133,18 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
         <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-[15px] font-semibold">{project.name}</h3>
+            <h3 className="truncate text-lg font-semibold">{project.name}</h3>
             {current && <Badge tone="accent">{t('Working in this')}</Badge>}
             {project.archived && <Badge>{t('Archived')}</Badge>}
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
             <Count n={project.chats} label={plural(project.chats, 'chats', 'chats')} />
             <Count n={project.open_tasks} label={plural(project.open_tasks, 'open tasks', 'open tasks')} />
             <Count n={project.events} label={plural(project.events, 'events', 'events')} />
             <Count n={project.documents} label={plural(project.documents, 'documents', 'documents')} />
           </div>
-          {project.instructions && <p className="mt-1.5 line-clamp-2 text-[12.5px] text-subtle">{project.instructions}</p>}
-          {(save.error ?? remove.error) && <p className="mt-1 text-[12px] text-error">{errorMessage(save.error ?? remove.error)}</p>}
+          {project.instructions && <p className="mt-1.5 line-clamp-2 text-sm text-subtle">{project.instructions}</p>}
+          {(save.error ?? remove.error) && <p className="mt-1 text-xs text-error">{errorMessage(save.error ?? remove.error)}</p>}
         </div>
         {!project.archived && !current && <Button size="sm" variant="secondary" onClick={open}>{t('Open')}</Button>}
         <ActionMenu
@@ -151,7 +154,7 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
             { label: t('Share'), icon: <Link2 />, onSelect: () => askShare({ kind: 'project', id: project.id, title: project.name }) },
             project.archived
               ? { label: t('Use again'), icon: <ArchiveRestore />, onSelect: () => save.mutate({ ...project, archived: false }) }
-              : { label: t('Archive'), icon: <Archive />, onSelect: () => save.mutate({ ...project, archived: true }, { onSuccess: () => current && setProjectId(null) }) },
+              : { label: t('Archive'), icon: <Archive />, onSelect: () => save.mutate({ ...project, archived: true }, { onSuccess: () => current && setProjectId(null, 'chats') }) },
             { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => void confirmDelete() },
           ]}
         />
@@ -165,14 +168,15 @@ export function ProjectsPage() {
   const [editing, setEditing] = useState<{ project: Project | null } | null>(null)
   const all = projects.data ?? []
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('Projects')}>
-        <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ project: null })}>
-          {t('New project')}
-        </Button>
-      </PageHeader>
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">{t('Each project has its own chats, tasks, calendar, documents and files.')}</p>
-      {projects.error && <p className="mb-2 text-[13px] text-error">{errorMessage(projects.error)}</p>}
+    <PageBody>
+      <PageHeader title={t('Projects')}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ project: null })}>
+            <span className="max-md:sr-only">{t('New project')}</span>
+          </Button>
+        } />
+      <p className="mb-4 max-w-2xl text-sm text-muted">{t('Each project has its own chats, tasks, calendar, documents and files.')}</p>
+      {projects.error && <p className="mb-2 text-sm text-error">{errorMessage(projects.error)}</p>}
       {projects.isSuccess && all.length === 0 ? (
         <EmptyState icon={<FolderKanban className="h-5 w-5" />} title={t('No projects yet')}
           description={t('Create one to keep the chats, tasks, events, documents and files of one piece of work together.')} />
@@ -186,6 +190,6 @@ export function ProjectsPage() {
           <ProjectDialog project={shown.project} nextColor={COLORS[all.length % COLORS.length]} onClose={() => setEditing(null)} />
         )}
       </Lingering>
-    </div>
+    </PageBody>
   )
 }

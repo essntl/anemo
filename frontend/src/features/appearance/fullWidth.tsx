@@ -1,7 +1,8 @@
 /**
  * Full width (Settings > Appearance): content uses the whole window instead of the
  * centred column. The setting is the default for every page that has it; a page's own
- * button (FullWidthToggle, in its header) switches just that page and is remembered in
+ * switch (useFullWidthAction in its "⋯" menu, or FullWidthToggle in a header of its own)
+ * switches just that page and is remembered in
  * `full_width_pages`. Phones always keep their layout: they are narrow anyway.
  */
 import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react'

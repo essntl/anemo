@@ -16,14 +16,14 @@ import { type ChecklistItem, blockerCandidates, checklistProgress, isOpen, newIt
 import { useToggleDone } from '../useToggleDone'
 
 const iconButton =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
 
 /** A small heading with an icon, like Attachments. */
 function Heading({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="mb-1.5 flex items-center gap-1.5">
       <span className="text-muted [&>svg]:h-3.5 [&>svg]:w-3.5" aria-hidden>{icon}</span>
-      <h3 className="flex-1 text-[13px] font-medium">{title}</h3>
+      <h3 className="flex-1 text-sm font-medium">{title}</h3>
       {children}
     </div>
   )
@@ -59,7 +59,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
   return (
     <section aria-label={t('Checklist')} className="shrink-0">
       {progress && (
-        <div className="mb-1 flex items-center gap-1.5 text-[12px] text-muted">
+        <div className="mb-1 flex items-center gap-1.5 text-xs text-muted">
           <ListChecks className="h-3.5 w-3.5" /> {t('Checklist')} <span className="tabular-nums">{progress.done}/{progress.total}</span>
         </div>
       )}
@@ -71,7 +71,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
               onChange={(e) => set(item.id, { text: e.target.value })} onKeyDown={(e) => onItemKey(e, item)}
               // An item emptied and left: it goes (the server refuses empty ones).
               onBlur={() => item.text.trim() === '' && remove(item.id)}
-              className={cn('h-7 min-w-0 flex-1 bg-transparent text-[13.5px] focus:outline-none', item.done && 'text-muted line-through')} />
+              className={cn('h-7 min-w-0 flex-1 bg-transparent text-base focus:outline-none', item.done && 'text-muted line-through')} />
             <button type="button" aria-label={t('Remove “{title}”', { title: item.text })} title={t('Remove')} onClick={() => remove(item.id)}
               className={cn(iconButton, 'h-6 w-6 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
               <X className="h-3.5 w-3.5" />
@@ -90,7 +90,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
             }
           }}
           onBlur={add}
-          className="h-7 min-w-0 flex-1 bg-transparent text-[13.5px] placeholder:text-subtle focus:outline-none" />
+          className="h-7 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
       </div>
     </section>
   )
@@ -103,7 +103,7 @@ function DoneButton({ task }: { task: Task }) {
   return (
     <button type="button" role="checkbox" aria-checked={done} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
       onClick={() => void toggle(task)}
-      className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6',
+      className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
         done ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
       {done && <Check className="h-3 w-3" strokeWidth={3} />}
     </button>
@@ -117,7 +117,7 @@ function RelatedTask({ task, onOpen, children }: { task: Task; onOpen?: (task: T
     <li className="group flex items-center gap-2 rounded-control px-1 py-1 hover:bg-surface-hover">
       {children}
       <button type="button" disabled={!onOpen} onClick={() => onOpen?.(task)} title={onOpen ? t('Open') : undefined}
-        className={cn('min-w-0 flex-1 truncate text-left text-[13px] enabled:hover:text-accent', finished && 'text-muted line-through')}>
+        className={cn('min-w-0 flex-1 truncate text-left text-sm enabled:hover:text-accent', finished && 'text-muted line-through')}>
         {task.title}
       </button>
     </li>
@@ -148,10 +148,10 @@ export function SubtaskList({ task, all, projectId, tags, onOpen }: {
   return (
     <section aria-label={t('Subtasks')}>
       <Heading icon={<ListTree />} title={t('Subtasks')}>
-        {subtasks.length > 0 && <span className="text-[12px] tabular-nums text-muted">{done}/{subtasks.length}</span>}
+        {subtasks.length > 0 && <span className="text-xs tabular-nums text-muted">{done}/{subtasks.length}</span>}
       </Heading>
       {!task ? (
-        <p className="text-[12.5px] text-muted">{t('Add the task first, then add subtasks to it.')}</p>
+        <p className="text-sm text-muted">{t('Add the task first, then add subtasks to it.')}</p>
       ) : (
         <>
           <ul className="flex flex-col">
@@ -169,9 +169,9 @@ export function SubtaskList({ task, all, projectId, tags, onOpen }: {
                   add()
                 }
               }}
-              className="h-7 min-w-0 flex-1 bg-transparent text-[13px] placeholder:text-subtle focus:outline-none" />
+              className="h-7 min-w-0 flex-1 bg-transparent text-sm placeholder:text-subtle focus:outline-none" />
           </div>
-          {create.error && <p className="text-[12.5px] text-error">{errorMessage(create.error)}</p>}
+          {create.error && <p className="text-sm text-error">{errorMessage(create.error)}</p>}
         </>
       )}
     </section>
@@ -203,7 +203,7 @@ export function BlockedByEditor({ task, all, blockedBy, onChange, onOpen }: {
         </button>
       </Heading>
       {chosen.length === 0 ? (
-        <p className="text-[12.5px] text-muted">{t('Nothing. Add the tasks that have to be done first.')}</p>
+        <p className="text-sm text-muted">{t('Nothing. Add the tasks that have to be done first.')}</p>
       ) : (
         <>
           <ul className="flex flex-col">
@@ -219,14 +219,14 @@ export function BlockedByEditor({ task, all, blockedBy, onChange, onOpen }: {
               </RelatedTask>
             ))}
           </ul>
-          <p className="mt-0.5 text-[12px] text-muted">
+          <p className="mt-0.5 text-xs text-muted">
             {stillOpen ? t('Blocked while any of these is open.') : t('All done: nothing blocks it.')}
           </p>
         </>
       )}
       {blocks.length > 0 && (
         <div className="mt-3">
-          <h4 className="mb-1 text-[12px] font-medium text-muted">{t('Blocks')}</h4>
+          <h4 className="mb-1 text-xs font-medium text-muted">{t('Blocks')}</h4>
           <ul className="flex flex-col">
             {blocks.map((t) => <RelatedTask key={t.id} task={t} onOpen={onOpen} />)}
           </ul>
@@ -260,7 +260,7 @@ export function TaskPickerDialog({ title, description, tasks, onPick, onClose }:
     <Dialog open onOpenChange={(open) => !open && onClose()} title={title} description={description} className="md:w-[min(92vw,480px)]">
       <Input value={search} autoFocus placeholder={t('Search tasks…')} aria-label={t('Search tasks')} onChange={(e) => setSearch(e.target.value)} />
       <ul className="mt-3 max-h-[45dvh] overflow-y-auto rounded-control border border-border" role="listbox" aria-label={title}>
-        {shown.length === 0 && <li className="p-4 text-[13px] text-muted">{tasks.length ? t('Nothing matches.') : t('No other tasks to choose.')}</li>}
+        {shown.length === 0 && <li className="p-4 text-sm text-muted">{tasks.length ? t('Nothing matches.') : t('No other tasks to choose.')}</li>}
         {shown.map((task) => (
           <li key={task.id}>
             <button type="button" role="option" aria-selected={false}
@@ -271,8 +271,8 @@ export function TaskPickerDialog({ title, description, tasks, onPick, onClose }:
               className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-hover">
               <CheckSquare className="h-4 w-4 shrink-0 text-muted" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-medium">{task.title}</span>
-                <span className="block truncate text-[11.5px] text-muted">{t(STATUS_LABELS[task.status])}</span>
+                <span className="block truncate text-base font-medium">{task.title}</span>
+                <span className="block truncate text-xs text-muted">{t(STATUS_LABELS[task.status])}</span>
               </span>
             </button>
           </li>

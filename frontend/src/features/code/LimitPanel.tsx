@@ -43,16 +43,16 @@ export function LimitPanel({ job, last }: { job: CodeJob; last: boolean }) {
     <section data-testid="limit-panel" aria-label={t('Limit reached')} className="mx-2 mt-3 rounded-xl border border-warning/40 bg-warning/8 p-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-60">
-          <div className="flex items-center gap-2 text-[13px] font-semibold">
+          <div className="flex items-center gap-2 text-sm font-semibold">
             <Hourglass aria-hidden="true" className="h-4 w-4 text-warning" />
             {t('Limit reached')}
           </div>
-          <p className="mt-1 text-[12.5px] text-muted">
+          <p className="mt-1 text-sm text-muted">
             {job.limit_resets_at ? t('The usage limit resets {when}.', { when: formatUpcoming(job.limit_resets_at) }) : t('When the usage limit resets isn’t known; it is tried again in an hour.')}
           </p>
         </div>
         {switchable && (
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[13px] font-medium">
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
             {t('Auto continue')}
             <Switch label={t('Auto continue')} checked={on} disabled={toggle.isPending}
               onChange={(enabled) => toggle.mutate({ jobId: job.id, enabled }, { onError: (err) => toast({ message: errorMessage(err) }) })} />
@@ -60,9 +60,9 @@ export function LimitPanel({ job, last }: { job: CodeJob; last: boolean }) {
         )}
       </div>
       {switchable && !on && !status && (
-        <p className="mt-2 text-[12px] text-subtle">{t('On, the job resumes its session with “Continue where you left off.” a few minutes after the limit resets, reusing its context.')}</p>
+        <p className="mt-2 text-xs text-subtle">{t('On, the job resumes its session with “Continue where you left off.” a few minutes after the limit resets, reusing its context.')}</p>
       )}
-      {status && <p data-testid="limit-status" className="mt-2 text-[12.5px]">{status}</p>}
+      {status && <p data-testid="limit-status" className="mt-2 text-sm">{status}</p>}
     </section>
   )
 }

@@ -32,7 +32,7 @@ export function SshKeyCard() {
         title={t('SSH from agent commands')}
         description={t('Agents can run commands on your own servers with ssh, scp and rsync, using a key made just for them. Your personal keys are never involved.')}
       />
-      <CardBody className="flex flex-col gap-4 text-[13px]">
+      <CardBody className="flex flex-col gap-4 text-sm">
         {key.data && !key.data.available && (
           <p className="text-muted">
             {rich('The key is created when the network sandbox starts for the first time. Start it with <code>docker compose up -d</code> and reload this page.', { code })}
@@ -50,8 +50,8 @@ export function SshKeyCard() {
                   {copied ? t('Copied') : t('Copy')}
                 </Button>
               </div>
-              <pre className="whitespace-pre-wrap break-all rounded-control bg-surface-2 p-3 font-mono text-[11.5px]">{publicKey}</pre>
-              {key.data?.fingerprint && <p className="mt-1 font-mono text-[11.5px] text-subtle">{key.data.fingerprint}</p>}
+              <pre className="whitespace-pre-wrap break-all rounded-control bg-surface-2 p-3 font-mono text-xs">{publicKey}</pre>
+              {key.data?.fingerprint && <p className="mt-1 font-mono text-xs text-subtle">{key.data.fingerprint}</p>}
             </div>
             <ol className="list-decimal space-y-1.5 pl-5 text-muted">
               <li>
@@ -64,7 +64,7 @@ export function SshKeyCard() {
                 {rich('Set <strong>Shell with network</strong> above to something other than Never (SSH needs network access), then ask an agent, e.g. “ssh admin@192.168.1.10 and check the disk usage”.', { strong: (c) => <strong className="text-text">{c}</strong> })}
               </li>
             </ol>
-            <p className="rounded-control border border-warning/40 bg-warning/8 px-3 py-2 text-[12.5px]">
+            <p className="rounded-control border border-warning/40 bg-warning/8 px-3 py-2 text-sm">
               {rich("Commands the agent runs can read this key, like any file in the sandbox. That's why steps 1 and 2 matter. Commands on the server are rated for risk too: <code>ssh host 'rm -rf …'</code> counts as dangerous.", { code })}
             </p>
           </>

@@ -37,8 +37,8 @@ function QueueItem({ track, index, count, current, playing, playlistActions }: {
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <div className={cn('truncate text-[14px] font-medium', current && 'text-accent')}>{track.title}</div>
-          <div className="truncate text-[12px] text-muted">
+          <div className={cn('truncate text-base font-medium', current && 'text-accent')}>{track.title}</div>
+          <div className="truncate text-xs text-muted">
             {t(SOURCE_LABEL[track.source])}{track.artist && ` · ${track.artist}`}
           </div>
         </div>

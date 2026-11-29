@@ -55,20 +55,20 @@ function Cost({ totals }: { totals: UsageTotals }) {
 function Stat({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="rounded-card border border-border bg-card px-4 py-3 shadow-soft">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-subtle">{label}</div>
-      <div className="mt-1 text-[20px] font-semibold tabular-nums">{children}</div>
-      {hint && <div className="text-[12px] text-muted">{hint}</div>}
+      <div className="text-xs font-semibold uppercase tracking-wider text-subtle">{label}</div>
+      <div className="mt-1 text-xl font-semibold tabular-nums">{children}</div>
+      {hint && <div className="text-xs text-muted">{hint}</div>}
     </div>
   )
 }
 
 function Breakdown({ groups, grouping }: { groups: UsageGroup[]; grouping: GroupBy }) {
-  if (groups.length === 0) return <p className="text-[13px] text-muted">{t('Nothing in this period.')}</p>
+  if (groups.length === 0) return <p className="text-sm text-muted">{t('Nothing in this period.')}</p>
   const label = (g: UsageGroup) => (grouping === 'kind' ? (KIND_LABELS[g.label] ? t(KIND_LABELS[g.label]) : g.label) : g.label)
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-[13px]">
-        <thead className="text-[11px] uppercase tracking-wider text-subtle">
+      <table className="w-full text-left text-sm">
+        <thead className="text-xs uppercase tracking-wider text-subtle">
           <tr>
             <th className="py-1.5 pr-3 font-semibold">{t(GROUPINGS.find((g) => g.value === grouping)?.column ?? '')}</th>
             <th className="px-3 py-1.5 text-right font-semibold">{t('Cost')}</th>
@@ -96,24 +96,24 @@ function Breakdown({ groups, grouping }: { groups: UsageGroup[]; grouping: Group
 function RecentCalls({ range }: { range: ReturnType<typeof rangeFor> }) {
   const records = useUsageRecords(range)
   const rows = records.data?.pages.flat() ?? []
-  if (records.isError) return <p className="text-[13px] text-error">{errorMessage(records.error)}</p>
-  if (records.isSuccess && rows.length === 0) return <p className="text-[13px] text-muted">{t('No model calls in this period.')}</p>
+  if (records.isError) return <p className="text-sm text-error">{errorMessage(records.error)}</p>
+  if (records.isSuccess && rows.length === 0) return <p className="text-sm text-muted">{t('No model calls in this period.')}</p>
   return (
     <>
-      <ul className="text-[13px]">
+      <ul className="text-sm">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center gap-3 border-t border-border py-2 first:border-t-0">
-            <span className="w-24 shrink-0 text-[12px] text-muted sm:w-32">{formatWhen(r.ts)}</span>
+            <span className="w-24 shrink-0 text-xs text-muted sm:w-32">{formatWhen(r.ts)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{r.model_key}</span>
-              <span className="block truncate text-[12px] text-muted">
+              <span className="block truncate text-xs text-muted">
                 {KIND_LABELS[r.request_kind] ? t(KIND_LABELS[r.request_kind]) : r.request_kind} · {r.provider_name}
                 {r.run_id && <> · <Link to={`/runs/${r.run_id}`} className="text-accent hover:underline">{t('run')}</Link></>}
               </span>
             </span>
             <span className="shrink-0 text-right tabular-nums">
               <span className="block">{r.cost_usd == null ? t('unknown') : formatCost(r.cost_usd)}</span>
-              <span className="block text-[12px] text-muted">
+              <span className="block text-xs text-muted">
                 {t('{input} in · {output} out', { input: r.input_tokens == null ? '?' : formatCount(r.input_tokens), output: r.output_tokens == null ? '?' : formatCount(r.output_tokens) })}
               </span>
             </span>
@@ -158,13 +158,12 @@ export function UsagePage() {
 
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <BarChart3 className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">{t('Usage')}</h2>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {rich('Model calls, tokens and cost. Costs are what the provider reported, or worked out from the prices set in <a>Providers & Models</a>.', { a: (c) => <Link to="/settings/providers" className="text-accent underline">{c}</Link> })}
           </p>
         </div>
@@ -172,7 +171,7 @@ export function UsagePage() {
           onValueChange={(v) => chooseRange(v as RangeId)} />
       </div>
 
-      {byDay.isError && <p className="text-[13px] text-error">{errorMessage(byDay.error)}</p>}
+      {byDay.isError && <p className="text-sm text-error">{errorMessage(byDay.error)}</p>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t('Cost')} hint={totals && totals.unknown_cost_requests > 0
@@ -197,7 +196,7 @@ export function UsagePage() {
           actions={<Select className="h-9 w-48" aria-label={t('Group by')} value={grouping} options={GROUPINGS.map((g) => ({ value: g.value, label: t(g.label) }))} onValueChange={(v) => setGrouping(v as Exclude<GroupBy, 'day'>)} />} />
         <CardBody>
           {breakdown.isError
-            ? <p className="text-[13px] text-error">{errorMessage(breakdown.error)}</p>
+            ? <p className="text-sm text-error">{errorMessage(breakdown.error)}</p>
             : <Breakdown groups={breakdown.data?.groups ?? []} grouping={grouping} />}
         </CardBody>
       </Card>

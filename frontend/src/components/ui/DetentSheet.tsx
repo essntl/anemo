@@ -191,7 +191,7 @@ function Body({ title, children, onClose }: { title: string; children: ReactNode
             <X className="h-5 w-5" />
             <span className="sr-only">{t('Close')}</span>
           </RadixDialog.Close>
-          <RadixDialog.Title className="text-[15.5px] font-semibold">{title}</RadixDialog.Title>
+          <RadixDialog.Title className="text-lg font-semibold">{title}</RadixDialog.Title>
         </div>
       </div>
       <div ref={scroller} className={cn('min-h-0 flex-1 overscroll-contain px-3', atFull ? 'overflow-y-auto' : 'touch-none overflow-hidden')}>

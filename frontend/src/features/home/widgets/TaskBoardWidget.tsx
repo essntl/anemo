@@ -54,7 +54,7 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
   return (
     <>
       <WidgetHeader title={t('Task board')} icon={<KanbanSquare />} to="/tasks?view=board">
-        {tasks.isSuccess && <span className="shrink-0 text-[12px] text-muted tabular-nums">{plural(open, '{n} open', '{n} open')}</span>}
+        {tasks.isSuccess && <span className="shrink-0 text-xs text-muted tabular-nums">{plural(open, '{n} open', '{n} open')}</span>}
       </WidgetHeader>
       <div className="mb-2 flex flex-wrap gap-1.5 px-4">
         <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => set({ project: v })}
@@ -69,7 +69,7 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
           options={[{ value: '', label: t('One board') }, { value: 'project', label: t('A lane per project') }]} />
       </div>
       <div className="min-h-0 flex-1 px-3 pb-3">
-        {tasks.isError && <p className="px-1 text-[13px] text-error">{t('Could not load the tasks.')}</p>}
+        {tasks.isError && <p className="px-1 text-sm text-error">{t('Could not load the tasks.')}</p>}
         {tasks.isSuccess && !filters.lanes && board(shown)}
         {tasks.isSuccess && filters.lanes && (
           <div className="flex flex-col gap-3">
@@ -77,7 +77,7 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
               const name = lane.project?.name ?? t('No project')
               return (
                 <section key={lane.id || '-'} aria-label={name}>
-                  <h3 className="mb-1.5 flex items-center gap-2 px-1 text-[12.5px] font-semibold">
+                  <h3 className="mb-1.5 flex items-center gap-2 px-1 text-sm font-semibold">
                     {lane.project
                       ? <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: lane.project.color }} />
                       : <span aria-hidden className="h-2 w-2 rounded-full border border-border-strong" />}
@@ -87,7 +87,7 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
                 </section>
               )
             })}
-            {shown.length === 0 && <p className="px-1 text-[13px] text-muted">{t('No tasks match these filters.')}</p>}
+            {shown.length === 0 && <p className="px-1 text-sm text-muted">{t('No tasks match these filters.')}</p>}
           </div>
         )}
       </div>

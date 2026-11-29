@@ -3,6 +3,7 @@ import type { Messages } from '@/lib/i18n'
 const messages: Messages = {
   "Dismiss##close": "Закрыть уведомление",
   "More actions": "Другие действия",
+  "Page actions": "Действия страницы",
   "Nothing to choose from.": "Не из чего выбирать.",
   "View {alt}": "Посмотреть: {alt}",
   "Open in a new tab": "Открыть в новой вкладке",

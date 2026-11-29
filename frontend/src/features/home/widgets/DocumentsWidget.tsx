@@ -37,18 +37,18 @@ export function DocumentsWidget({ item }: { item: WidgetLayout }) {
       <WidgetHeader title={t('Recent documents')} icon={<FileText />} to="/documents">
         <button type="button" aria-label={t('New document')} title={t('New document')} disabled={create.isPending}
           onClick={() => create.mutate({ title: t('Untitled'), folder: project?.slug ?? '' }, { onSuccess: (doc) => void navigate(`/documents/${doc.id}`) })}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
           <Plus className="h-4 w-4" />
         </button>
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
-        {empty && <p className="px-2 py-2 text-[13px] text-muted">{t('No documents yet.')}</p>}
+        {empty && <p className="px-2 py-2 text-sm text-muted">{t('No documents yet.')}</p>}
         <ul>
           {shown.map((d) => (
             <li key={d.id}>
               <Link to={`/documents/${d.id}`} className="block rounded-control px-2 py-1.5 hover:bg-surface-hover">
-                <span className="block truncate text-[13.5px] font-medium">{d.title}</span>
-                <span className="block truncate text-[12px] text-muted">{d.excerpt || t('Empty')}</span>
+                <span className="block truncate text-base font-medium">{d.title}</span>
+                <span className="block truncate text-xs text-muted">{d.excerpt || t('Empty')}</span>
               </Link>
             </li>
           ))}

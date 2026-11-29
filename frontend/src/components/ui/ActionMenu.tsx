@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { MoreHorizontal } from 'lucide-react'
+import { Check, MoreHorizontal } from 'lucide-react'
 import { useCloseOnScroll } from '@/hooks/useCloseOnScroll'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
@@ -16,6 +16,8 @@ export interface MenuAction {
   /** Renders a link that opens in a new tab (e.g. a track on YouTube). */
   href?: string
   danger?: boolean
+  /** An on/off choice (e.g. Full width): the item says whether it is on (`aria-pressed`) and shows a check. */
+  checked?: boolean
 }
 
 /**
@@ -48,13 +50,13 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
   useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), [setOpen]))
   const trigger = (
     <button type="button" aria-label={label}
-      className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text', className)}>
+      className={cn('relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target hover:bg-surface-hover hover:text-text', className)}>
       {icon ?? <MoreHorizontal className="h-4.5 w-4.5" />}
     </button>
   )
   const list = (
     <>
-      {heading && <div className="px-3 pb-1 pt-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">{heading}</div>}
+      {heading && <div className="px-3 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-wider text-muted">{heading}</div>}
       <ActionList actions={actions} large={!desktop} onDone={() => setOpen(false)} />
     </>
   )
@@ -91,7 +93,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
 function ActionList({ actions, large, onDone }: { actions: MenuAction[]; large: boolean; onDone: () => void }) {
   const item = (danger?: boolean) =>
     cn('flex w-full items-center gap-3 rounded-control px-3 text-left hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4',
-      large ? 'h-12 text-[16px] [&>svg]:h-5 [&>svg]:w-5' : 'h-11 text-[15px]',
+      large ? 'h-12 text-lg [&>svg]:h-5 [&>svg]:w-5' : 'h-11 text-lg',
       danger ? 'text-error' : 'text-text')
   return actions.map((a) =>
     a.download ? (
@@ -103,9 +105,10 @@ function ActionList({ actions, large, onDone }: { actions: MenuAction[]; large: 
         {a.icon} {a.label}
       </a>
     ) : (
-      <button key={a.label} type="button" className={item(a.danger)}
+      <button key={a.label} type="button" className={item(a.danger)} aria-pressed={a.checked}
         onClick={() => { onDone(); a.onSelect?.() }}>
         {a.icon} {a.label}
+        {a.checked && <Check className="ml-auto text-accent" />}
       </button>
     ),
   )

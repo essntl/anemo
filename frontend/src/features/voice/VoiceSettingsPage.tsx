@@ -23,8 +23,8 @@ function Row({ title, hint, children }: { title: string; hint: string; children:
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-medium">{title}</span>
-        <span className="block text-[12px] text-muted">{hint}</span>
+        <span className="block text-base font-medium">{title}</span>
+        <span className="block text-xs text-muted">{hint}</span>
       </span>
       {children}
     </div>
@@ -75,8 +75,8 @@ function VoiceForm({ initial }: { initial: VoiceSettings }) {
           </Row>
           <label className="flex items-center justify-between gap-4 py-3">
             <span>
-              <span className="block text-[13.5px] font-medium">{t('Allow approvals by voice')}</span>
-              <span className="block text-[12px] text-muted">{t('Answer “Allow?” and plan reviews with yes or no. Dangerous actions always need a tap on the notification. Off: questions are still answered by voice.')}</span>
+              <span className="block text-base font-medium">{t('Allow approvals by voice')}</span>
+              <span className="block text-xs text-muted">{t('Answer “Allow?” and plan reviews with yes or no. Dangerous actions always need a tap on the notification. Off: questions are still answered by voice.')}</span>
             </span>
             <Switch label={t('Allow approvals by voice')} checked={form.approvals_by_voice} onChange={(v) => set({ approvals_by_voice: v })} />
           </label>
@@ -85,21 +85,21 @@ function VoiceForm({ initial }: { initial: VoiceSettings }) {
               onClick={() => save.mutate({ ...form, max_spoken_chars: clampInt(String(form.max_spoken_chars), 100, 2000) })}>
               {t('Save')}
             </Button>
-            {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
+            {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
           </div>
         </CardBody>
       </Card>
       <Card>
         <CardHeader title={t('Models and phones')} />
         <CardBody>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {rich('Voice uses the dictation models (<link>Providers & Models</link>): <b>Transcription</b> hears the request and <b>Dictation clean-up</b> turns it into one clear instruction. The words in <dictation>Dictation</dictation> apply too. Neither the recording nor what was heard is kept; the request is saved as your chat message.', {
               link: (children) => <Link to="/settings/providers" className="text-accent hover:underline">{children}</Link>,
               dictation: (children) => <Link to="/settings/dictation" className="text-accent hover:underline">{children}</Link>,
               b: (children) => <span className="font-medium text-text">{children}</span>,
             })}
           </p>
-          <p className="mt-2 text-[13px] text-muted">
+          <p className="mt-2 text-sm text-muted">
             {t('The wake word, the voice the phone speaks with and the headset are set in the app on the phone.')}
           </p>
         </CardBody>

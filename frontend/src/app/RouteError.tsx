@@ -13,14 +13,14 @@ export function RouteError() {
   const detail = error instanceof Error ? error.message : ''
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-      <h1 className="text-lg font-semibold">{t('This page could not be shown')}</h1>
-      <p className="max-w-sm text-[13px] text-muted">
+      <h1 className="text-xl font-semibold">{t('This page could not be shown')}</h1>
+      <p className="max-w-sm text-sm text-muted">
         {t('If the app was just updated, reloading fixes it. Your data is not affected.')}
       </p>
       <Button variant="primary" icon={<RefreshCw className="h-4 w-4" />} onClick={() => window.location.reload()}>
         {t('Reload')}
       </Button>
-      {detail && <p className="max-w-md break-words font-mono text-[11.5px] text-subtle">{detail}</p>}
+      {detail && <p className="max-w-md break-words font-mono text-xs text-subtle">{detail}</p>}
     </div>
   )
 }

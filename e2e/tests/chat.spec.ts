@@ -10,7 +10,9 @@ test('login is required', async ({ page }) => {
 
 test('signing out goes to the login page, and the app stays closed', async ({ page }) => {
   await login(page)
-  await page.locator('aside').first().getByRole('button', { name: 'Sign out' }).click()
+  // The avatar at the bottom of the rail has Sign out in its menu.
+  await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Account' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByLabel('Password')).toBeVisible()
   await page.goto('/chats')
@@ -173,10 +175,13 @@ test('file manager: create, edit, save, trash and restore', async ({ page }) => 
   const folder = `e2e-${Date.now()}`
   try {
     await page.goto('/files')
-    await page.getByRole('button', { name: 'Folder', exact: true }).click()
+    // New folder, New file and the Trash are in the page's ⋯.
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New folder' }).click()
     await answerPrompt(page, folder)
     await page.getByRole('button', { name: folder }).click()
-    await page.getByRole('button', { name: 'File', exact: true }).click()
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New file' }).click()
     await answerPrompt(page, 'note.md')
     await expect(page.getByText(`${folder}/note.md`).first()).toBeVisible()
 
@@ -197,6 +202,7 @@ test('file manager: create, edit, save, trash and restore', async ({ page }) => 
     await page.getByRole('button', { name: 'Delete' }).click()
     await confirmWith(page, 'Move to trash')
     await expect(page.getByRole('button', { name: 'note.md' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Page actions' }).click()
     await page.getByRole('button', { name: 'Trash', exact: true }).click()
     // Other tests' files may be in the trash too: restore this one.
     const ours = page.getByRole('dialog').locator('div').filter({ hasText: `${folder}/note.md` })
@@ -214,7 +220,7 @@ test('file manager: create, edit, save, trash and restore', async ({ page }) => 
   }
 })
 
-test('opening another chat from the sidebar starts with an empty message box', async ({ page }) => {
+test('opening another chat from the Chats panel starts with an empty message box', async ({ page }) => {
   await login(page)
   const make = async (title: string) => {
     const c = await (await page.request.post('/api/conversations', { data: {} })).json()
@@ -226,8 +232,8 @@ test('opening another chat from the sidebar starts with an empty message box', a
   await page.goto(`/c/${first}`)
   const box = page.getByPlaceholder(/Message the assistant/)
   await box.fill('half a thought for chat A')
-  // Within the app (no page load), as when clicking another chat in the sidebar.
-  await page.locator(`aside a[href="/c/${second}"]`).first().click()
+  // Within the app (no page load), as when clicking another chat in the Chats panel.
+  await page.getByTestId('context-panel').locator(`a[href="/c/${second}"]`).first().click()
   await expect(page).toHaveURL(new RegExp(second))
   await expect(page.getByPlaceholder(/Message the assistant/)).toHaveValue('')
   for (const id of [first, second]) await page.request.delete(`/api/conversations/${id}`)

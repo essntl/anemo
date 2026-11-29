@@ -38,10 +38,10 @@ Explain the topic in the user's message step by step.
 
 function Toggle({ title, hint, checked, onChange }: { title: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
-    <div className="flex items-center justify-between gap-4 text-[13px]">
+    <div className="flex items-center justify-between gap-4 text-sm">
       <div>
         <div className="font-medium">{title}</div>
-        <div className="text-[12px] text-muted">{hint}</div>
+        <div className="text-xs text-muted">{hint}</div>
       </div>
       <Switch label={title} checked={checked} onChange={onChange} />
     </div>
@@ -72,7 +72,7 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
       }
       footer={
         <>
-          {save.isError && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(save.error)}</span>}
+          {save.isError && <span className="mr-auto self-center text-sm text-error">{errorMessage(save.error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={save.isPending} disabled={!form.name.trim() || !form.description.trim()} onClick={submit}>
             {skill ? t('Save') : t('Create skill')}
@@ -80,7 +80,7 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
         </>
       }>
       {skill?.builtin && (
-        <p className="mb-4 rounded-control bg-surface-2 px-3 py-2 text-[12.5px] text-muted">
+        <p className="mb-4 rounded-control bg-surface-2 px-3 py-2 text-sm text-muted">
           {t('A built-in skill. Once you change it, it is yours: new versions of Anemo no longer update it. “Reset” in its menu brings back the original.')}
         </p>
       )}
@@ -90,19 +90,19 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
         </Field>
         <Field label={t('Command')} hint={t('What you type after /. Lowercase, digits and dashes.')}>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[13px] text-subtle">/</span>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-subtle">/</span>
             <Input value={form.slug ?? ''} maxLength={64} placeholder={t('Made from the name')}
               onChange={(e) => set({ slug: e.target.value.toLowerCase() })} className="pl-6 font-mono" />
           </div>
         </Field>
       </div>
       <div className="mt-4">
-        <div className="mb-1.5 text-[13px] font-medium">{t('Icon')}</div>
+        <div className="mb-1.5 text-sm font-medium">{t('Icon')}</div>
         <div role="radiogroup" aria-label={t('Icon')} className="flex flex-wrap gap-1">
           {SKILL_ICON_NAMES.map((name) => (
             <button key={name} type="button" role="radio" aria-checked={form.icon === name} aria-label={name} title={name}
               onClick={() => set({ icon: name })}
-              className={cn('flex h-8 w-8 items-center justify-center rounded-control border transition-colors pointer-coarse:h-10 pointer-coarse:w-10',
+              className={cn('flex h-8 w-8 items-center justify-center rounded-control border transition-colors pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
                 form.icon === name ? 'border-accent bg-accent-soft text-accent' : 'border-transparent text-muted hover:bg-surface-hover hover:text-text')}>
               <SkillIcon name={name} />
             </button>
@@ -125,7 +125,7 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
       </div>
       <div className="mt-4">
         <Field label={t('Instructions (Markdown)')} hint={t('Given to the model with the message you start with this skill.')}>
-          <Textarea rows={12} value={form.instructions} maxLength={100_000} className="font-mono text-[12.5px]"
+          <Textarea rows={12} value={form.instructions} maxLength={100_000} className="font-mono text-sm"
             placeholder={t(INSTRUCTIONS_PLACEHOLDER)} onChange={(e) => set({ instructions: e.target.value })} />
         </Field>
       </div>
@@ -141,11 +141,11 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
       </div>
 
       <div className="mt-5">
-        <div className="mb-1.5 text-[13px] font-medium">{t('Needs these permissions')}</div>
-        <p className="mb-2 text-[12px] text-muted">{t('Only a reminder: you are warned when one is set to Never. Permissions still decide what the agent may do.')}</p>
+        <div className="mb-1.5 text-sm font-medium">{t('Needs these permissions')}</div>
+        <p className="mb-2 text-xs text-muted">{t('Only a reminder: you are warned when one is set to Never. Permissions still decide what the agent may do.')}</p>
         <div className="grid gap-1 sm:grid-cols-2">
           {catalog.data?.categories.map((cat) => (
-            <label key={cat.capability} className="flex items-center gap-2 rounded-control px-2 py-1 text-[13px] hover:bg-surface-hover">
+            <label key={cat.capability} className="flex items-center gap-2 rounded-control px-2 py-1 text-sm hover:bg-surface-hover">
               <input type="checkbox" className="accent-[var(--accent)]" checked={form.required_capabilities.includes(cat.capability)}
                 onChange={(e) => toggleCap(cat.capability, e.target.checked)} />
               {t(cat.label)}

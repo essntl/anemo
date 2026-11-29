@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DocumentInfo } from '@/features/documents/components/DocumentInfo'
 import { fenceRenderer } from '@/lib/fenceRenderers'
 import { contributionsOut, mockApi, renderWithProviders, stubMatchMedia } from '@/test/pluginFixtures'
-import { PluginFences, PluginLinks, PluginPanels } from './slots'
+import { PluginFences, PluginPanels } from './slots'
 import type { ContributionUi } from './types'
 
 /* Where plugins show up: panels on objects, a tab beside a document, the sidebar group and
@@ -36,18 +36,9 @@ describe('plugin slots', () => {
 
   it('shows nothing with the kill switch on', async () => {
     const fetch = mockApi({ 'GET /api/plugins/contributions': () => ({ ...contributions, disabled_all: true }) })
-    renderWithProviders(<><PluginPanels type="task" id="t1" /><PluginLinks /></>)
+    renderWithProviders(<PluginPanels type="task" id="t1" />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(screen.queryByRole('region')).toBeNull()
-    expect(screen.queryByRole('navigation')).toBeNull()
-  })
-
-  it('lists plugin pages in their own sidebar group', async () => {
-    mockApi({ 'GET /api/plugins/contributions': () => contributions })
-    renderWithProviders(<PluginLinks />)
-    const link = await screen.findByRole('link', { name: 'Today board' })
-    expect(link).toHaveAttribute('href', '/plugins/anemo.word-count/today')
-    expect(screen.getByRole('navigation', { name: 'Plugins' })).toBeInTheDocument()
   })
 
   it('registers the fences of enabled plugins for chat answers', async () => {

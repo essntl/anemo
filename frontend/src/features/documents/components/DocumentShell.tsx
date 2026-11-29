@@ -10,6 +10,7 @@ import { AlertTriangle, ArrowLeft, Check, CloudOff, Loader2, PanelLeft, PanelRig
 import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { useIslandVisible } from '@/features/island/islandStore'
+import { useBackLink } from '@/hooks/historyTrail'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 import { FullWidthToggle } from '@/features/appearance/fullWidth'
@@ -30,7 +31,7 @@ const STATUS: Record<SaveState, string> = {
 export function SaveStatus({ state }: { state: SaveState }) {
   const Icon = state === 'saved' ? Check : state === 'saving' ? Loader2 : state === 'unsaved' ? Pencil : state === 'offline' ? CloudOff : AlertTriangle
   return (
-    <span className={cn('flex shrink-0 items-center gap-1 text-[12px]', state === 'conflict' || state === 'error' || state === 'offline' ? 'text-warning' : 'text-muted')}>
+    <span className={cn('flex shrink-0 items-center gap-1 text-xs', state === 'conflict' || state === 'error' || state === 'offline' ? 'text-warning' : 'text-muted')}>
       <Icon className={cn('h-3.5 w-3.5', state === 'saving' && 'animate-spin')} /> {t(STATUS[state])}
     </span>
   )
@@ -73,14 +74,16 @@ export function PanelButton({ panel, label, showLabel, hideLabel, dot }: {
 export function DocumentHeader({ list, heading, children }: { list?: ListToggle; heading: ReactNode; children: ReactNode }) {
   const desktop = useMediaQuery(DESKTOP)
   const stacked = useIslandVisible((s) => s.visible) && !desktop
+  // Back to the list it came from (history back), else the link to it.
+  const back = useBackLink((address) => address.split(/[?#]/)[0] === '/documents')
   return (
     <header className="shrink-0 border-b border-border">
       <div className="flex h-12 items-center gap-2 px-2 md:px-4">
-        <Link to="/documents" aria-label={t('All documents')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text md:hidden">
+        <Link to="/documents" onClick={back} aria-label={t('All documents')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text lg:hidden pointer-coarse:h-11 pointer-coarse:w-11">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         {list && (
-          <Button size="icon" variant="ghost" className="hidden shrink-0 md:inline-flex" aria-pressed={!list.hidden}
+          <Button size="icon" variant="ghost" className="hidden shrink-0 lg:inline-flex" aria-pressed={!list.hidden}
             aria-label={list.hidden ? t('Show the document list') : t('Hide the document list')} title={list.hidden ? t('Show the document list') : t('Hide the document list')}
             onClick={list.toggle}>
             <PanelLeft className="h-4 w-4" />
@@ -108,7 +111,7 @@ export function SaveBanners({ state, error, actionError, conflictText, onLoadOth
   return (
     <>
       {state === 'conflict' && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/8 px-4 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/8 px-4 py-2 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
           <span className="min-w-48 flex-1">{conflictText}</span>
           <Button size="sm" variant="secondary" onClick={onLoadOther}>{t('Load the other version')}</Button>
@@ -116,7 +119,7 @@ export function SaveBanners({ state, error, actionError, conflictText, onLoadOth
         </div>
       )}
       {(state === 'error' || Boolean(actionError)) && (
-        <div className="flex items-center gap-2 border-b border-border bg-error/10 px-4 py-2 text-[13px] text-error">
+        <div className="flex items-center gap-2 border-b border-border bg-error/10 px-4 py-2 text-sm text-error">
           <span className="flex-1">{actionError ? errorMessage(actionError) : error}</span>
           {state === 'error' && <Button size="sm" variant="secondary" onClick={onRetry}>{t('Try again')}</Button>}
         </div>

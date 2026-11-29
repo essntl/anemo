@@ -23,7 +23,7 @@ export function NoticeButton({ icon, tone = 'accent', onClick, className, childr
   return (
     <button type="button" onClick={onClick}
       className={cn(
-        'mx-3 mt-2 flex min-h-8 w-[calc(100%-1.5rem)] items-center gap-2 rounded-control border border-border px-2.5 py-1 text-left text-[12px] font-medium text-muted transition-colors',
+        'mx-3 mt-2 flex min-h-8 w-[calc(100%-1.5rem)] items-center gap-2 rounded-control border border-border px-2.5 py-1 text-left text-xs font-medium text-muted transition-colors',
         'hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft pointer-coarse:min-h-10',
         className,
       )}>

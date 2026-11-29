@@ -161,17 +161,17 @@ export function YouTubeCheck({ open, onClose, songId, songTitle }: { open: boole
           </Button>
         </>
       }>
-      <div className="flex flex-col gap-4 text-[13.5px]">
+      <div className="flex flex-col gap-4 text-base">
         {videos.map((v) => (
           <div key={v.id}>
-            <div className="mb-1 truncate text-[11.5px] font-semibold uppercase tracking-wider text-muted">{v.label}</div>
+            <div className="mb-1 truncate text-xs font-semibold uppercase tracking-wider text-muted">{v.label}</div>
             <ul className="divide-y divide-border rounded-control border border-border">
               {SETUPS.map((s) => {
                 const r = results[`${v.id}:${s.id}`]
                 return (
                   <li key={s.id} className="flex items-center justify-between gap-3 px-3 py-2">
                     <span>{t(s.label)}</span>
-                    <span className={cn('flex items-center gap-1.5 text-[13px] font-medium',
+                    <span className={cn('flex items-center gap-1.5 text-sm font-medium',
                       r?.state === 'ok' ? 'text-success' : r?.state === 'error' || r?.state === 'timeout' ? 'text-error' : 'text-muted')}>
                       {r?.state === 'ok' ? <CheckCircle2 className="h-4 w-4" /> : r?.state === 'running' ? <Loader2 className="h-4 w-4 animate-spin" /> : r ? <XCircle className="h-4 w-4" /> : null}
                       {describe(r)}
@@ -182,7 +182,7 @@ export function YouTubeCheck({ open, onClose, songId, songTitle }: { open: boole
             </ul>
           </div>
         ))}
-        {verdict && <p role="status" className="rounded-control bg-surface-2 p-3 text-[13px] font-medium">{verdict}</p>}
+        {verdict && <p role="status" className="rounded-control bg-surface-2 p-3 text-sm font-medium">{verdict}</p>}
         {/* Visible players must really be on screen: YouTube doesn't allow hiding them. */}
         <div ref={stage} className="flex justify-center [&_iframe]:rounded-lg" />
       </div>

@@ -212,5 +212,9 @@ const messages: Messages = {
   "Open in Files: {path}": "Відкрити у «Файлах»: {path}",
   "An event woke this chat": "Подія розбудила цей чат",
   "{n} event in a short time | {n} events in a short time": "{n} подія за короткий час | {n} події за короткий час | {n} подій за короткий час",
+  "+{n}": "+{n}",
+  "Filter chats": "Фільтр чатів",
+  "No chats match “{q}”.": "Немає чатів, що відповідають «{q}».",
+  "Select and manage chats": "Вибрати чати й керувати ними",
 }
 export default messages

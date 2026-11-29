@@ -20,11 +20,11 @@ function Row({ link, onDone }: { link: BrokenLink; onDone: () => void }) {
   return (
     <li className="flex items-center gap-2 border-t border-border py-2 first:border-t-0">
       <Link to={link.source.ref} onClick={onDone}
-        className="flex min-w-0 flex-1 items-center gap-2 text-[13px] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted">
+        className="flex min-w-0 flex-1 items-center gap-2 text-sm hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted">
         {TYPE_ICONS[link.source.type]}
         <span className="min-w-0 truncate font-medium">{link.source.title}</span>
       </Link>
-      <span className="max-w-[45%] shrink-0 truncate font-mono text-[11.5px] text-subtle" title={link.target.ref}>{link.target.ref}</span>
+      <span className="max-w-[45%] shrink-0 truncate font-mono text-xs text-subtle" title={link.target.ref}>{link.target.ref}</span>
       {link.origin === 'explicit' ? (
         <button type="button" onClick={() => remove.mutate(link.target.ref, { onError: (err) => toast({ message: errorMessage(err) }) })}
           className="rounded-control p-1 text-muted hover:bg-surface-hover hover:text-text" title={t('Remove the link')}>
@@ -32,7 +32,7 @@ function Row({ link, onDone }: { link: BrokenLink; onDone: () => void }) {
           <span className="sr-only">{t('Remove the link from {title}', { title: link.source.title })}</span>
         </button>
       ) : (
-        <span className="shrink-0 text-[11.5px] text-muted">{t('in the text')}</span>
+        <span className="shrink-0 text-xs text-muted">{t('in the text')}</span>
       )}
     </li>
   )

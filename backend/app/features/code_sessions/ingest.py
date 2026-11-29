@@ -23,7 +23,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_sessionmaker
 from app.core.ids import uuid7
 from app.events import bus
-from app.features.code_sessions import inbox, limits, parse, resume, service, trim, usage
+from app.features.code_sessions import (
+    inbox,
+    limits,
+    parse,
+    resume,
+    service,
+    titles,
+    trim,
+    usage,
+)
 from app.features.code_sessions.models import TERMINAL, CodeJob, CodeJobEvent, State
 from app.features.notifications import service as notifications
 from app.features.settings import service as settings_service
@@ -266,6 +275,7 @@ async def _job(db: AsyncSession, device_id: uuid.UUID, data: JobIn) -> tuple[Cod
         job = await _locked(db, device_id, data.id)
         if job is None:
             raise RuntimeError("the job row just made is gone")
+        await titles.enqueue(db, job.id)
     job.job_dir = data.device_job_dir
     job.project = data.project
     job.dir = data.dir
@@ -517,8 +527,9 @@ def duration_text(ms: int) -> str:
 
 def notification_text(job: CodeJob) -> tuple[str, str, str]:
     """(title, body, level) of the notification for a job that ended."""
+    name = titles.display_title(job)
     if job.limit_hit and job.state != "cancelled":
-        title, level = f"Claude Code job stopped at the usage limit: {job.title}", "warning"
+        title, level = f"Claude Code job stopped at the usage limit: {name}", "warning"
         parts = [job.project]
         if job.resume_state == "scheduled" and job.resume_at is not None:
             parts.append(f"continues by itself at {job.resume_at:%H:%M} UTC")
@@ -526,9 +537,9 @@ def notification_text(job: CodeJob) -> tuple[str, str, str]:
             parts.append(f"the limit resets at {job.limit_resets_at:%H:%M} UTC")
         return title, " · ".join(parts), level
     if job.state == "done":
-        title, level = f"Claude Code job finished: {job.title}", "success"
+        title, level = f"Claude Code job finished: {name}", "success"
     else:
-        title, level = f"Claude Code job failed: {job.title}", "error"
+        title, level = f"Claude Code job failed: {name}", "error"
     parts = [job.project]
     if job.num_turns is not None:
         parts.append(f"{job.num_turns} turn" + ("" if job.num_turns == 1 else "s"))
@@ -725,6 +736,7 @@ async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
             job = await _locked(db, device_id, start.job_key)
             if job is None:
                 raise RuntimeError("the job row just made is gone")
+            await titles.enqueue(db, job.id)
         # The client's code.job may have come first (its scan found the folder before
         # this answer arrived): it keeps what it said; the starter is added. Anemo
         # started it, so it was running: its end notifies even if that came first.

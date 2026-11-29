@@ -44,7 +44,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  useProjectStore.setState({ projectId: null, view: 'all' })
+  useProjectStore.setState({ scopes: {} })
   server.projects = [project('p1', 'House'), project('p2', 'Work')]
   server.tasks = [
     task('late', { due_date: addDays(today(), -2), project_id: 'p1', tags: ['errands'] }),

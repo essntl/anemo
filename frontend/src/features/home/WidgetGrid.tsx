@@ -184,15 +184,15 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
         <>
           <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-control border border-border bg-card p-0.5 shadow-soft">
             <span data-grip title={t('Drag to move')} aria-hidden
-              className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-10">
+              className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <GripVertical className="h-4 w-4" />
             </span>
             <button type="button" data-no-drag aria-label={t('Hide {name}', { name })} title={t('Hide')} onClick={() => actions.setHidden(item.id, true)}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <EyeOff className="h-4 w-4" />
             </button>
           </div>
-          <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-muted tabular-nums max-md:hidden">
+          <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-muted tabular-nums max-md:hidden">
             {item.w} × {item.h}
           </span>
           <div data-no-drag role="presentation" title={t('Drag to resize')}
@@ -212,8 +212,8 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
 function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: string }) {
   const body = (
     <>
-      <span className="shrink-0 text-[14px] font-semibold">{name}</span>
-      <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{note}</span>
+      <span className="shrink-0 text-base font-semibold">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-sm text-muted">{note}</span>
     </>
   )
   const line = 'flex min-h-11 items-center gap-2 px-4 md:hidden'
@@ -270,13 +270,13 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, nam
 export function AddWidgets({ hidden, onShow, nameOf = (id) => widgetName(id) }: { hidden: WidgetLayout[]; onShow: (id: WidgetId) => void; nameOf?: (id: WidgetId) => string }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border-strong px-4 py-3" aria-label={t('Add a widget')} role="group">
-      <span className="mr-1 text-[11.5px] font-semibold uppercase tracking-wider text-muted">{t('Add a widget')}</span>
+      <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">{t('Add a widget')}</span>
       {hidden.length === 0 ? (
-        <span className="text-[13px] text-muted">{t('Every widget is on the page. Hide one with its eye button.')}</span>
+        <span className="text-sm text-muted">{t('Every widget is on the page. Hide one with its eye button.')}</span>
       ) : (
         hidden.map((w) => (
           <button key={w.id} type="button" onClick={() => onShow(w.id)}
-            className="flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-[13px] font-medium hover:bg-surface-hover pointer-coarse:h-10">
+            className="flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
             <Plus className="h-3.5 w-3.5" /> {nameOf(w.id)}
           </button>
         ))

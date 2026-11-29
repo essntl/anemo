@@ -35,7 +35,7 @@ export function Heatmap({ days, today }: { days: DayValue[]; today: string }) {
           )}
         </svg>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span className="min-h-4 tabular-nums">{hover ? `${label(hover)} · ${hover.value ? formatMinutes(hover.value) : t('no focus')}` : t('Point at a day for details')}</span>
         <span className="flex items-center gap-1" aria-hidden>
           {rich('Less <steps></steps> More', { steps: () => LEVELS.map((f) => <span key={f} className="h-3 w-3 rounded-[3px]" style={{ background: f }} />) })}

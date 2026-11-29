@@ -72,7 +72,7 @@ export function ServerDialog({ server, onClose }: { server: McpServer | null; on
       description={t('MCP servers give agents extra tools, for example for GitHub, a database or your smart home.')}
       footer={
         <>
-          {save.isError && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(save.error)}</span>}
+          {save.isError && <span className="mr-auto self-center text-sm text-error">{errorMessage(save.error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={save.isPending} disabled={!valid} onClick={submit}>
             {server ? t('Save') : t('Add server')}
@@ -102,10 +102,10 @@ export function ServerDialog({ server, onClose }: { server: McpServer | null; on
                 onChange={(e) => setCommand(e.target.value)} onBlur={tidyCommand} />
             </Field>
             <Field label={t('Arguments')} hint={t('One per line')}>
-              <Textarea rows={3} value={args} spellCheck={false} className="font-mono text-[12.5px]"
+              <Textarea rows={3} value={args} spellCheck={false} className="font-mono text-sm"
                 placeholder={'-y\n@modelcontextprotocol/server-everything'} onChange={(e) => setArgs(e.target.value)} />
             </Field>
-            <p className="-mt-2 text-[12px] text-muted">
+            <p className="-mt-2 text-xs text-muted">
               {rich('Local programs run in the separate MCP host container, which is off by default. Start it once with <code>docker compose --profile mcp up -d</code>.', { code: (c) => <code className="font-mono">{c}</code> })}
             </p>
           </>
@@ -116,17 +116,17 @@ export function ServerDialog({ server, onClose }: { server: McpServer | null; on
           hint={savedNames.length > 0
             ? t('Saved: {names}. Leave empty to keep them; anything you enter replaces them all.', { names: savedNames.join(', ') })
             : t('One per line. Stored encrypted and never shown again.')}>
-          <Textarea rows={2} value={secrets} spellCheck={false} autoComplete="off" className="font-mono text-[12.5px]"
+          <Textarea rows={2} value={secrets} spellCheck={false} autoComplete="off" className="font-mono text-sm"
             placeholder={local ? 'API_KEY=…' : 'Authorization: Bearer …'} onChange={(e) => setSecrets(e.target.value)} />
         </Field>
         {savedNames.length > 0 && secrets.trim() === '' && (
-          <label className="-mt-2 flex items-center gap-2 text-[13px]">
+          <label className="-mt-2 flex items-center gap-2 text-sm">
             <input type="checkbox" className="accent-[var(--accent)]" checked={clearSecrets} onChange={(e) => setClearSecrets(e.target.checked)} />
             {local ? t('Remove the saved variables') : t('Remove the saved headers')}
           </label>
         )}
 
-        <div className="flex gap-2.5 rounded-control border border-warning/40 bg-warning/8 px-3 py-2.5 text-[12.5px]">
+        <div className="flex gap-2.5 rounded-control border border-warning/40 bg-warning/8 px-3 py-2.5 text-sm">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <p>
             {t('Only add servers you trust. A server sees everything an agent sends to its tools, and what its tools answer can try to steer the agent.')}{' '}

@@ -106,7 +106,7 @@ class WidgetBoundary extends Component<{ name: string; children: ReactNode }, { 
 
 function WidgetError({ name }: { name: string }) {
   return (
-    <div role="status" className="flex flex-1 items-start gap-2 p-3 text-[12.5px] text-muted">
+    <div role="status" className="flex flex-1 items-start gap-2 p-3 text-sm text-muted">
       <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
       <span>{t('{name} couldn’t be shown.', { name })}</span>
     </div>

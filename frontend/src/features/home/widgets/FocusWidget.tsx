@@ -20,7 +20,7 @@ export function FocusWidget({ item, phone = false }: { item: WidgetLayout; phone
   const project = scope.kind === 'project' ? scope.project : null
   const today = useTodayFocus(project?.id, scope.kind === 'uncategorized')
   const minutes = (
-    <p className="text-[13px] text-muted">
+    <p className="text-sm text-muted">
       {project
         ? rich('<b>{minutes}</b> focused today in {project}', { b: (c) => <span className="font-semibold text-text tabular-nums">{c}</span> }, { minutes: formatMinutes(today.minutes), project: project.name })
         : rich('<b>{minutes}</b> focused today', { b: (c) => <span className="font-semibold text-text tabular-nums">{c}</span> }, { minutes: formatMinutes(today.minutes) })}
@@ -34,10 +34,10 @@ export function FocusWidget({ item, phone = false }: { item: WidgetLayout; phone
           <div className="flex items-center gap-3">
             <Ring progress={timer.progress} size={44} stroke={4} color={PHASE_COLOR[timer.phase]} track="var(--ring-track)" />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: PHASE_COLOR[timer.phase] }}>
+              <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: PHASE_COLOR[timer.phase] }}>
                 {timer.status === 'paused' ? t('Paused') : t(PHASE_LABEL[timer.phase])}
               </div>
-              <RollingText value={formatClock(timer.remaining)} className="text-[24px] font-semibold leading-none" />
+              <RollingText value={formatClock(timer.remaining)} className="text-2xl font-semibold leading-none" />
             </div>
             <button type="button" className={small} aria-label={t('Reset timer')} onClick={timerActions.reset}><RotateCcw className="h-4 w-4" /></button>
             <button type="button" aria-label={timer.running ? t('Pause timer') : t('Start timer')} onClick={timerActions.toggle}

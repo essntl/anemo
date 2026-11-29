@@ -31,7 +31,7 @@ function NameForm({ initial, username }: { initial: string; username: string }) 
   }
   return (
     <form className="flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); submit() }}>
-      <label htmlFor="profile-display-name" className="text-[13px] font-medium">{t('Display name')}</label>
+      <label htmlFor="profile-display-name" className="text-sm font-medium">{t('Display name')}</label>
       {/* The field is as wide as a name needs, with its Save button beside it. */}
       <div className="flex max-w-md items-center gap-2">
         <Input id="profile-display-name" value={name} maxLength={60} placeholder={username} onChange={(e) => setName(e.target.value)}
@@ -39,7 +39,7 @@ function NameForm({ initial, username }: { initial: string; username: string }) 
         {/* Quiet until there is something to save, then the accent: not a washed-out blue. */}
         <Button type="submit" variant={dirty ? 'primary' : 'secondary'} disabled={!dirty} loading={save.isPending}>{t('Save')}</Button>
       </div>
-      <span className="text-[12px] text-muted">{t('Shown in the sidebar. Empty: your login name ({username}).', { username })}</span>
+      <span className="text-xs text-muted">{t('Shown in the sidebar. Empty: your login name ({username}).', { username })}</span>
     </form>
   )
 }
@@ -71,7 +71,7 @@ function AvatarForm({ hasAvatar }: { hasAvatar: boolean }) {
             </Button>
           )}
         </div>
-        <span className="text-[12px] text-muted">{t('PNG, JPEG, WebP, AVIF or GIF, up to 10 MB. Without one, your initials are shown.')}</span>
+        <span className="text-xs text-muted">{t('PNG, JPEG, WebP, AVIF or GIF, up to 10 MB. Without one, your initials are shown.')}</span>
       </div>
       <AvatarCropper key={picked?.url} file={picked?.file ?? null} url={picked?.url ?? null} saving={setAvatar.isPending}
         onCancel={() => pick(undefined)}

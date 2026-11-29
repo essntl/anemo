@@ -73,7 +73,7 @@ export function ScheduleFields({ form, onChange, tz, preview, fewest = 5, option
           </Field>
         )}
       </div>
-      <div className="rounded-control bg-surface-2 px-3 py-2 text-[12.5px]" aria-live="polite">
+      <div className="rounded-control bg-surface-2 px-3 py-2 text-sm" aria-live="polite">
         {form.frequency === 'manual' ? (
           <span className="text-muted">{t('It runs when you press Run now, when an assistant starts it, or when one of its event triggers fires.')}</span>
         ) : preview.problem ? (

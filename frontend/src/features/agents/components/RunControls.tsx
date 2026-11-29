@@ -32,7 +32,7 @@ export function RunControls({ runId, status, pauseRequested, withMessage }: RunC
       <div className="flex flex-wrap items-center gap-2">
         {withMessage && (
           <Input value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('Optional: a message for the agent')}
-            className="h-8 min-w-48 flex-1 text-[13px]" onKeyDown={(e) => e.key === 'Enter' && go()} />
+            className="h-8 min-w-48 flex-1 text-sm" onKeyDown={(e) => e.key === 'Enter' && go()} />
         )}
         <Button size="sm" variant="primary" icon={<Play className="h-3.5 w-3.5" />} loading={resume.isPending} onClick={go}>
           {t('Resume')}
@@ -41,7 +41,7 @@ export function RunControls({ runId, status, pauseRequested, withMessage }: RunC
     )
   } else if (pauseRequested && status === 'running') {
     controls = (
-      <div className="flex items-center gap-2 text-[12px] text-muted">
+      <div className="flex items-center gap-2 text-xs text-muted">
         {t('Pausing after the current step…')}
         <Button size="sm" variant="ghost" loading={resume.isPending} onClick={() => resume.mutate({ runId })}>
           {t('Keep going')}
@@ -60,7 +60,7 @@ export function RunControls({ runId, status, pauseRequested, withMessage }: RunC
   return (
     <div className="flex flex-col gap-1">
       {controls}
-      {error && <span className="text-[12px] text-error">{errorMessage(error)}</span>}
+      {error && <span className="text-xs text-error">{errorMessage(error)}</span>}
     </div>
   )
 }

@@ -27,7 +27,7 @@ function ChooseDialog({ request }: { request: ChooseOptions & { resolve: (value:
   return (
     <Dialog open onOpenChange={(open) => !open && finish(null)} title={request.title} description={request.message}>
       {request.options.length === 0 ? (
-        <p className="text-[13px] text-muted">{request.empty ?? t('Nothing to choose from.')}</p>
+        <p className="text-sm text-muted">{request.empty ?? t('Nothing to choose from.')}</p>
       ) : (
         <ul className="-mx-2 flex max-h-[50dvh] flex-col gap-0.5 overflow-y-auto" role="listbox" aria-label={request.title}>
           {request.options.map((o) => (
@@ -36,8 +36,8 @@ function ChooseDialog({ request }: { request: ChooseOptions & { resolve: (value:
                 className="flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left hover:bg-surface-hover disabled:opacity-50 disabled:hover:bg-transparent">
                 {o.icon && <span className="shrink-0 text-muted [&>svg]:h-4 [&>svg]:w-4">{o.icon}</span>}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px]">{o.label}</span>
-                  {o.hint && <span className="block truncate text-[12px] text-muted">{o.hint}</span>}
+                  <span className="block truncate text-base">{o.label}</span>
+                  {o.hint && <span className="block truncate text-xs text-muted">{o.hint}</span>}
                 </span>
               </button>
             </li>
@@ -96,7 +96,7 @@ function AskDialog({ request }: { request: Exclude<Request, { kind: 'choose' }> 
       <form ref={formRef} onSubmit={submit} className="flex flex-col gap-5">
         {request.kind === 'prompt' && (
           <label className="flex flex-col gap-1.5">
-            {request.label && <span className="text-[13px] font-medium">{request.label}</span>}
+            {request.label && <span className="text-sm font-medium">{request.label}</span>}
             <Input ref={inputRef} value={value} placeholder={request.placeholder}
               onChange={(e) => setValue(e.target.value)} />
           </label>

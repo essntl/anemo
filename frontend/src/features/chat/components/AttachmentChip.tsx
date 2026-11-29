@@ -35,8 +35,8 @@ export function AttachmentChip({ name, size, kind, imageUrl, status = 'ready', e
         <FileIcon name={name} kind={kind} className="h-5 w-5 shrink-0 text-muted" />
       )}
       <div className="min-w-0">
-        <div className="truncate text-[12.5px] font-medium">{name}</div>
-        <div className={cn('flex items-center gap-1 text-[11px]', status === 'error' ? 'text-error' : 'text-muted')}>
+        <div className="truncate text-sm font-medium">{name}</div>
+        <div className={cn('flex items-center gap-1 text-xs', status === 'error' ? 'text-error' : 'text-muted')}>
           {status === 'uploading' && <Loader2 className="h-3 w-3 animate-spin" />}
           {status === 'error' && <AlertCircle className="h-3 w-3" />}
           {status === 'uploading' ? t('Uploading…') : status === 'error' ? (error ?? t('Failed')) : formatSize(size)}
@@ -48,7 +48,8 @@ export function AttachmentChip({ name, size, kind, imageUrl, status = 'ready', e
           type="button"
           aria-label={t('Remove {name}', { name })}
           onClick={onRemove}
-          className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-text text-bg group-hover:flex"
+          // Shown on hover; always on a touch screen, which has none.
+          className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-text text-bg touch-target group-hover:flex pointer-coarse:flex"
         >
           <X className="h-3 w-3" />
         </button>

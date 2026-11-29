@@ -61,13 +61,12 @@ export function PluginsSettingsPage() {
 
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <Puzzle className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">{t('Plugins')}</h2>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {t('Plugins add panels, pages, commands and more to Anemo. Each one runs in a closed box and can only do what you approved.')}
           </p>
         </div>
@@ -80,10 +79,10 @@ export function PluginsSettingsPage() {
             ? t('Every plugin is stopped. Turn this off to bring back the ones that were on.')
             : t('Stops every plugin at once: no panels, pages, commands, scripts or plugin tools. Each plugin keeps its own switch.')}
           checked={off} onCheckedChange={(next) => killSwitch.mutate(next)} />
-        {killSwitch.isError && <p className="px-(--card-x) pb-(--card-y) text-[12.5px] text-error">{errorMessage(killSwitch.error)}</p>}
+        {killSwitch.isError && <p className="px-(--card-x) pb-(--card-y) text-sm text-error">{errorMessage(killSwitch.error)}</p>}
       </Card>
 
-      {plugins.isError && <p className="text-[13px] text-error">{errorMessage(plugins.error)}</p>}
+      {plugins.isError && <p className="text-sm text-error">{errorMessage(plugins.error)}</p>}
       {plugins.isPending && (
         <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-(--card-gap)">
           {[0, 1].map((i) => <div key={i} className="h-[9.5rem] animate-pulse rounded-card bg-surface-2 motion-reduce:animate-none" />)}
@@ -96,7 +95,7 @@ export function PluginsSettingsPage() {
             <div className="mt-5 w-full max-w-md">
               <BundledList busyId={install.isPending && install.variables?.kind === 'bundled' ? install.variables.id : null}
                 onInstall={(id) => install.mutate({ kind: 'bundled', id }, { onSuccess: (installed) => setInstalling({ installed }) })} />
-              {install.isError && <p role="alert" className="mt-2 text-[12.5px] text-error">{errorMessage(install.error)}</p>}
+              {install.isError && <p role="alert" className="mt-2 text-sm text-error">{errorMessage(install.error)}</p>}
             </div>
           </EmptyState>
         </Card>

@@ -74,7 +74,7 @@ const BACKGROUNDS: { value: SketchBackground; label: string; icon: ReactNode }[]
 ]
 
 const BUTTON =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 [&_svg]:h-[18px] [&_svg]:w-[18px]'
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target [&_svg]:h-[18px] [&_svg]:w-[18px]'
 const ON = 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent'
 
 const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
@@ -112,7 +112,7 @@ function PanelButton({ label, title, active, trigger, children }: { label: strin
   )
 }
 
-const SectionTitle = ({ children }: { children: ReactNode }) => <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">{children}</div>
+const SectionTitle = ({ children }: { children: ReactNode }) => <div className="text-xs font-semibold uppercase tracking-wider text-muted">{children}</div>
 
 /** A round sample of a colour; "ink" is the theme's text colour. */
 function ColorDot({ color, className }: { color: string; className?: string }) {
@@ -133,7 +133,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
           return (
             <button key={swatch.color} type="button" role="radio" aria-checked={chosen} aria-label={t(swatch.label)} title={t(swatch.label)}
               onClick={() => onChange(swatch.color)}
-              className={cn('relative flex h-8 w-8 items-center justify-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10',
+              className={cn('relative flex h-8 w-8 items-center justify-center rounded-full pointer-coarse:h-10 pointer-coarse:w-10 touch-target',
                 chosen ? 'ring-2 ring-accent ring-offset-2 ring-offset-card' : 'hover:scale-110 transition-transform')}>
               <ColorDot color={swatch.color} className="h-6 w-6" />
               {chosen && <Check aria-hidden className="absolute h-3.5 w-3.5 text-white mix-blend-difference" strokeWidth={3} />}
@@ -141,9 +141,9 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
           )
         })}
       </div>
-      <label className="flex items-center gap-2 text-[13px] text-muted">
+      <label className="flex items-center gap-2 text-sm text-muted">
         <input type="color" aria-label={t('Your own colour')} value={custom ? value : '#1c7ed6'} onChange={(e) => onChange(e.target.value.toLowerCase())}
-          className={cn('color-input h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10', custom && 'ring-2 ring-accent ring-offset-2 ring-offset-card')} />
+          className={cn('color-input h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', custom && 'ring-2 ring-accent ring-offset-2 ring-offset-card')} />
         {t('Your own colour')}
       </label>
     </div>
@@ -193,7 +193,7 @@ function SheetPanel({ sheet, onSheet, fingerDraws, onFingerDraws }: Pick<SketchT
           options={[{ value: 'infinite', label: t('Endless sheet') }, { value: 'pages', label: t('Pages') }]} />
       </div>
       {sheet.layout === 'pages' && (
-        <div className="flex items-center justify-between gap-2 text-[13px]">
+        <div className="flex items-center justify-between gap-2 text-sm">
           <span className="text-muted">{plural(sheet.pages, '{n} page', '{n} pages')}</span>
           <div className="flex items-center gap-1">
             <button type="button" className={BUTTON} aria-label={t('Remove the last page')} title={t('Remove the last page')}
@@ -212,7 +212,7 @@ function SheetPanel({ sheet, onSheet, fingerDraws, onFingerDraws }: Pick<SketchT
         <Segmented<SketchBackground> label={t('Background')} size="sm" className="w-full" value={sheet.background} onChange={(background) => onSheet({ background })}
           options={BACKGROUNDS.map((b) => ({ value: b.value, label: b.icon, ariaLabel: t(b.label) }))} />
       </div>
-      <label className="flex items-center justify-between gap-3 text-[13px]">
+      <label className="flex items-center justify-between gap-3 text-sm">
         <span className="flex items-center gap-2"><Pointer aria-hidden className="h-4 w-4 text-muted" />{t('Draw with finger')}</span>
         <Switch checked={fingerDraws} onChange={onFingerDraws} label={t('Draw with finger')} />
       </label>
@@ -235,7 +235,7 @@ export function SketchToolbar(props: SketchToolbarProps) {
         <div className="grid grid-cols-4 gap-1">
           {SHAPE_TOOLS.map((info) => <ToolButton key={info.id} info={info} active={tool === info.id} onClick={() => onTool(info.id)} />)}
         </div>
-        <p className="text-[12px] text-muted">{t('Hold Shift for a square, a circle or a line at 45°.')}</p>
+        <p className="text-xs text-muted">{t('Hold Shift for a square, a circle or a line at 45°.')}</p>
       </PanelButton>
       {LAST_TOOLS.map((info) => <ToolButton key={info.id} info={info} active={tool === info.id} onClick={() => onTool(info.id)} />)}
       {hasStyle && (

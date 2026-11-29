@@ -28,7 +28,7 @@ export function IslandSettingsPage() {
         description={t('Plugins can show a short status in the Dynamic Island and flash a brief alert, never with a sound and at most once a minute. A running timer or music comes first.')} />
       <CardBody>
         {activities.length === 0 ? (
-          <p className="text-[13px] text-muted">{t('No plugin you have switched on shows anything in the Island.')}</p>
+          <p className="text-sm text-muted">{t('No plugin you have switched on shows anything in the Island.')}</p>
         ) : (
           <SettingRows>
             {activities.map((ui) => (

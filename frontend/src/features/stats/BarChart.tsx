@@ -36,7 +36,7 @@ export function BarChart({ data, height = 180, goal, format = formatMinutes, cla
   return (
     <div className={cn('relative', className)} role="img" aria-label={t('{bars}. Total {total}.', { bars: data.map((d) => `${d.label}: ${format(d.value)}`).join(', '), total: format(total) })}>
       <div className="flex gap-2" aria-hidden>
-        <div className="relative w-8 shrink-0 text-right text-[10.5px] text-muted tabular-nums" style={{ height }}>
+        <div className="relative w-8 shrink-0 text-right text-xs text-muted tabular-nums" style={{ height }}>
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${(1 - t / top) * 100}%` }}>{tick(t)}</span>
           ))}
@@ -59,15 +59,15 @@ export function BarChart({ data, height = 180, goal, format = formatMinutes, cla
           {hover !== null && (
             <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-control border border-border bg-card px-2.5 py-1 text-center shadow-float"
               style={{ left: `${((hover + 0.5) / data.length) * 100}%` }}>
-              <div className="text-[11px] text-muted">{data[hover].label}</div>
-              <div className="text-[13px] font-semibold tabular-nums">{format(data[hover].value)}</div>
+              <div className="text-xs text-muted">{data[hover].label}</div>
+              <div className="text-sm font-semibold tabular-nums">{format(data[hover].value)}</div>
             </div>
           )}
         </div>
       </div>
       <div className="ml-10 mt-1.5 flex gap-[3px]" aria-hidden>
         {data.map((d, i) => (
-          <span key={d.key} className={cn('flex-1 text-center text-[10.5px] text-muted', d.highlight && 'font-semibold text-text')}>
+          <span key={d.key} className={cn('flex-1 text-center text-xs text-muted', d.highlight && 'font-semibold text-text')}>
             {data.length > 16 && i % 2 === 1 ? '' : d.short}
           </span>
         ))}

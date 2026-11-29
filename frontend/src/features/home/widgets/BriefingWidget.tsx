@@ -30,20 +30,20 @@ export function BriefingWidget({ item, onChoose }: { item: WidgetLayout; onChoos
       </WidgetHeader>
       <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 pb-4', item.h === 1 && 'max-h-40')}>
         {automations.isSuccess && automations.data.length === 0 ? (
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {rich('No automations yet. <a>Make one</a>, for example a morning briefing, and show its latest answer here.', { a: (c) => <Link to="/automations" className="font-medium text-accent hover:underline">{c}</Link> })}
           </p>
         ) : !chosen ? (
-          <p className="text-[13px] text-muted">{t("Choose which automation's latest answer to show.")}</p>
+          <p className="text-sm text-muted">{t("Choose which automation's latest answer to show.")}</p>
         ) : !chosen.last_run_id ? (
-          <p className="text-[13px] text-muted">{chosen.next_run_at ? t("It hasn't run yet. Next run: {when}.", { when: formatWhen(chosen.next_run_at) }) : t("It hasn't run yet. Next run: not scheduled.")}</p>
+          <p className="text-sm text-muted">{chosen.next_run_at ? t("It hasn't run yet. Next run: {when}.", { when: formatWhen(chosen.next_run_at) }) : t("It hasn't run yet. Next run: not scheduled.")}</p>
         ) : answer ? (
           <>
-            <p className="mb-1 text-[11.5px] text-muted">{run.data?.ended_at ? formatWhen(run.data.ended_at) : ''}</p>
-            <div className="[&_.markdown]:text-[13px] [&_.markdown]:leading-6"><Markdown text={answer} /></div>
+            <p className="mb-1 text-xs text-muted">{run.data?.ended_at ? formatWhen(run.data.ended_at) : ''}</p>
+            <div className="[&_.markdown]:text-sm [&_.markdown]:leading-6"><Markdown text={answer} /></div>
           </>
         ) : run.isSuccess ? (
-          <p className="text-[13px] text-muted">{t('The last run gave no answer.')}</p>
+          <p className="text-sm text-muted">{t('The last run gave no answer.')}</p>
         ) : null}
       </div>
     </>

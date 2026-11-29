@@ -3,6 +3,7 @@
  * (time, tokens, cost), and the activity timeline with the final answer.
  * While the run is active it follows the live event stream.
  */
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -27,8 +28,8 @@ import { RunStatusBadge } from '../components/RunStatusBadge'
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-subtle">{label}</div>
-      <div className="mt-0.5 text-[13.5px]">{children}</div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-subtle">{label}</div>
+      <div className="mt-0.5 text-base">{children}</div>
     </div>
   )
 }
@@ -61,7 +62,7 @@ export function RunDetailPage() {
     void qc.invalidateQueries({ queryKey: runsSummaryKey })
   }, onEvent)
 
-  if (run.isError) return <p className="p-8 text-[13px] text-error">{errorMessage(run.error)}</p>
+  if (run.isError) return <p className="p-8 text-sm text-error">{errorMessage(run.error)}</p>
   if (!data) return null
 
   const stop = async () => {
@@ -77,28 +78,28 @@ export function RunDetailPage() {
   const limits = data.limits as { max_steps?: number; max_runtime_s?: number } | null
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
+    <PageBody>
       <PageHeader title={t('Run')} />
-      <Link to="/runs" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-text">
+      <Link to="/runs" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
         <ArrowLeft className="h-4 w-4" /> {t('Runs')}
       </Link>
 
       <div className="flex flex-wrap items-center gap-2">
         <RunStatusBadge status={data.status} />
-        <span className="text-[12px] text-muted">{formatWhen(data.created_at)}</span>
+        <span className="text-xs text-muted">{formatWhen(data.created_at)}</span>
         {data.parent_run_id && (
-          <Link to={`/runs/${data.parent_run_id}`} className="text-[12px] text-accent hover:underline">
+          <Link to={`/runs/${data.parent_run_id}`} className="text-xs text-accent hover:underline">
             {t('Sub-agent of another run')}
           </Link>
         )}
         {origin?.source === 'voice' && (
-          <span className="inline-flex items-center gap-1 text-[12px] text-muted">
+          <span className="inline-flex items-center gap-1 text-xs text-muted">
             <Mic className="h-3.5 w-3.5" />
             {origin.device_name ? t('Asked by voice from {phone}', { phone: origin.device_name }) : t('Asked by voice')}
           </span>
         )}
       </div>
-      <h2 className="mt-2 whitespace-pre-wrap break-words text-lg font-semibold">{data.request || t('(no request)')}</h2>
+      <h2 className="mt-2 whitespace-pre-wrap break-words text-xl font-semibold">{data.request || t('(no request)')}</h2>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {data.kind === 'agent' && (
@@ -111,7 +112,7 @@ export function RunDetailPage() {
         )}
         {data.conversation_id && (
           <Link to={`/c/${data.conversation_id}`}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] text-muted hover:bg-surface-hover hover:text-text">
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-surface-hover hover:text-text">
             <MessageSquare className="h-3.5 w-3.5" /> {data.conversation_title ?? t('Open conversation')}
           </Link>
         )}
@@ -141,18 +142,18 @@ export function RunDetailPage() {
       </Card>
 
       {data.error?.message != null && (
-        <p className="mt-4 rounded-xl bg-error/10 px-3 py-2 text-[13px] text-error">{String(data.error.message)}</p>
+        <p className="mt-4 rounded-xl bg-error/10 px-3 py-2 text-sm text-error">{String(data.error.message)}</p>
       )}
 
       {data.memories_used.length > 0 && (
-        <details className="mt-4 rounded-xl border border-border bg-surface-2/50 px-3 py-2 text-[13px]">
-          <summary className="cursor-pointer text-[12.5px] font-medium text-muted hover:text-text">
+        <details className="mt-4 rounded-xl border border-border bg-surface-2/50 px-3 py-2 text-sm">
+          <summary className="cursor-pointer text-sm font-medium text-muted hover:text-text">
             {plural(data.memories_used.length, '{n} memory in context', '{n} memories in context')}
           </summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {data.memories_used.map((m) => <li key={m.id}>{m.content}</li>)}
           </ul>
-          <Link to="/memory" className="mt-2 inline-block text-[12.5px] text-accent hover:underline">{t('Manage memories')}</Link>
+          <Link to="/memory" className="mt-2 inline-block text-sm text-accent hover:underline">{t('Manage memories')}</Link>
         </details>
       )}
 
@@ -160,11 +161,11 @@ export function RunDetailPage() {
         {data.kind === 'agent' && <RunActivity runId={runId} live={active} />}
         {answer ? (
           <div className="mt-2">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t('Answer')}</div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Answer')}</div>
             <Markdown text={answer} />
           </div>
         ) : null}
       </div>
-    </div>
+    </PageBody>
   )
 }

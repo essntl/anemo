@@ -46,7 +46,7 @@ function actorSentence(actor: Actor, verb: 'created' | 'changed'): ReactNode {
 export function ActorLine({ created, updated, className }: { created?: Actor | null; updated?: Actor | null; className?: string }) {
   if (!created && !updated) return null
   return (
-    <p className={cn('text-[12px] text-muted', className)}>
+    <p className={cn('text-xs text-muted', className)}>
       {created && actorSentence(created, 'created')}
       {updated && updated.ref !== created?.ref && <> {actorSentence(updated, 'changed')}</>}
     </p>
@@ -61,7 +61,7 @@ export function SourceBadge({ item, className }: { item: Synced; className?: str
   if (!isSynced(item)) return null
   const name = item.source ?? t('Synced')
   const title = item.source ? t('Synced from {source}', { source: item.source }) : t('Synced from an outside system')
-  const look = cn('inline-flex max-w-40 items-center gap-1 rounded-full bg-surface-2 px-1.5 py-px text-[11px] font-medium text-muted', className)
+  const look = cn('inline-flex max-w-40 items-center gap-1 rounded-full bg-surface-2 px-1.5 py-px text-xs font-medium text-muted', className)
   if (!item.source_url) {
     return <span className={look} title={title}><RefreshCw aria-hidden className="h-2.5 w-2.5 shrink-0" /><span className="truncate">{name}</span></span>
   }
@@ -90,12 +90,12 @@ export function SourceDetails({ item, detaching, onDetach }: { item: Synced; det
     if (ok) onDetach()
   }
   return (
-    <section aria-label={t('Where it comes from')} className="flex flex-col gap-1.5 rounded-control border border-border p-3 text-[12.5px]">
+    <section aria-label={t('Where it comes from')} className="flex flex-col gap-1.5 rounded-control border border-border p-3 text-sm">
       <div className="flex items-center gap-2">
         <span className="font-medium">{t('Where it comes from')}</span>
         <SourceBadge item={item} />
       </div>
-      {item.external_key && <p className="break-all font-mono text-[11.5px] text-muted">{item.external_key}</p>}
+      {item.external_key && <p className="break-all font-mono text-xs text-muted">{item.external_key}</p>}
       {item.synced_at && <p className="text-muted">{t('Last synced {when}', { when: formatWhen(item.synced_at) })}</p>}
       {item.edited_by_user_at && <p className="text-muted">{t('You changed it by hand {when}', { when: formatWhen(item.edited_by_user_at) })}</p>}
       <Button variant="ghost" size="sm" className="-ml-2 self-start" icon={<Unlink className="h-3.5 w-3.5" />} loading={detaching} onClick={() => void detach()}>

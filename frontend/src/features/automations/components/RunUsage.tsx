@@ -16,15 +16,15 @@ export function RunUsageLine({ run }: { run: AutomationRun }) {
   if (!text) return null
   return (
     <>
-      <span className="shrink-0 text-[12px] tabular-nums text-muted" title={usageTitle(run.usage!)}>{text}</span>
+      <span className="shrink-0 text-xs tabular-nums text-muted" title={usageTitle(run.usage!)}>{text}</span>
       {subagents.length > 0 && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-          className="text-[12px] text-accent hover:underline">
+          className="text-xs text-accent hover:underline">
           {plural(subagents.length, '{n} sub-agent', '{n} sub-agents')}
         </button>
       )}
       {open && (
-        <ul className="flex basis-full flex-col gap-0.5 pl-34 text-[12.5px] text-muted max-md:pl-2" aria-label={t('Sub-agents')}>
+        <ul className="flex basis-full flex-col gap-0.5 pl-34 text-sm text-muted max-md:pl-2" aria-label={t('Sub-agents')}>
           {subagents.map((s) => (
             <li key={s.run_id} className={cn('flex min-w-0 items-center gap-2', s.depth > 1 && 'pl-4')}>
               <RunStatusBadge status={s.status} />
@@ -47,7 +47,7 @@ export function UsageTotals({ automationId }: { automationId: string }) {
   const mine = usage.data?.find((u) => u.automation_id === automationId)
   const text = mine ? usageText(mine.usage) : null
   return (
-    <div className="mb-1.5 flex flex-wrap items-center gap-2 px-2 text-[12.5px] text-muted">
+    <div className="mb-1.5 flex flex-wrap items-center gap-2 px-2 text-sm text-muted">
       <div role="group" aria-label={t('Period')} className="flex gap-0.5">
         {PERIODS.map((d) => (
           <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}

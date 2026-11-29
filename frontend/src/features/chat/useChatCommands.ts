@@ -41,7 +41,6 @@ export function useChatCommands(s: ChatCommandState): CommandHost {
   const branch = useBranch()
   const regenerate = useRegenerate()
   const setProjectId = useProjectStore((p) => p.setProjectId)
-  const setView = useProjectStore((p) => p.setView)
   const conv = s.conversation
   const chatModels = models.filter((m) => m.enabled && m.provider_enabled && m.capabilities.chat !== false)
   const current = chatModels.find((m) => m.id === (s.modelId ?? s.defaultModelId))
@@ -111,8 +110,7 @@ export function useChatCommands(s: ChatCommandState): CommandHost {
         return t('Renamed')
       case 'new':
         // The same project, model and mode (the new chat page reads them from the route state).
-        if (conv?.project_id) setProjectId(conv.project_id)
-        else setView('uncategorized')
+        setProjectId(conv?.project_id ?? null, 'chats')
         void navigate('/', { state: { modelId: s.modelId, mode: s.mode, profileId: s.profileId } })
         return
       case 'branch': {

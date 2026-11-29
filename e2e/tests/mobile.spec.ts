@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { FakeComputer, jobId } from './fakeDevice'
-import { answerPrompt, confirmWith, fakeModels, login, openMessageBox, pickModel, recordAnimations, removeTrack, signOutAfterEach, startMusic, useHomeLayout, ignoreAppEvents } from './helpers'
+import { answerPrompt, confirmWith, fakeModels, login, openMessageBox, pickModel, recordAnimations, removeTrack, signOutAfterEach, startMusic, useHomeLayout, useNavigationLock, ignoreAppEvents } from './helpers'
 
 /*
  * Phone layout and installable-app checks. Runs in the "mobile" project
@@ -46,18 +46,18 @@ const SCREENS = [
   '/settings/advanced',
 ]
 
-/**
- * Opens the menu drawer the way a phone does where the tab bar shows (there is no menu
- * button on those pages): a swipe from the left, here across the top bar.
- */
-async function openMenu(page: Page) {
-  // Right after a page load the app may not be listening yet: wait for its tab bar, and
-  // swipe again if the first one came too early.
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  await expect(async () => {
-    await swipe(page, 60, 320, 24)
-    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible({ timeout: 1500 })
-  }).toPass({ timeout: 15_000 })
+type Navigation = { pinned: string[]; more: string[]; off: string[]; phone_tabs: string[] }
+
+async function navigationOf(page: Page): Promise<Navigation> {
+  return (await (await page.request.get('/api/settings')).json()).navigation as Navigation
+}
+
+/** The tab bar's items from left to right: a tab's name, or "+" for the new chat. */
+async function tabBar(page: Page): Promise<string[]> {
+  const bar = page.getByRole('navigation', { name: 'Main' })
+  await expect(bar).toBeVisible()
+  return bar.locator('a, button').evaluateAll((els) =>
+    els.map((el) => (el.getAttribute('aria-label') === 'New chat' ? '+' : (el.textContent ?? '').replace(/^\d+\+?/, '').trim())))
 }
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -133,7 +133,9 @@ test('the Inbox fits a phone with long titles in running jobs and wake-ups', asy
 
     await page.goto('/notifications')
     const running = page.getByRole('region', { name: /In progress/ })
-    const job = running.getByRole('link', { name: new RegExp(`Follow-up ${s}`) })
+    // By its computer: the row's title becomes the background model's short title once it
+    // answers (spec 28 §5), the long prompt until then.
+    const job = running.getByRole('link', { name: new RegExp(`rather long name ${s}`) })
     const wake = running.getByRole('link', { name: new RegExp(`Token-costs ${s}`) })
     const list = page.getByRole('region', { name: /Notifications/ })
     await expect(job).toBeVisible()
@@ -152,8 +154,10 @@ test('the Inbox fits a phone with long titles in running jobs and wake-ups', asy
       }
 
       // A title takes two lines at most, the line under it one; both are there in full to read.
-      for (const [card, title] of [[job, jobTitle], [wake, chatTitle]] as const) {
-        const heading = card.getByTitle(title, { exact: true })
+      for (const card of [job, wake]) {
+        // The title line (the job's may already be its short title, so not found by its text).
+        const heading = card.locator('span.line-clamp-2').first()
+        await expect(heading).toHaveAttribute('title', (await heading.textContent())!)
         expect(await heading.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeLessThanOrEqual(2.1)
         const under = card.locator('span.truncate')
         expect(await under.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
@@ -199,104 +203,187 @@ test('the Inbox fits a phone with long titles in running jobs and wake-ups', asy
   }
 })
 
-test('the menu drawer opens, navigates and closes', async ({ page }) => {
+test('the tab bar: Home, Chats, the new chat, Tasks and More lead there; dialogs are sheets', async ({ page }) => {
   const seen = await recordAnimations(page)
   await login(page)
-  // The desktop sidebar is hidden; the drawer holds the navigation.
-  await expect(page.getByRole('link', { name: 'Files', exact: true })).toBeHidden()
-  // With the tab bar on screen the top bar has no menu button: a swipe opens the menu.
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0)
-  await openMenu(page)
-  const drawer = page.getByRole('dialog', { name: 'Menu' })
-  await expect(drawer).toBeVisible()
-  // Most of the menu is chats: Notifications and Settings are header icons, the pages one bar.
-  const box = (await drawer.locator('aside').boundingBox())!
-  const list = (await drawer.getByLabel('Chats', { exact: true }).boundingBox())!
-  expect(list.height / box.height).toBeGreaterThan(0.55)
-  await expect(drawer.getByRole('link', { name: 'Inbox' })).toBeVisible()
-  await expect(drawer.getByRole('button', { name: /^Showing / })).toBeVisible()
-  // The pages are under the chats, folded into a bar that opens as a card.
-  await drawer.getByRole('button', { name: /^Pages/ }).click()
-  await page.getByRole('dialog', { name: 'Pages' }).getByRole('link', { name: 'Files', exact: true }).click()
-  await expect(page).toHaveURL(/\/files/)
-  await expect(drawer).toBeHidden()
+  await useNavigationLock()
+  const before = await navigationOf(page)
+  try {
+    await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
+    await page.goto('/home')
+    const bar = page.getByRole('navigation', { name: 'Main' })
+    await expect.poll(() => tabBar(page)).toEqual(['Home', 'Chats', '+', 'Tasks', 'More'])
+    // Slim, along the bottom edge; no menu drawer any more.
+    const box = (await bar.boundingBox())!
+    expect(box.height).toBeLessThanOrEqual(60)
+    expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height)
+    await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0)
+    await expect(bar.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 
-  // Closing slides it back out instead of making it vanish.
-  await openMenu(page)
-  await page.getByRole('button', { name: 'Close menu' }).click()
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
-  expect(await seen()).toContain('drawer-out')
+    await bar.getByRole('link', { name: 'Tasks' }).tap()
+    await expect(page).toHaveURL(/\/tasks$/)
+    await expect(bar.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page')
+    await bar.getByRole('link', { name: 'Chats' }).tap()
+    await expect(page).toHaveURL(/\/chats$/)
+    await expect(bar.getByRole('link', { name: 'Chats' })).toHaveAttribute('aria-current', 'page')
+    await bar.getByRole('link', { name: 'New chat' }).tap()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(bar.getByRole('link', { name: 'New chat' })).toHaveAttribute('aria-current', 'page')
+    // A page that is no tab is More's.
+    await page.goto('/files')
+    await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page')
 
-  // Dialogs are bottom sheets on a phone: they slide down when closed.
-  await page.goto('/tasks')
-  await page.getByRole('button', { name: 'New task' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect(await seen()).toEqual(expect.arrayContaining(['sheet-in', 'sheet-out']))
+    // Dialogs are bottom sheets on a phone: they slide down when closed.
+    await page.goto('/tasks')
+    await page.getByRole('button', { name: 'New task' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await seen()).toEqual(expect.arrayContaining(['sheet-in', 'sheet-out']))
+  } finally {
+    await page.request.put('/api/settings/navigation', { data: before })
+  }
 })
 
-test('the pages bar grows into a card in the middle, and folds back', async ({ page }) => {
+test('More is every other page in a sheet: a tile goes there, Edit tabs leads to Settings > Pages', async ({ page }) => {
   await login(page)
-  await page.goto('/tasks')
-  await openMenu(page)
-  const drawer = page.getByRole('dialog', { name: 'Menu' })
-  // The bar says which page you are on.
-  const bar = drawer.getByRole('button', { name: 'Pages, on Tasks' })
-  await expect(bar).toBeVisible()
+  await useNavigationLock()
+  const before = await navigationOf(page)
+  try {
+    await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
+    await page.goto('/tasks')
+    const bar = page.getByRole('navigation', { name: 'Main' })
+    const sheet = page.getByRole('dialog', { name: 'More' })
+    await bar.getByRole('button', { name: 'More' }).tap()
+    await expect(sheet).toBeVisible()
+    // Once it has slid in.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    // A search field first, then every page that is not a tab, four a row.
+    await expect(sheet.getByRole('textbox', { name: 'Search' })).toBeVisible()
+    const pages = sheet.getByRole('region', { name: 'All pages' })
+    await expect(pages.getByRole('link', { name: /Inbox/ })).toBeVisible()
+    await expect(pages.getByRole('link', { name: 'Settings', exact: true })).toBeAttached()
+    await expect(pages.getByRole('link', { name: 'Tasks', exact: true })).toHaveCount(0)
+    const tiles = await pages.locator('a[title]').evaluateAll((els) => els.slice(0, 5).map((e) => Math.round(e.getBoundingClientRect().y)))
+    expect(new Set(tiles.slice(0, 4)).size).toBe(1)
+    expect(tiles[4]).toBeGreaterThan(tiles[0])
+    // It sits along the bottom edge, inside the screen.
+    const box = (await sheet.boundingBox())!
+    expect(Math.round(box.y + box.height)).toBeLessThanOrEqual(page.viewportSize()!.height)
+    expect(box.y).toBeGreaterThanOrEqual(0)
 
-  await bar.click()
-  const card = page.getByRole('dialog', { name: 'Pages' })
-  await expect(card.getByRole('link')).toHaveCount(14)
-  // Once grown, it sits in the middle of the screen, not in the menu.
-  const view = page.viewportSize()!
-  await expect.poll(async () => {
-    const r = (await card.boundingBox())!
-    return Math.abs(r.x + r.width / 2 - view.width / 2) + Math.abs(r.y + r.height / 2 - view.height / 2)
-  }).toBeLessThan(4)
-  await expect(card.getByRole('link', { name: 'Tasks', exact: true })).toHaveAttribute('aria-current', 'page')
+    // A tile goes to its page and the sheet goes away; More is then the current tab.
+    await pages.getByRole('link', { name: 'Calendar', exact: true }).tap()
+    await expect(page).toHaveURL(/\/calendar/)
+    await expect(sheet).toBeHidden()
+    await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page')
 
-  // Esc and a tap outside fold it back; the menu stays open.
-  await page.keyboard.press('Escape')
-  await expect(card).toBeHidden()
-  await expect(drawer).toBeVisible()
-  await bar.click()
-  await page.mouse.click(view.width - 8, 12)
-  await expect(card).toBeHidden()
-  await expect(drawer).toBeVisible()
-
-  // Closed again before it has finished growing, a few times in a row: nothing is left
-  // behind that would block the screen.
-  for (const close of ['Escape', 'tap', 'Escape', 'tap']) {
-    await bar.click()
-    if (close === 'Escape') await page.keyboard.press('Escape')
-    else await page.mouse.click(view.width - 8, 12)
-    await expect(card).toHaveCount(0)
+    // Edit tabs: Settings > Pages, at the phone's tabs.
+    await bar.getByRole('button', { name: 'More' }).tap()
+    await sheet.getByRole('link', { name: 'Edit tabs' }).tap()
+    await expect(page).toHaveURL(/\/settings\/pages#phone-tabs$/)
+    await expect(page.getByRole('list', { name: 'Phone tabs' })).toBeInViewport()
+  } finally {
+    await page.request.put('/api/settings/navigation', { data: before })
   }
-  await expect(drawer).toBeVisible()
+})
 
-  // Tapping a page goes there and closes everything.
-  await bar.click()
-  await card.getByRole('link', { name: 'Calendar', exact: true }).click()
-  await expect(page).toHaveURL(/\/calendar/)
-  await expect(drawer).toBeHidden()
-  await expect(card).toBeHidden()
+test('the phone tabs are chosen in Settings > Pages, and the bar follows', async ({ page }) => {
+  await login(page)
+  await useNavigationLock()
+  const before = await navigationOf(page)
+  try {
+    await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
+    await page.goto('/settings/pages#phone-tabs')
+    // A slot's list is long: its last options sit under the list's scroll button, which
+    // scrolls the list as a tap lands (on GitHub a tap meant for More chose Activity). The
+    // keyboard picks by name: open the slot, type the start of the page's name, Enter.
+    const choose = async (slot: string, page_: string) => {
+      await page.getByRole('combobox', { name: slot }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('listbox')).toBeVisible()
+      await page.keyboard.type(page_)
+      await expect(page.getByRole('option', { name: page_, exact: true })).toHaveAttribute('data-highlighted', '')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+    }
+    // Tab 3: Calendar instead of Tasks.
+    await choose('Tab 3', 'Calendar')
+    await expect.poll(async () => (await navigationOf(page)).phone_tabs).toEqual(['home', 'chats', 'calendar', 'more'])
+    await page.goto('/home')
+    // (once the settings have loaded: until then the bar has the default tabs)
+    await expect.poll(() => tabBar(page)).toEqual(['Home', 'Chats', '+', 'Calendar', 'More'])
+
+    // More can move (choosing it in another slot swaps the two), never go.
+    await page.goto('/settings/pages#phone-tabs')
+    await choose('Tab 1', 'More')
+    await expect.poll(async () => (await navigationOf(page)).phone_tabs).toEqual(['more', 'chats', 'calendar', 'home'])
+    await expect.poll(() => tabBar(page)).toEqual(['More', 'Chats', '+', 'Calendar', 'Home'])
+  } finally {
+    await page.request.put('/api/settings/navigation', { data: before })
+  }
+})
+
+test('Chats on a phone: the list full screen; a chat opens over it and back returns to it', async ({ page }) => {
+  await login(page)
+  const title = `E2E phone list ${Math.random().toString(36).slice(2, 8)}`
+  const chat = (await (await page.request.post('/api/conversations', { data: { title } })).json()) as { id: string }
+  try {
+    await page.goto('/home')
+    const bar = page.getByRole('navigation', { name: 'Main' })
+    await bar.getByRole('link', { name: 'Chats' }).tap()
+    await expect(page).toHaveURL(/\/chats$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Chats' })).toBeVisible()
+    // The chats in day groups, each a row with its time.
+    const row = page.getByRole('region', { name: 'Today' }).getByRole('link', { name: new RegExp(title) })
+    await expect(row).toHaveText(new RegExp(`${title}\\s*\\d{1,2}:\\d{2}`))
+
+    await row.tap()
+    await expect(page).toHaveURL(new RegExp(`/c/${chat.id}$`))
+    // The chat has the screen: no tab bar, a back button instead of a menu.
+    await expect(bar).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Back', exact: true }).tap()
+    await expect(page).toHaveURL(/\/chats$/)
+    // It went back (no new entry): one more back is Home.
+    await page.goBack()
+    await expect(page).toHaveURL(/\/home$/)
+
+    // The system's back (Android, a swipe) is plain history, too.
+    await page.goForward()
+    await expect(page).toHaveURL(/\/chats$/)
+    await row.tap()
+    await expect(page).toHaveURL(new RegExp(`/c/${chat.id}$`))
+    await page.goBack()
+    await expect(page).toHaveURL(/\/chats$/)
+    await expect(row).toBeVisible()
+
+    // Opened from elsewhere (a link straight to it), back leads to the list.
+    await page.goto(`/c/${chat.id}`)
+    await page.getByRole('link', { name: 'Back', exact: true }).tap()
+    await expect(page).toHaveURL(/\/chats$/)
+
+    // The All chats page (filters, archive, several at once) is behind the ⋯ menu.
+    await page.getByRole('button', { name: 'Page actions' }).tap()
+    await page.getByRole('button', { name: 'Select and manage chats' }).tap()
+    await expect(page).toHaveURL(/\/chats\?all=1$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'All chats' })).toBeVisible()
+  } finally {
+    await page.request.delete(`/api/conversations/${chat.id}`)
+  }
 })
 
 test("a chat's menu low in the list is a sheet that fits on the screen", async ({ page }) => {
   await login(page)
   const ids: string[] = []
   try {
-    // Enough chats that the last one sits at the bottom of the menu.
+    // Enough chats that the first one made sits low in the list.
     for (let n = 0; n < 12; n++) {
       const c = (await (await page.request.post('/api/conversations', { data: { title: `E2E sheet ${n}` } })).json()) as { id: string }
       ids.push(c.id)
     }
-    await page.goto('/tasks')
-    await openMenu(page)
-    const drawer = page.getByRole('dialog', { name: 'Menu' })
-    const last = drawer.getByRole('button', { name: /^Actions for / }).last()
+    await page.goto('/chats?all=1')
+    const last = page.getByRole('button', { name: 'Actions for E2E sheet 0' }).first()
     await last.scrollIntoViewIfNeeded()
     await last.click()
     const sheet = page.getByRole('dialog', { name: /^Actions for / })
@@ -308,26 +395,14 @@ test("a chat's menu low in the list is a sheet that fits on the screen", async (
       return r.y >= 0 && Math.round(r.y + r.height) <= view.height && r.x >= 0 && Math.round(r.x + r.width) <= view.width
     }).toBe(true)
     await expect(sheet.getByRole('button', { name: 'Delete' })).toBeInViewport()
-    // A tap above it puts it away; the menu stays.
+    // A tap above it puts it away; the page stays.
     await page.mouse.click(view.width / 2, 20)
     await expect(sheet).toBeHidden()
-    await expect(drawer).toBeVisible()
+    await expect(page).toHaveURL(/\/chats\?all=1$/)
   } finally {
     for (const id of ids) await page.request.delete(`/api/conversations/${id}`)
   }
 })
-
-/** A quick one-finger swipe along a horizontal line, as real touch events. */
-async function swipe(page: Page, fromX: number, toX: number, y: number) {
-  const cdp = await page.context().newCDPSession(page)
-  const at = (x: number) => ({ touchPoints: [{ x, y }] })
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...at(fromX) })
-  for (const part of [0.25, 0.5, 0.75, 1]) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...at(fromX + (toX - fromX) * part) })
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await cdp.detach()
-}
 
 /** A finger that goes down at (x, fromY) and moves straight to toY before it lifts. */
 async function pull(page: Page, x: number, fromY: number, toY: number) {
@@ -370,12 +445,6 @@ test('a bottom sheet pulls down to close, and back closes what is open instead o
   await expect(more).toBeHidden()
   await expect(page).toHaveURL(/\/tasks$/)
 
-  // The menu drawer too.
-  await openMenu(page)
-  await page.goBack()
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
-  await expect(page).toHaveURL(/\/tasks$/)
-
   // A page opened from the sheet: back returns to where the sheet was opened, in one step.
   await openMore()
   await more.getByRole('link', { name: 'Projects', exact: true }).tap()
@@ -383,25 +452,6 @@ test('a bottom sheet pulls down to close, and back closes what is open instead o
   await page.goBack()
   await expect(page).toHaveURL(/\/tasks$/)
   await expect(more).toBeHidden()
-})
-
-test('swiping opens and closes the menu, but not from a text field', async ({ page }) => {
-  await login(page)
-  await page.goto('/tasks')
-  const drawer = page.getByRole('dialog', { name: 'Menu' })
-  const field = await page.getByLabel('Add a task').boundingBox()
-
-  // Starting on a text field moves the cursor there, not the menu.
-  await swipe(page, field!.x + 20, field!.x + 260, field!.y + field!.height / 2)
-  await expect(drawer).toBeHidden()
-  // Scrolling down the page is not a swipe either.
-  await swipe(page, 200, 200, 600)
-  await expect(drawer).toBeHidden()
-
-  await swipe(page, 60, 320, 600)
-  await expect(drawer).toBeVisible()
-  await swipe(page, 300, 40, 600)
-  await expect(drawer).toBeHidden()
 })
 
 test('adding models: capability tags are behind one button per model', async ({ page }) => {
@@ -484,10 +534,13 @@ test('files: open a file full screen, go back, and use the row menu', async ({ p
   const folder = `e2e-m-${Date.now()}`
   try {
     await page.goto('/files')
-    await page.getByRole('button', { name: 'Folder', exact: true }).click()
+    // New folder and New file are in the page's ⋯ (a sheet on a phone).
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New folder' }).click()
     await answerPrompt(page, folder)
     await page.getByRole('button', { name: folder, exact: true }).click()
-    await page.getByRole('button', { name: 'File', exact: true }).click()
+    await page.getByRole('button', { name: 'Page actions' }).click()
+    await page.getByRole('button', { name: 'New file' }).click()
     await answerPrompt(page, 'note.md')
     // The editor takes the whole screen; the list is hidden until you go back.
     await expect(page.locator('.cm-content')).toBeVisible()
@@ -514,10 +567,11 @@ test('a document on a phone: small bars, one row of formatting, the panel slides
   const title = `E2E phone doc ${Math.random().toString(36).slice(2, 8)}`
   const doc = (await (await page.request.post('/api/documents', { data: { title } })).json()) as { id: string; path: string }
   try {
-    // The list: what is shown (Uncategorized, a project, All) is a line under the title, not a row of its own.
+    // The list: what is shown (All projects, Uncategorized, a project) is the first of the
+    // page's chips, over the list; the bar stays small.
     await page.goto('/documents')
     const bar = page.locator('#main-column > header')
-    await expect(bar.getByRole('button', { name: /^Showing / })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('group', { name: 'Filters' }).getByRole('button', { name: /^Showing / })).toBeVisible()
     expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(48)
 
     await page.goto(`/documents/${doc.id}`)
@@ -695,7 +749,11 @@ test('installable: manifest, icons and a service worker that never caches /api',
 test('the Island sits in the top bar, at the right where that end is free, and plays and pauses', async ({ page, baseURL }) => {
   await ignoreAppEvents(page)
   await login(page)
+  // The default phone tabs: the Inbox is in More, Tasks a tab.
+  await useNavigationLock()
+  const before = await navigationOf(page)
   try {
+    await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
     await startMusic(page, baseURL!)
     const island = page.getByTestId('island')
     const bar = page.locator('#main-column > header')
@@ -708,7 +766,8 @@ test('the Island sits in the top bar, at the right where that end is free, and p
 
     // The Inbox has no buttons at the right of its bar: the Island moves there, and the
     // title and the line under it have the room (it is still playing).
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Inbox/ }).tap()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
+    await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /Inbox/ }).tap()
     await expect(title).toHaveText('Inbox')
     await expect.poll(async () => {
       const pill = (await island.boundingBox())!
@@ -720,23 +779,23 @@ test('the Island sits in the top bar, at the right where that end is free, and p
     expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 
     // Tasks has buttons there: the Island stays in the middle.
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
-    await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Tasks', exact: true }).tap()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Tasks' }).tap()
     await expect(title).toHaveText('Tasks')
     await expect.poll(async () => {
       const pill = (await island.boundingBox())!
       return Math.abs(Math.round(pill.x + pill.width / 2 - width / 2))
     }).toBeLessThanOrEqual(2)
     await expect(island).toHaveAttribute('data-mode', 'compact', { timeout: 10_000 })
-    // On a phone the Trash is not in the bar, where it ran under the Island, but beside the view switch.
+    // The Trash is in the page's ⋯ (spec 28 §1): the bar holds New task and the ⋯ only.
     await expect(bar.getByRole('button', { name: 'Trash' })).toHaveCount(0)
-    await expect(page.getByRole('main').getByRole('button', { name: 'Trash' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Page actions' })).toBeVisible()
     await island.getByRole('button', { name: /Show controls/ }).tap()
     await island.getByRole('button', { name: 'Pause music' }).tap()
     await expect(island.getByRole('button', { name: 'Play music' })).toBeVisible()
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   } finally {
     await removeTrack(page, baseURL!)
+    await page.request.put('/api/settings/navigation', { data: before })
   }
 })
 
@@ -758,7 +817,8 @@ test('Home on a phone: the saved layout in one column, what matters today first'
     const ids = await widgets.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget))
     // Until Home is arranged on the phone: the wider screens' widgets (Today stays hidden), the
     // daily ones first ("Needs you" only shows when something needs you), then the rest in their order.
-    expect(ids.filter((id) => id !== 'needs').slice(0, 5)).toEqual(['daily', 'upcoming', 'music', 'tasks', 'focus'])
+    // Running and Continue (spec 28 §3), added after the layout was saved, come right after Today.
+    expect(ids.filter((id) => id !== 'needs').slice(0, 7)).toEqual(['running', 'continue', 'daily', 'upcoming', 'music', 'tasks', 'focus'])
     expect(ids).not.toContain('today')
     // One column: every widget starts at the same x and spans the width.
     const boxes = await widgets.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.width)]))
@@ -794,21 +854,28 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
       tasks.push(task.id)
     }
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { projectId: id, view: 'uncategorized' }, version: 0 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
     await page.goto('/home')
 
-    // The greeting and the date are the page's title, in the top bar.
+    // The greeting and the date are the page's title, in the top bar, with the bell (the Inbox) and the avatar.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening) · \S/)
+    const top = page.locator('#main-column > header')
+    await expect(top.getByRole('link', { name: 'Inbox' })).toHaveAttribute('href', '/notifications')
+    await expect(top.getByRole('button', { name: 'Account' })).toBeVisible()
     // Needs you: a chip per kind, each with its own count (no badge that counts rows).
     const needs = page.getByRole('list', { name: 'Needs you' })
     await expect(needs.getByRole('link', { name: '3 overdue' })).toHaveAttribute('href', '/tasks')
     await expect(needs.getByRole('link', { name: '9 memories' })).toBeVisible()
     await expect(needs.getByRole('link', { name: 'Updated' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Keep showing when there is nothing|Hide when there is nothing/ })).toHaveCount(0)
-    // It comes first and starts right under the top bar.
+    // It comes first and starts right under the top bar; then Today, Running, Continue, the daily note, Upcoming.
     const first = page.locator('[data-widget]').first()
     await expect(first).toHaveAttribute('data-widget', 'needs')
     expect((await first.boundingBox())!.y).toBeLessThan(120)
+    const order = await page.locator('[data-widget]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget))
+    expect(order.slice(0, 6)).toEqual(['needs', 'today', 'running', 'continue', 'daily', 'upcoming'])
+    // No chats in this project yet: Continue is one line that leads to the chats.
+    await expect(page.locator('[data-widget="continue"]').getByRole('link', { name: /Continue.*No chats yet/ })).toHaveAttribute('href', '/chats')
 
     // Nothing coming up: Upcoming is one line that leads to the calendar.
     const upcoming = page.locator('[data-widget="upcoming"]')
@@ -823,13 +890,14 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
     await daily.getByRole('button', { name: 'Today' }).tap()
     await expect(daily.getByRole('button', { name: 'Previous day' })).toBeVisible()
 
-    // Editing the layout shows every widget whole again.
+    // Editing the layout (in the avatar's menu) shows every widget whole again.
+    await top.getByRole('button', { name: 'Account' }).tap()
     await page.getByRole('button', { name: 'Edit layout' }).tap()
     await expect(upcoming.getByText('Nothing coming up after today.')).toBeVisible()
     await expect(upcoming.getByTestId('folded-widget')).toHaveCount(0)
     await page.getByRole('button', { name: 'Done' }).tap()
 
-    // The tab bar: slim, with New chat as one of the tabs.
+    // The tab bar: slim, with the new chat in the middle.
     const bar = page.getByRole('navigation', { name: 'Main' })
     expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60)
     await expect(bar.getByRole('link', { name: 'New chat' })).toBeVisible()
@@ -856,7 +924,7 @@ test('Home on a phone: a daily note is moved with a long press and drag, and del
     })
     expect(put.ok(), await put.text()).toBe(true)
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { projectId: id, view: 'uncategorized' }, version: 0 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
     await page.goto('/home')
 
     const daily = page.locator('[data-widget="daily"]')

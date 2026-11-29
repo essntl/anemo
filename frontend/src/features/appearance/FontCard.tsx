@@ -29,13 +29,13 @@ function options(list: FontChoice[], uploaded: AppearanceAsset[]): SelectOption[
       label: (
         <span>
           {t(f.label)}
-          {f.group !== 'default' && <span className="ml-1.5 text-[12px] text-subtle">· {GROUP_LABEL[f.group]()}</span>}
+          {f.group !== 'default' && <span className="ml-1.5 text-xs text-subtle">· {GROUP_LABEL[f.group]()}</span>}
         </span>
       ),
     })),
     ...uploaded.map((a) => ({
       value: customFontChoice(a.id),
-      label: <span>{a.filename}<span className="ml-1.5 text-[12px] text-subtle">· {t('uploaded')}</span></span>,
+      label: <span>{a.filename}<span className="ml-1.5 text-xs text-subtle">· {t('uploaded')}</span></span>,
     })),
   ]
 }
@@ -77,9 +77,9 @@ export function FontCard() {
               onValueChange={(v) => set({ code_font: v })} options={options(CODE_FONTS, fonts)} />
           </Field>
         </div>
-        <p className="rounded-control bg-surface-2 px-3 py-2 text-[14px]" style={{ fontFamily: fontStack(uiFont, 'ui') ?? undefined }}>
+        <p className="rounded-control bg-surface-2 px-3 py-2 text-base" style={{ fontFamily: fontStack(uiFont, 'ui') ?? undefined }}>
           {t('The quick brown fox jumps over the lazy dog.')}{' '}
-          <code className="font-mono text-[13px]">const answer = 42</code>
+          <code className="font-mono text-sm">const answer = 42</code>
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={input} type="file" accept={FONT_ACCEPT} className="hidden" aria-hidden tabIndex={-1}
@@ -87,14 +87,14 @@ export function FontCard() {
           <Button size="sm" icon={<Upload className="h-3.5 w-3.5" />} loading={upload.isPending} onClick={() => input.current?.click()}>
             {t('Upload a font')}
           </Button>
-          <span className="text-[12px] text-muted">{t('WOFF2, WOFF, TTF or OTF, up to 4 MB.')}</span>
+          <span className="text-xs text-muted">{t('WOFF2, WOFF, TTF or OTF, up to 4 MB.')}</span>
         </div>
         {fonts.length > 0 && (
           <ul className="flex flex-col divide-y divide-border rounded-control border border-border">
             {fonts.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
+              <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 truncate">{f.filename}</span>
-                <span className="text-[12px] text-subtle">{formatSize(f.size)}</span>
+                <span className="text-xs text-subtle">{formatSize(f.size)}</span>
                 <Button size="icon" variant="ghost" aria-label={t('Delete {name}', { name: f.filename })}
                   onClick={() => remove.mutate(f.id, { onError: (err) => toast({ message: errorMessage(err) }) })}>
                   <Trash2 className="h-4 w-4" />

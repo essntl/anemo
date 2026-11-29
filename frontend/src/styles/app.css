@@ -67,6 +67,21 @@
   --shadow-soft: var(--shadow-soft);
   --shadow-float: var(--shadow-float);
 
+  /* The type scale (tokens.css). No line heights of their own: text keeps inheriting the
+     body's 1.5 (or a leading-* class), as the arbitrary sizes did before. */
+  --text-*: initial;
+  --text-xs: var(--t-xs);
+  --text-sm: var(--t-sm);
+  --text-base: var(--t-base);
+  --text-lg: var(--t-lg);
+  --text-xl: var(--t-xl);
+  --text-2xl: var(--t-2xl);
+  --text-display: var(--t-display);
+  --text-display-sm: var(--t-display-sm);
+
+  --container-content: var(--content-max);
+  --container-chat: var(--chat-max);
+
   --radius-control: 10px;
   --radius-card: 14px;
   --radius-panel: 16px;
@@ -93,7 +108,7 @@
 
   body {
     @apply bg-bg text-text font-sans antialiased;
-    font-size: 14px;
+    font-size: var(--t-base);
     line-height: 1.5;
   }
 
@@ -148,14 +163,14 @@
    components so every Markdown surface looks the same. */
 @layer components {
   .markdown {
-    @apply text-[14.5px] leading-7 break-words;
+    @apply text-lg leading-7 break-words;
   }
   .markdown > :first-child { margin-top: 0; }
   .markdown > :last-child { margin-bottom: 0; }
   .markdown p { @apply my-3; }
   .markdown h1 { @apply mt-6 mb-3 text-xl font-semibold; }
-  .markdown h2 { @apply mt-5 mb-2.5 text-lg font-semibold; }
-  .markdown h3 { @apply mt-4 mb-2 text-base font-semibold; }
+  .markdown h2 { @apply mt-5 mb-2.5 text-xl font-semibold; }
+  .markdown h3 { @apply mt-4 mb-2 text-lg font-semibold; }
   .markdown ul { @apply my-3 list-disc pl-6; }
   .markdown ol { @apply my-3 list-decimal pl-6; }
   .markdown li { @apply my-1; }
@@ -194,7 +209,7 @@
   /* A table keeps a readable width and scrolls sideways inside its wrapper on a
      narrow screen, instead of squeezing every cell into a column of single words. */
   .markdown .table-scroll { @apply my-3 overflow-x-auto; }
-  .markdown table { @apply w-max max-w-2xl border-collapse text-[13.5px]; }
+  .markdown table { @apply w-max max-w-2xl border-collapse text-base; }
   .markdown th, .markdown td { @apply border border-border px-3 py-1.5 text-left; }
   .markdown th { @apply bg-surface-2 font-semibold; }
   .markdown :not(pre) > code { @apply rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[0.88em]; }
@@ -211,7 +226,7 @@
   /* The rich document editor (TipTap) uses .markdown too; these are its extras. */
   /* A heading jumped to from the outline keeps a little air above it. */
   .tiptap :is(h1, h2, h3) { scroll-margin-top: 0.75rem; }
-  .tiptap pre { @apply my-3 overflow-x-auto rounded-xl border border-border bg-surface-2 p-3 font-mono text-[12.5px] leading-relaxed; }
+  .tiptap pre { @apply my-3 overflow-x-auto rounded-xl border border-border bg-surface-2 p-3 font-mono text-sm leading-relaxed; }
   /* A drawn diagram's own source view keeps the look of its frame. */
   .tiptap .code-block-preview pre { @apply my-0 rounded-none border-0; }
   .tiptap table { @apply my-3 w-full max-w-full; }
@@ -248,7 +263,7 @@
  *   .fade    the dimmed background behind dialogs and the drawer
  *   .pop     menus, dropdowns, the search palette: grow from the button that opened them
  *   .sheet   dialogs: slide up from the bottom on phones, pop in the middle from `md`
- *   .drawer  the phone menu: slides in from the left
+ *   .drawer  a tablet's context panel over the page: slides in from the left
  *   .drawer-right  a panel over the page on a narrow screen: slides in from the right
  *   .toast   notices at the bottom: rise in, sink out (data-leaving, see toast.ts)
  *   .page    the page area: cross-fades when you go to another page (view transition)
@@ -287,6 +302,10 @@
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes wave { 0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1); } }
+@keyframes progress-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* Work whose end is unknown (Home's Running): a band that slides along the bar. */
+.progress-sweep { animation: progress-sweep 1.8s var(--ease-out) infinite; }
 
 .fade[data-state='open'] { animation: fade-in var(--motion-in) ease-out; }
 .fade[data-state='closed'] { animation: fade-out var(--motion-out) var(--ease-in) forwards; }
@@ -485,6 +504,23 @@
    Give it equal padding above and below (~0.3em) so clipping never cuts descenders. */
 @utility text-trim { text-box: trim-both cap alphabetic; }
 
+/* On a touch screen (pointer: coarse; spec 28 §4) a small control takes taps in at least
+   44 x 44px around its middle, without looking bigger: an invisible ::after. The element
+   needs a position (`relative`, or the `absolute` it has); it must not clip its overflow. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 /* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone). */
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -508,7 +544,7 @@
 ::view-transition-new(page) { animation: page-in 180ms var(--ease-out) 60ms both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer-right, .fade, .sheet, .pop, .toast, .msg-in, .swap-in, .shimmer, .wave > span, .eq-bar { animation: none !important; }
+  .drawer, .drawer-right, .fade, .sheet, .pop, .toast, .msg-in, .swap-in, .shimmer, .wave > span, .eq-bar, .progress-sweep { animation: none !important; }
   /* The reasoning slider keeps its colours and glow; nothing sweeps, breathes or flies. */
   .effort-sheen::before, .effort-halo { animation: none !important; }
   .effort-sheen, .effort-sparks { display: none !important; }
@@ -524,7 +560,7 @@
   textarea,
   select,
   .cm-content {
-    font-size: 16px;
+    font-size: 16px; /* scale-ok: below 16 px iOS zooms into the field */
   }
 }
 
@@ -541,7 +577,7 @@
   --fc-event-text-color: var(--accent-contrast);
   --fc-now-indicator-color: var(--error);
   --fc-highlight-color: var(--selection);
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number, .fc .fc-list-day-cushion a { color: var(--text-muted); text-decoration: none; }
 .fc .fc-day-today .fc-daygrid-day-number { color: var(--accent); font-weight: 600; }
@@ -561,14 +597,14 @@
 
 /* Agenda: one label per day ("Sat, Oct 3 · Today"), a colour bar instead of a dot,
    titles up to two lines. */
-.fc .fc-list-day-cushion { font-weight: 600; font-size: 12px; letter-spacing: 0.02em; }
+.fc .fc-list-day-cushion { font-weight: 600; font-size: var(--t-xs); letter-spacing: 0.02em; }
 .fc .fc-list-day.fc-day-today .fc-list-day-text::after { content: ' · Today'; color: var(--accent); }
 .fc .fc-list-event-dot { width: 0; height: 1.3em; border-width: 0 0 0 3px; border-radius: 2px; vertical-align: middle; }
 .fc .fc-list-event-time { white-space: nowrap; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .fc .fc-list-event-title a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* Phones (CalendarPage adds .fc-phone around the calendar). */
-.fc-phone .fc { font-size: 13.5px; }
+.fc-phone .fc { font-size: var(--t-base); }
 .fc-phone .fc-list { border: 0; }
 .fc-phone .fc-list-table td { padding: 11px 8px; }
 .fc-phone .fc-list-event-time { width: 3.6rem; }
@@ -591,7 +627,7 @@
 .fc-phone .fc-day-other .fc-phone-day-number { color: var(--text-subtle); }
 .fc-phone .fc-day-today .fc-phone-day-number { color: var(--accent); font-weight: 700; }
 .fc-phone .fc-day-selected .fc-phone-day-number { background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
-.fc-phone .fc-col-header-cell-cushion { padding: 6px 2px; font-size: 12px; }
+.fc-phone .fc-col-header-cell-cushion { padding: 6px 2px; font-size: var(--t-xs); }
 /* Three days / one day: slim hour labels, compact entries. */
-.fc-phone .fc-timegrid-slot-label-cushion, .fc-phone .fc-timegrid-axis-cushion { padding: 0 4px; font-size: 11px; }
-.fc-phone .fc-timegrid-event .fc-event-main { font-size: 12px; line-height: 1.25; }
+.fc-phone .fc-timegrid-slot-label-cushion, .fc-phone .fc-timegrid-axis-cushion { padding: 0 4px; font-size: var(--t-xs); }
+.fc-phone .fc-timegrid-event .fc-event-main { font-size: var(--t-xs); line-height: 1.25; }

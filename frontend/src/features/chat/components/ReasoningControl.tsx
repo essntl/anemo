@@ -26,7 +26,7 @@ export function ReasoningControl() {
           aria-label={t('Reasoning: {level}', { level: t(level.label) })}
           title={t('Reasoning effort')}
           className={cn(
-            'flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] transition-[background-color,color,box-shadow] duration-200 pointer-coarse:h-10',
+            'flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm transition-[background-color,color,box-shadow] duration-200 pointer-coarse:h-10',
             'data-[state=open]:bg-surface-hover',
             hot ? 'bg-accent-soft text-accent hover:bg-accent-soft' : 'text-muted hover:bg-surface-hover hover:text-text',
             // Max glows a little, without moving: the toolbar is in view all the time.
@@ -45,19 +45,19 @@ export function ReasoningControl() {
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="pop z-50 w-[19rem] max-w-[calc(100vw-24px)] rounded-card border border-border bg-card p-3.5 text-[13px] shadow-float"
+          className="pop z-50 w-[19rem] max-w-[calc(100vw-24px)] rounded-card border border-border bg-card p-3.5 text-sm shadow-float"
         >
           <div className="flex items-center gap-2">
             <Brain className="h-4 w-4 text-accent" />
             <span className="flex-1 font-semibold">{t('Reasoning')}</span>
             <span className={cn('font-medium', index > 0 ? 'text-accent' : 'text-muted')}>{t(level.label)}</span>
           </div>
-          <p className="mt-0.5 pl-6 text-[12px] text-muted">{t(level.hint)}</p>
+          <p className="mt-0.5 pl-6 text-xs text-muted">{t(level.hint)}</p>
           <EffortSlider value={effort.value} onChange={effort.set} />
-          <p className="mt-2.5 border-t border-border pt-2.5 text-[12px] leading-[1.5] text-muted">
+          <p className="mt-2.5 border-t border-border pt-2.5 text-xs leading-[1.5] text-muted">
             {t('Higher levels answer better on hard questions, but take longer and use more tokens. Saved for all chats.')}
           </p>
-          {effort.error && <p className="mt-1.5 text-[12px] text-error">{t('Could not save the reasoning level.')}</p>}
+          {effort.error && <p className="mt-1.5 text-xs text-error">{t('Could not save the reasoning level.')}</p>}
           <Popover.Arrow className="fill-card" />
         </Popover.Content>
       </Popover.Portal>
@@ -68,7 +68,7 @@ export function ReasoningControl() {
 /** Four bars rising like a signal meter, as many lit as the level (none for Off). */
 function EffortMeter({ index }: { index: number }) {
   return (
-    <span aria-hidden className="flex h-2.5 items-end gap-[2px]">
+    <span aria-hidden className="flex h-2.5 items-end gap-0.5">
       {[1, 2, 3, 4].map((bar) => (
         <span
           key={bar}

@@ -65,7 +65,7 @@ function StepFooter({ nav, onNext, busy, error }: { nav: Nav; onNext?: () => Pro
   }
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-4">
-      {error != null && <p className="text-[13px] text-error">{errorMessage(error)}</p>}
+      {error != null && <p className="text-sm text-error">{errorMessage(error)}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {nav.back && <Button variant="ghost" onClick={nav.back}>{t('Back')}</Button>}
         <div className="flex-1" />
@@ -79,7 +79,7 @@ function StepFooter({ nav, onNext, busy, error }: { nav: Nav; onNext?: () => Pro
 }
 
 function Intro({ children }: { children: ReactNode }) {
-  return <p className="text-[13.5px] text-muted">{children}</p>
+  return <p className="text-base text-muted">{children}</p>
 }
 
 // -- 1. provider ---------------------------------------------------------------------
@@ -149,7 +149,7 @@ function ModelsStep({ nav, defaults }: { nav: Nav; defaults: ModelDefaults }) {
         {rich('Some work happens in the background. It can use smaller, cheaper models than chats; the suggestions come from the models you added. Leave one on <em>Use chat model</em> to share the chat model.', { em: (c) => <em>{c}</em> })}
       </Intro>
       {ready && all.length === 0 && (
-        <p className="text-[13px] text-muted">{t('No models yet: add a provider and its models first. You can set these later in Settings → Providers & Models.')}</p>
+        <p className="text-sm text-muted">{t('No models yet: add a provider and its models first. You can set these later in Settings → Providers & Models.')}</p>
       )}
       {all.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -214,7 +214,7 @@ function PartsStep({ nav }: { nav: Nav }) {
       </Intro>
       <Card>
         <CardBody className="py-2">
-          {status.isError && <p className="py-2 text-[13px] text-error">{errorMessage(status.error)}</p>}
+          {status.isError && <p className="py-2 text-sm text-error">{errorMessage(status.error)}</p>}
           <ul aria-label={t('Optional parts')}>{parts.map((check) => <CheckRow key={check.name} check={check} />)}</ul>
         </CardBody>
       </Card>
@@ -302,8 +302,8 @@ function Setup({ settings }: { settings: AllSettings }) {
           <Rocket className="h-5 w-5" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold">{t('Set up Anemo')}</h1>
-          <p className="text-[13px] text-muted">{t('A few steps, each one optional. Everything here can be changed later in Settings.')}</p>
+          <h1 className="text-xl font-semibold">{t('Set up Anemo')}</h1>
+          <p className="text-sm text-muted">{t('A few steps, each one optional. Everything here can be changed later in Settings.')}</p>
         </div>
         <Button size="sm" variant="ghost" onClick={leave}>{t('Not now')}</Button>
       </div>
@@ -315,7 +315,7 @@ function Setup({ settings }: { settings: AllSettings }) {
               <button type="button" onClick={() => go(s.id)} aria-current={s.id === step ? 'step' : undefined}
                 className={cn('flex w-full flex-col items-start gap-1 rounded-control px-2 py-1.5 text-left hover:bg-surface-hover')}>
                 <span className={cn('h-1 w-full rounded-full', i <= index ? 'bg-accent' : 'bg-surface-2')} />
-                <span className={cn('truncate text-[12px]', s.id === step ? 'font-semibold text-text' : 'text-muted')}>
+                <span className={cn('truncate text-xs', s.id === step ? 'font-semibold text-text' : 'text-muted')}>
                   <span className="sr-only">{t('Step {n}:', { n: i + 1 })} </span>{t(s.title)}
                 </span>
               </button>
@@ -325,10 +325,10 @@ function Setup({ settings }: { settings: AllSettings }) {
       </nav>
 
       <section aria-labelledby="setup-step" className="flex flex-col gap-4">
-        <h2 id="setup-step" className="flex items-center gap-2 text-[16px] font-semibold [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-accent">
+        <h2 id="setup-step" className="flex items-center gap-2 text-lg font-semibold [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-accent">
           {ICONS[step]}
           {t(STEPS[index].title)}
-          {STEPS[index].optional && <span className="text-[12px] font-normal text-subtle">{t('optional')}</span>}
+          {STEPS[index].optional && <span className="text-xs font-normal text-subtle">{t('optional')}</span>}
         </h2>
         {step === 'provider' && <ProviderStep key={step} nav={nav} defaults={settings.models} />}
         {step === 'models' && <ModelsStep key={step} nav={nav} defaults={settings.models} />}

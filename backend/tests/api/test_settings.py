@@ -163,24 +163,27 @@ async def test_language_is_a_general_setting(authed):
 async def test_navigation_says_where_each_page_goes(authed):
     navigation = (await authed.get("/api/settings")).json()["navigation"]
     assert navigation == {
-        "pinned": ["home", "notifications", "tasks", "calendar", "documents", "files"],
+        # The rail (spec 28 §2): what is used daily, Chats and Code included.
+        "pinned": ["home", "notifications", "chats", "tasks", "calendar", "documents", "code"],
         "more": [
+            "files",
             "projects",
             "focus",
             "music",
             "runs",
-            "code",
             "automations",
             "agents",
             "memory",
             "activity",
         ],
         "off": [],
+        "phone_tabs": ["home", "chats", "tasks", "more"],
     }
     new = {
         "pinned": ["home", "music", "tasks"],
-        "more": ["notifications", "files", "documents", "projects", "runs", "agents", "memory"],
+        "more": ["notifications", "chats", "files", "documents", "projects", "runs", "agents"],
         "off": ["calendar", "focus", "automations"],
+        "phone_tabs": ["music", "more", "home", "notifications"],
     }
     r = await authed.put("/api/settings/navigation", json=new)
     assert r.status_code == 200, r.text
@@ -196,6 +199,28 @@ async def test_navigation_refuses_what_makes_no_sense(authed):
         {"pinned": ["home"], "more": [], "off": ["notifications"]},
         # Not a page of the app.
         {"pinned": ["home", "casino"], "more": [], "off": []},
+        # Chats stays too.
+        {"pinned": ["home"], "more": [], "off": ["chats"]},
+        # Phone tabs: four, each once, More among them, all of them pages.
+        {"pinned": ["home"], "more": [], "off": [], "phone_tabs": ["home", "more"]},
+        {
+            "pinned": ["home"],
+            "more": [],
+            "off": [],
+            "phone_tabs": ["home", "home", "tasks", "more"],
+        },
+        {
+            "pinned": ["home"],
+            "more": [],
+            "off": [],
+            "phone_tabs": ["home", "chats", "tasks", "music"],
+        },
+        {
+            "pinned": ["home"],
+            "more": [],
+            "off": [],
+            "phone_tabs": ["home", "chats", "casino", "more"],
+        },
     ):
         r = await authed.put("/api/settings/navigation", json=bad)
         assert r.status_code == 422, bad

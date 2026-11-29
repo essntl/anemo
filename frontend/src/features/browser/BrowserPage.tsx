@@ -26,7 +26,7 @@ export function BrowserPage() {
     <div className="flex h-full flex-col">
       {!popup && (
         <Link to={`/c/${conversationId}`}
-          className="flex h-11 shrink-0 items-center gap-1.5 border-b border-border px-3 text-[14px] text-muted hover:text-text">
+          className="flex h-11 shrink-0 items-center gap-1.5 border-b border-border px-3 text-base text-muted hover:text-text">
           <ArrowLeft className="h-4 w-4" />
           <span className="min-w-0 truncate">{title === undefined ? t('Back to the chat') : t('Back to {title}', { title })}</span>
         </Link>

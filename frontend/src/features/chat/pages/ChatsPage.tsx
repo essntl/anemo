@@ -2,10 +2,14 @@
  * All chats in one place: search, filter by project, tag, favorites or archive, sort,
  * and change several at once. Filters are kept in the URL (?q=…&project=…&tag=…&show=…&sort=…),
  * so a filtered view can be bookmarked.
+ *
+ * On a phone and a tablet upright (below 1024px, where no Chats panel sits beside the
+ * page), /chats is the chat list itself (ChatsPanel as a page, spec 28 §3, §4); this page
+ * opens from its ⋯ menu (/chats?all=1) or from any address with filters.
  */
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { Archive, ArchiveRestore, FolderInput, MessagesSquare, Star, StarOff, Tags, Trash2, X } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Archive, ArchiveRestore, FolderInput, MessagesSquare, Plus, Star, StarOff, Tags, Trash2, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
@@ -21,7 +25,10 @@ import { msg, plural, rich, t } from '@/lib/i18n'
 import { AGES, ageRange } from '../age'
 import { type BulkAction, type ChatFilters, type Conversation, useBulkChats, useChatTags, useConversations } from '../api'
 import { useChatActions, useMoveChats } from '../chatActions'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { useDeviceClass } from '@/hooks/useDeviceClass'
+import { ChatsPanel } from '../components/ChatsPanel'
 
 const PAGE = 50
 const SORTS = [
@@ -42,7 +49,7 @@ const SHOW = [
 function BulkButton({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="flex h-8 items-center justify-center gap-1.5 rounded-control border border-border text-[13px] font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted max-sm:w-9 sm:px-2.5 pointer-coarse:h-9 [&>svg]:h-3.5 [&>svg]:w-3.5">
+      className="relative flex h-8 items-center justify-center gap-1.5 rounded-control border border-border text-sm touch-target font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted max-sm:w-9 sm:px-2.5 pointer-coarse:h-9 [&>svg]:h-3.5 [&>svg]:w-3.5">
       {icon}
       <span className="max-sm:hidden">{label}</span>
     </button>
@@ -57,9 +64,9 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
       <Link to={`/c/${conv.id}`} className="min-w-0 flex-1 rounded-control px-1 py-1 hover:bg-surface-hover">
         <span className="flex items-center gap-1.5">
           {conv.pinned && <Star className="h-3.5 w-3.5 shrink-0 fill-current text-warning" aria-label={t('Favorite')} />}
-          <span className="truncate text-[14px] font-medium">{conv.title}</span>
+          <span className="truncate text-base font-medium">{conv.title}</span>
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
           <span>{formatWhen(conv.last_message_at)}</span>
           {project && (
             <span className="flex items-center gap-1">
@@ -69,14 +76,31 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
           {conv.tags.map((tag) => <span key={tag}>#{tag}</span>)}
           {conv.archived && <Badge>{t('Archived')}</Badge>}
         </span>
-        {conv.snippet && <span className="mt-0.5 block truncate text-[12px] text-subtle">{conv.snippet}</span>}
+        {conv.snippet && <span className="mt-0.5 block truncate text-xs text-subtle">{conv.snippet}</span>}
       </Link>
       <ActionMenu actions={actions} label={t('Actions for {title}', { title: conv.title })} />
     </div>
   )
 }
 
+/**
+ * Whether /chats is the plain chat list (the Chats panel as a page): below 1024px, where no
+ * panel sits beside the page, unless the address asks for All chats (?all=1, filters).
+ */
+export function showsChatList(wide: boolean, params: URLSearchParams): boolean {
+  return !wide && [...params.keys()].length === 0
+}
+
 export function ChatsPage() {
+  const [params] = useSearchParams()
+  const { device, wide } = useDeviceClass()
+  if (!showsChatList(wide, params)) return <AllChats />
+  // A tablet's list sits in the content column, as the other pages do.
+  return device === 'phone' ? <ChatsPanel variant="page" /> : <PageBody className="px-0 md:px-4"><ChatsPanel variant="page" /></PageBody>
+}
+
+function AllChats() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const projectId = params.get('project') ?? ''
@@ -157,35 +181,39 @@ export function ChatsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:px-8 md:pb-8 md:pt-2">
-      <PageHeader title={t('All chats')} />
+    <PageBody>
+      {/* The filters are the page's chips: one row that scrolls sideways on a phone instead
+          of wrapping onto a second. The search is under them. */}
+      <PageHeader title={t('All chats')}
+        count={chats.isSuccess ? plural(shown.length, '{count} chat', '{count} chats', { count: `${shown.length}${hasMore ? '+' : ''}` }) : undefined}
+        primary={
+          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => void navigate('/')}>
+            <span className="max-md:sr-only">{t('New chat')}</span>
+          </Button>
+        }
+        chipsClassName="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 max-sm:py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
+        chips={
+          <>
+            <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
+              options={[{ value: '', label: t('All projects') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
+            <Select variant="pill" aria-label={t('Sort by')} value={sort} onValueChange={(v) => setParam('sort', v === 'recent' ? '' : v)} options={translated(SORTS)} />
+            {(tags.data?.length ?? 0) > 0 && (
+              <Select variant="pill" aria-label={t('Tag')} value={tag} onValueChange={(v) => setParam('tag', v)}
+                options={[{ value: '', label: t('All tags') }, ...(tags.data ?? []).map((t) => ({ value: t.tag, label: `#${t.tag} (${t.count})` }))]} />
+            )}
+            <Select variant="pill" aria-label={t('Show')} value={show} onValueChange={(v) => setParam('show', v)} options={translated(SHOW)} />
+            <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={translated(AGES)} />
+          </>
+        } />
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search in titles and messages')} aria-label={t('Search chats')}
+        className="mb-3 h-10 w-full rounded-control border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
 
-      {/* The search and the project share a row (the search gives way to a long project
-          name); the other filters sit below it, in one row that scrolls sideways on a
-          phone instead of wrapping onto a second. */}
-      <div className="mb-2 flex items-center gap-1.5">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search in titles and messages')} aria-label={t('Search chats')}
-          className="h-10 min-w-[7rem] flex-1 rounded-control border border-border bg-surface px-3 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
-        <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
-          options={[{ value: '', label: t('All projects') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
-          className="h-10 pointer-coarse:h-10" />
-      </div>
-      <div className="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0">
-        <Select variant="pill" aria-label={t('Sort by')} value={sort} onValueChange={(v) => setParam('sort', v === 'recent' ? '' : v)} options={translated(SORTS)} />
-        {(tags.data?.length ?? 0) > 0 && (
-          <Select variant="pill" aria-label={t('Tag')} value={tag} onValueChange={(v) => setParam('tag', v)}
-            options={[{ value: '', label: t('All tags') }, ...(tags.data ?? []).map((t) => ({ value: t.tag, label: `#${t.tag} (${t.count})` }))]} />
-        )}
-        <Select variant="pill" aria-label={t('Show')} value={show} onValueChange={(v) => setParam('show', v)} options={translated(SHOW)} />
-        <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={translated(AGES)} />
-      </div>
-
-      {(chats.error ?? bulk.error) && <p className="mb-2 text-[13px] text-error">{errorMessage(chats.error ?? bulk.error)}</p>}
+      {(chats.error ?? bulk.error) && <p className="mb-2 text-sm text-error">{errorMessage(chats.error ?? bulk.error)}</p>}
 
       {/* Select all, and what to do with the selection. The actions are always there
           (greyed out until something is selected), so the bar never changes size. */}
       <div className="mb-2 flex h-12 items-center gap-2 rounded-card border border-border bg-card px-2 shadow-soft md:px-3 pointer-coarse:h-14">
-        <label className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[13px] text-muted">
+        <label className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-muted">
           <Checkbox checked={allSelected} disabled={shown.length === 0} aria-label={t('Select all shown')}
             onChange={() => setSelected(allSelected ? new Set() : new Set(shown.map((c) => c.id)))} />
           {ids.length === 0 && <span className="text-trim truncate py-[0.3em]">{plural(shown.length, '{count} chat', '{count} chats', { count: `${shown.length}${hasMore ? '+' : ''}` })}</span>}
@@ -193,7 +221,7 @@ export function ChatsPage() {
         {ids.length > 0 && (
           // The count doubles as the way to let go of the selection.
           <button type="button" aria-label={t('Clear selection')} title={t('Clear selection')} onClick={() => setSelected(new Set())}
-            className="-ml-0.5 flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-soft pl-2.5 pr-1.5 text-[12.5px] font-medium text-accent hover:bg-accent-soft/70 pointer-coarse:h-8">
+            className="-ml-0.5 flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-soft pl-2.5 pr-1.5 text-sm font-medium text-accent hover:bg-accent-soft/70 pointer-coarse:h-8">
             {rich('{n}<s> selected</s>', { s: (c) => <span className="max-sm:hidden">{c}</span> }, { n: ids.length })} <X className="h-3.5 w-3.5" />
           </button>
         )}
@@ -226,6 +254,6 @@ export function ChatsPage() {
           <Button variant="secondary" loading={chats.isFetching} onClick={() => setPages(pages + 1)}>{t('Show more')}</Button>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

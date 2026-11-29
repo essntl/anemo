@@ -1,7 +1,7 @@
 /**
  * Tasks: a list grouped by when things are due, or a board by status.
  * View and tag filter are kept in the URL (?view=board&tag=…); the project filter is
- * the project chosen in the sidebar (changing it here changes it everywhere).
+ * the project chip at the start of the page's filters (kept for this page).
  *
  * A link to a task (/tasks?task=<id>: from a document, another task's notes, search)
  * shows it in the list: scrolled to, marked for a moment and with its notes open. It
@@ -15,10 +15,9 @@ import { inScope, useProjectStore, useScope } from '@/app/projectStore'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Select } from '@/components/ui/Select'
-import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
-import { FullWidthToggle } from '@/features/appearance/fullWidth'
-import { useFullWidth } from '@/features/appearance/useFullWidth'
+import { useFullWidth, useFullWidthAction } from '@/features/appearance/useFullWidth'
 import { plural, t } from '@/lib/i18n'
 import { PRIORITY_LABELS, type Project, type Task, type TaskStatus, useCreateTask, useProjects, useTasks } from './api'
 import { TaskBoard } from './components/TaskBoard'
@@ -29,6 +28,8 @@ import { type Bucket, BUCKET_LABELS, bucketOf, formatDay } from './dates'
 import { parseQuickAdd } from './quickAdd'
 import { byId } from './relations'
 import { Lingering } from '@/components/ui/Lingering'
+import type { MenuAction } from '@/components/ui/ActionMenu'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
 const BUCKETS: Bucket[] = ['overdue', 'today', 'upcoming', 'later', 'none']
@@ -44,7 +45,7 @@ function byUrgency(a: Task, b: Task): number {
 /** From this width a task opens in a panel beside the list. */
 const VERY_WIDE = '(min-width: 1440px)'
 
-const QUICK_CHIP = "shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-[12px] font-medium text-accent"
+const QUICK_CHIP = "shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent"
 
 /** The task editor: an existing task, or a new one starting in a status. */
 type Editing = { task: Task | null; status?: TaskStatus } | null
@@ -142,49 +143,48 @@ export function TasksPage() {
 
   // Very wide screens: a task opens beside the list (not over it), so the list stays in reach.
   const beside = useMediaQuery(VERY_WIDE) && view === 'list'
-  const desktop = useMediaQuery(DESKTOP)
   const fullWidth = useFullWidth('tasks')
+  const fullWidthAction = useFullWidthAction('tasks')
+  const menu: MenuAction[] = [
+    { label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) },
+    // The board always uses the whole width.
+    ...(fullWidthAction && view !== 'board' ? [fullWidthAction] : []),
+  ]
   return (
     <div className="flex h-full">
     <div className="min-w-0 flex-1 overflow-y-auto">
-    <div className={cn('mx-auto p-4 md:px-8 md:pb-8 md:pt-2', view === 'board' || fullWidth ? 'max-w-none' : 'max-w-3xl')}>
-      <PageHeader title={t('Tasks')}>
-        {view !== 'board' && <FullWidthToggle page="tasks" />}
-        {/* On a phone the Trash is beside the view switch below: up here it ran under the Dynamic Island. */}
-        {desktop && <Button size="sm" variant="ghost" className="shrink-0" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setTrashOpen(true)}>{t('Trash')}</Button>}
-        <Button size="sm" variant="primary" className="shrink-0" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ task: null })}>
-          {t('New task')}
-        </Button>
-      </PageHeader>
-
-      {/* Search and the view switch share one line; the filters are small pills below. */}
-      <div className="mb-2 flex items-center gap-2">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} aria-label={t('Search tasks')}
-          className="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-[13px] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
-        <div className="inline-flex shrink-0 rounded-lg bg-surface-2 p-0.5" role="radiogroup" aria-label={t('View')}>
-          {([['list', t('List'), List], ['board', t('Board'), KanbanSquare]] as const).map(([id, label, Icon]) => (
-            <button key={id} type="button" role="radio" aria-checked={view === id} title={label} onClick={() => setParam('view', id === 'list' ? '' : id)}
-              className={cn('relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium pointer-coarse:h-9 pointer-coarse:px-3',
-                view === id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
-              {/* On a phone just the icon; the name stays for screen readers. */}
-              <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="max-sm:sr-only">{label}</span>
-            </button>
-          ))}
-        </div>
-        {!desktop && (
-          <Button size="icon" variant="ghost" className="-ml-1 shrink-0" aria-label={t('Trash')} title={t('Deleted tasks')} onClick={() => setTrashOpen(true)}>
-            <Trash2 className="h-4 w-4" />
+    <PageBody full={view === 'board' || fullWidth}>
+      <PageHeader title={t('Tasks')}
+        count={tasks.isSuccess ? plural(openShown.length, '1 open', '{n} open') : undefined}
+        primary={
+          <Button size="sm" variant="primary" className="shrink-0" icon={<Plus className="h-4 w-4" />}
+            onClick={() => setEditing({ task: null })}>
+            <span className="max-md:sr-only">{t('New task')}</span>
           </Button>
-        )}
-      </div>
-      <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        {tags.length > 0 && (
-          <Select variant="pill" aria-label={t('Tag')} value={tagFilter} onValueChange={(v) => setParam('tag', v)}
-            options={[{ value: '', label: t('All tags') }, ...tags.map((t) => ({ value: t, label: `#${t}` }))]} />
-        )}
-      </div>
+        }
+        menu={menu}
+        chips={
+          <>
+            {tags.length > 0 && (
+              <Select variant="pill" aria-label={t('Tag')} value={tagFilter} onValueChange={(v) => setParam('tag', v)}
+                options={[{ value: '', label: t('All tags') }, ...tags.map((t) => ({ value: t, label: `#${t}` }))]} />
+            )}
+            <div className="inline-flex shrink-0 rounded-lg bg-surface-2 p-0.5" role="radiogroup" aria-label={t('View')}>
+              {([['list', t('List'), List], ['board', t('Board'), KanbanSquare]] as const).map(([id, label, Icon]) => (
+                <button key={id} type="button" role="radio" aria-checked={view === id} title={label} onClick={() => setParam('view', id === 'list' ? '' : id)}
+                  className={cn('relative flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium touch-target pointer-coarse:h-8 pointer-coarse:px-3',
+                    view === id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
+                  {/* On a phone just the icon; the name stays for screen readers. */}
+                  <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="max-sm:sr-only">{label}</span>
+                </button>
+              ))}
+            </div>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} aria-label={t('Search tasks')}
+              className="h-8 min-w-0 flex-1 rounded-full border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft sm:ml-auto sm:max-w-56 pointer-coarse:h-9" />
+          </>
+        } />
 
-      {(tasks.error ?? create.error) && <p className="mb-2 text-[13px] text-error">{errorMessage(tasks.error ?? create.error)}</p>}
+      {(tasks.error ?? create.error) && <p className="mb-2 text-sm text-error">{errorMessage(tasks.error ?? create.error)}</p>}
 
       {view === 'board' ? (
         <TaskBoard tasks={shown} info={info} projects={projectMap} onOpen={(task) => setEditing({ task })}
@@ -195,7 +195,7 @@ export function TasksPage() {
             <Plus className="h-4 w-4 shrink-0 text-muted" />
             <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && quickAdd()}
               placeholder={t('Add a task: “Call the bank fri !high #errands”')} aria-label={t('Add a task')}
-              className="h-9 min-w-0 flex-1 bg-transparent text-[14px] placeholder:text-subtle focus:outline-none" />
+              className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
             {/* What was understood from the end of the text, before it is added. */}
             {understood.due_date && <span className={QUICK_CHIP}>{formatDay(understood.due_date)}</span>}
             {understood.priority > 0 && <span className={QUICK_CHIP}>{t(PRIORITY_LABELS[understood.priority])}</span>}
@@ -212,7 +212,7 @@ export function TasksPage() {
             if (!items.length) return null
             return (
               <section key={bucket} className="mb-4">
-                <h2 className={cn('mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
+                <h2 className={cn('mb-1 px-2 text-xs font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
                   {t(BUCKET_LABELS[bucket])} <span className="font-normal">{items.length}</span>
                 </h2>
                 {items.map((t) => (
@@ -225,7 +225,7 @@ export function TasksPage() {
           {finished.length > 0 && (
             <section className="mb-4">
               <button type="button" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}
-                className="mb-1 flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-subtle hover:text-text">
+                className="mb-1 flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-subtle hover:text-text">
                 <ChevronRight className={cn('h-3 w-3 transition-transform', showDone && 'rotate-90')} />
                 {t('Finished')} <span className="font-normal">{finished.length}</span>
               </button>
@@ -239,7 +239,7 @@ export function TasksPage() {
       )}
 
       {elsewhere > 0 && (
-        <p className="mt-2 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2 text-[12.5px] text-muted">
+        <p className="mt-2 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2 text-sm text-muted">
           <span className="min-w-0 flex-1">
             {scope.kind !== 'uncategorized'
               ? plural(elsewhere, '1 more open task is outside this project.', '{n} more open tasks are outside this project.')
@@ -257,7 +257,7 @@ export function TasksPage() {
         )}
       </Lingering>
       <ItemTrashDialog kind="task" open={trashOpen} onOpenChange={setTrashOpen} />
-    </div>
+    </PageBody>
     </div>
     {beside && editing && (
       <div className="h-full shrink-0 pb-3 pr-3">

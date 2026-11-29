@@ -74,7 +74,7 @@ function SkeletonRows({ note }: { note?: string }) {
   return (
     <div aria-busy="true" aria-label={t('Loading…')} className="min-h-0 flex-1 overflow-hidden">
       {note && (
-        <p className="flex items-center gap-2 border-b border-border bg-surface-2/60 px-4 py-2 text-[12.5px] text-muted" role="status">
+        <p className="flex items-center gap-2 border-b border-border bg-surface-2/60 px-4 py-2 text-sm text-muted" role="status">
           <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" />{note}
         </p>
       )}
@@ -93,7 +93,7 @@ function SkeletonRows({ note }: { note?: string }) {
 function Notice({ tone, icon, children }: { tone: 'warning' | 'info'; icon: ReactNode; children: ReactNode }) {
   return (
     <p role={tone === 'warning' ? 'alert' : 'note'}
-      className={cn('flex shrink-0 items-start gap-2 border-b border-border px-4 py-1.5 text-[12.5px]',
+      className={cn('flex shrink-0 items-start gap-2 border-b border-border px-4 py-1.5 text-sm',
         tone === 'warning' ? 'bg-warning/10 text-text' : 'bg-surface-2/60 text-muted')}>
       <span aria-hidden="true" className={cn('mt-0.5 shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5', tone === 'warning' ? 'text-warning' : 'text-subtle')}>{icon}</span>
       <span className="min-w-0">{children}</span>
@@ -256,7 +256,7 @@ function RepoGraph({ choice, devices, onChoice }: { choice: GitRepoChoice; devic
         action={info.action === 'devices'
           ? <Link to="/settings/devices"><Button size="sm">{t('Open Devices')}</Button></Link>
           : <Button size="sm" loading={query.isFetching} icon={<RefreshCw className="h-3.5 w-3.5" />} onClick={() => void query.refetch()}>{t('Try again')}</Button>}>
-        {info.detail && info.detail !== info.description && <p className="mt-3 max-w-sm font-mono text-[11.5px] text-subtle">{info.detail}</p>}
+        {info.detail && info.detail !== info.description && <p className="mt-3 max-w-sm font-mono text-xs text-subtle">{info.detail}</p>}
       </EmptyState>
     )
   } else if (graph && graph.commits.length === 0) {

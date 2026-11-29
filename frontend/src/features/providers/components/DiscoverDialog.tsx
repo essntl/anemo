@@ -62,9 +62,9 @@ export function DiscoverDialog({
     >
       <Input placeholder={t('Filter models…')} value={filter} onChange={(e) => setFilter(e.target.value)} />
       <div className="mt-3 max-h-[50vh] overflow-y-auto rounded-control border border-border">
-        {discover.isPending && <p className="p-4 text-[13px] text-muted">{t('Asking the provider…')}</p>}
-        {discover.isError && <p className="p-4 text-[13px] text-error">{errorMessage(discover.error)}</p>}
-        {discover.data && visible.length === 0 && <p className="p-4 text-[13px] text-muted">{t('No models match.')}</p>}
+        {discover.isPending && <p className="p-4 text-sm text-muted">{t('Asking the provider…')}</p>}
+        {discover.isError && <p className="p-4 text-sm text-error">{errorMessage(discover.error)}</p>}
+        {discover.data && visible.length === 0 && <p className="p-4 text-sm text-muted">{t('No models match.')}</p>}
         {visible.map((m) => (
           // The tags sit outside the label, so pressing the phone's info button
           // does not also tick the model.
@@ -76,8 +76,8 @@ export function DiscoverDialog({
                 onChange={() => toggle(m.model_key)}
               />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium">{m.display_name ?? m.model_key}</div>
-                <div className="truncate font-mono text-[11px] text-muted">
+                <div className="truncate text-sm font-medium">{m.display_name ?? m.model_key}</div>
+                <div className="truncate font-mono text-xs text-muted">
                   {m.model_key}
                   {m.context_window ? ' · ' + t('{n}k context', { n: Math.round(m.context_window / 1000) }) : ''}
                   {m.already_added ? ' · ' + t('added') : ''}
@@ -93,7 +93,7 @@ export function DiscoverDialog({
           </div>
         ))}
       </div>
-      {importModels.isError && <p className="mt-2 text-[13px] text-error">{errorMessage(importModels.error)}</p>}
+      {importModels.isError && <p className="mt-2 text-sm text-error">{errorMessage(importModels.error)}</p>}
     </Dialog>
   )
 }

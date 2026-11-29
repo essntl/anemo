@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
-import { AppWindow, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
+import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
 import { errorMessage } from '@/api/client'
-import { MenuButton, NewChatButton } from '@/app/mobileNav'
+import { NewChatButton } from '@/app/mobileNav'
+import { useRecordRecent } from '@/app/recentStore'
 import { fixRequest } from '@/components/diagrams/context'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +16,7 @@ import { FullWidthToggle } from '@/features/appearance/fullWidth'
 import { useFullWidth } from '@/features/appearance/useFullWidth'
 import { useBrowserStatus } from '@/features/browser/api'
 import { BrowserView } from '@/features/browser/BrowserView'
+import { useBackLink } from '@/hooks/historyTrail'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { ApprovalDock } from '@/features/agents/components/ApprovalCard'
 import { RunActivity, RunPanel } from '@/features/agents/components/RunActivity'
@@ -132,6 +134,8 @@ function Conversation() {
   }
   const qc = useQueryClient()
   const conversation = useConversation(conversationId)
+  // The launcher's Recent.
+  useRecordRecent(conversation.data && { kind: 'chat', id: conversation.data.id, title: conversation.data.title, to: `/c/${conversation.data.id}` })
   const messages = useMessages(conversationId)
   const settings = useSettings()
   const send = useSendTurn()
@@ -271,20 +275,22 @@ function Conversation() {
 
   // Phones while the Dynamic Island shows: the header takes two rows (see below).
   const stacked = island && !desktop
+  // Back: to the page of the app the chat was opened from (not a new chat's empty page), else to Chats.
+  const back = useBackLink((address) => address !== '/')
   const title = (
     // Beside the Island (desktop) the title stops short of it, in the middle of the header.
-    <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold',
-      !stacked && 'island-clear-left [--island-gap:3rem] md:[--island-gap:2rem]', stacked && 'text-[14px]')}>
+    <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold',
+      !stacked && 'island-clear-left [--island-gap:3rem] md:[--island-gap:2rem]', stacked && 'text-base')}>
       {/* The title is a button: press it to rename the chat. */}
       {conversation.data ? (
         <button type="button" title={t('Rename')} aria-label={t('Rename “{title}”', { title: conversation.data.title })} onClick={() => void rename()}
-          className="-mx-1.5 min-w-0 truncate rounded-md px-1.5 py-1 font-semibold hover:bg-surface-hover">
+          className="-ml-1.5 min-w-0 truncate rounded-md px-1.5 py-1 font-semibold hover:bg-surface-hover pointer-coarse:min-h-11">
           {conversation.data.title}
         </button>
       ) : ' '}
       {conversation.data?.temporary && <TemporaryLabel conversation={conversation.data} />}
       {project && (
-        <span className="hidden shrink-0 items-center gap-1 text-[12px] font-normal text-muted sm:inline-flex">
+        <span className="hidden shrink-0 items-center gap-1 text-xs font-normal text-muted sm:inline-flex">
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} /> {project.name}
         </span>
       )}
@@ -413,7 +419,12 @@ function Conversation() {
     <div className="swap-in flex h-full min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border">
         <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
-          <MenuButton />
+          {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list
+              (spec 28 §3, §4), or to the page of the app it was opened from. */}
+          <Link to="/chats" onClick={back} aria-label={t('Back')} title={t('Back')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:h-10 md:w-10 lg:hidden pointer-coarse:h-11 pointer-coarse:w-11">
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
           {!stacked && title}
           {/* The chat's buttons keep to the right edge, whatever the title's width. */}
           <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -436,10 +447,10 @@ function Conversation() {
           clipped in here; otherwise it lands on the page under the chat and makes it scroll. */}
       <ReportActivity stream={stream} running={Boolean(activeRunId) && !paused && !question} />
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-3 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-3xl')}>
+        <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-3 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-chat')}>
           {conversation.data?.branched_from_id && (
             <Link to={`/c/${conversation.data.branched_from_id}`}
-              className="flex items-center gap-1.5 self-center rounded-full bg-surface-2 px-3 py-1 text-[12px] text-muted hover:text-text">
+              className="flex items-center gap-1.5 self-center rounded-full bg-surface-2 px-3 py-1 text-xs text-muted hover:text-text">
               <GitBranch className="h-3.5 w-3.5" /> {t('Branched from another chat')}
             </Link>
           )}
@@ -451,9 +462,9 @@ function Conversation() {
         </div>
       </div>
 
-      <div className={cn('mx-auto w-full px-3 pb-2 md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-3xl')}>
-        {actionError && <p className="mb-2 text-center text-[13px] text-error">{errorMessage(actionError)}</p>}
-        {warning && !activeRunId && <p className="mb-2 text-center text-[12px] text-muted">{warning}</p>}
+      <div className={cn('mx-auto w-full px-3 pb-2 md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-chat')}>
+        {actionError && <p className="mb-2 text-center text-sm text-error">{errorMessage(actionError)}</p>}
+        {warning && !activeRunId && <p className="mb-2 text-center text-xs text-muted">{warning}</p>}
         {/* What the agent waits for stays in sight here, whatever the chat is scrolled to. */}
         <ApprovalDock runId={activeRunId} />
         <Composer
@@ -491,7 +502,7 @@ function Conversation() {
     {showRunPanel && panelRunId && (
       <aside aria-label={t('Run details')} className="flex h-full w-80 shrink-0 flex-col border-l border-border">
         <div className="flex h-12 shrink-0 items-center border-b border-border pl-5 pr-2 md:h-14">
-          <h2 className="flex-1 text-[14px] font-semibold">{t('This run')}</h2>
+          <h2 className="flex-1 text-base font-semibold">{t('This run')}</h2>
           <Button size="icon" variant="ghost" aria-label={t('Hide run details')} onClick={toggleRunPanel}><X className="h-4 w-4" /></Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto"><RunPanel runId={panelRunId} /></div>

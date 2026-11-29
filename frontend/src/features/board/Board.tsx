@@ -198,8 +198,9 @@ export function Board<T>({ label, columns, itemId, itemLabel, renderCard, onOpen
   return (
     <>
       <div ref={scroller} role="group" aria-label={label}
-        // No snapping while a card is dragged: the board scrolls a little at a time near its edges.
-        className={cn('-mx-1 flex snap-x scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain px-1 pb-2 md:snap-none', lifted ? 'snap-none' : 'snap-mandatory')}>
+        // Columns snap into place on phones and tablets (spec 28 §4), not from 1280px where they
+        // usually all fit; nor while a card is dragged: the board then scrolls a little at a time near its edges.
+        className={cn('-mx-1 flex snap-x scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain px-1 pb-2 xl:snap-none', lifted ? 'snap-none' : 'snap-mandatory')}>
         {columns.map((column, columnIndex) => {
           const isTarget = moving && target?.column === column.id
           const columnIds = ids(column)
@@ -207,11 +208,11 @@ export function Board<T>({ label, columns, itemId, itemLabel, renderCard, onOpen
             <section key={column.id} data-board-column={column.id} aria-label={column.label}
               className={cn('flex w-[min(18rem,82vw)] shrink-0 snap-start flex-col rounded-card border border-border bg-surface-2/50 p-2 transition-colors motion-reduce:transition-none md:w-auto md:min-w-48 md:max-w-96 md:flex-1',
                 isTarget && 'border-accent bg-accent-soft/40')}>
-              <header className="flex min-h-8 items-center justify-between px-1.5 pb-2 pt-1 text-[12.5px] font-semibold text-muted">
+              <header className="flex min-h-8 items-center justify-between px-1.5 pb-2 pt-1 text-sm font-semibold text-muted">
                 <span>{column.label} <span className="font-normal text-subtle tabular-nums">{column.items.length}</span></span>
                 {column.add && (
                   <button type="button" aria-label={column.add.label} title={column.add.label} onClick={column.add.onAdd}
-                    className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9">
+                    className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 )}

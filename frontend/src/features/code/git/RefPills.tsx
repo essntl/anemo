@@ -10,7 +10,7 @@ import { t } from '@/lib/i18n'
 import { laneColor, tinted } from './gitFormat'
 import type { PullRequest, RefPill } from './gitRefs'
 
-const PILL = 'inline-flex h-[18px] min-w-0 max-w-[13rem] items-center gap-1 rounded-full border px-1.5 text-[11px] font-medium leading-none'
+const PILL = 'inline-flex h-[18px] min-w-0 max-w-[13rem] items-center gap-1 rounded-full border px-1.5 text-xs font-medium leading-none'
 
 /** ↑2 ↓5: how far a branch is ahead of and behind its upstream. */
 export function AheadBehind({ ahead, behind, className }: { ahead: number; behind: number; className?: string }) {

@@ -154,6 +154,15 @@ export async function useHomeLayout(): Promise<void> {
   await appLock('home-layout')
 }
 
+/**
+ * For a test that changes or depends on Settings > Pages (one per user: the rail, the
+ * launcher, a phone's tabs): waits until no other worker's test does, until the end of
+ * this test. Needs `signOutAfterEach`. Put the user's choice back in `finally`.
+ */
+export async function useNavigationLock(): Promise<void> {
+  await appLock('navigation')
+}
+
 type TimerOut = { state: Record<string, unknown> | null; version: number }
 const savedTimers = new WeakMap<Page, TimerOut['state']>()
 

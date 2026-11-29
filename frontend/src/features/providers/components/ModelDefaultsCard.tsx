@@ -48,7 +48,7 @@ export function ModelDefaultsCard({ initial, models }: { initial: ModelDefaults;
           )
           return (
             <div key={task.key}>
-              <span className="mb-1 block text-[13px] font-medium">{t(task.label)}</span>
+              <span className="mb-1 block text-sm font-medium">{t(task.label)}</span>
               <Select
                 aria-label={t(task.label)}
                 value={form[task.key] ?? ''}
@@ -64,7 +64,7 @@ export function ModelDefaultsCard({ initial, models }: { initial: ModelDefaults;
                   ...options.map((m) => ({ value: m.id, label: `${m.display_name} — ${m.provider_name}` })),
                 ]}
               />
-              <span className="mt-1 block text-[12px] text-muted">{t(task.hint)}</span>
+              <span className="mt-1 block text-xs text-muted">{t(task.hint)}</span>
             </div>
           )
         })}
@@ -72,8 +72,8 @@ export function ModelDefaultsCard({ initial, models }: { initial: ModelDefaults;
           <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(form)}>
             {t('Save defaults')}
           </Button>
-          {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
-          {save.isSuccess && !dirty && <span className="text-[13px] text-success">{t('Saved')}</span>}
+          {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
+          {save.isSuccess && !dirty && <span className="text-sm text-success">{t('Saved')}</span>}
         </div>
       </CardBody>
     </Card>

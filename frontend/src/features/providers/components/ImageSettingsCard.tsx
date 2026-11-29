@@ -28,29 +28,29 @@ export function ImageSettingsCard({ initial }: { initial: ImageSettings }) {
       />
       <CardBody className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <div>
-          <span className="mb-1 block text-[13px] font-medium">{t('Pictures per request')}</span>
+          <span className="mb-1 block text-sm font-medium">{t('Pictures per request')}</span>
           <Select
             aria-label={t('Pictures per request')}
             value={String(form.max_count)}
             onValueChange={(v) => setForm({ ...form, max_count: Number(v) })}
             options={COUNTS.map((n) => ({ value: String(n), label: String(n) }))}
           />
-          <span className="mt-1 block text-[12px] text-muted">{t('The most one request may make; asking for more makes this many.')}</span>
+          <span className="mt-1 block text-xs text-muted">{t('The most one request may make; asking for more makes this many.')}</span>
         </div>
         <div>
-          <span className="mb-1 block text-[13px] font-medium">{t('Largest resolution')}</span>
+          <span className="mb-1 block text-sm font-medium">{t('Largest resolution')}</span>
           <Select
             aria-label={t('Largest resolution')}
             value={form.max_resolution}
             onValueChange={(v) => setForm({ ...form, max_resolution: v as ImageSettings['max_resolution'] })}
             options={RESOLUTIONS.map((r) => ({ value: r, label: r }))}
           />
-          <span className="mt-1 block text-[12px] text-muted">{t('Where the model offers a choice (OpenRouter). Larger pictures cost more.')}</span>
+          <span className="mt-1 block text-xs text-muted">{t('Where the model offers a choice (OpenRouter). Larger pictures cost more.')}</span>
         </div>
         <label className="flex items-center justify-between gap-4 sm:col-span-2">
           <span>
-            <span className="block text-[13px] font-medium">{t('Automations ask first')}</span>
-            <span className="block text-[12px] text-muted">{t('A scheduled run waits for your approval before each picture, whatever the “Generate images” permission says.')}</span>
+            <span className="block text-sm font-medium">{t('Automations ask first')}</span>
+            <span className="block text-xs text-muted">{t('A scheduled run waits for your approval before each picture, whatever the “Generate images” permission says.')}</span>
           </span>
           <Switch label={t('Automations ask first')} checked={form.ask_in_automations}
             onChange={(v) => setForm({ ...form, ask_in_automations: v })} />
@@ -59,8 +59,8 @@ export function ImageSettingsCard({ initial }: { initial: ImageSettings }) {
           <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(form)}>
             {t('Save')}
           </Button>
-          {save.isError && <span className="text-[13px] text-error">{errorMessage(save.error)}</span>}
-          {save.isSuccess && !dirty && <span className="text-[13px] text-success">{t('Saved')}</span>}
+          {save.isError && <span className="text-sm text-error">{errorMessage(save.error)}</span>}
+          {save.isSuccess && !dirty && <span className="text-sm text-success">{t('Saved')}</span>}
         </div>
       </CardBody>
     </Card>

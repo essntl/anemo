@@ -30,15 +30,15 @@ function SheetDialog({ onClose }: { onClose: () => void }) {
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2" data-testid="shortcut-sheet">
         {sections.map(({ area, shortcuts }) => (
           <section key={area.id} aria-labelledby={`shortcuts-${area.id}`} data-area={area.id}>
-            <h3 id={`shortcuts-${area.id}`} className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-subtle">{t(area.title)}</h3>
+            <h3 id={`shortcuts-${area.id}`} className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-subtle">{t(area.title)}</h3>
             <ul className="flex flex-col divide-y divide-border">
               {shortcuts.map(({ id }) => {
                 const s: Shortcut = SHORTCUTS[id]
                 return (
-                  <li key={id} className="flex items-center justify-between gap-3 py-1.5 text-[13px]">
+                  <li key={id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                     <span className="min-w-0">{t(s.description)}</span>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      {s.prefix && <span className="text-[11.5px] text-muted">{t(s.prefix)}</span>}
+                      {s.prefix && <span className="text-xs text-muted">{t(s.prefix)}</span>}
                       <ShortcutKeys id={id} />
                     </span>
                   </li>

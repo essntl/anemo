@@ -22,6 +22,7 @@ import { BarChart } from './BarChart'
 import { Heatmap } from './Heatmap'
 import { HBars, Section, SplitBar, StatTile } from './parts'
 import { type RangeKind, rangeFor, toBars } from './ranges'
+import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
 const count = (v: number) => String(Math.round(v))
@@ -47,13 +48,12 @@ export function StatsPage() {
       options={[{ value: 'week', label: t('Week') }, { value: 'month', label: t('Month') }, { value: 'half', label: t('6 months') }, { value: 'custom', label: t('Custom') }]} />
   )
   return (
-    <div className="mx-auto max-w-6xl p-4 md:px-8 md:pb-8 md:pt-2">
-      {/* The range sits in the top bar; a phone's bar has no room for it, so there it is the first row of the page. */}
-      <PageHeader title={t('Stats')}><div className="max-md:hidden">{rangeSwitch}</div></PageHeader>
-      <div className="mb-3 md:hidden">{rangeSwitch}</div>
-      <p className="mb-4 max-w-2xl text-[13px] text-muted">{project ? t('Your focus, tasks and projects over time in {project}.', { project: project.name }) : scope.kind === 'uncategorized' ? t('Your focus, tasks and projects over time, for what is in no project.') : t('Your focus, tasks and projects over time.')}</p>
+    <PageBody>
+      {/* The range is a chip, after the project's. */}
+      <PageHeader title={t('Stats')} chips={rangeSwitch} />
+      <p className="mb-4 max-w-2xl text-sm text-muted">{project ? t('Your focus, tasks and projects over time in {project}.', { project: project.name }) : scope.kind === 'uncategorized' ? t('Your focus, tasks and projects over time, for what is in no project.') : t('Your focus, tasks and projects over time.')}</p>
       {kind === 'custom' && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-2">{t('From')}
             <Input type="date" className="w-auto" value={custom.from} max={custom.to} onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} />
           </label>
@@ -62,7 +62,7 @@ export function StatsPage() {
           </label>
         </div>
       )}
-      {stats.isError && <p className="mb-3 text-[13px] text-error">{errorMessage(stats.error)}</p>}
+      {stats.isError && <p className="mb-3 text-sm text-error">{errorMessage(stats.error)}</p>}
 
       {s && s.focus.sessions === 0 && s.tasks.completed === 0 && s.focus.heatmap.every((d) => d.value === 0) ? (
         <Card>
@@ -99,19 +99,19 @@ export function StatsPage() {
             </Section>
             <Section title={t('Sessions')} icon={<Target />}>
               <SplitBar a={s.focus.completed} b={s.focus.cut_short} labels={[t('Finished'), t('Cut short')]} />
-              <p className="mt-3 text-[12.5px] text-muted">{t('A session is cut short when it is skipped or reset after at least a minute.')}</p>
+              <p className="mt-3 text-sm text-muted">{t('A session is cut short when it is skipped or reset after at least a minute.')}</p>
             </Section>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section title={t('Tasks completed')} icon={<SquareCheckBig />}>
               <BarChart data={doneBars} height={140} format={count} />
-              <p className="mt-2 text-[12.5px] text-muted tabular-nums">{t('{added} added, {completed} completed in this range.', { added: s.tasks.created, completed: s.tasks.completed })}</p>
+              <p className="mt-2 text-sm text-muted tabular-nums">{t('{added} added, {completed} completed in this range.', { added: s.tasks.created, completed: s.tasks.completed })}</p>
             </Section>
             <Section title={t('Projects')} icon={<FolderKanban />}>
-              {s.projects.length === 0 ? <p className="text-[13px] text-muted">{t('No focus or completed tasks in this range.')}</p> : (
-                <table className="w-full text-[13px]">
-                  <thead className="text-left text-[11.5px] uppercase tracking-wider text-muted">
+              {s.projects.length === 0 ? <p className="text-sm text-muted">{t('No focus or completed tasks in this range.')}</p> : (
+                <table className="w-full text-sm">
+                  <thead className="text-left text-xs uppercase tracking-wider text-muted">
                     <tr><th className="pb-1.5 font-semibold">{t('Project')}</th><th className="pb-1.5 text-right font-semibold">{t('Focus')}</th><th className="pb-1.5 text-right font-semibold">{t('Tasks done')}</th></tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -128,20 +128,20 @@ export function StatsPage() {
             </Section>
           </div>
 
-          <Section title={t('Agent activity')} icon={<Bot />} action={<Link to="/settings/usage" className="text-[12.5px] font-medium text-accent hover:underline">{t('Usage and cost')}</Link>}>
+          <Section title={t('Agent activity')} icon={<Bot />} action={<Link to="/settings/usage" className="text-sm font-medium text-accent hover:underline">{t('Usage and cost')}</Link>}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_280px]">
               <div>
-                <p className="mb-2 text-[12.5px] text-muted tabular-nums">{plural(s.agents.runs, '{n} agent run', '{n} agent runs')}</p>
+                <p className="mb-2 text-sm text-muted tabular-nums">{plural(s.agents.runs, '{n} agent run', '{n} agent runs')}</p>
                 <BarChart data={runBars} height={90} format={count} />
               </div>
               <div>
-                <p className="mb-2 text-[12.5px] text-muted">{t('Document edits')}</p>
+                <p className="mb-2 text-sm text-muted">{t('Document edits')}</p>
                 <SplitBar a={s.agents.documents_by_you} b={s.agents.documents_by_agents} labels={[t('By you'), t('By agents')]} />
               </div>
             </div>
           </Section>
         </div>
       )}
-    </div>
+    </PageBody>
   )
 }

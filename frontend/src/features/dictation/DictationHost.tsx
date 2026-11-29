@@ -40,7 +40,7 @@ function DictationBar() {
         'pointer-events-none fixed inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)] z-[55] flex justify-center px-3',
       )}
     >
-      <div className="toast pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 text-[13px] shadow-float">
+      <div className="toast pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 text-sm shadow-float">
         {recording ? (
           <>
             <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-error" aria-hidden />

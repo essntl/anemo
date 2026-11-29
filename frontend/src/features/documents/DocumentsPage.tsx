@@ -1,6 +1,7 @@
 /**
- * Documents: a list on the left, the open document on the right. On phones the
- * list and the editor are separate screens (/documents and /documents/:id).
+ * Documents: a list on the left, the open document on the right. Below 1024px (phones
+ * and a tablet upright, spec 28 §4) the list and the editor are separate screens
+ * (/documents and /documents/:id): the list fills the page until a document is opened.
  *
  * A document can also be addressed by its file, /documents/<folder>/<name>.md (as an
  * answer may write it): that opens the document, keeping any #… that points at a part
@@ -44,7 +45,7 @@ function DocumentByPath({ address }: { address: string }) {
 
   if (!found.isError) return null
   return (
-    <div className="p-8 text-[13px]">
+    <div className="p-8 text-sm">
       <p className="text-error">{t('There is no document {path}.', { path })}</p>
       <Link to="/documents" className="mt-2 inline-block text-accent underline">{t('All documents')}</Link>
     </div>
@@ -53,7 +54,7 @@ function DocumentByPath({ address }: { address: string }) {
 
 /** Browser storage: "0" while the document list beside an open document is put away. */
 const LIST = 'anemo.docList'
-/** Browser storage: the list's width (dragged at its edge), from `md` up. */
+/** Browser storage: the list's width (dragged at its edge), from `lg` up. */
 const WIDTH = 'anemo.docList.width'
 
 export function DocumentsPage() {
@@ -79,18 +80,18 @@ export function DocumentsPage() {
   const width = useResizableWidth(WIDTH, { initial: 240, min: 200, max: 480 })
 
   return (
-    // From `md` up the list and the editor are one panel on the ground, like the sidebar.
+    // From `md` up the page is one panel on the ground; from `lg` the list and the editor share it.
     <div className="flex h-full md:mx-3 md:mb-3 md:h-[calc(100%-0.75rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Beside an open document the list can be put away (the button in the editor's header). */}
       <aside style={{ '--doc-list-w': `${width.width}px` } as CSSProperties}
-        className={cn('relative w-full shrink-0 border-r border-border md:w-(--doc-list-w)', address && 'hidden', address && listOpen && 'md:block')}>
-        <ResizeHandle size={width} label={t('Width of the document list')} className="hidden md:block" />
+        className={cn('relative w-full shrink-0 lg:w-(--doc-list-w) lg:border-r lg:border-border', address && 'hidden', address && listOpen && 'lg:block')}>
+        <ResizeHandle size={width} label={t('Width of the document list')} className="hidden lg:block" />
         <SuggestionsReview />
         <TagSuggestionsReview />
         <BrokenLinks />
-        <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} projectName={project?.name} outside={outside} />
+        <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} outside={outside} />
       </aside>
-      <section className={cn('min-w-0 flex-1', !address && 'hidden md:block')}>
+      <section className={cn('min-w-0 flex-1', !address && 'hidden lg:block')}>
         {documentId ? (
           // The key gives every document its own fresh editor state.
           <DocumentEditor key={documentId} id={documentId} list={{ hidden: !listOpen, toggle: toggleList }} />

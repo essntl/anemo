@@ -7,7 +7,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         className={cn(
-          'h-10 w-full rounded-control border border-border bg-surface px-3 text-sm',
+          'h-10 w-full rounded-control border border-border bg-surface px-3 text-base',
           'placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft',
           'disabled:opacity-60',
           className,
@@ -24,7 +24,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
       <textarea
         ref={ref}
         className={cn(
-          'block w-full rounded-control border border-border bg-surface px-3 py-2 text-sm leading-relaxed',
+          'block w-full rounded-control border border-border bg-surface px-3 py-2 text-base leading-relaxed',
           'placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft',
           'disabled:opacity-60',
           className,
@@ -48,12 +48,12 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium">{label}</span>
       {children}
       {error ? (
-        <span className="mt-1 block text-[12px] text-error">{error}</span>
+        <span className="mt-1 block text-xs text-error">{error}</span>
       ) : (
-        hint && <span className="mt-1 block text-[12px] text-muted">{hint}</span>
+        hint && <span className="mt-1 block text-xs text-muted">{hint}</span>
       )}
     </label>
   )

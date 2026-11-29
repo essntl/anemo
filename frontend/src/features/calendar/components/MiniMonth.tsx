@@ -35,15 +35,15 @@ export function MiniMonth({ shown, today, onPick }: {
   const title = new Date(year, month, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
   // A week or a few days on show are marked; a whole month on show would mark every day.
   const partOfMonth = shown !== null && new Date(`${shown.end}T12:00:00`).getTime() - new Date(`${shown.start}T12:00:00`).getTime() <= 14 * 86_400_000
-  const arrow = 'flex h-7 w-7 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
+  const arrow = 'relative flex h-7 w-7 touch-target items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
   return (
     <div className="rounded-card border border-border bg-card p-3 shadow-soft">
       <div className="mb-1 flex items-center">
-        <span className="flex-1 pl-1 text-[13px] font-semibold">{title}</span>
+        <span className="flex-1 pl-1 text-sm font-semibold">{title}</span>
         <button type="button" aria-label={t('Previous month')} onClick={() => page(-1)} className={arrow}><ChevronLeft className="h-4 w-4" /></button>
         <button type="button" aria-label={t('Next month')} onClick={() => page(1)} className={arrow}><ChevronRight className="h-4 w-4" /></button>
       </div>
-      <div className="grid grid-cols-7 text-center text-[12px]">
+      <div className="grid grid-cols-7 text-center text-xs">
         {weekdays().map((d, i) => <span key={i} aria-hidden className="py-1 font-medium text-subtle">{d}</span>)}
         {monthGrid(year, month).map((day) => {
           const inMonth = Number(day.slice(5, 7)) === month + 1

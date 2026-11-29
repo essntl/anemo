@@ -23,7 +23,7 @@ function LinkRow({ link, onRemove, onOpen }: { link: LinkOut; onRemove?: () => v
     <>
       <span className="[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-accent">{TYPE_ICONS[link.type]}</span>
       <span className={cn('min-w-0 flex-1 truncate', gone && 'text-muted line-through')}>{title}</span>
-      {gone && <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[11px] text-muted">{gone}</span>}
+      {gone && <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-xs text-muted">{gone}</span>}
     </>
   )
   return (
@@ -31,11 +31,11 @@ function LinkRow({ link, onRemove, onOpen }: { link: LinkOut; onRemove?: () => v
       {link.state === 'live' ? (
         <Link to={link.ref} title={link.detail || undefined}
           onClick={(e) => { if (onOpen) { e.preventDefault(); onOpen(link.ref) } }}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1.5 py-1 text-[13px] hover:bg-surface-hover">
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-surface-hover">
           {label}
         </Link>
       ) : (
-        <span className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-[13px]">{label}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-sm">{label}</span>
       )}
       {onRemove && link.origin === 'explicit' && (
         <button type="button" onClick={onRemove} title={t('Remove the link')}
@@ -54,7 +54,7 @@ function Groups({ links, onRemove, onOpen }: { links: LinkOut[]; onRemove?: (lin
     <div className="flex flex-col gap-1.5">
       {types.map((type) => (
         <div key={type}>
-          {types.length > 1 && <div className="px-1.5 text-[11px] text-subtle">{t(GROUP_LABELS[type])}</div>}
+          {types.length > 1 && <div className="px-1.5 text-xs text-subtle">{t(GROUP_LABELS[type])}</div>}
           <ul className="flex flex-col">
             {links.filter((l) => l.type === type).map((l) => (
               <LinkRow key={`${l.type}:${l.id}`} link={l} onOpen={onOpen} onRemove={onRemove ? () => onRemove(l) : undefined} />
@@ -66,7 +66,7 @@ function Groups({ links, onRemove, onOpen }: { links: LinkOut[]; onRemove?: (lin
   )
 }
 
-const HEADING = 'mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted'
+const HEADING = 'mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted'
 
 /**
  * `editable`: a task or event, whose links can be added and removed here.
@@ -91,7 +91,7 @@ export function LinksPanel({ type, id, editable, onOpen }: { type: LinkType; id:
           <Groups links={out} onOpen={onOpen} onRemove={canEdit ? (l) => remove.mutate(l.ref, { onError: fail }) : undefined} />
           {canEdit && (
             <button type="button" onClick={() => setPicking(true)}
-              className="mt-0.5 flex items-center gap-1 rounded-control px-1.5 py-1 text-[12.5px] text-muted hover:bg-surface-hover hover:text-text">
+              className="mt-0.5 flex items-center gap-1 rounded-control px-1.5 py-1 text-sm text-muted hover:bg-surface-hover hover:text-text">
               <Plus className="h-3.5 w-3.5" /> {t('Add a link')}
             </button>
           )}

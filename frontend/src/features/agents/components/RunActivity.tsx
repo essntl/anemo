@@ -95,7 +95,7 @@ function GeneratedImages({ images }: { images: GeneratedImage[] }) {
           )}
           <figcaption>
             <Link to={fileLink(image.path)} title={t('Open in Files: {path}', { path: image.path })}
-              className="block truncate text-[11.5px] text-accent hover:underline">
+              className="block truncate text-xs text-accent hover:underline">
               {image.path}
             </Link>
           </figcaption>
@@ -122,7 +122,7 @@ function GivenFiles({ files }: { files: GivenFile[] }) {
       {files.map((f) => (
           <a key={f.attachment_id} href={`/api/attachments/${f.attachment_id}/content`} download={f.filename}
             title={t('Download {name}', { name: f.filename })}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 text-[12px] hover:border-accent/60 hover:text-accent">
+            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 text-xs hover:border-accent/60 hover:text-accent">
             <FileIcon name={f.filename} kind={f.kind} className="h-3.5 w-3.5 shrink-0 text-muted" />
             <span className="truncate">{f.filename}</span>
             <span className="shrink-0 text-subtle">{formatSize(f.size)}</span>
@@ -154,7 +154,7 @@ function WebDetails({ data }: { data: WebData }) {
 /** How long a call took (a sub-agent's included), or how long it has run so far. */
 function CallDuration({ call }: { call: ToolCallView }) {
   if (!call.started_at) return null // it never ran (denied, invalid, a question for you)
-  const style = 'shrink-0 text-[11.5px] tabular-nums text-subtle'
+  const style = 'shrink-0 text-xs tabular-nums text-subtle'
   if (call.status === 'running' || call.status === 'waiting_child') {
     return <Elapsed since={call.started_at} className={style} />
   }
@@ -188,15 +188,15 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
   return (
     <div className="py-1">
       <button type="button" onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] hover:bg-surface-hover pointer-coarse:py-2.5">
+        className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-surface-hover pointer-coarse:py-2.5">
         <Icon className={cn('h-3.5 w-3.5 shrink-0', s.tone, (call.status === 'running' || call.status === 'waiting_child') && 'animate-spin')} />
         <span className="min-w-0 flex-1 truncate">{describe(call)}</span>
         <CallDuration call={call} />
-        <span className={cn('shrink-0 text-[11.5px]', s.tone)}>{t(s.label)}</span>
+        <span className={cn('shrink-0 text-xs', s.tone)}>{t(s.label)}</span>
         <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-subtle transition-transform', open && 'rotate-90')} />
       </button>
       {open && (
-        <div className="ml-7 mt-1 space-y-2 text-[12px]">
+        <div className="ml-7 mt-1 space-y-2 text-xs">
           <div className="text-muted">
             <span className="font-mono">{call.tool_name}</span>
             {call.decision && <> · {t('permission: {decision} ({reason})', { decision: t(DECISION[call.decision] ?? call.decision), reason: call.decision_reason ?? '' })}</>}
@@ -210,12 +210,12 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
             </div>
           )}
           {!shell && !asking && Object.keys(call.args).length > 0 && (
-            <pre className="overflow-x-auto rounded-lg bg-surface-2 p-2 font-mono text-[11.5px]">
+            <pre className="overflow-x-auto rounded-lg bg-surface-2 p-2 font-mono text-xs">
               {JSON.stringify(call.args, null, 2)}
             </pre>
           )}
           {!shell && call.result && (
-            <pre className={cn('max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 p-2 font-mono text-[11.5px]',
+            <pre className={cn('max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 p-2 font-mono text-xs',
               call.is_error && 'text-error')}>
               {call.result}
             </pre>
@@ -240,7 +240,7 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
       {codeJob && (
         <div className="ml-7 mt-1">
           <Link to={codeJobLink(codeJob)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 text-[12px] hover:border-accent/60 hover:text-accent">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 text-xs hover:border-accent/60 hover:text-accent">
             <SquareTerminal aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted" />
             {t('Claude Code job')}
           </Link>
@@ -251,7 +251,7 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
           : call.approval?.kind === 'question' ? <QuestionCard runId={runId} call={call} />
             : docked
               // The chat keeps the request above its message box (ApprovalDock).
-              ? <p className="ml-7 mt-1 text-[12px] font-medium text-tool-waiting">{t('Waiting for you: see above the message box.')}</p>
+              ? <p className="ml-7 mt-1 text-xs font-medium text-tool-waiting">{t('Waiting for you: see above the message box.')}</p>
               : <ApprovalCard runId={runId} call={call} />)}
     </div>
   )
@@ -280,14 +280,14 @@ function FileChangeRow({ runId, change }: { runId: string; change: FileChangeVie
     }
   }
   return (
-    <div className="flex items-center gap-2 rounded-lg px-2 py-1 text-[13px]">
+    <div className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm">
       <FileDiff className="h-3.5 w-3.5 shrink-0 text-muted" />
       <span className={cn('min-w-0 flex-1 truncate', change.reverted_at && 'line-through opacity-60')}>
-        {t(OP_LABEL[change.op] ?? change.op)} <span className="font-mono text-[12px]">{change.path}</span>
-        {change.dest_path && <> → <span className="font-mono text-[12px]">{change.dest_path}</span></>}
+        {t(OP_LABEL[change.op] ?? change.op)} <span className="font-mono text-xs">{change.path}</span>
+        {change.dest_path && <> → <span className="font-mono text-xs">{change.dest_path}</span></>}
       </span>
       {change.reverted_at ? (
-        <span className="text-[11.5px] text-muted">{t('Reverted')}</span>
+        <span className="text-xs text-muted">{t('Reverted')}</span>
       ) : (
         <Button size="sm" variant="ghost" icon={<Undo2 className="h-3.5 w-3.5" />} loading={revert.isPending}
           onClick={() => void run()}>
@@ -295,7 +295,7 @@ function FileChangeRow({ runId, change }: { runId: string; change: FileChangeVie
         </Button>
       )}
       {revert.isError && !(revert.error instanceof ApiError && revert.error.code === 'changed_since') && (
-        <span className="text-[11.5px] text-error">{errorMessage(revert.error)}</span>
+        <span className="text-xs text-error">{errorMessage(revert.error)}</span>
       )}
     </div>
   )
@@ -310,7 +310,7 @@ function PlanSection({ runId, data }: { runId: string; data: Timeline }) {
   if (!plan.length || inReview) return null
   return (
     <div className="mb-2 px-2">
-      <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-subtle">
+      <div className="mb-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-subtle">
         {t('Plan')}
         {data.status === 'paused' && !draft && (
           <button type="button" onClick={() => setDraft(toEditable(plan))}
@@ -329,15 +329,15 @@ function PlanSection({ runId, data }: { runId: string; data: Timeline }) {
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>{t('Cancel')}</Button>
           </div>
-          <p className="mt-1.5 text-[12px] text-muted">{t('The agent follows the new plan when you resume.')}</p>
-          {edit.isError && <p className="text-[12px] text-error">{errorMessage(edit.error)}</p>}
+          <p className="mt-1.5 text-xs text-muted">{t('The agent follows the new plan when you resume.')}</p>
+          {edit.isError && <p className="text-xs text-error">{errorMessage(edit.error)}</p>}
         </div>
       ) : (
         plan.map((step, i) => {
           const st = String(step.status)
           const StepIcon = st === 'done' ? CheckCircle2 : st === 'in_progress' ? CircleDot : Circle
           return (
-            <div key={i} className={cn('flex items-center gap-2 py-0.5 text-[13px]', st === 'skipped' && 'line-through opacity-60')}>
+            <div key={i} className={cn('flex items-center gap-2 py-0.5 text-sm', st === 'skipped' && 'line-through opacity-60')}>
               <StepIcon className={cn('h-3.5 w-3.5 shrink-0', st === 'done' ? 'text-tool-ok' : st === 'in_progress' ? 'text-accent' : 'text-subtle')} />
               {String(step.title)}
             </div>
@@ -390,10 +390,10 @@ export function RunActivity({ runId, live, poll, docked, timer }: RunActivityPro
   return (
     <div className="mb-3 rounded-xl border border-border bg-surface-2/50">
       <button type="button" onClick={() => setExpanded(!isOpen)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-[12.5px] font-medium text-muted hover:text-text pointer-coarse:py-3">
+        className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-muted hover:text-text pointer-coarse:py-3">
         {data.status === 'paused' ? <Pause className="h-3.5 w-3.5" /> : <Wrench className={cn('h-3.5 w-3.5', working && 'animate-pulse text-accent')} />}
         <span className={cn(working && 'shimmer')}>{headline(data, going)}</span>
-        {going && timer && <span className="text-[12px] font-normal text-subtle">{timer}</span>}
+        {going && timer && <span className="text-xs font-normal text-subtle">{timer}</span>}
         {hasDetails && <ChevronRight className={cn('ml-auto h-3.5 w-3.5 transition-transform', isOpen && 'rotate-90')} />}
       </button>
       {active && (
@@ -407,7 +407,7 @@ export function RunActivity({ runId, live, poll, docked, timer }: RunActivityPro
           {calls.map((c) => <ToolRow key={c.id} runId={runId} call={c} docked={docked} />)}
           {data.file_changes.length > 0 && (
             <div className="mt-2 border-t border-border pt-2">
-              <div className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">
+              <div className="mb-1 px-2 text-xs font-semibold uppercase tracking-wider text-subtle">
                 {t('Files changed')}
               </div>
               {[...data.file_changes].reverse().map((c) => (
@@ -428,11 +428,11 @@ export function RunActivity({ runId, live, poll, docked, timer }: RunActivityPro
 export function RunPanel({ runId }: { runId: string }) {
   const { data } = useTimeline(runId)
   const run = useRun(runId, { pollWhileActive: true }).data
-  if (!data) return <p className="p-4 text-[13px] text-muted">{t('Loading…')}</p>
+  if (!data) return <p className="p-4 text-sm text-muted">{t('Loading…')}</p>
   const calls = data.tool_calls
   const failed = calls.filter((c) => c.status === 'failed' || c.status === 'denied').length
   const waiting = calls.filter((c) => c.status === 'waiting_approval').length
-  const label = 'px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle'
+  const label = 'px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-subtle'
   // The web pages the run opened, each once, in the order it read them.
   const pages = [...new Set(calls.map((c) => c.args.url).filter((u): u is string => typeof u === 'string' && /^https?:\/\//.test(u)))].slice(0, 12)
   const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
@@ -440,8 +440,8 @@ export function RunPanel({ runId }: { runId: string }) {
     <div className="flex flex-col gap-4 p-3">
       <div>
         <div className={label}>{t('Status')}</div>
-        <p className="px-2 text-[13px]">{headline(data, ['queued', 'running', 'waiting_subagent'].includes(data.status))}</p>
-        <p className="px-2 text-[12px] text-muted">
+        <p className="px-2 text-sm">{headline(data, ['queued', 'running', 'waiting_subagent'].includes(data.status))}</p>
+        <p className="px-2 text-xs text-muted">
           {plural(calls.length, '{n} step', '{n} steps')}
           {waiting > 0 && ` · ${plural(waiting, '{n} waiting for you', '{n} waiting for you')}`}
           {failed > 0 && ` · ${t('{n} failed or denied', { n: failed })}`}
@@ -459,7 +459,7 @@ export function RunPanel({ runId }: { runId: string }) {
           <div className={label}>{t('Pages read')}</div>
           {pages.map((url) => (
             <a key={url} href={url} target="_blank" rel="noreferrer noopener" title={url}
-              className="flex h-8 items-center gap-2 rounded-control px-2 text-[13px] hover:bg-surface-hover">
+              className="flex h-8 items-center gap-2 rounded-control px-2 text-sm hover:bg-surface-hover">
               <Globe className="h-3.5 w-3.5 shrink-0 text-muted" />
               <span className="min-w-0 truncate">{host(url)}</span>
             </a>
@@ -469,7 +469,7 @@ export function RunPanel({ runId }: { runId: string }) {
       {run && (
         <div>
           <div className={label}>{t('Used')}</div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-2 text-[13px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-2 text-sm">
             <dt className="text-muted">{t('Model')}</dt><dd className="truncate text-right">{run.model_label ?? '–'}</dd>
             <dt className="text-muted">{t('Working time')}</dt><dd className="text-right tabular-nums">{formatDuration(run.totals.active_s)}</dd>
             <dt className="text-muted">{t('Tokens')}</dt><dd className="text-right tabular-nums">{t('{input} in · {output} out', { input: formatCount(run.totals.input_tokens), output: formatCount(run.totals.output_tokens) })}</dd>

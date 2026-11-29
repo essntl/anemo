@@ -29,7 +29,7 @@ test('a temporary chat is marked as such, counts down, and can be kept', async (
     await expect.poll(async () => ((await (await page.request.get(`/api/conversations/${id}`)).json()) as { active_run_id: string | null }).active_run_id).toBeNull()
 
     // A label beside the chat's name shows the time left; pointing at it says what it
-    // means. The sidebar lists the chat under "Temporary".
+    // means. The Chats panel lists the chat under "Temporary".
     const label = page.getByRole('button', { name: /^Temporary chat, [45]:\d\d left$/ })
     await expect(label).toBeVisible()
     await label.hover()
@@ -38,8 +38,8 @@ test('a temporary chat is marked as such, counts down, and can be kept', async (
     // A click while the mouse opened it keeps it open.
     await label.click()
     await expect(card).toBeVisible()
-    const sidebar = page.locator('aside').first()
-    const temporaryGroup = sidebar.locator('section', { has: page.getByText('Temporary', { exact: true }) })
+    const sidebar = page.getByTestId('context-panel')
+    const temporaryGroup = sidebar.getByRole('region', { name: 'Temporary', exact: true })
     await expect(temporaryGroup.getByRole('link')).toHaveCount(1)
     await expect(temporaryGroup.getByRole('link')).toContainText(/[45]m$/)
     const chat = await (await page.request.get(`/api/conversations/${page.url().split('/c/')[1]}`)).json() as { temporary: boolean }

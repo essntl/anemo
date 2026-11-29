@@ -57,15 +57,15 @@ export function DocumentChat({ documentId, title, path, projectId, save }: {
         <div className="flex flex-col gap-3 p-4">
           <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-control bg-accent-soft text-accent"><Sparkles className="h-4 w-4" /></span>
           <div>
-            <h3 className="text-[14px] font-semibold">{t('Edit with the assistant')}</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted">
+            <h3 className="text-base font-semibold">{t('Edit with the assistant')}</h3>
+            <p className="mt-1 text-sm leading-relaxed text-muted">
               {t('Say what should change. The assistant edits this document itself, and you can review or undo what it did.')}
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
             {STARTERS.map(([label, message]) => (
               <button key={label} type="button" onClick={() => ask(t(message))}
-                className="flex min-h-9 items-center rounded-control border border-border bg-surface px-3 py-1.5 text-left text-[13px] font-medium hover:bg-surface-hover pointer-coarse:min-h-11">
+                className="flex min-h-9 items-center rounded-control border border-border bg-surface px-3 py-1.5 text-left text-sm font-medium hover:bg-surface-hover pointer-coarse:min-h-11">
                 {t(label)}
               </button>
             ))}

@@ -18,7 +18,7 @@ function Group({ title, children }: { title: string; children: ReactNode[] }) {
   if (children.length === 0) return null
   return (
     <section>
-      <h3 className="bg-surface-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-subtle">{title}</h3>
+      <h3 className="bg-surface-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-subtle">{title}</h3>
       {children}
     </section>
   )
@@ -30,8 +30,8 @@ function Choice({ icon, title, detail, onPick }: { icon: ReactNode; title: strin
       className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted">
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] font-medium">{title}</span>
-        <span className="block truncate text-[11.5px] text-muted">{detail}</span>
+        <span className="block truncate text-base font-medium">{title}</span>
+        <span className="block truncate text-xs text-muted">{detail}</span>
       </span>
     </button>
   )
@@ -90,9 +90,9 @@ export function LinkPickerDialog({ onPick, onPickImage, onClose, pagesOnly, titl
       <Input value={search} autoFocus placeholder={t('Search documents, tasks, events and chats…')} aria-label={t('Search documents, tasks, events and chats')}
         onChange={(e) => setSearch(e.target.value)} />
       <div className="mt-3 max-h-[45dvh] overflow-y-auto rounded-control border border-border">
-        {!loaded && !error && <p className="p-4 text-[13px] text-muted">{t('Loading…')}</p>}
-        {error && <p className="p-4 text-[13px] text-error">{errorMessage(error)}</p>}
-        {loaded && shownDocuments.length + shownTasks.length + events.length + chats.length === 0 && <p className="p-4 text-[13px] text-muted">{t('Nothing matches.')}</p>}
+        {!loaded && !error && <p className="p-4 text-sm text-muted">{t('Loading…')}</p>}
+        {error && <p className="p-4 text-sm text-error">{errorMessage(error)}</p>}
+        {loaded && shownDocuments.length + shownTasks.length + events.length + chats.length === 0 && <p className="p-4 text-sm text-muted">{t('Nothing matches.')}</p>}
         <Group title={t('Documents')}>
           {shownDocuments.map((d) => (
             <Choice key={d.id} icon={d.kind === 'sketch' ? <PenLine /> : <FileText />} title={d.title} detail={d.path} onPick={() => pick(documentLink(d.id), d.title)} />

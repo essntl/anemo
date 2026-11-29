@@ -137,5 +137,6 @@ const messages: Messages = {
   "Every {n} week | Every {n} weeks": "Кожен {n} тиждень | Кожні {n} тижні | Кожні {n} тижнів",
   "Every {n} month | Every {n} months": "Кожен {n} місяць | Кожні {n} місяці | Кожні {n} місяців",
   "Every {n} year | Every {n} years": "Кожен {n} рік | Кожні {n} роки | Кожні {n} років",
+  "1 open | {n} open": "{n} відкрите | {n} відкриті | {n} відкритих",
 }
 export default messages

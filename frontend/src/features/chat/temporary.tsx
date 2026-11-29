@@ -57,13 +57,13 @@ export function TemporaryLabel({ conversation }: { conversation: Conversation })
       <Popover.Trigger asChild>
         <button type="button" aria-label={t('Temporary chat, {time} left', { time })}
           onPointerEnter={show} onPointerLeave={hide} onClick={toggle}
-          className="flex h-6 shrink-0 items-center gap-1 rounded-full border border-dashed border-accent/60 bg-accent-soft/50 px-2 text-[12px] font-medium tabular-nums text-accent hover:bg-accent-soft pointer-coarse:h-8">
+          className="flex h-6 shrink-0 items-center gap-1 rounded-full border border-dashed border-accent/60 bg-accent-soft/50 px-2 text-xs font-medium tabular-nums text-accent hover:bg-accent-soft pointer-coarse:h-8">
           <Timer className="h-3.5 w-3.5" /> {time}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="start" sideOffset={6} collisionPadding={12} onPointerEnter={show} onPointerLeave={hide}
-          className="pop z-50 w-72 rounded-card border border-border bg-card p-3.5 text-[13px] shadow-float">
+          className="pop z-50 w-72 rounded-card border border-border bg-card p-3.5 text-sm shadow-float">
           <p className="flex items-center gap-1.5 font-semibold"><Timer className="h-4 w-4 text-accent" /> {t('Temporary chat')}</p>
           <p className="mt-1.5 text-muted">{when}</p>
           {keep.isError && <p className="mt-2 text-error">{errorMessage(keep.error)}</p>}

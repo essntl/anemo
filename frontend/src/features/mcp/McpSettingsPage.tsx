@@ -56,14 +56,14 @@ function ServerCard({ server, onEdit }: { server: McpServer; onEdit: () => void 
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="min-w-0 break-words text-[15px] font-semibold">{server.name}</h3>
+              <h3 className="min-w-0 break-words text-lg font-semibold">{server.name}</h3>
               <StatusBadge server={server} />
               <Badge>{server.transport === 'stdio' ? t('Local') : t('Remote')}</Badge>
               {server.review_count > 0 && <Badge tone="warning">{t('{n} to review', { n: server.review_count })}</Badge>}
             </div>
-            <p className="mt-0.5 break-all font-mono text-[12px] text-muted">{where}</p>
+            <p className="mt-0.5 break-all font-mono text-xs text-muted">{where}</p>
             {server.status === 'error' && server.last_error && (
-              <p className="mt-1.5 break-words text-[12.5px] text-error">{server.last_error}</p>
+              <p className="mt-1.5 break-words text-sm text-error">{server.last_error}</p>
             )}
           </div>
           <ActionMenu actions={[
@@ -82,7 +82,7 @@ function ServerCard({ server, onEdit }: { server: McpServer; onEdit: () => void 
             {t('Check again')}
           </Button>
         </div>
-        {error && <p className="mt-2 pl-12 text-[12.5px] text-error">{errorMessage(error)}</p>}
+        {error && <p className="mt-2 pl-12 text-sm text-error">{errorMessage(error)}</p>}
         {open && <div className="mt-2 border-t border-border pt-1"><ToolList serverId={server.id} /></div>}
       </CardBody>
     </Card>
@@ -97,13 +97,12 @@ export function McpSettingsPage() {
 
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <Plug className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">MCP</h2>
-          <p className="text-[13px] text-muted">
+          <p className="text-sm text-muted">
             {rich('Connect MCP servers to give agents more tools. Whether those tools ask first is the “MCP tools” level in <a>Agent Permissions</a> (they always ask by default); you can make exceptions per tool here.', { a: (c) => <Link to="/settings/permissions" className="text-accent underline">{c}</Link> })}
           </p>
         </div>
@@ -112,7 +111,7 @@ export function McpSettingsPage() {
         </Button>
       </div>
 
-      {servers.isError && <p className="text-[13px] text-error">{errorMessage(servers.error)}</p>}
+      {servers.isError && <p className="text-sm text-error">{errorMessage(servers.error)}</p>}
       {servers.isSuccess && items.length === 0 && (
         <Card>
           <EmptyState icon={<Plug className="h-5 w-5" />} title={t('No MCP servers yet')}

@@ -129,6 +129,7 @@ const messages: Messages = {
   "The file": "Файл",
   "“{name}” is larger than {size}.": "«{name}» больше {size}.",
   "Waiting for the images to upload…": "Ждём, пока загрузятся изображения…",
+  "1 running | {n} running": "{n} выполняется | {n} выполняются | {n} выполняются",
 }
 
 export default messages

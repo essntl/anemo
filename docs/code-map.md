@@ -26,7 +26,7 @@ backend/app/
 backend/tests/ unit/ (no database), api/ (HTTP + worker code on a test database), integration/
 backend/migrations/versions/   Alembic, numbered 0001_… (see the gotchas below)
 frontend/src/
-  app/         router.tsx, AppLayout, Sidebar; shared stores (projectStore, sidebarStore, mobileNav*)
+  app/         router.tsx, AppLayout, Rail, ContextPanel, Launcher; shared stores (projectStore, sidebarStore, recentStore, mobileNav*)
   features/<x>/ pages and components of one area, api.ts (queries/mutations), stores, *.test.tsx
   components/  ui/ (Button, Dialog, Select, toast, Markdown, …), diagrams/: shared, no feature code
   lib/ hooks/  shared helpers (format.ts, cn, i18n.tsx, appLinks): no feature code
@@ -115,8 +115,11 @@ Reference: `frontend/src/features/stats/`.
 2. The route in `app/router.tsx` with `page(() => import(...), 'AreaPage')`, the entry in
    `features/search/pages.ts`, and in `PAGE_INFO` (`features/settings/navigation.ts`) plus
    `PageId` in the backend's `settings/sections.py`.
-3. A keyboard shortcut goes into `features/shortcuts/registry.ts`, nowhere else.
-4. Tests next to the code (vitest + Testing Library); an e2e spec in `e2e/tests/` for a new flow.
+3. Its layout: `<PageBody>` (the centred 960 px column; `full` for the page's Full width) with
+   `<PageHeader title count chips primary menu>` at its top: one primary button, the rest in
+   `menu` (the ⋯), filters as `chips` (spec 28 §1).
+4. A keyboard shortcut goes into `features/shortcuts/registry.ts`, nowhere else.
+5. Tests next to the code (vitest + Testing Library); an e2e spec in `e2e/tests/` for a new flow.
 
 ## Gotchas that cost jobs time
 
@@ -128,6 +131,8 @@ Reference: `frontend/src/features/stats/`.
 - **A request field with a default becomes required in TypeScript** (openapi-typescript).
   New optional fields on existing request models are `X | None = None`; after `make gen-api`
   also run `cd extension && npm run typecheck`.
+- **Touch screens**: size for `pointer-coarse:`, not width; a small control gets `touch-target`
+  (a 44 px hit area, `styles/app.css`; it needs a position and no clipping parent close by).
 - **Every new UI text needs uk and ru translations** (`src/locales/<lang>/<area>.ts`), or
   `locales.test.ts` fails.
 - **Import boundaries are enforced** (`lint-imports`, `npm run lint:imports`, the no-cycles

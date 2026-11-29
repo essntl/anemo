@@ -47,12 +47,12 @@ function SkillRow({ skill: s, onEdit }: { skill: Skill; onEdit: () => void }) {
       </div>
       <button type="button" className="min-w-0 flex-1 text-left" onClick={onEdit}>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[14px] font-medium">{s.name}</span>
+          <span className="text-base font-medium">{s.name}</span>
           {s.user_invocable
-            ? <code className="font-mono text-[12px] text-accent">/{s.slug}</code>
-            : <code className="font-mono text-[11.5px] text-subtle">{s.slug}</code>}
+            ? <code className="font-mono text-xs text-accent">/{s.slug}</code>
+            : <code className="font-mono text-xs text-subtle">{s.slug}</code>}
           {s.model_invocable && (
-            <span className="inline-flex items-center gap-1 text-[11.5px] text-subtle" title={t('Agents may load it by themselves')}>
+            <span className="inline-flex items-center gap-1 text-xs text-subtle" title={t('Agents may load it by themselves')}>
               <Bot className="h-3 w-3" /> {t('agents')}
             </span>
           )}
@@ -60,14 +60,14 @@ function SkillRow({ skill: s, onEdit }: { skill: Skill; onEdit: () => void }) {
           {s.customized && <Badge>{t('Edited')}</Badge>}
           {s.tags.map((tag) => <Badge key={tag}>{tag}</Badge>)}
         </div>
-        <div className="text-[12.5px] text-muted">{s.description}</div>
+        <div className="text-sm text-muted">{s.description}</div>
         {s.blocked_capabilities.length > 0 && (
-          <div className="mt-1 flex items-center gap-1 text-[12px] text-warning">
+          <div className="mt-1 flex items-center gap-1 text-xs text-warning">
             <AlertTriangle className="h-3.5 w-3.5" />
             {t('Needs {permissions}, which your permissions set to Never.', { permissions: s.blocked_capabilities.map((cap) => t(capLabel(cap))).join(', ') })}
           </div>
         )}
-        {error && <p className="mt-1 text-[12px] text-error">{errorMessage(error)}</p>}
+        {error && <p className="mt-1 text-xs text-error">{errorMessage(error)}</p>}
       </button>
       <Switch label={t('{name} enabled', { name: s.name })} checked={s.enabled} onChange={(enabled) => save.mutate({ id: s.id, body: { ...skillBody(s), enabled } })} />
       <ActionMenu actions={actions} />
@@ -105,16 +105,16 @@ export function SkillList({ onEdit }: { onEdit: (skill: Skill) => void }) {
           onClick={() => fileRef.current?.click()}>
           {t('Import .md')}
         </Button>
-        <span className="text-[12px] text-muted">{t('SKILL.md files with a name and description at the top work as they are.')}</span>
+        <span className="text-xs text-muted">{t('SKILL.md files with a name and description at the top work as they are.')}</span>
       </div>
       {importSkill.error && !(importSkill.error instanceof ApiError && importSkill.error.code === 'skill_exists') && (
-        <p className="mb-2 text-[13px] text-error">{errorMessage(importSkill.error)}</p>
+        <p className="mb-2 text-sm text-error">{errorMessage(importSkill.error)}</p>
       )}
-      {skills.isError && <p className="mb-2 text-[13px] text-error">{errorMessage(skills.error)}</p>}
+      {skills.isError && <p className="mb-2 text-sm text-error">{errorMessage(skills.error)}</p>}
 
-      <h2 className="mb-2 mt-4 text-[13px] font-semibold text-muted">{t('Your skills')}</h2>
+      <h2 className="mb-2 mt-4 text-sm font-semibold text-muted">{t('Your skills')}</h2>
       {skills.isSuccess && own.length === 0 && (
-        <p className="flex items-start gap-2 rounded-card border border-dashed border-border px-4 py-3 text-[12.5px] text-muted">
+        <p className="flex items-start gap-2 rounded-card border border-dashed border-border px-4 py-3 text-sm text-muted">
           <BookOpen className="mt-0.5 h-4 w-4 shrink-0" />
           {t('None yet. Write instructions for something you ask for often (release notes, a weekly review, a code review checklist) and start a message with its /command.')}
         </p>
@@ -125,7 +125,7 @@ export function SkillList({ onEdit }: { onEdit: (skill: Skill) => void }) {
 
       {builtin.length > 0 && (
         <>
-          <h2 className="mb-2 mt-6 text-[13px] font-semibold text-muted">{t('Built in')}</h2>
+          <h2 className="mb-2 mt-6 text-sm font-semibold text-muted">{t('Built in')}</h2>
           <div className="flex flex-col gap-2">
             {builtin.map((s) => <SkillRow key={s.id} skill={s} onEdit={() => onEdit(s)} />)}
           </div>

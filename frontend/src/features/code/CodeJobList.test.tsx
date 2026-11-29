@@ -28,6 +28,8 @@ const { CodeJobList } = await import('./CodeJobList')
 
 // Radix Select scrolls to the chosen option, which jsdom can't do.
 Element.prototype.scrollIntoView ??= () => {}
+// The page's header (its ⋯ and Full width) asks for the screen's width; jsdom has no media queries.
+window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never
 
 function Where() {
   const location = useLocation()
@@ -78,6 +80,14 @@ describe('the Code list', () => {
     const site = within(sections[1]).getByTestId('code-thread')
     expect(site).toHaveTextContent('Failed')
     expect(site).toHaveTextContent('Laptop · offline')
+  })
+
+  it('names a thread by its short title when the model wrote one', () => {
+    state = { jobs: [{ ...JOBS[2], short_title: 'Footer fix' }], projects: ['site'] }
+    show('/code')
+    const row = screen.getByTestId('code-thread')
+    expect(row).toHaveTextContent('Footer fix')
+    expect(row).not.toHaveTextContent('Fix the footer')
   })
 
   it('reads the filters from the address and keeps them in the links', () => {

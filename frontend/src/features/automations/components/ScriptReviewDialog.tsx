@@ -34,7 +34,7 @@ const LISTS: { key: 'tools' | 'hosts' | 'secrets' | 'think_tools'; label: string
 function Author({ version }: { version: ScriptVersion }) {
   const by = version.created_by
   return (
-    <span className="text-[12px] text-muted">
+    <span className="text-xs text-muted">
       {t('Version {n}', { n: version.number })} · {formatWhen(version.created_at)}
       {by && <> · {by.url ? <Link to={by.url} className="text-accent hover:underline">{by.label}</Link> : by.label}</>}
     </span>
@@ -44,14 +44,14 @@ function Author({ version }: { version: ScriptVersion }) {
 /** What the version may use, with what the change adds or takes out. */
 function Lists({ before, after }: { before: ScriptVersion | null; after: ScriptVersion }) {
   return (
-    <dl className="grid gap-x-4 gap-y-1.5 text-[12.5px] sm:grid-cols-[max-content_1fr]">
+    <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[max-content_1fr]">
       {LISTS.map(({ key, label }) => {
         const diff = listDiff(before?.[key] ?? [], after[key])
         if (diff.added.length + diff.removed.length + diff.kept.length === 0) return null
         return (
           <div key={key} className="contents">
             <dt className="text-muted">{t(label)}</dt>
-            <dd className="flex flex-wrap gap-1 font-mono text-[11.5px]">
+            <dd className="flex flex-wrap gap-1 font-mono text-xs">
               {diff.kept.map((x) => <span key={x} className="rounded bg-surface-2 px-1.5">{x}</span>)}
               {before && diff.added.map((x) => <span key={x} className="rounded bg-success/12 px-1.5 text-success">+ {x}</span>)}
               {!before && diff.added.map((x) => <span key={x} className="rounded bg-surface-2 px-1.5">{x}</span>)}
@@ -70,12 +70,12 @@ function Secrets({ automation, names }: { automation: Automation; names: { name:
   if (names.length === 0) return null
   return (
     <section className="mt-4 border-t border-border pt-3">
-      <h3 className="text-[13px] font-semibold">{t('Secrets')}</h3>
-      <p className="mb-2 text-[12px] text-muted">{t('The script never sees them: the server puts them into requests to its hosts. They are never shown again.')}</p>
+      <h3 className="text-sm font-semibold">{t('Secrets')}</h3>
+      <p className="mb-2 text-xs text-muted">{t('The script never sees them: the server puts them into requests to its hosts. They are never shown again.')}</p>
       <div className="flex flex-col gap-2">
         {names.map((s) => (
           <div key={s.name} className="flex flex-wrap items-center gap-2">
-            <span className="w-40 shrink-0 font-mono text-[12px]">{s.name}</span>
+            <span className="w-40 shrink-0 font-mono text-xs">{s.name}</span>
             <Input type="password" className="h-8 min-w-0 flex-1" autoComplete="off" aria-label={t('Value of {name}', { name: s.name })}
               placeholder={s.value_hint ?? t('Not set')} value={values[s.name] ?? ''}
               onChange={(e) => setValues({ ...values, [s.name]: e.target.value })} />
@@ -89,7 +89,7 @@ function Secrets({ automation, names }: { automation: Automation; names: { name:
           </div>
         ))}
       </div>
-      {save.isError && <p className="mt-2 text-[12.5px] text-error">{errorMessage(save.error)}</p>}
+      {save.isError && <p className="mt-2 text-sm text-error">{errorMessage(save.error)}</p>}
     </section>
   )
 }
@@ -115,7 +115,7 @@ export function ScriptReviewDialog({ automation, onClose }: { automation: Automa
         : t('This is the approved code: the only code this script runs.')}
       footer={
         <>
-          {error && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(error)}</span>}
+          {error && <span className="mr-auto self-center text-sm text-error">{errorMessage(error)}</span>}
           {pending ? (
             <>
               {approved && (
@@ -133,7 +133,7 @@ export function ScriptReviewDialog({ automation, onClose }: { automation: Automa
           )}
         </>
       }>
-      {!data && !script.isError && <p className="text-[13px] text-muted">{t('Loading…')}</p>}
+      {!data && !script.isError && <p className="text-sm text-muted">{t('Loading…')}</p>}
       {shown && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ export function ScriptReviewDialog({ automation, onClose }: { automation: Automa
           {data && <Secrets automation={automation} names={data.secrets} />}
         </div>
       )}
-      {data && !shown && <p className="text-[13px] text-muted">{t('This script has no code.')}</p>}
+      {data && !shown && <p className="text-sm text-muted">{t('This script has no code.')}</p>}
     </Dialog>
   )
 }

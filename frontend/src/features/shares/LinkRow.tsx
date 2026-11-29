@@ -42,21 +42,21 @@ export function LinkRow({ link, showTarget = false }: { link: ShareLink; showTar
       {showTarget && (
         <div className="flex min-w-0 items-center gap-2">
           <Badge>{t(KIND[link.kind])}</Badge>
-          <span className="min-w-0 truncate text-[14px] font-medium">{link.title}</span>
+          <span className="min-w-0 truncate text-base font-medium">{link.title}</span>
           {link.expired && <Badge tone="warning">{t('Expired')}</Badge>}
         </div>
       )}
       {!link.expired && (
         <div className="flex gap-2">
           <Input ref={field} readOnly value={url} aria-label={t('Link')} onFocus={(e) => e.target.select()}
-            className="min-w-0 flex-1 font-mono text-[12.5px]" />
+            className="min-w-0 flex-1 font-mono text-sm" />
           <Button variant="secondary" className="shrink-0" onClick={() => void copy()}
             icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}>
             {copied ? t('Copied') : t('Copy')}
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         <span>{t('Copy from {when}', { when: formatWhen(link.snapshot_at) })}</span>
         <span className={link.expired ? 'text-warning' : undefined}>{expiryLabel(link)}</span>
         <span>{plural(link.view_count, 'Opened once', 'Opened {n} times')}</span>
@@ -72,7 +72,7 @@ export function LinkRow({ link, showTarget = false }: { link: ShareLink; showTar
               {!link.expired && (
                 <>
                   <a href={url} target="_blank" rel="noreferrer" aria-label={t('Open the link')}
-                    className="flex h-8 w-8 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10">
+                    className="flex h-8 w-8 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                   <Button size="sm" variant="ghost" loading={refresh.isPending} icon={<RefreshCw className="h-3.5 w-3.5" />}
@@ -89,7 +89,7 @@ export function LinkRow({ link, showTarget = false }: { link: ShareLink; showTar
           )}
         </span>
       </div>
-      {error && <p className="text-[12.5px] text-error">{errorMessage(error)}</p>}
+      {error && <p className="text-sm text-error">{errorMessage(error)}</p>}
     </div>
   )
 }

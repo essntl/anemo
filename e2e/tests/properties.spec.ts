@@ -45,7 +45,10 @@ test('a property set in the editor filters search and fills a view', async ({ pa
     await expect(page).toHaveURL(/\/views\//)
     viewId = page.url().split('/views/')[1]
     await expect(page.getByRole('link', { name: new RegExp(`Brief ${mark}`) })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Views' })).toContainText(`Briefs ${mark}`)
+    // The saved views are in the launcher (the rail's All).
+    await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'All pages' }).click()
+    await expect(page.getByTestId('launcher').getByRole('region', { name: 'Views' })).toContainText(`Briefs ${mark}`)
+    await page.keyboard.press('Escape')
   } finally {
     if (viewId) await page.request.delete(`/api/views/${viewId}`)
     await page.request.delete(`/api/documents/${doc.id}`)

@@ -48,8 +48,8 @@ export function PageChip({ page, conversationId, messageId }: { page: PageSummar
       >
         <Icon className="h-4 w-4 shrink-0 text-accent" />
         <span className="min-w-0">
-          <span className="block truncate text-[13px] font-medium">{page.title || host(page.url)}</span>
-          <span className="block truncate text-[11.5px] text-muted">
+          <span className="block truncate text-sm font-medium">{page.title || host(page.url)}</span>
+          <span className="block truncate text-xs text-muted">
             {host(page.url)} · {plural(page.word_count, '{count} words', '{count} words', { count: page.word_count.toLocaleString(dateLocale()) })}{page.truncated ? ` · ${t('shortened')}` : ''}
           </span>
         </span>
@@ -63,15 +63,15 @@ export function PageChip({ page, conversationId, messageId }: { page: PageSummar
           : t('{kind} from {host}, attached with Anemo Companion.', { kind: t(LABELS[source]), host: host(page.url) })}
         className="md:w-[min(92vw,720px)]"
         footer={href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline">
+          <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
             {t('Open the page')} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         ) : undefined}
       >
-        {content.isPending && <p className="text-[13px] text-muted">{t('Loading…')}</p>}
-        {content.isError && <p className="text-[13px] text-error">{t('Couldn’t load the attached text.')}</p>}
+        {content.isPending && <p className="text-sm text-muted">{t('Loading…')}</p>}
+        {content.isError && <p className="text-sm text-error">{t('Couldn’t load the attached text.')}</p>}
         {content.data && (
-          <div className="max-h-[60dvh] overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 text-[13px] leading-relaxed">
+          <div className="max-h-[60dvh] overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 text-sm leading-relaxed">
             {content.data.content}
           </div>
         )}

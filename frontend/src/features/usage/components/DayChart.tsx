@@ -12,13 +12,13 @@ export interface DayBar {
 export function DayChart({ bars, formatValue }: { bars: DayBar[]; formatValue: (value: number) => string }) {
   const max = Math.max(...bars.map((b) => b.value), 0)
   if (bars.length === 0 || max === 0) {
-    return <p className="py-8 text-center text-[13px] text-muted">{t('Nothing to show for this period.')}</p>
+    return <p className="py-8 text-center text-sm text-muted">{t('Nothing to show for this period.')}</p>
   }
   // With many days only some get a label, so they stay readable.
   const labelEvery = Math.ceil(bars.length / 8)
   return (
     <div>
-      <div className="mb-1 text-[11px] text-subtle">{formatValue(max)}</div>
+      <div className="mb-1 text-xs text-subtle">{formatValue(max)}</div>
       <div className="flex h-36 items-end gap-[3px] border-b border-border" role="img"
         aria-label={t('Per day, highest {value}', { value: formatValue(max) })}>
         {bars.map((bar) => (
@@ -30,7 +30,7 @@ export function DayChart({ bars, formatValue }: { bars: DayBar[]; formatValue: (
           </div>
         ))}
       </div>
-      <div className="mt-1 flex gap-[3px] text-[10.5px] text-subtle">
+      <div className="mt-1 flex gap-[3px] text-xs text-subtle">
         {bars.map((bar, i) => (
           <div key={bar.day} className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center">
             {i % labelEvery === 0 ? dayLabel(bar.day) : ''}

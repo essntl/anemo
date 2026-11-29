@@ -60,7 +60,7 @@ function GeneralForm({ initial }: { initial: General }) {
             ]}
           />
         </Field>
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -69,7 +69,7 @@ function GeneralForm({ initial }: { initial: General }) {
           />
           {t('Carry unticked notes in the daily note over to the next day')}
         </label>
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -78,7 +78,7 @@ function GeneralForm({ initial }: { initial: General }) {
           />
           {t('Ask for confirmation before destructive actions in the UI')}
         </label>
-        {save.isError && <p className="text-[13px] text-error">{errorMessage(save.error)}</p>}
+        {save.isError && <p className="text-sm text-error">{errorMessage(save.error)}</p>}
         <div>
           <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(form)}>
             {t('Save')}
@@ -106,7 +106,7 @@ function LongChatsForm({ initial }: { initial: ChatSettings }) {
       <CardHeader title={t('Long chats')}
         description={t('A long chat is summarized, so every message no longer re-reads all of it. The chat itself stays as it is; /compact in the message box does it at once.')} />
       <CardBody className="flex flex-col gap-4">
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -120,7 +120,7 @@ function LongChatsForm({ initial }: { initial: ChatSettings }) {
           <Input type="number" inputMode="numeric" min={20} max={2000} value={thousands}
             aria-invalid={!valid} onChange={(e) => setThousands(e.target.value)} />
         </Field>
-        {save.isError && <p className="text-[13px] text-error">{errorMessage(save.error)}</p>}
+        {save.isError && <p className="text-sm text-error">{errorMessage(save.error)}</p>}
         <div>
           <Button variant="primary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(next)}>
             {t('Save')}
@@ -143,11 +143,11 @@ function SessionsCard() {
           <div key={s.id} className="flex items-center gap-3 py-3">
             <Monitor className="h-4 w-4 shrink-0 text-muted" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium">
+              <div className="truncate text-sm font-medium">
                 {s.user_agent ?? t('Unknown browser')}
-                {s.current && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent">{t('This browser')}</span>}
+                {s.current && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t('This browser')}</span>}
               </div>
-              <div className="text-[12px] text-muted">
+              <div className="text-xs text-muted">
                 {t('{ip} · last active {when}', { ip: s.ip ?? t('unknown IP'), when: new Date(s.last_seen_at).toLocaleString(dateLocale()) })}
               </div>
             </div>

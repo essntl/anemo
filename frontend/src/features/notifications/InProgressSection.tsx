@@ -27,9 +27,9 @@ const KIND_LABEL: Record<InProgressItem['kind'], string> = {
 export function InProgressSection({ items }: { items: InProgressItem[] }) {
   return (
     <InboxSection id="in-progress" title={t('In progress')} count={items.length} tone="accent"
-      actions={items.some((i) => i.kind === 'job') ? <Link to="/code" className="rounded-control px-2 py-1 text-[12.5px] font-medium text-accent hover:bg-surface-hover">{t('All jobs')}</Link> : undefined}>
+      actions={items.some((i) => i.kind === 'job') ? <Link to="/code" className="relative touch-target rounded-control px-2 py-1 text-sm font-medium text-accent hover:bg-surface-hover">{t('All jobs')}</Link> : undefined}>
       {items.length === 0 ? (
-        <p className="px-4 py-3 text-[13px] text-muted">{t('Nothing is running. Claude Code jobs, automations and chats waiting for an event show up here.')}</p>
+        <p className="px-4 py-3 text-sm text-muted">{t('Nothing is running. Claude Code jobs, automations and chats waiting for an event show up here.')}</p>
       ) : (
         // grid-cols-1 (a column that may be narrower than its text) and min-w-0: without
         // them a card grows as wide as its longest line and runs off a phone's screen.
@@ -42,8 +42,8 @@ export function InProgressSection({ items }: { items: InProgressItem[] }) {
                   className="flex h-full items-start gap-2.5 rounded-control border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-surface-hover">
                   <span aria-hidden className={cn('mt-0.5 shrink-0 [&>svg]:h-4 [&>svg]:w-4', item.kind === 'wake' ? 'text-warning' : 'text-accent')}>{ICON[item.kind]}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 wrap-break-word text-[13px] font-medium" title={item.title}>{item.title}</span>
-                    <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+                    <span className="line-clamp-2 wrap-break-word text-sm font-medium" title={item.title}>{item.title}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                       <span className="truncate" title={subtitle}>{subtitle}</span>
                       <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums">
                         {item.kind === 'wake'

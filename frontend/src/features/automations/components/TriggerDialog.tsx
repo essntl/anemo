@@ -25,11 +25,11 @@ export function WebhookSecret({ url, secret }: { url: string; secret: string | n
     toast({ message: t('Copied') })
   }
   return (
-    <div className="flex flex-col gap-2 rounded-control bg-surface-2 px-3 py-2 text-[12.5px]">
+    <div className="flex flex-col gap-2 rounded-control bg-surface-2 px-3 py-2 text-sm">
       <div>
         <div className="text-muted">{t('Webhook URL (POST)')}</div>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 break-all font-mono text-[12px]">{url}</code>
+          <code className="min-w-0 flex-1 break-all font-mono text-xs">{url}</code>
           <Button size="sm" variant="ghost" icon={<Copy className="h-3.5 w-3.5" />} aria-label={t('Copy the URL')} onClick={() => copy(url)} />
         </div>
       </div>
@@ -37,7 +37,7 @@ export function WebhookSecret({ url, secret }: { url: string; secret: string | n
         <div>
           <div className="text-muted">{t('Signing secret: shown only now. Save it in the service that calls the webhook.')}</div>
           <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 break-all font-mono text-[12px]">{secret}</code>
+            <code className="min-w-0 flex-1 break-all font-mono text-xs">{secret}</code>
             <Button size="sm" variant="ghost" icon={<Copy className="h-3.5 w-3.5" />} aria-label={t('Copy the secret')} onClick={() => copy(secret)} />
           </div>
         </div>
@@ -62,8 +62,8 @@ function FilterFields({ type, form, onChange }: { type: EventType; form: Trigger
   const set = (name: string, value: string) => onChange({ ...form, filter: { ...form.filter, [name]: value } })
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-[13px] font-medium">{t('Only when')}</legend>
-      <p className="-mt-1 text-[12px] text-muted">{t('Leave a field empty for any value. Commas separate values that may each match.')}</p>
+      <legend className="mb-1 text-sm font-medium">{t('Only when')}</legend>
+      <p className="-mt-1 text-xs text-muted">{t('Leave a field empty for any value. Commas separate values that may each match.')}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {type.fields.map((f) => (
           <Field key={f.name} label={f.required ? `${t(f.label)} *` : t(f.label)}>
@@ -74,7 +74,7 @@ function FilterFields({ type, form, onChange }: { type: EventType; form: Trigger
                 options={[{ value: '', label: t('Any') }, ...(f.choices ?? []).map((c) => ({ value: c, label: c }))]} />
             ) : (
               <Input value={form.filter[f.name] ?? ''} maxLength={300} spellCheck={false}
-                className={f.kind === 'id' ? 'font-mono text-[12.5px]' : undefined}
+                className={f.kind === 'id' ? 'font-mono text-sm' : undefined}
                 placeholder={f.kind === 'id' ? t('an id') : undefined}
                 onChange={(e) => set(f.name, e.target.value)} />
             )}
@@ -139,7 +139,7 @@ export function TriggerDialog({ automationId, trigger, onClose }: { automationId
       description={t('When this event happens, the automation runs, with the event as data.')}
       footer={
         <>
-          {error && <span className="mr-auto self-center text-[12.5px] text-error">{errorMessage(error)}</span>}
+          {error && <span className="mr-auto self-center text-sm text-error">{errorMessage(error)}</span>}
           <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
           <Button variant="primary" loading={save.isPending} disabled={!valid} onClick={submit}>
             {trigger ? t('Save') : t('Add trigger')}
@@ -166,11 +166,11 @@ export function TriggerDialog({ automationId, trigger, onClose }: { automationId
             <Input type="datetime-local" value={form.expires} onChange={(e) => setForm({ ...form, expires: e.target.value })} />
           </Field>
         </div>
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={form.once} onChange={(e) => setForm({ ...form, once: e.target.checked })} />
           {t('Only once (switch it off after it fired)')}
         </label>
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
           {t('On##trigger')}
         </label>
@@ -185,7 +185,7 @@ export function TriggerDialog({ automationId, trigger, onClose }: { automationId
                 onClick={() => rotate.mutate(trigger.id, { onSuccess: (r) => setShown({ url: r.webhook_url, secret: r.secret }) })}>
                 {t('New secret')}
               </Button>
-              <span className="ml-2 text-[12px] text-muted">{t('The old secret stops working at once.')}</span>
+              <span className="ml-2 text-xs text-muted">{t('The old secret stops working at once.')}</span>
             </div>
           </div>
         )}

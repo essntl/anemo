@@ -308,7 +308,7 @@ export function PluginFrame(props: PluginFrameProps) {
         <div aria-hidden className="absolute inset-0 animate-pulse rounded-control bg-surface-2 motion-reduce:animate-none" />
       )}
       {(status === 'failed' || status === 'removed') && fallback === undefined && (
-        <div role="status" className="flex h-full min-h-20 items-start gap-2 rounded-control border border-dashed border-border-strong p-3 text-[12.5px] text-muted" style={fill ? undefined : { minHeight: Math.min(height, 160) }}>
+        <div role="status" className="flex h-full min-h-20 items-start gap-2 rounded-control border border-dashed border-border-strong p-3 text-sm text-muted" style={fill ? undefined : { minHeight: Math.min(height, 160) }}>
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <span>
             {status === 'removed'

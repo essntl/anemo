@@ -43,6 +43,20 @@ export function formatWhen(iso: string, now = new Date()): string {
   return `${date} ${time}`
 }
 
+/** A list row's time, as short as it gets under a day heading: "14:03" today and yesterday,
+ *  the weekday ("Fri") in the past week, otherwise the date ("12 Sep", with the year if not this year). */
+export function formatListTime(iso: string, now = new Date()): string {
+  const d = new Date(iso)
+  const daysAgo = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n).getTime()
+  if (d.getTime() >= daysAgo(1)) return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+  if (d.getTime() >= daysAgo(6)) return d.toLocaleDateString(dateLocale(), { weekday: 'short' })
+  return d.toLocaleDateString(dateLocale(), {
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  })
+}
+
 /** The day a date falls on, for list headings: "Today", "Yesterday", "Past week"
  *  (2 to 7 days ago), otherwise the date: "12 Sep" (with the year if not this year). */
 export function dayLabel(iso: string, now = new Date()): string {

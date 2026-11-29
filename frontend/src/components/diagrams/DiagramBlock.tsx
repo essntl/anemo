@@ -105,7 +105,7 @@ export function DiagramBlock({ lang, source, editAction }: {
 
   return (
     <div className="my-3 overflow-hidden rounded-xl border border-border bg-surface" data-diagram={lang}>
-      <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-[11px] text-muted">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-xs text-muted">
         <span className="mr-auto font-mono">{lang}</span>
         {!failed && (
           <button type="button" className={barButton} onClick={() => setShowSource((s) => !s)} aria-pressed={showSource}
@@ -138,13 +138,13 @@ export function DiagramBlock({ lang, source, editAction }: {
       </div>
 
       {failed && (
-        <div className="flex flex-wrap items-start gap-2 border-b border-border bg-surface-2 px-3 py-2 text-[12.5px]">
+        <div className="flex flex-wrap items-start gap-2 border-b border-border bg-surface-2 px-3 py-2 text-sm">
           <p role="alert" className="min-w-0 flex-1 whitespace-pre-wrap text-error">
             <span className="font-medium">{lang === 'chart' ? t('This chart can’t be drawn.') : t('This diagram can’t be drawn.')}{' '}</span>{drawing.error}
           </p>
           {fix && (
             <button type="button" onClick={() => fix({ kind: lang, source, error: drawing.error })}
-              className="flex shrink-0 items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-[12px] font-medium hover:bg-surface-hover [&_svg]:h-3.5 [&_svg]:w-3.5">
+              className="flex shrink-0 items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-xs font-medium hover:bg-surface-hover [&_svg]:h-3.5 [&_svg]:w-3.5">
               <Wand2 />{t('Fix diagram')}
             </button>
           )}
@@ -152,11 +152,11 @@ export function DiagramBlock({ lang, source, editAction }: {
       )}
 
       {sourceShown ? (
-        <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-[12.5px] leading-relaxed"><code>{source}</code></pre>
+        <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-sm leading-relaxed"><code>{source}</code></pre>
       ) : (
         <div ref={picture} role="figure" aria-label={title}
           className={cn('flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full', drawing.state === 'loading' && 'min-h-24 items-center')}>
-          {drawing.state === 'loading' ? <span className="text-[12px] text-muted">{t('Drawing…')}</span> : art}
+          {drawing.state === 'loading' ? <span className="text-xs text-muted">{t('Drawing…')}</span> : art}
         </div>
       )}
 

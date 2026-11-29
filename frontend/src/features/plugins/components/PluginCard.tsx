@@ -48,10 +48,10 @@ export function PluginCard({ plugin, hero, mode, onOpen }: { plugin: PluginOut; 
         </m.div>
         <div className="min-w-0 flex-1">
           <m.h3 layoutId={heroLayoutId(plugin.id, 'name', mode)} id={`plugin-${plugin.id}-name`}
-            style={heroStyle(hero, HERO_NAME, mode)} className="w-fit max-w-full truncate text-[15px] font-semibold">
+            style={heroStyle(hero, HERO_NAME, mode)} className="w-fit max-w-full truncate text-lg font-semibold">
             {plugin.name}
           </m.h3>
-          <p className="text-[12px] tabular-nums text-subtle">{plugin.version}</p>
+          <p className="text-xs tabular-nums text-subtle">{plugin.version}</p>
         </div>
         <div className="pointer-events-auto relative z-10 pt-1" onClick={(e) => e.stopPropagation()}>
           <Switch label={t('Use {name}', { name: plugin.name })} checked={plugin.enabled} disabled={!canSwitch || setEnabled.isPending}
@@ -59,7 +59,7 @@ export function PluginCard({ plugin, hero, mode, onOpen }: { plugin: PluginOut; 
         </div>
       </div>
       {/* Two lines at most, and always room for two, so the cards of a row line up. */}
-      <p className="pointer-events-none line-clamp-2 min-h-[2lh] text-[13px] text-muted">{plugin.description}</p>
+      <p className="pointer-events-none line-clamp-2 min-h-[2lh] text-sm text-muted">{plugin.description}</p>
       <div className="pointer-events-none flex min-h-5 flex-wrap items-center gap-1.5">
         <PluginBadges plugin={plugin} />
         {plugin.status === 'error' && plugin.error && <span className="sr-only">{plugin.error}</span>}
