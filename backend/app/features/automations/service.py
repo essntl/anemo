@@ -24,7 +24,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import exists, func, literal, or_, select
+from sqlalchemy import and_, exists, func, literal, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -88,6 +88,7 @@ MAX_CHANGES = 200  # changes recorded per run
 FAILURES_BEFORE_ALERT = 3  # agent_decides: one notification after this many in a row
 MAX_ERROR_DETAIL = 200  # characters of what a failed check's tool returned, kept on the page
 OUTCOME_CHARS = 300
+NOTHING_TO_DO_KEPT = timedelta(days=7)  # a run that did nothing stays in the log this long
 _OUTCOME = re.compile(r"^[\s*_>#-]*outcome[*_]*\s*:[*_]*\s*(.+?)[\s*_]*$", re.IGNORECASE)
 
 
@@ -386,6 +387,34 @@ async def usage_totals(
         )
         for owner_id, n, inp, out, cached, written, cost, unknown in (await db.execute(stmt)).all()
     ]
+
+
+def kept(automation: Automation, now: datetime) -> Any:
+    """The runs of `automation` whose chats are still kept: the same rule the pruner
+    deletes by (removal.prune_run_chats), so a run that is due to go but not deleted yet
+    is not shown either. A SQL condition on Run."""
+    conditions = [~and_(Run.nothing_to_do, Run.ended_at < now - NOTHING_TO_DO_KEPT)]
+    if automation.chat_retention_days:
+        days = timedelta(days=automation.chat_retention_days)
+        conditions.append(or_(Run.ended_at.is_(None), Run.ended_at >= now - days))
+    return and_(*conditions)
+
+
+async def recent_runs(
+    db: AsyncSession, automation: Automation, limit: int
+) -> tuple[list[Run], int]:
+    """The automation's latest top-level runs that are still kept, newest first, and how
+    many of them there are in all."""
+    where = (
+        Run.automation_id == automation.id,
+        Run.parent_run_id.is_(None),
+        kept(automation, _now()),
+    )
+    found = list(
+        await db.scalars(select(Run).where(*where).order_by(Run.created_at.desc()).limit(limit))
+    )
+    total = await db.scalar(select(func.count()).select_from(Run).where(*where))
+    return found, int(total or 0)
 
 
 def run_log_entry(

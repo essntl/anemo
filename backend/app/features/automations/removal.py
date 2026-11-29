@@ -17,11 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_sessionmaker
 from app.features.automations import scripts, service
 from app.features.automations.models import Automation
+from app.features.automations.service import NOTHING_TO_DO_KEPT
 from app.features.conversations import service as conversations
 from app.features.conversations.models import Conversation
 from app.features.runs.models import TERMINAL_STATUSES, Run
 
-NOTHING_TO_DO_KEPT = timedelta(days=7)  # a run that did nothing stays in the log this long
 PRUNE_BATCH = 50  # chats deleted per pass (the next pass, half a minute later, goes on)
 
 
