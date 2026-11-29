@@ -31,26 +31,31 @@ export function InProgressSection({ items }: { items: InProgressItem[] }) {
       {items.length === 0 ? (
         <p className="px-4 py-3 text-[13px] text-muted">{t('Nothing is running. Claude Code jobs, automations and chats waiting for an event show up here.')}</p>
       ) : (
-        <ul className="grid gap-2 p-3 sm:grid-cols-2">
-          {items.map((item) => (
-            <li key={item.key}>
-              <Link to={item.to}
-                className="flex h-full items-start gap-2.5 rounded-control border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-surface-hover">
-                <span aria-hidden className={cn('mt-0.5 shrink-0 [&>svg]:h-4 [&>svg]:w-4', item.kind === 'wake' ? 'text-warning' : 'text-accent')}>{ICON[item.kind]}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium" title={item.title}>{item.title}</span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
-                    <span className="truncate">{item.kind === 'wake' && item.detail ? item.detail : [t(KIND_LABEL[item.kind]), item.detail].filter(Boolean).join(' · ')}</span>
-                    <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums">
-                      {item.kind === 'wake'
-                        ? <time dateTime={item.since} title={formatDateTime(item.since)}>{formatAge(item.since)}</time>
-                        : <><span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" /><Elapsed since={item.since} /></>}
+        // grid-cols-1 (a column that may be narrower than its text) and min-w-0: without
+        // them a card grows as wide as its longest line and runs off a phone's screen.
+        <ul className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
+          {items.map((item) => {
+            const subtitle = item.kind === 'wake' && item.detail ? item.detail : [t(KIND_LABEL[item.kind]), item.detail].filter(Boolean).join(' · ')
+            return (
+              <li key={item.key} className="min-w-0">
+                <Link to={item.to}
+                  className="flex h-full items-start gap-2.5 rounded-control border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-surface-hover">
+                  <span aria-hidden className={cn('mt-0.5 shrink-0 [&>svg]:h-4 [&>svg]:w-4', item.kind === 'wake' ? 'text-warning' : 'text-accent')}>{ICON[item.kind]}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 wrap-break-word text-[13px] font-medium" title={item.title}>{item.title}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+                      <span className="truncate" title={subtitle}>{subtitle}</span>
+                      <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums">
+                        {item.kind === 'wake'
+                          ? <time dateTime={item.since} title={formatDateTime(item.since)}>{formatAge(item.since)}</time>
+                          : <><span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" /><Elapsed since={item.since} /></>}
+                      </span>
                     </span>
                   </span>
-                </span>
-              </Link>
-            </li>
-          ))}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </InboxSection>
