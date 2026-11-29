@@ -10,7 +10,7 @@ import { EmptyNoteContext, foldedNote } from './emptyWidget'
 import { isPluginWidget, MAX_SPAN, type WidgetId, type WidgetLayout, WIDGETS, widgetName } from './layout'
 
 // Written out in full so Tailwind finds them. Phones are always one column.
-const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 xl:col-span-3']
+const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 lg:col-span-3']
 const ROW_SPAN = ['', '', 'md:row-span-2', 'md:row-span-3']
 
 /** The grid's current number of columns and gap, read from its style (follows breakpoints). */
@@ -227,7 +227,7 @@ function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: stri
 }
 
 /**
- * The Home grid: one column on a phone, two on `md`, three on `xl`. While `editing`,
+ * The Home grid: one column on a phone, two on `md`, three on `lg` (a sideways tablet too). While `editing`,
  * widgets are dragged into place (mouse anywhere on them, touch by the grip),
  * resized from their corner, or moved and resized with the keyboard.
  */
@@ -249,7 +249,7 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, nam
 
   return (
     <>
-      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-3 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 xl:grid-cols-3">
+      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-3 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 lg:grid-cols-3">
         {visible.map((index, v) => {
           const item = layout[index]
           return (
