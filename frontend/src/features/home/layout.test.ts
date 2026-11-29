@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetName } from './layout'
+import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
 
 describe('home layout', () => {
   it('fills an empty or broken layout with the defaults', () => {
@@ -37,7 +37,7 @@ describe('home layout', () => {
     expect(ids(normalizeLayout(saved)).slice(0, 4)).toEqual(['music', 'today', 'daily', 'focus'])
     expect(normalizeLayout(saved).find((w) => w.id === 'daily')).toMatchObject({ w: 1, h: 2, hidden: false })
     // Without Today it goes at the end, like any widget added later.
-    expect(ids(normalizeLayout([{ id: 'music', w: 1, h: 1 }])).at(-1)).toBe('briefing')
+    expect(ids(normalizeLayout([{ id: 'music', w: 1, h: 1 }])).at(-1)).toBe('continue') // the last default
     expect(ids(normalizeLayout([{ id: 'music', w: 1, h: 1 }]))).toContain('daily')
     // Once saved, it stays where the user put it.
     expect(ids(normalizeLayout([{ id: 'daily', w: 1, h: 1 }, { id: 'today', w: 1, h: 1 }])).slice(0, 2)).toEqual(['daily', 'today'])
@@ -71,7 +71,7 @@ describe('home layout', () => {
     // A phone that has no layout of its own: what matters today first, then the rest as on wider screens.
     for (const home of [{ layout: wide }, { layout: wide, mobile_layout: [] }]) {
       const l = layoutFor(home, true)
-      expect(ids(l).slice(0, 6)).toEqual(['needs', 'today', 'daily', 'upcoming', 'music', 'focus'])
+      expect(ids(l).slice(0, 8)).toEqual(['needs', 'today', 'running', 'continue', 'daily', 'upcoming', 'music', 'focus'])
       // What is hidden and how big stay as on wider screens.
       expect(l.find((w) => w.id === 'upcoming')?.hidden).toBe(true)
       expect(l.find((w) => w.id === 'music')).toMatchObject({ w: 2, h: 1 })
@@ -88,6 +88,8 @@ describe('home layout', () => {
     expect(ids(ordered).slice(0, PHONE_FIRST.length)).toEqual([...PHONE_FIRST])
     expect(ids(ordered).slice(PHONE_FIRST.length)).toEqual(ids(l).filter((id) => !(PHONE_FIRST as readonly string[]).includes(id)))
     expect(ordered).toHaveLength(l.length)
+    // Spec 28 §3: what needs you, Today, Running, Continue, the daily note, Upcoming, then the rest.
+    expect(ids(ordered).slice(0, 6)).toEqual(['needs', 'today', 'running', 'continue', 'daily', 'upcoming'])
     // Reset: wider screens get the default order, phones the phone order.
     expect(ids(resetLayout([], false))).toEqual(ids(l))
     expect(ids(resetLayout([], true))).toEqual(ids(ordered))
@@ -128,5 +130,25 @@ describe('plugin widgets on Home', () => {
   it('names a plugin widget by its title', () => {
     expect(widgetName(departures.id, [departures])).toBe('Next departures')
     expect(widgetName('music')).toBe('Music')
+  })
+})
+
+describe('Running and Continue', () => {
+  it('are at the end of the default layout, shown', () => {
+    expect(DEFAULT_LAYOUT.slice(-2)).toEqual([{ id: 'running', w: 1, h: 1 }, { id: 'continue', w: 1, h: 1 }])
+  })
+
+  it('join a layout saved before they existed, at the end', () => {
+    const l = normalizeLayout([{ id: 'focus', w: 1, h: 2 }, { id: 'today', w: 1, h: 1 }])
+    expect(ids(l).slice(-2)).toEqual(['running', 'continue'])
+    expect(l.find((w) => w.id === 'running')?.hidden).toBe(false)
+  })
+
+  it('Running leaves Home with the Code page; Continue stays (Chats is always on)', () => {
+    expect(widgetAvailable('running', ['code'])).toBe(false)
+    expect(widgetAvailable('running', [])).toBe(true)
+    expect(widgetAvailable('continue', ['code', 'tasks'])).toBe(true)
+    expect(widgetName('running')).toBe('Running')
+    expect(widgetName('continue')).toBe('Continue')
   })
 })

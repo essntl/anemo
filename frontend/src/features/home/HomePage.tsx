@@ -7,12 +7,17 @@
  * From `md` up the page has no title in the top bar (the greeting is its heading) and
  * the layout button sits on the greeting's line. A phone has one compact header: the
  * greeting and the date are the title in the top bar ("Good morning · Sun, Nov 29"), the
- * project switcher hangs under it and the layout button sits beside it, so the widgets
- * start right under the bar.
+ * project switcher hangs under it, and at the right the bell (the Inbox, with its count)
+ * and your avatar (a menu: Edit layout, Profile, Settings), so the widgets start right
+ * under the bar (spec 28 §3).
  */
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useNow } from '@/hooks/useNow'
-import { Check, LayoutGrid, RotateCcw } from 'lucide-react'
+import { Bell, Check, LayoutGrid, RotateCcw, Settings, UserRound } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { ActionMenu } from '@/components/ui/ActionMenu'
+import { InboxBadge } from '@/features/notifications/InboxBadge'
+import { Avatar } from '@/features/profile/Avatar'
 import { Button } from '@/components/ui/Button'
 import { useShortcut } from '@/hooks/useShortcut'
 import { dateLocale, t } from '@/lib/i18n'
@@ -32,16 +37,38 @@ import { useNeedsYou } from './useNeedsYou'
 import { type GridActions, WidgetGrid } from './WidgetGrid'
 import { AskWidget } from './widgets/AskWidget'
 import { BriefingWidget } from './widgets/BriefingWidget'
+import { ContinueWidget } from './widgets/ContinueWidget'
 import { DailyNoteWidget } from './widgets/DailyNoteWidget'
 import { DocumentsWidget } from './widgets/DocumentsWidget'
 import { FocusWidget } from './widgets/FocusWidget'
 import { MusicWidget } from './widgets/MusicWidget'
 import { NeedsYouWidget } from './widgets/NeedsYouWidget'
+import { RunningWidget } from './widgets/RunningWidget'
 import { TaskBoardWidget } from './widgets/TaskBoardWidget'
 import { TasksWidget } from './widgets/TasksWidget'
 import { TodayWidget } from './widgets/TodayWidget'
 import { UpcomingWidget } from './widgets/UpcomingWidget'
 import { WeekWidget } from './widgets/WeekWidget'
+
+/** A phone's Home header buttons: the bell (the Inbox and its count) and your avatar's menu. */
+function PhoneHeaderButtons({ onEdit }: { onEdit: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <div className="flex items-center">
+      <Link to="/notifications" aria-label={t('Inbox')} title={t('Inbox')}
+        className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
+        <Bell className="h-5 w-5" />
+        <span className="absolute right-0.5 top-0.5 scale-90 empty:hidden"><InboxBadge /></span>
+      </Link>
+      <ActionMenu label={t('Account')} icon={<Avatar size={30} />} className="h-11 w-11 rounded-full"
+        actions={[
+          { label: t('Edit layout'), icon: <LayoutGrid />, onSelect: onEdit },
+          { label: t('Profile'), icon: <UserRound />, onSelect: () => void navigate('/settings/profile') },
+          { label: t('Settings'), icon: <Settings />, onSelect: () => void navigate('/settings') },
+        ]} />
+    </div>
+  )
+}
 
 function greeting(hour: number): string {
   if (hour < 12) return t('Good morning')
@@ -108,6 +135,8 @@ export function HomePage() {
     }
     switch (item.id) {
       case 'focus': return <FocusWidget item={item} phone={phone} />
+      case 'running': return <RunningWidget item={item} />
+      case 'continue': return <ContinueWidget item={item} />
       case 'music': return <MusicWidget item={item} />
       case 'today': return <TodayWidget item={item} />
       case 'daily': return <DailyNoteWidget item={item} phone={phone} />
@@ -129,6 +158,8 @@ export function HomePage() {
       <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => update(() => resetLayout(plugins.widgets, phone))}>{t('Reset layout')}</Button>
       <Button size="sm" variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => setEditing(false)}>{t('Done')}</Button>
     </div>
+  ) : phone ? (
+    <PhoneHeaderButtons onEdit={() => setEditing(true)} />
   ) : (
     <div className="flex items-center gap-1">
       <FullWidthToggle page="home" />

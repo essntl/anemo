@@ -127,5 +127,8 @@ const messages: Messages = {
   "Actions for “{text}”": "Действия для «{text}»",
   "Nothing queued": "Очередь пуста",
   "Nothing coming up after today.": "После сегодняшнего дня ничего не запланировано.",
+  "Nothing running.": "Ничего не выполняется.",
+  "Running for": "Выполняется уже",
+  "Progress of “{title}”": "Прогресс «{title}»",
 }
 export default messages

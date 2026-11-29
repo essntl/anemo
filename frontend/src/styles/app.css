@@ -302,6 +302,10 @@
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes wave { 0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1); } }
+@keyframes progress-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* Work whose end is unknown (Home's Running): a band that slides along the bar. */
+.progress-sweep { animation: progress-sweep 1.8s var(--ease-out) infinite; }
 
 .fade[data-state='open'] { animation: fade-in var(--motion-in) ease-out; }
 .fade[data-state='closed'] { animation: fade-out var(--motion-out) var(--ease-in) forwards; }
@@ -523,7 +527,7 @@
 ::view-transition-new(page) { animation: page-in 180ms var(--ease-out) 60ms both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer-right, .fade, .sheet, .pop, .toast, .msg-in, .swap-in, .shimmer, .wave > span, .eq-bar { animation: none !important; }
+  .drawer, .drawer-right, .fade, .sheet, .pop, .toast, .msg-in, .swap-in, .shimmer, .wave > span, .eq-bar, .progress-sweep { animation: none !important; }
   /* The reasoning slider keeps its colours and glow; nothing sweeps, breathes or flies. */
   .effort-sheen::before, .effort-halo { animation: none !important; }
   .effort-sheen, .effort-sparks { display: none !important; }
