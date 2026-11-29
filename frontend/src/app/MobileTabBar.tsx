@@ -96,7 +96,7 @@ export function MobileTabBar() {
 
   return (
     <>
-      <nav ref={bar} aria-label={t('Main')} className="shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
+      <nav ref={bar} aria-label={t('Main')} className="tabbar shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="flex h-14 items-stretch px-1">
           {tabs.slice(0, 2).map(tab)}
           {/* A new chat, always in the middle: a modest accent button. */}

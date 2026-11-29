@@ -598,13 +598,33 @@
 ::view-transition-new(page) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; }
 /* Into an item and back out of it, where the item takes the list's place (a phone or an
    upright tablet; data-nav from app/router.tsx). The moving pictures are cut to the page
-   area, so they never cross the rail or the tab bar. */
+   area, so they never cross the rail or the tab bar.
+   The phone's top bar (its title, back button) goes with its page; the tab bar, which an
+   item's page may not have, fades. While they slide, the page and bar are filled with the
+   background: they have none of their own, and the one underneath would show through. */
+html[data-sliding] :is(.page, .topbar) { background-color: var(--bg); }
+/* Going back, the item slides away above everything: the list's top bar, only in the new
+   state, would otherwise be drawn over it. */
+html[data-nav='pop']::view-transition-group(page) { z-index: 1; }
+.topbar { view-transition-name: topbar; }
+.tabbar { view-transition-name: tabbar; }
+/* Otherwise both are part of the shell: they change at once, like the rail. */
+::view-transition-old(topbar) { display: none; }
+::view-transition-new(topbar) { animation: none; }
+::view-transition-old(tabbar) { animation: fade-out var(--motion-page-out) var(--ease-in) both; }
+::view-transition-new(tabbar) { animation: fade-in var(--motion-page-in) var(--ease-out) both; }
 html[data-nav='push']:not(.plugin-vt)::view-transition-image-pair(page),
-html[data-nav='pop']:not(.plugin-vt)::view-transition-image-pair(page) { overflow: hidden; }
-html[data-nav='push']:not(.plugin-vt)::view-transition-old(page) { animation: push-old var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
-html[data-nav='push']:not(.plugin-vt)::view-transition-new(page) { animation: push-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
-html[data-nav='pop']:not(.plugin-vt)::view-transition-old(page) { animation: pop-old var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; z-index: 1; }
-html[data-nav='pop']:not(.plugin-vt)::view-transition-new(page) { animation: pop-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
+html[data-nav='pop']:not(.plugin-vt)::view-transition-image-pair(page),
+html[data-nav='push']::view-transition-image-pair(topbar),
+html[data-nav='pop']::view-transition-image-pair(topbar) { overflow: hidden; }
+html[data-nav='push']:not(.plugin-vt)::view-transition-old(page),
+html[data-nav='push']::view-transition-old(topbar) { display: block; animation: push-old var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
+html[data-nav='push']:not(.plugin-vt)::view-transition-new(page),
+html[data-nav='push']::view-transition-new(topbar) { animation: push-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
+html[data-nav='pop']:not(.plugin-vt)::view-transition-old(page),
+html[data-nav='pop']::view-transition-old(topbar) { display: block; animation: pop-old var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; z-index: 1; }
+html[data-nav='pop']:not(.plugin-vt)::view-transition-new(page),
+html[data-nav='pop']::view-transition-new(topbar) { animation: pop-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
   /* Reduced motion means fades only (spec 30 §3): what slides or grows elsewhere fades here. */
@@ -622,6 +642,8 @@ html[data-nav='pop']:not(.plugin-vt)::view-transition-new(page) { animation: pop
   ::view-transition-group(*) { animation: none !important; }
   html::view-transition-old(page) { animation: fade-out var(--motion-page-out) var(--ease-in) both !important; z-index: auto; }
   html::view-transition-new(page) { animation: fade-in var(--motion-page-in) var(--ease-out) both !important; }
+  html::view-transition-old(topbar) { display: none !important; }
+  html::view-transition-new(topbar) { animation: none !important; }
 }
 
 /* iOS zooms into any text field whose font is smaller than 16px. Unlayered, so it

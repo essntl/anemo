@@ -149,3 +149,23 @@ router.subscribe((state) => {
   document.documentElement.dataset.nav = navMotion(shown, path, isStacked())
   shown = path
 })
+
+/*
+ * While a push or pop runs, html[data-sliding] fills the page and the top bar with the
+ * background (app.css): they have none of their own, so the picture underneath would show
+ * through the one sliding over it. It is set before the old picture is taken (the call) and
+ * cleared once the transition has finished.
+ */
+const startViewTransition = document.startViewTransition?.bind(document)
+if (startViewTransition) {
+  document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
+    const root = document.documentElement
+    const nav = root.dataset.nav
+    if (nav === 'push' || nav === 'pop') root.dataset.sliding = nav
+    const transition = startViewTransition(update)
+    void transition.finished.finally(() => {
+      if (root.dataset.sliding === nav) delete root.dataset.sliding
+    })
+    return transition
+  }) as typeof document.startViewTransition
+}
