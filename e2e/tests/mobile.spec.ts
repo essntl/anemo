@@ -295,9 +295,20 @@ test('the phone tabs are chosen in Settings > Pages, and the bar follows', async
   try {
     await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
     await page.goto('/settings/pages#phone-tabs')
+    // A slot's list is long: its last options sit under the list's scroll button, which
+    // scrolls the list as a tap lands (on GitHub a tap meant for More chose Activity). The
+    // keyboard picks by name: open the slot, type the start of the page's name, Enter.
+    const choose = async (slot: string, page_: string) => {
+      await page.getByRole('combobox', { name: slot }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('listbox')).toBeVisible()
+      await page.keyboard.type(page_)
+      await expect(page.getByRole('option', { name: page_, exact: true })).toHaveAttribute('data-highlighted', '')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+    }
     // Tab 3: Calendar instead of Tasks.
-    await page.getByRole('combobox', { name: 'Tab 3' }).tap()
-    await page.getByRole('option', { name: 'Calendar' }).tap()
+    await choose('Tab 3', 'Calendar')
     await expect.poll(async () => (await navigationOf(page)).phone_tabs).toEqual(['home', 'chats', 'calendar', 'more'])
     await page.goto('/home')
     // (once the settings have loaded: until then the bar has the default tabs)
@@ -305,8 +316,7 @@ test('the phone tabs are chosen in Settings > Pages, and the bar follows', async
 
     // More can move (choosing it in another slot swaps the two), never go.
     await page.goto('/settings/pages#phone-tabs')
-    await page.getByRole('combobox', { name: 'Tab 1' }).tap()
-    await page.getByRole('option', { name: 'More' }).tap()
+    await choose('Tab 1', 'More')
     await expect.poll(async () => (await navigationOf(page)).phone_tabs).toEqual(['more', 'chats', 'calendar', 'home'])
     await expect.poll(() => tabBar(page)).toEqual(['More', 'Chats', '+', 'Calendar', 'Home'])
   } finally {

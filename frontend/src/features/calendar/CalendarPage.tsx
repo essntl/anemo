@@ -258,7 +258,7 @@ export function CalendarPage() {
     <div className="flex rounded-lg bg-surface-2 p-0.5 max-md:w-full" role="radiogroup" aria-label={t('View')}>
       {(Object.keys(FC_VIEW) as View[]).map((v) => (
         <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => changeView(v)}
-          className={cn('relative touch-target h-8 rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1',
+          className={cn('relative touch-target h-8 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1 max-md:px-2',
             view === v ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
           {t(VIEW_LABEL[v][device])}
         </button>
@@ -282,10 +282,12 @@ export function CalendarPage() {
           <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent}>{t('New event')}</Button>
         )}
         menu={[{ label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) }]}
-        chipsClassName="mb-3 flex items-center gap-2"
+        // On a phone the view switch has a line of its own under the project chip and Today:
+        // in one line with them it was squeezed, and Today's touch area covered "Agenda".
+        chipsClassName="mb-3 flex flex-wrap items-center gap-2"
         chips={
           <>
-            <div className="min-w-0 max-md:flex-1">{segmented}</div>
+            <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
             <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
           </>
         }>
