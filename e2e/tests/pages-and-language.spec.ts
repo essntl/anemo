@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { login, signOutAfterEach } from './helpers'
+import { login, signOutAfterEach, useNavigationLock } from './helpers'
 
 /*
  * Settings > Pages (where each page goes, and turning one off) and the app's language
@@ -17,6 +17,7 @@ async function settings(page: Page) {
 
 test('move a page onto the rail and turn another off', async ({ page }) => {
   await login(page)
+  await useNavigationLock()
   const before = (await settings(page)).navigation
   try {
     await page.request.put('/api/settings/navigation', {
@@ -33,7 +34,7 @@ test('move a page onto the rail and turn another off', async ({ page }) => {
 
     // Focus: from "More" (the launcher) onto the rail.
     await page.getByRole('combobox', { name: 'Where Focus goes' }).click()
-    await page.getByRole('option', { name: 'Sidebar' }).click()
+    await page.getByRole('option', { name: 'Rail' }).click()
     await expect(rail.getByRole('link', { name: 'Focus' })).toBeVisible()
 
     // Music: off. It leaves the menus, Home and the search box, and its address leads Home.
