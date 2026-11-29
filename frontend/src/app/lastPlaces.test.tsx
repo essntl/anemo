@@ -30,6 +30,12 @@ describe('the last place in each section (spec 30)', () => {
     expect(placeHref('code', '/code', '/home', places)).toBe('/code')
   })
 
+  it("does not remember a new chat's empty page: Chats reopens the last chat", () => {
+    useLastPlaces.getState().remember('/c/7')
+    useLastPlaces.getState().remember('/')
+    expect(useLastPlaces.getState().places.chats).toBe('/c/7')
+  })
+
   it('remembers every address the app shows, on this device', async () => {
     function App() {
       useRememberPlace()

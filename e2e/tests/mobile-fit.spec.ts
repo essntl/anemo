@@ -43,8 +43,9 @@ test('the More sheet fits, its names on one line, without the keyboard', async (
     // Nothing is focused to type in, so no keyboard comes up over the sheet.
     await expect(sheet.getByRole('textbox', { name: 'Search' })).not.toBeFocused()
     // Each tile's name is one line ("Automations" used to break into "Automation / s").
-    const tiles = sheet.getByRole('region', { name: 'All pages' }).getByRole('link')
-    for (const height of await tiles.evaluateAll((els) => els.map((el) => el.querySelector('span:last-of-type')!.getBoundingClientRect().height))) {
+    const tiles = sheet.getByRole('region', { name: 'All pages' }).locator('a[data-page], a[href="/settings"]')
+    expect(await tiles.count()).toBeGreaterThan(4)
+    for (const height of await tiles.evaluateAll((els) => els.map((el) => el.lastElementChild!.getBoundingClientRect().height))) {
       expect(height).toBeLessThan(24)
     }
     await page.keyboard.press('Escape')
@@ -69,7 +70,8 @@ test('a Code job on a phone: one compact header, Cancel and Git in its ⋯', asy
     computer.job(job)
     expect(await computer.ackAtLeast(id, 0)).toBe(0)
     await page.setViewportSize({ width: 360, height: 844 })
-    await page.goto(`/code/${id}`)
+    await page.goto('/code')
+    await page.getByRole('region', { name: `e2e-fit-${s}`, exact: true }).getByTestId('code-thread').tap()
     const actions = page.getByRole('button', { name: 'Job actions' })
     await expect(actions).toBeVisible()
     // One row: no Job/Git tabs row above it, no Cancel button in it.

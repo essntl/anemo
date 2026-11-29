@@ -71,7 +71,7 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
           others in the bar, not a square block (spec 30). */}
       {primary && <span className="contents max-md:[&>button]:h-9 max-md:[&>button]:w-9 max-md:[&>button]:justify-center max-md:[&>button]:rounded-full max-md:[&>button]:px-0">{primary}</span>}
       {/* No "⋯" that holds a single item (spec 30): that item is the button itself. */}
-      {actions && actions.length === 1 ? <SoleAction action={actions[0]} /> : actions && <ActionMenu actions={actions} label={menuLabel ?? t('Page actions')} />}
+      {actions && <PageActions actions={actions} label={menuLabel} />}
     </>
   ) : null
   const row = <PageChips className={chipsClassName}>{chips}</PageChips>
@@ -112,6 +112,15 @@ export function PageChips({ children, className }: { children?: ReactNode; class
       {children}
     </div>
   )
+}
+
+/**
+ * A page's secondary actions: a "⋯" menu, or, for a single one, that action as a button of
+ * its own (no "⋯" that holds one item, spec 30). For a page that draws its own header (Home).
+ */
+export function PageActions({ actions, label }: { actions: MenuAction[]; label?: string }) {
+  if (actions.length === 0) return null
+  return actions.length === 1 ? <SoleAction action={actions[0]} /> : <ActionMenu actions={actions} label={label ?? t('Page actions')} />
 }
 
 /** A page's only secondary action, as an icon button (its name is its label and tooltip). */

@@ -17,6 +17,7 @@ import { useNow } from '@/hooks/useNow'
 import { Bell, Check, LayoutGrid, RotateCcw, Settings, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { ActionMenu } from '@/components/ui/ActionMenu'
+import { PageActions } from '@/components/ui/PageHeader'
 import { InboxBadge } from '@/features/notifications/InboxBadge'
 import { Avatar } from '@/features/profile/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -165,7 +166,7 @@ export function HomePage() {
       <Button size="icon" variant="ghost" aria-label={t('Edit layout')} title={t('Edit layout (E)')} onClick={() => setEditing(true)}>
         <LayoutGrid className="h-4 w-4" />
       </Button>
-      {fullWidthAction && <ActionMenu label={t('Page actions')} actions={[fullWidthAction]} />}
+      {fullWidthAction && <PageActions actions={[fullWidthAction]} />}
     </div>
   )
 

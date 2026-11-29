@@ -27,6 +27,8 @@ export const useLastPlaces = create<LastPlaces>()(
     (set) => ({
       places: {},
       remember: (address) => {
+        // A new chat's empty page is no place to come back to: Chats reopens the last chat.
+        if (address.split(/[?#]/)[0] === '/') return
         const section = sectionOf(address.split(/[?#]/)[0])
         if (section) set((s) => (s.places[section] === address ? s : { places: { ...s.places, [section]: address } }))
       },
