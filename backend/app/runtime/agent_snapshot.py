@@ -5,6 +5,7 @@ may answer it, and which long-lived model session it continues.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +13,7 @@ from app import browser_client
 from app.features.automations import context as automation_context
 from app.features.automations import service as automations
 from app.features.automations.models import Automation
+from app.features.automations.schedule import cache_ttl, stored
 from app.features.conversations.models import ChatMessage
 from app.features.extension import browser_relay
 from app.features.image_generation import service as image_generation
@@ -234,6 +236,8 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
             # With limits of its own, a run that reaches one fails.
             "limit_fails": automation.max_tool_calls is not None
             or automation.max_runtime_s is not None,
+            # Runs come back within the hour: the prompt's stable start is cached that long.
+            "cache_ttl": cache_ttl(stored(automation.schedule), datetime.now(UTC)),
         }
         if automation
         else inherited,
