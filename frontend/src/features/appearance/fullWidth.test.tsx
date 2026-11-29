@@ -12,7 +12,14 @@ vi.mock('@/hooks/useMediaQuery', async (importOriginal) => {
 
 const { useThemeStore } = await import('@/features/settings/theme')
 const { FullWidthToggle } = await import('./fullWidth')
-const { useFullWidth } = await import('./useFullWidth')
+const { useFullWidth, useFullWidthAction } = await import('./useFullWidth')
+const { ActionMenu } = await import('@/components/ui/ActionMenu')
+
+/** A page whose Full width is an item of its ⋯ menu (Tasks, Code, Home). */
+function MenuPage() {
+  const action = useFullWidthAction('tasks')
+  return <div data-testid="page" data-full={String(useFullWidth('tasks'))}>{action && <ActionMenu label="Page actions" actions={[action]} />}</div>
+}
 
 function Page() {
   return <div data-testid="page" data-full={String(useFullWidth('chat'))}><FullWidthToggle page="chat" /></div>
@@ -47,6 +54,24 @@ describe('full width', () => {
     expect(screen.getByTestId('page')).toHaveAttribute('data-full', 'true')
     expect(useThemeStore.getState().full_width_pages).toEqual({ chat: true })
     expect(useThemeStore.getState().editVersion).toBeGreaterThan(0) // saved like any appearance change
+  })
+
+  it("is an on/off item of a page's ⋯ menu, remembered for that page", async () => {
+    render(<MenuPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Page actions' }))
+    const item = await screen.findByRole('button', { name: 'Full width' })
+    expect(item).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(item)
+    expect(screen.getByTestId('page')).toHaveAttribute('data-full', 'true')
+    expect(useThemeStore.getState().full_width_pages).toEqual({ tasks: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Page actions' }))
+    expect(await screen.findByRole('button', { name: 'Full width' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('has no menu item on a phone', () => {
+    desktop.on = false
+    render(<MenuPage />)
+    expect(screen.queryByRole('button', { name: 'Page actions' })).toBeNull()
   })
 
   it('leaves phones alone', () => {
