@@ -4,8 +4,16 @@ OpenAI, OpenRouter, Ollama, vLLM, LM Studio, llama.cpp server, ...
 Reasoning effort goes to OpenAI (`reasoning_effort`) and OpenRouter (`reasoning.effort`)
 only; other servers differ too much to guess. Low, medium and high are the levels every
 reasoning model there accepts, so "off" is sent as low and "max" as high.
+
+Prompt caching: OpenAI caches long prompt prefixes by itself; a `prompt_cache_key` (the
+same for requests that start with the same system prompt and tools) sends them to the
+same cache. OpenRouter caches most models by itself too, but Claude models there only
+with markers, as on Anthropic's own API: one on the system prompt (it covers the tools
+before it, the stable start of every request) and the automatic one on the end of the
+conversation (top-level `cache_control`).
 """
 
+import hashlib
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -107,6 +115,31 @@ def to_openai_messages(system: str | None, messages: list[Message]) -> list[dict
     return out
 
 
+def is_claude(model: str) -> bool:
+    """An Anthropic model on OpenRouter ("anthropic/claude-...", "~anthropic/...")."""
+    return model.split("/", 1)[0].lstrip("~") == "anthropic"
+
+
+def mark_system_for_cache(messages: list[dict[str, Any]], ttl: str | None) -> None:
+    """A cache marker on the system prompt (OpenRouter's form for Claude models): the
+    tools and the system prompt are then read from the cache by later requests."""
+    if not messages or messages[0]["role"] != "system":
+        return
+    marker: dict[str, str] = {"type": "ephemeral"}
+    if ttl:
+        marker["ttl"] = ttl
+    text = messages[0]["content"]
+    messages[0]["content"] = [{"type": "text", "text": text, "cache_control": marker}]
+
+
+def prompt_cache_key(req: ChatRequest) -> str:
+    """The same for every request that starts with the same system prompt and tools, so
+    OpenAI routes them to the same prompt cache."""
+    names = ",".join(t.name for t in req.tools)
+    digest = hashlib.sha256(f"{req.system or ''}|{names}".encode()).hexdigest()
+    return f"anemo-{digest[:24]}"
+
+
 def _map_error(exc: Exception) -> ProviderError:
     if isinstance(exc, openai.APIStatusError):
         retryable = exc.status_code == 429 or exc.status_code >= 500
@@ -164,10 +197,16 @@ class OpenAIChatAdapter:
         extra: dict[str, Any] = {}
         if self.is_openrouter:
             extra["usage"] = {"include": True}  # OpenRouter then reports cost
+            if is_claude(req.model):
+                mark_system_for_cache(params["messages"], req.cache_ttl)
+                extra["cache_control"] = {"type": "ephemeral"}  # the conversation's end
             if req.reasoning:
                 extra["reasoning"] = {"effort": OPENAI_EFFORT[req.reasoning_effort or "medium"]}
-        elif self.is_openai and req.reasoning and req.reasoning_effort:
-            params["reasoning_effort"] = OPENAI_EFFORT[req.reasoning_effort]
+        elif self.is_openai:
+            if req.reasoning and req.reasoning_effort:
+                params["reasoning_effort"] = OPENAI_EFFORT[req.reasoning_effort]
+            if req.system or req.tools:
+                params["prompt_cache_key"] = prompt_cache_key(req)
         if extra:
             params["extra_body"] = extra
         return params
@@ -365,5 +404,13 @@ def _usage(u: Any) -> Usage:
         output_tokens=u.completion_tokens,
         reasoning_tokens=getattr(details, "reasoning_tokens", None) if details else None,
         cached_tokens=getattr(prompt_details, "cached_tokens", None) if prompt_details else None,
+        # OpenRouter reports what was written to the cache (Claude models, priced higher).
+        cache_creation_tokens=_int(getattr(prompt_details, "cache_write_tokens", None))
+        if prompt_details
+        else None,
         cost_usd=float(cost) if isinstance(cost, (int, float)) else None,
     )
+
+
+def _int(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None

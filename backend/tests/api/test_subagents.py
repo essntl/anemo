@@ -389,3 +389,109 @@ async def test_a_stopped_or_failed_sub_agent_is_reported_to_the_parent(authed):
     # Deleting the chat removes the runs of its sub-agents too.
     assert (await authed.delete(f"/api/conversations/{cid}")).status_code == 204
     assert (await authed.get(f"/api/runs/{stopped['id']}")).status_code == 404
+
+
+# -- choosing the sub-agent's model (automation token costs, item 3) ------------------
+
+
+async def second_model(client, name: str, **caps) -> str:
+    """Another fake model ("scripted" too, so the same scripts answer), named `name`."""
+    pid = (await client.post("/api/providers", json={"name": "Cheap", "type": "fake"})).json()["id"]
+    r = await client.post(
+        "/api/models",
+        json={
+            "provider_id": pid,
+            "model_key": "scripted",
+            "display_name": name,
+            "capabilities": {"tools": True, **caps},
+        },
+    )
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+async def test_a_sub_agent_runs_on_the_model_it_was_given(authed):
+    cid = await setup(authed, **SPAWN)
+    cheap = await second_model(authed, "Small reader")
+    script(
+        "read cheaply",
+        [call("run_subagent", task="skim the notes", model="small reader"), Done("tool_use")],
+        [TextDelta("done"), Done("end")],
+    )
+    script("skim the notes", [TextDelta("skimmed"), Done("end")])
+    run_id = await agent_turn(authed, cid, "read cheaply")
+    (child,) = await children_of(authed, run_id)
+    await run_all(authed, run_id)
+    child = (await authed.get(f"/api/runs/{child['id']}")).json()
+    assert child["status"] == "completed" and child["model_id"] == cheap
+    parent = (await authed.get(f"/api/runs/{run_id}")).json()
+    assert parent["model_id"] != cheap  # the parent keeps its own
+
+
+async def test_without_a_model_a_sub_agent_gets_the_one_it_got_before(authed):
+    cid = await setup(authed, **SPAWN)
+    await second_model(authed, "Small reader")
+    script("delegate", [call("run_subagent", task="do the part"), Done("tool_use")], [Done("end")])
+    script("do the part", [TextDelta("ok"), Done("end")])
+    run_id = await agent_turn(authed, cid, "delegate")
+    await run_all(authed, run_id)
+    (child,) = await children_of(authed, run_id)
+    parent = (await authed.get(f"/api/runs/{run_id}")).json()
+    assert child["model_id"] == parent["model_id"]
+
+
+async def test_an_unknown_model_is_refused_with_the_ones_there_are(authed):
+    cid = await setup(authed, **SPAWN)
+    await second_model(authed, "Small reader")
+    await second_model(authed, "Talker", tools=False)  # no tools: not for an agent
+    script(
+        "use a mystery model",
+        [call("run_subagent", task="x", model="gpt-9"), Done("tool_use")],
+        [Done("end")],
+    )
+    run_id = await agent_turn(authed, cid, "use a mystery model")
+    (row,) = (await timeline(authed, run_id))["tool_calls"]
+    assert row["status"] == "failed"
+    (result,) = tool_results_sent_to_model()
+    assert result.startswith("There is no model 'gpt-9' a sub-agent can use. Models: ")
+    assert "Small reader · Cheap" in result and "Talker" not in result
+    assert await children_of(authed, run_id) == []
+
+
+async def test_a_name_two_models_share_must_say_which(authed):
+    cid = await setup(authed, **SPAWN)
+    await second_model(authed, "Twin")
+    await second_model(authed, "Twin")
+    script(
+        "pick a twin",
+        [call("run_subagent", task="x", model="Twin"), Done("tool_use")],
+        [Done("end")],
+    )
+    run_id = await agent_turn(authed, cid, "pick a twin")
+    (result,) = tool_results_sent_to_model()
+    assert result.startswith("Several models are called 'Twin': Twin · Cheap; Twin · Cheap.")
+    assert await children_of(authed, run_id) == []
+
+
+async def test_the_model_is_in_the_approval_and_the_permission_still_decides(authed):
+    cid = await setup(authed, **{"agent.spawn": "ask"})
+    await second_model(authed, "Small reader")
+    script(
+        "ask first",
+        [call("run_subagent", task="skim", model="Small reader"), Done("tool_use")],
+        [Done("end")],
+    )
+    run_id = await agent_turn(authed, cid, "ask first")
+    assert await run_status(authed, run_id) == "waiting_approval"
+    (approval,) = (await authed.get("/api/approvals")).json()
+    assert approval["summary"] == "Start a sub-agent (Small reader): skim"
+
+    cid = await setup(authed, **{"agent.spawn": "deny"})
+    script(
+        "not allowed",
+        [call("run_subagent", task="skim", model="Small reader"), Done("tool_use")],
+        [Done("end")],
+    )
+    run_id = await agent_turn(authed, cid, "not allowed")
+    assert await children_of(authed, run_id) == []  # naming a model changes nothing there
+    assert await run_status(authed, run_id) == "completed"
