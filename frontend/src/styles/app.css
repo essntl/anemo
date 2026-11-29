@@ -348,6 +348,8 @@
 .sheet-detents[data-state='open'] { animation: sheet-in 260ms var(--ease-out); }
 .sheet-detents[data-state='closed'] { animation: sheet-out 180ms var(--ease-in) forwards; }
 
+/* An icon button's name on hover or keyboard focus (components/ui/TooltipHost.tsx). */
+.tooltip { animation: fade-in var(--motion-in) var(--ease-out); }
 .toast { animation: rise-in var(--motion-in) var(--ease-out); }
 .toast[data-leaving] { animation: rise-out var(--motion-out) var(--ease-in) forwards; }
 /* A notice's time left (ToastHost): shrinks from full width; its duration and pause come
