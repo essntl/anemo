@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Reorder, useDragControls } from 'motion/react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, NotebookPen, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, NotebookPen, Trash2, X } from 'lucide-react'
+import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
 import { useCurrentProject } from '@/app/projectStore'
 import { useToday } from '@/hooks/useNow'
 import { cn } from '@/lib/cn'
@@ -13,6 +14,10 @@ import { ROWS } from './rows'
 import { QuickAdd, WidgetHeader } from './parts'
 
 const ROW_PX = 36
+/** Phones: how long a finger rests on a note before it can be dragged (or, let go, opens its menu). */
+export const LONG_PRESS_MS = 250
+/** How far the finger may move meanwhile: further is a scroll, not a press. */
+export const PRESS_TOLERANCE_PX = 8
 
 /**
  * Daily note: today's important short notes, one line each. Enter adds one; they can
@@ -22,7 +27,7 @@ const ROW_PX = 36
  *
  * On a phone it is one "Add a note…" line under the title: the day is a small button
  * beside the title that opens the arrows, and there is no empty-state sentence under
- * the field.
+ * the field. A note there is just its box and text (see NoteRow for moving and deleting).
  */
 export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; phone?: boolean }) {
   const qc = useQueryClient()
@@ -93,7 +98,7 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
             {isToday ? t('Nothing noted yet. Jot down what must not slip today.') : t('No notes on this day.')}
           </p>
         )}
-        {notes.length > 0 && <NoteList notes={notes} apply={apply} maxHeight={rows * ROW_PX} />}
+        {notes.length > 0 && <NoteList notes={notes} apply={apply} maxHeight={rows * ROW_PX} phone={phone} />}
       </div>
     </>
   )
@@ -108,7 +113,7 @@ function NavButton({ label, disabled, onClick, children }: { label: string; disa
   )
 }
 
-function NoteList({ notes, apply, maxHeight }: { notes: Note[]; apply: (change: NoteChange) => void; maxHeight: number }) {
+export function NoteList({ notes, apply, maxHeight, phone = false }: { notes: Note[]; apply: (change: NoteChange) => void; maxHeight: number; phone?: boolean }) {
   // While dragging, the order shown; saved when the note is let go.
   const [order, setOrder] = useState<number[] | null>(null)
   const shown = order && order.length === notes.length ? order : notes.map((n) => n.index)
@@ -128,22 +133,103 @@ function NoteList({ notes, apply, maxHeight }: { notes: Note[]; apply: (change: 
       className="flex flex-col overflow-y-auto overscroll-contain" style={{ maxHeight }}>
       {shown.map((index, position) => (
         <NoteRow key={keys[index]} note={notes[index]} position={position} count={notes.length}
-          apply={apply} onDragEnd={finishDrag} />
+          apply={apply} onDragEnd={finishDrag} phone={phone} />
       ))}
     </Reorder.Group>
   )
 }
 
-function NoteRow({ note, position, count, apply, onDragEnd }: {
+/**
+ * One note. Wider screens: a grip to drag it (or move it with the arrow keys) and × to
+ * delete it, shown on hover. Phones show just the box and the text:
+ *  - long-press the note (LONG_PRESS_MS) and drag to move it;
+ *  - long-press and let go for its menu: move up, move down, delete;
+ *  - the same menu has a "⋯" button that is hidden until it has the keyboard focus, for
+ *    keyboards and screen readers.
+ */
+function NoteRow({ note, position, count, apply, onDragEnd, phone = false }: {
   note: Note
   position: number
   count: number
   apply: (change: NoteChange) => void
   onDragEnd: () => void
+  phone?: boolean
 }) {
   const controls = useDragControls()
   const [editing, setEditing] = useState(false)
   const cancelled = useRef(false)
+  const rowRef = useRef<HTMLLIElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [lifted, setLifted] = useState(false)
+  // A press on a phone: where it started, and whether it has become a long press.
+  const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout>; held: boolean; moved: boolean } | null>(null)
+  // The click that ends a long press must not also tick or edit the note.
+  const swallowClick = useRef(false)
+
+  // While a long press holds the note, the finger drags it instead of scrolling the page.
+  useEffect(() => {
+    const row = rowRef.current
+    if (!phone || !row) return
+    const hold = (e: TouchEvent) => {
+      if (press.current?.held) e.preventDefault()
+    }
+    row.addEventListener('touchmove', hold, { passive: false })
+    return () => row.removeEventListener('touchmove', hold)
+  }, [phone])
+  useEffect(() => () => {
+    if (press.current) clearTimeout(press.current.timer)
+  }, [])
+
+  const endPress = () => {
+    if (press.current) clearTimeout(press.current.timer)
+    press.current = null
+    setLifted(false)
+  }
+
+  function onPressStart(e: ReactPointerEvent<HTMLLIElement>) {
+    if (!phone || editing || e.button !== 0 || (e.target as HTMLElement).closest('[role="checkbox"]')) return
+    const start = e.nativeEvent
+    endPress()
+    const current = {
+      x: e.clientX,
+      y: e.clientY,
+      held: false,
+      moved: false,
+      timer: setTimeout(() => {
+        current.held = true
+        swallowClick.current = true
+        setLifted(true)
+        controls.start(start)
+      }, LONG_PRESS_MS),
+    }
+    press.current = current
+  }
+
+  function onPressMove(e: ReactPointerEvent<HTMLLIElement>) {
+    const p = press.current
+    if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) <= PRESS_TOLERANCE_PX) return
+    if (p.held) p.moved = true
+    else endPress() // moved before the press was long: a scroll
+  }
+
+  function onPressEnd() {
+    const p = press.current
+    // Held and let go where it was: the note's menu.
+    if (p?.held && !p.moved) setMenuOpen(true)
+    endPress()
+    // Only the click that comes with this release is swallowed (it follows in the same task).
+    if (p?.held) setTimeout(() => (swallowClick.current = false))
+  }
+
+  const move = (by: number) => {
+    const change = moveNote(note.index, by, count)
+    if (change) apply(change)
+  }
+  const actions: MenuAction[] = [
+    ...(position > 0 ? [{ label: t('Move up'), icon: <ArrowUp />, onSelect: () => move(-1) }] : []),
+    ...(position < count - 1 ? [{ label: t('Move down'), icon: <ArrowDown />, onSelect: () => move(1) }] : []),
+    { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => apply(removeNote(note.index)) },
+  ]
 
   const commit = (text: string) => {
     setEditing(false)
@@ -160,19 +246,35 @@ function NoteRow({ note, position, count, apply, onDragEnd }: {
     const by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
     if (!by) return
     e.preventDefault()
-    const change = moveNote(note.index, by, count)
-    if (change) apply(change)
+    move(by)
   }
 
   return (
-    <Reorder.Item value={note.index} dragListener={false} dragControls={controls} layout="position" onDragEnd={onDragEnd}
-      data-testid="daily-note" className="group flex items-center gap-2 rounded-control bg-surface px-1 py-1 hover:bg-surface-hover">
-      <button type="button" aria-label={t('Move “{text}”', { text: note.text })} title={t('Drag, or use the arrow keys, to move')}
-        aria-description={t('Note {position} of {count}. Up and down arrows move it.', { position: position + 1, count })}
-        onPointerDown={(e) => controls.start(e)} onKeyDown={onGripKey}
-        className="flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-subtle opacity-0 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-        <GripVertical className="h-3.5 w-3.5" />
-      </button>
+    <Reorder.Item ref={rowRef} value={note.index} dragListener={false} dragControls={controls} layout="position"
+      onDragEnd={() => {
+        onDragEnd()
+        endPress()
+      }}
+      onPointerDown={onPressStart} onPointerMove={onPressMove} onPointerUp={onPressEnd} onPointerCancel={endPress}
+      onContextMenu={phone ? (e) => e.preventDefault() : undefined}
+      onClickCapture={(e) => {
+        // Clicks in the menu (a portal) pass through here in React too: leave them alone.
+        if (!swallowClick.current || !rowRef.current?.contains(e.target as Node)) return
+        swallowClick.current = false
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+      data-testid="daily-note" data-lifted={lifted || undefined}
+      className={cn('group flex items-center gap-2 rounded-control bg-surface px-1 py-1 hover:bg-surface-hover',
+        phone && 'select-none bg-transparent [-webkit-touch-callout:none]', lifted && 'relative z-10 bg-surface-hover shadow-float')}>
+      {!phone && (
+        <button type="button" aria-label={t('Move “{text}”', { text: note.text })} title={t('Drag, or use the arrow keys, to move')}
+          aria-description={t('Note {position} of {count}. Up and down arrows move it.', { position: position + 1, count })}
+          onPointerDown={(e) => controls.start(e)} onKeyDown={onGripKey}
+          className="flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-subtle opacity-0 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+          <GripVertical className="h-3.5 w-3.5" />
+        </button>
+      )}
       <button type="button" role="checkbox" aria-checked={note.done} aria-label={note.done ? t('Untick “{text}”', { text: note.text }) : t('Tick off “{text}”', { text: note.text })}
         onClick={() => apply(toggleNote(note.index, !note.done))}
         className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6',
@@ -198,14 +300,22 @@ function NoteRow({ note, position, count, apply, onDragEnd }: {
           cancelled.current = false
           setEditing(true)
         }} title={t('Edit')}
-          className={cn('min-w-0 flex-1 truncate text-left text-[13.5px]', note.done && 'text-muted line-through')}>
+          className={cn('min-w-0 flex-1 truncate text-left text-[13.5px]', phone && 'min-h-8', note.done && 'text-muted line-through')}>
           {note.text || <span className="text-subtle">{t('Empty note')}</span>}
         </button>
       )}
-      <button type="button" aria-label={t('Delete “{text}”', { text: note.text })} title={t('Delete')} onClick={() => apply(removeNote(note.index))}
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-subtle opacity-0 hover:bg-surface-2 hover:text-error focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-        <X className="h-3.5 w-3.5" />
-      </button>
+      {phone ? (
+        // Long-press opens it; for a keyboard or a screen reader it is a "⋯" button, seen once focused.
+        <span className="sr-only has-[:focus-visible]:not-sr-only">
+          <ActionMenu actions={actions} open={menuOpen} onOpenChange={setMenuOpen}
+            label={t('Actions for “{text}”', { text: note.text })} className="h-8 w-8" />
+        </span>
+      ) : (
+        <button type="button" aria-label={t('Delete “{text}”', { text: note.text })} title={t('Delete')} onClick={() => apply(removeNote(note.index))}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-subtle opacity-0 hover:bg-surface-2 hover:text-error focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
     </Reorder.Item>
   )
 }

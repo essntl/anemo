@@ -685,7 +685,7 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
 
     // Nothing coming up: Upcoming is one line that leads to the calendar.
     const upcoming = page.locator('[data-widget="upcoming"]')
-    await expect(upcoming.getByRole('link', { name: /Upcoming.*Nothing in the next 7 days/ })).toHaveAttribute('href', '/calendar')
+    await expect(upcoming.getByRole('link', { name: /Upcoming.*Nothing coming up after today/ })).toHaveAttribute('href', '/calendar')
     expect((await upcoming.boundingBox())!.height).toBeLessThan(60)
 
     // The daily note: one field; the day is a button by the title that opens the arrows.
@@ -698,7 +698,7 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
 
     // Editing the layout shows every widget whole again.
     await page.getByRole('button', { name: 'Edit layout' }).tap()
-    await expect(upcoming.getByText('Nothing in the next 7 days.')).toBeVisible()
+    await expect(upcoming.getByText('Nothing coming up after today.')).toBeVisible()
     await expect(upcoming.getByTestId('folded-widget')).toHaveCount(0)
     await page.getByRole('button', { name: 'Done' }).tap()
 
@@ -710,6 +710,79 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
   } finally {
     await page.evaluate(() => localStorage.removeItem('anemo-project'))
     for (const id of tasks) await page.request.delete(`/api/tasks/${id}`)
+    await page.request.delete(`/api/projects/${project.id}`)
+    await page.request.put('/api/settings/home', { data: before })
+  }
+})
+
+test('Home on a phone: a daily note is moved with a long press and drag, and deleted from its long-press menu', async ({ page }) => {
+  await ignoreAppEvents(page)
+  await login(page)
+  await useHomeLayout()
+  const before = (await (await page.request.get('/api/settings')).json()).home
+  // A project of its own, so the note is this test's.
+  const project = await (await page.request.post('/api/projects', { data: { name: `Phone notes ${Date.now()}` } })).json() as { id: string }
+  try {
+    const note = await (await page.request.get(`/api/daily-notes/today?project_id=${project.id}`)).json() as { date: string; heading: string }
+    const put = await page.request.put(`/api/daily-notes/${note.date}?project_id=${project.id}`, {
+      data: { content: `# ${note.heading}\n\n- [ ] Alpha\n- [ ] Bravo\n- [ ] Charlie\n`, base_hash: null },
+    })
+    expect(put.ok(), await put.text()).toBe(true)
+    await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { projectId: id, view: 'uncategorized' }, version: 0 })), project.id)
+    await page.goto('/home')
+
+    const daily = page.locator('[data-widget="daily"]')
+    const lines = daily.getByTestId('daily-note')
+    const order = () => lines.evaluateAll((els) => els.map((e) => e.textContent?.trim()))
+    await expect(lines).toHaveCount(3)
+    // Just the box and the text: no grip, no ×.
+    await expect(daily.getByRole('button', { name: /^Move “/ })).toHaveCount(0)
+    await expect(daily.getByRole('button', { name: /^Delete “/ })).toHaveCount(0)
+    await daily.scrollIntoViewIfNeeded()
+
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+    const centre = async (text: string) => {
+      const box = (await lines.filter({ hasText: text }).boundingBox())!
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, top: box.y }
+    }
+
+    // Long-press Charlie, then drag it above Alpha.
+    const from = await centre('Charlie')
+    const to = await centre('Alpha')
+    await touch('touchStart', from.x, from.y)
+    await page.waitForTimeout(450)
+    await expect(lines.filter({ hasText: 'Charlie' })).toHaveAttribute('data-lifted', 'true')
+    for (let i = 1; i <= 12; i++) {
+      await touch('touchMove', from.x, from.y + ((to.top - 4 - from.y) * i) / 12)
+      await page.waitForTimeout(30)
+    }
+    await touch('touchEnd', from.x, to.top - 4)
+    await expect.poll(order).toEqual(['Charlie', 'Alpha', 'Bravo'])
+    await expect.poll(async () => {
+      const saved = await (await page.request.get(`/api/daily-notes/today?project_id=${project.id}`)).json() as { document: { content: string } | null }
+      return saved.document?.content.match(/- \[ \] \w+/g)
+    }).toEqual(['- [ ] Charlie', '- [ ] Alpha', '- [ ] Bravo'])
+
+    // Long-press Bravo and let go: its menu. Delete it.
+    const bravo = await centre('Bravo')
+    await touch('touchStart', bravo.x, bravo.y)
+    await page.waitForTimeout(450)
+    await touch('touchEnd', bravo.x, bravo.y)
+    const menu = page.getByRole('dialog', { name: 'Actions for “Bravo”' })
+    await expect(menu).toBeVisible()
+    // The release opened the menu and nothing else: no edit field.
+    await expect(daily.getByRole('textbox', { name: 'Edit “Bravo”' })).toHaveCount(0)
+    await menu.getByRole('button', { name: 'Delete' }).tap()
+    await expect.poll(order).toEqual(['Charlie', 'Alpha'])
+
+    // A short tap still edits.
+    await lines.filter({ hasText: 'Alpha' }).getByRole('button', { name: 'Alpha', exact: true }).tap()
+    await expect(daily.getByRole('textbox', { name: 'Edit “Alpha”' })).toBeVisible()
+  } finally {
+    await page.evaluate(() => localStorage.removeItem('anemo-project'))
     await page.request.delete(`/api/projects/${project.id}`)
     await page.request.put('/api/settings/home', { data: before })
   }
