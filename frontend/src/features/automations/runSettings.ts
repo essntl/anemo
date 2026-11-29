@@ -16,6 +16,10 @@ export interface RunSettingsForm {
   tools: string[] | null
   maxToolCalls: string
   maxMinutes: string
+  /** Caps on one run with its sub-agents; '' for none. */
+  maxTokens: string
+  /** In USD, as typed (a decimal point or comma). */
+  maxCost: string
   /** '' keeps run chats. */
   retentionDays: string
   /** Tool names, separated by commas. */
@@ -32,6 +36,8 @@ type RunSettingsBody = Pick<
   | 'tool_allowlist'
   | 'max_tool_calls'
   | 'max_runtime_s'
+  | 'max_tokens'
+  | 'max_cost_usd'
   | 'chat_retention_days'
   | 'contact_tools_allowed'
   | 'change_check'
@@ -40,7 +46,7 @@ type RunSettingsBody = Pick<
 >
 
 /** What new automations start with (the server's defaults). */
-export const NEW_LIMITS = { maxToolCalls: '30', maxMinutes: '5' }
+export const NEW_LIMITS = { maxToolCalls: '30', maxMinutes: '5', maxTokens: '', maxCost: '' }
 
 const text = (n: number | null | undefined) => (n == null ? '' : String(n))
 
@@ -54,6 +60,8 @@ export function runSettingsFrom(a: Automation | null): RunSettingsForm {
     tools: a.tool_allowlist ?? null,
     maxToolCalls: text(a.max_tool_calls),
     maxMinutes: a.max_runtime_s == null ? '' : String(Math.round(a.max_runtime_s / 60)),
+    maxTokens: text(a.max_tokens),
+    maxCost: text(a.max_cost_usd),
     retentionDays: text(a.chat_retention_days),
     contactsAllowed: (a.contact_tools_allowed ?? []).join(', '),
     checks: (a.change_check ?? []).map((c) => ({ tool: c.tool, args: JSON.stringify(c.args ?? {}) })),
@@ -66,6 +74,12 @@ export function runSettingsFrom(a: Automation | null): RunSettingsForm {
 const whole = (value: string): number | null => {
   const n = Number(value.trim())
   return value.trim() === '' || !Number.isInteger(n) || n < 1 ? null : n
+}
+
+/** An amount of money as typed ("0.5", "0,50", "$2"); null when empty or not above 0. */
+export const money = (value: string): number | null => {
+  const n = Number(value.trim().replace(/^\$/, '').replace(',', '.'))
+  return value.trim() === '' || !Number.isFinite(n) || n <= 0 ? null : n
 }
 
 /** The arguments of a check row, or null when they are not a JSON object. */
@@ -89,6 +103,8 @@ export function runSettingsBody(form: RunSettingsForm): RunSettingsBody {
     tool_allowlist: form.tools,
     max_tool_calls: whole(form.maxToolCalls),
     max_runtime_s: minutes == null ? null : minutes * 60,
+    max_tokens: whole(form.maxTokens.replace(/[\s,_]/g, '')),
+    max_cost_usd: money(form.maxCost),
     chat_retention_days: whole(form.retentionDays),
     contact_tools_allowed: form.contactsAllowed.split(',').map((s) => s.trim()).filter(Boolean),
     change_check: checks.length ? checks.map((r) => ({ tool: r.tool.trim(), args: parseArgs(r.args) ?? {} })) : null,

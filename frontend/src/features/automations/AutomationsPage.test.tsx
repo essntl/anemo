@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   triggers: [] as Record<string, unknown>[],
   removeTrigger: vi.fn(),
+  usage: {} as Record<number, Record<string, unknown>[]>,
 }))
 const idle = { mutate: vi.fn(), isPending: false, error: null }
 vi.mock('./api', () => ({
@@ -23,6 +24,7 @@ vi.mock('./api', () => ({
     state.asked.push(runId)
     return { data: runId ? state.linked : undefined }
   },
+  useAutomationUsage: (days: number) => ({ data: state.usage[days] ?? [] }),
   useDeleteAutomation: () => idle,
   useRunAutomation: () => idle,
   useSetAutomationEnabled: () => idle,
@@ -92,6 +94,33 @@ describe('the automations page', () => {
     state.save.mockReset()
     state.triggers = []
     state.removeTrigger.mockReset()
+    state.usage = {}
+  })
+
+  it('says what each run used, with its sub-agents, and the total of the last 7 or 30 days', async () => {
+    const usage = (over: Record<string, unknown> = {}) => ({
+      input_tokens: 40_000, output_tokens: 1_200, cached_tokens: 36_000, cache_write_tokens: 0,
+      cost_usd: 0.031, cost_unknown: false, api_equivalent_cost_usd: null, ...over,
+    })
+    state.runs = [logged({
+      usage: usage(),
+      subagents: [{ run_id: 's1', parent_run_id: 'r1', depth: 1, task: 'count the bookings', status: 'completed',
+        usage: usage({ input_tokens: 9_000, output_tokens: 300, cached_tokens: 0, cost_usd: 0.004 }) }],
+    })]
+    const id = (state.automations[0] as { id: string }).id
+    state.usage = {
+      7: [{ automation_id: id, days: 7, runs: 12, usage: usage({ input_tokens: 400_000, output_tokens: 12_000, cached_tokens: 300_000, cost_usd: 0.42 }) }],
+      30: [{ automation_id: id, days: 30, runs: 50, usage: usage({ input_tokens: 1_600_000, output_tokens: 48_000, cached_tokens: 0, cost_usd: 1.7 }) }],
+    }
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByText('41k tokens · 36k cached · $0.03')).toBeInTheDocument()
+    expect(screen.getByText('12 runs · 412k tokens · 300k cached · $0.42')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '1 sub-agent' }))
+    expect(screen.getByRole('link', { name: 'count the bookings' })).toHaveAttribute('href', '/runs/s1')
+    expect(screen.getByText('9.3k tokens · $0.0040')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
+    expect(screen.getByText('50 runs · 1.6M tokens · $1.70')).toBeInTheDocument()
   })
 
   it('pauses every schedule with one switch, keeping the other protections', async () => {

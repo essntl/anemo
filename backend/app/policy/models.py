@@ -39,6 +39,9 @@ class Limits(BaseModel):
     max_shell_timeout_s: int = Field(600, ge=10, le=3600)
     # Stop when the run's model costs reach this (only counts calls with a known cost).
     max_cost_usd: float | None = Field(None, ge=0, le=10_000)
+    # Stop when the run's tokens (input, cached included, plus output; sub-agents'
+    # included) reach this. None: no limit (an automation's own cap sets it).
+    max_tokens: int | None = Field(None, ge=1000, le=100_000_000)
     # Stop when this many tool calls in a row failed or were blocked.
     max_consecutive_errors: int = Field(5, ge=1, le=100)
     # How deep sub-agents may nest: 1 = an agent may start sub-agents, but those may

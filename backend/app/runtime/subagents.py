@@ -52,12 +52,29 @@ def remaining_budget(parent: Run, limits: Limits, active_s: float) -> dict[str, 
     cost = None
     if limits.max_cost_usd is not None:
         cost = max(limits.max_cost_usd - float(totals.get("cost_usd", 0.0)), 0.0)
+    tokens = None
+    if limits.max_tokens is not None:
+        tokens = max(limits.max_tokens - tokens_used(totals), 1000)
     return {
         "max_steps": max(limits.max_steps - steps_used, 1),
         "max_tool_calls": max(limits.max_tool_calls - int(totals.get("tool_calls", 0)), 1),
         "max_runtime_s": max(int(limits.max_runtime_s - active_s), 10),
         "max_cost_usd": cost,
+        "max_tokens": tokens,
     }
+
+
+# The run's token counters; a sub-agent's are added to its parent's child_<key>.
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens")
+
+
+def tokens_used(totals: dict[str, Any]) -> int:
+    """What a max_tokens limit counts: input (cached included) and output tokens, the
+    run's own and its sub-agents'."""
+    return sum(
+        int(totals.get(key) or 0) + int(totals.get(f"child_{key}") or 0)
+        for key in ("input_tokens", "output_tokens")
+    )
 
 
 def clamp_limits(own: Limits, budget: dict[str, Any]) -> Limits:
@@ -67,12 +84,16 @@ def clamp_limits(own: Limits, budget: dict[str, Any]) -> Limits:
         cost = min(cost, own.max_cost_usd)
     elif cost is None:
         cost = own.max_cost_usd
+    tokens = budget.get("max_tokens")
+    if tokens is None or (own.max_tokens is not None and own.max_tokens < tokens):
+        tokens = own.max_tokens
     return own.model_copy(
         update={
             "max_steps": min(own.max_steps, int(budget["max_steps"])),
             "max_tool_calls": min(own.max_tool_calls, int(budget["max_tool_calls"])),
             "max_runtime_s": min(own.max_runtime_s, int(budget["max_runtime_s"])),
             "max_cost_usd": cost,
+            "max_tokens": tokens,
         }
     )
 
@@ -181,6 +202,19 @@ def charge_parent(parent: Run, child: Run) -> None:
     )
     if used.get("cost_usd"):
         totals["cost_usd"] = round(float(totals.get("cost_usd", 0.0)) + float(used["cost_usd"]), 6)
+    # Tokens are kept apart from the run's own (its totals say what its own requests
+    # used), and add up across levels: the child's own and its sub-agents'.
+    for key in TOKEN_KEYS:
+        theirs = int(used.get(key) or 0) + int(used.get(f"child_{key}") or 0)
+        if theirs:
+            totals[f"child_{key}"] = int(totals.get(f"child_{key}") or 0) + theirs
+    equivalent = float(used.get("api_equivalent_cost_usd") or 0) + float(
+        used.get("child_api_equivalent_cost_usd") or 0
+    )
+    if equivalent:
+        totals["child_api_equivalent_cost_usd"] = round(
+            float(totals.get("child_api_equivalent_cost_usd") or 0) + equivalent, 6
+        )
     if used.get("cost_unknown"):
         totals["cost_unknown"] = True
     parent.totals = totals
