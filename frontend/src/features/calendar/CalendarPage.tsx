@@ -288,7 +288,12 @@ export function CalendarPage() {
         chips={
           <>
             <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
-            <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
+            {/* A pill like the project chip beside it: same height and shape on every screen;
+                on touch its 44 px tap area is invisible (touch-target), not a bigger pill. */}
+            <button type="button" onClick={() => { api()?.today(); setSelected(today()) }}
+              className="relative touch-target flex h-8 shrink-0 items-center rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-border-strong hover:text-text">
+              {t('Today')}
+            </button>
           </>
         }>
         {!desktop && <span className="-mr-1 flex shrink-0 items-center">{previous}{next}</span>}

@@ -60,6 +60,12 @@ describe('empty widgets on a phone', () => {
     expect(foldedNote(null, false)).toBeNull()
   })
 
+  it('lays widgets out one, two, then three wide (three from lg: a sideways tablet too)', () => {
+    renderGrid({ empty: false })
+    expect(screen.getByTestId('widget-grid')).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'lg:grid-cols-3')
+    expect(screen.getByTestId('widget-grid')).not.toHaveClass('xl:grid-cols-3')
+  })
+
   it('does nothing outside Home', () => {
     render(<Probe empty />)
     expect(screen.getByText('the empty card')).toBeVisible()

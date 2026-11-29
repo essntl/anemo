@@ -619,6 +619,11 @@ test('calendar on a phone: month with dots and the chosen day listed, + adds to 
     // Phones start in the agenda; "Week" is three days.
     await expect(views.getByRole('radio', { name: 'Agenda' })).toHaveAttribute('aria-checked', 'true')
     await expect(views.getByRole('radio', { name: '3 days' })).toBeVisible()
+    // Today looks like the project chip beside it: same height and shape (its 44 px tap
+    // area is invisible), not a bigger blob.
+    const todayBox = (await page.getByRole('button', { name: 'Today', exact: true }).boundingBox())!
+    const chipBox = (await page.getByRole('button', { name: /^Showing / }).boundingBox())!
+    expect(Math.abs(todayBox.height - chipBox.height)).toBeLessThanOrEqual(1)
     await views.getByRole('radio', { name: 'Month' }).click()
     // The month's name is whole in the top bar (it used to be cut off beside the buttons).
     const heading = page.locator('#main-column > header').getByRole('heading', { level: 1 })
