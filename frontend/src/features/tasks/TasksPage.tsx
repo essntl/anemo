@@ -32,6 +32,7 @@ import { Lingering } from '@/components/ui/Lingering'
 import type { MenuAction } from '@/components/ui/ActionMenu'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { useStoredState } from '@/hooks/useStoredState'
 
 const BUCKETS: Bucket[] = ['overdue', 'today', 'upcoming', 'later', 'none']
 
@@ -66,7 +67,7 @@ export function TasksPage() {
   const [quick, setQuick] = useDraft('tasks:add')
   const phone = !useMediaQuery(DESKTOP)
   const [search, setSearch] = useState('')
-  const [showDone, setShowDone] = useState(false)
+  const [showDone, setShowDone] = useStoredState('anemo.tasks.showDone', false, (v): v is boolean => typeof v === 'boolean')
   const [editing, setEditing] = useState<Editing>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   // Tasks whose notes are shown in the list.

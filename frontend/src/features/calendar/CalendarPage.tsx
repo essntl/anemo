@@ -38,6 +38,7 @@ import { colorOf, daysOf } from './entries'
 import { EventDialog, type NewEventDefaults, StoredEventDialog } from './components/EventDialog'
 import { linkedEventDay } from './linkedEvent'
 import { MissingEventNotice } from './components/MissingEventNotice'
+import { useStoredState } from '@/hooks/useStoredState'
 import { SyncedEventContent } from './components/SyncedEventContent'
 import { isSynced, onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
@@ -84,7 +85,8 @@ export function CalendarPage() {
   const portraitTablet = useMediaQuery(PORTRAIT_TABLET_QUERY)
   // Until a view is chosen on the switch, the one that suits the screen (and follows it when
   // a tablet is turned); once chosen, that one.
-  const [chosen, setChosen] = useState<View | null>(null)
+  // Remembered on this device (spec 30): the calendar opens in the view chosen last.
+  const [chosen, setChosen] = useStoredState<View | null>('anemo.calendar.view', null, (v): v is View | null => v === null || (typeof v === 'string' && v in FC_VIEW))
   const view = chosen ?? defaultView({ desktop, portraitTablet })
   // Phone month: the day whose entries are listed under the grid.
   const [selected, setSelected] = useState(startDate ?? today())

@@ -44,6 +44,9 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  // The filters are remembered on the device (spec 30): each test starts without them.
+  localStorage.removeItem('anemo.inbox.unreadOnly')
+  localStorage.removeItem('anemo.inbox.category')
   mocks.rows = []
   mocks.progress = []
   mocks.notes = []
