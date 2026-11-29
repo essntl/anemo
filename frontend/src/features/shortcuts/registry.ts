@@ -21,6 +21,8 @@ export interface KeyCombo {
   alt?: boolean
   /** Also reacts to this, but the sheet doesn't show it (= for +, Backspace for Delete). */
   quiet?: boolean
+  /** A second key pressed after this one (G then T): a sequence, see useKeySequences. */
+  then?: string
 }
 
 export interface Shortcut {
@@ -32,7 +34,7 @@ export interface Shortcut {
   prefix?: string
 }
 
-export type AreaId = 'everywhere' | 'dictation' | 'search' | 'chat' | 'home' | 'board' | 'focus' | 'music' | 'files' | 'diagram' | 'sketch'
+export type AreaId = 'everywhere' | 'goto' | 'dictation' | 'search' | 'chat' | 'home' | 'board' | 'focus' | 'music' | 'files' | 'diagram' | 'sketch'
 
 export interface Area {
   id: AreaId
@@ -43,6 +45,7 @@ export interface Area {
 
 export const AREAS: Area[] = [
   { id: 'everywhere', title: msg('Everywhere') },
+  { id: 'goto', title: msg('Go to (G, then a letter)') },
   { id: 'dictation', title: msg('While dictating') },
   { id: 'search', title: msg('Search box'), pages: (p) => p === '/search' },
   { id: 'chat', title: msg('Chat'), pages: (p) => p === '/' || p.startsWith('/c/') || p === '/chats' },
@@ -59,11 +62,36 @@ const ARROWS: KeyCombo[] = [{ key: 'ArrowUp' }, { key: 'ArrowDown' }, { key: 'Ar
 
 export const SHORTCUTS = {
   'app.search': { area: 'everywhere', keys: [{ key: 'k', mod: true }], description: msg('Search everything, open a page or run an action') },
-  'app.sidebar': { area: 'everywhere', keys: [{ key: '\\', mod: true }], description: msg('Fold or unfold the sidebar') },
+  'app.sidebar': { area: 'everywhere', keys: [{ key: '\\', mod: true }], description: msg('Hide or show the side panel') },
+  // Ctrl+1 … Ctrl+9: the places on the rail, in their order (AppLayout). The sheet shows the first and the last.
+  'app.pinned': {
+    area: 'everywhere',
+    keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((key) => ({ key, mod: true, quiet: key !== '1' && key !== '9' })),
+    description: msg('Open a place on the rail by its position'),
+  },
   'app.shortcuts': { area: 'everywhere', keys: [{ key: '?' }], description: msg('Show these keyboard shortcuts') },
   'app.close': { area: 'everywhere', keys: [{ key: 'Escape' }], description: msg('Close a dialog, a menu or the Island’s controls') },
   // Two presses within DOUBLE_PRESS_MS (useDoublePress); also while you type. Two presses leave Caps Lock as it was.
   'app.dictate': { area: 'everywhere', keys: [{ key: 'CapsLock' }], prefix: msg('Press twice'), description: msg('Dictate: start, and again to finish') },
+
+  // G then a letter (useKeySequences in AppLayout): `goto.<page id>` opens that page.
+  'goto.home': { area: 'goto', keys: [{ key: 'g', then: 'h' }], description: msg('Home') },
+  'goto.notifications': { area: 'goto', keys: [{ key: 'g', then: 'i' }], description: msg('Inbox') },
+  'goto.chats': { area: 'goto', keys: [{ key: 'g', then: 'm' }], description: msg('Chats') },
+  'goto.tasks': { area: 'goto', keys: [{ key: 'g', then: 't' }], description: msg('Tasks') },
+  'goto.calendar': { area: 'goto', keys: [{ key: 'g', then: 'c' }], description: msg('Calendar') },
+  'goto.documents': { area: 'goto', keys: [{ key: 'g', then: 'd' }], description: msg('Documents') },
+  'goto.files': { area: 'goto', keys: [{ key: 'g', then: 'f' }], description: msg('Files') },
+  'goto.projects': { area: 'goto', keys: [{ key: 'g', then: 'p' }], description: msg('Projects') },
+  'goto.code': { area: 'goto', keys: [{ key: 'g', then: 'k' }], description: msg('Code') },
+  'goto.automations': { area: 'goto', keys: [{ key: 'g', then: 'a' }], description: msg('Automations') },
+  'goto.runs': { area: 'goto', keys: [{ key: 'g', then: 'r' }], description: msg('Runs') },
+  'goto.agents': { area: 'goto', keys: [{ key: 'g', then: 'l' }], description: msg('Profiles & Skills') },
+  'goto.memory': { area: 'goto', keys: [{ key: 'g', then: 'y' }], description: msg('Memory') },
+  'goto.activity': { area: 'goto', keys: [{ key: 'g', then: 'v' }], description: msg('Activity') },
+  'goto.focus': { area: 'goto', keys: [{ key: 'g', then: 'o' }], description: msg('Focus') },
+  'goto.music': { area: 'goto', keys: [{ key: 'g', then: 'u' }], description: msg('Music') },
+  'goto.settings': { area: 'goto', keys: [{ key: 'g', then: 's' }], description: msg('Settings') },
 
   'dictation.cancel': { area: 'dictation', keys: [{ key: 'Escape' }], description: msg('Stop without using what was said') },
 
@@ -132,6 +160,8 @@ export function shortcut(id: ShortcutId): Shortcut {
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
 export function matchesCombo(combo: KeyCombo, e: KeyPress): boolean {
+  // A sequence is two presses, never one (useKeySequences follows those).
+  if (combo.then) return false
   if (Boolean(combo.mod) !== (e.ctrlKey || e.metaKey)) return false
   if (Boolean(combo.alt) !== e.altKey) return false
   if (combo.shift !== undefined && combo.shift !== e.shiftKey) return false
@@ -166,7 +196,7 @@ export function comboLabels(combo: KeyCombo, apple: boolean): string[] {
   if (combo.mod) parts.push(apple ? '⌘' : 'Ctrl')
   if (combo.alt) parts.push(apple ? '⌥' : 'Alt')
   if (combo.shift) parts.push(apple ? '⇧' : 'Shift')
-  parts.push(KEY_NAMES[combo.key] ?? (combo.key.length === 1 ? combo.key.toUpperCase() : combo.key))
+  for (const key of [combo.key, combo.then]) if (key) parts.push(KEY_NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key))
   return parts
 }
 
@@ -178,6 +208,8 @@ export function shownCombos(s: Shortcut, apple: boolean): string[][] {
 /** One line of text for a shortcut's keys, for a tooltip: "Ctrl+K", "⌘K". */
 export function shortcutText(id: ShortcutId, apple = isApple()): string {
   const [first] = shownCombos(SHORTCUTS[id], apple)
+  // A sequence is pressed one key after the other: "G T".
+  if ((SHORTCUTS[id] as Shortcut).keys.some((k) => k.then)) return first.join(' ')
   return apple ? first.join('') : first.join('+')
 }
 

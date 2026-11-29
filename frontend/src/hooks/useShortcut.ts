@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { matchesShortcut, SHORTCUTS, type ShortcutId } from '@/features/shortcuts/registry'
+import { type KeyCombo, matchesShortcut, SHORTCUTS, type ShortcutId } from '@/features/shortcuts/registry'
 
 /** True when the key press is meant for a text field (or anything editable). */
 export function isTyping(target: EventTarget | null): boolean {
@@ -117,4 +117,67 @@ export function useDoublePress(id: ShortcutId, run: () => void, enabled = true) 
       window.removeEventListener('keyup', onKey)
     }
   }, [enabled, id])
+}
+
+/** How long after the first key of a sequence (G) the second may come. */
+export const SEQUENCE_MS = 1500
+
+type SequencePress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'timeStamp'>
+
+/**
+ * Follows two-key sequences (`then` in the registry: G then T). Each press goes in; the
+ * answer is the shortcut the press completes, or null. A press with Ctrl, ⌘ or Alt, or a
+ * second key that completes nothing, lets go of the first.
+ */
+export function sequenceDetector(ids: readonly ShortcutId[], windowMs = SEQUENCE_MS): (e: SequencePress) => ShortcutId | null {
+  const combos = ids.flatMap((id) => {
+    const keys: readonly KeyCombo[] = SHORTCUTS[id].keys
+    return keys.filter((k) => k.then).map((k) => ({ id, first: k.key.toLowerCase(), then: (k.then ?? '').toLowerCase() }))
+  })
+  let armed: { key: string; at: number } | null = null
+  return (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) {
+      // Shift alone (for a capital) keeps the sequence going.
+      if (e.key !== 'Shift') armed = null
+      return null
+    }
+    const key = e.key.toLowerCase()
+    if (armed && e.timeStamp - armed.at <= windowMs) {
+      const first = armed.key
+      armed = null
+      const hit = combos.find((c) => c.first === first && c.then === key)
+      if (hit) return hit.id
+    }
+    armed = combos.some((c) => c.first === key) ? { key, at: e.timeStamp } : null
+    return null
+  }
+}
+
+/**
+ * Reacts to the two-key sequences among `ids` (G then a letter). Like single keys, they
+ * do nothing while you type in a field or while a dialog or menu is open. The completing
+ * key goes to nobody else (a page's own single-key shortcut on it doesn't fire too).
+ */
+export function useKeySequences(ids: readonly ShortcutId[], run: (id: ShortcutId) => void, enabled = true) {
+  const latest = useRef(run)
+  useLayoutEffect(() => {
+    latest.current = run
+  })
+  const key = ids.join(' ')
+  useEffect(() => {
+    if (!enabled) return
+    const detect = sequenceDetector(key.split(' ') as ShortcutId[])
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || isTyping(e.target)) return
+      if (document.querySelector('[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]')) return
+      const hit = detect(e)
+      if (!hit) return
+      e.preventDefault()
+      e.stopPropagation()
+      latest.current(hit)
+    }
+    // Capture: before the pages' own listeners, so the completing key is not theirs too.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [enabled, key])
 }

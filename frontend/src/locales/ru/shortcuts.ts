@@ -38,5 +38,8 @@ const messages: Messages = {
   "Pick up the focused card, or put it down where it is": "Взять выбранную карточку или положить её, где она есть",
   "While a card is picked up: move it to another column or place": "Когда карточка взята: переместить её в другую колонку или на другое место",
   "Put a picked-up card back where it was": "Вернуть взятую карточку на место",
+  "Go to (G, then a letter)": "Перейти (G, затем буква)",
+  "Hide or show the side panel": "Скрыть или показать боковую панель",
+  "Open a place on the rail by its position": "Открыть раздел на панели слева по его номеру",
 }
 export default messages
