@@ -55,6 +55,7 @@ from app.policy.models import Action
 from app.providers.base import ToolSpec
 from app.tools.base import Tool, ToolContext, ToolResult
 from app.tools.builtin.triggers import TriggerSpec, say_event_types_once, spec_words
+from app.tools.untrusted import untrusted
 
 READ = "automation.read"
 MANAGE = "automation.manage"
@@ -320,7 +321,7 @@ class ListSchedules(Tool):
         "Also says when the user has paused all schedules, and each one's settings (who "
         "is notified, its tools, limits, how long its chats are kept, its change check). "
         "Look here before creating one, to avoid a duplicate. Also the events that start "
-        "each one (its triggers). It does not show the results of past runs."
+        "each one (its triggers). Past runs' results: list_schedule_runs."
     )
     capability = READ
     Input = NoInput
@@ -386,6 +387,75 @@ class ListSchedules(Tool):
             lines.append("There are no schedules.")
         lines.append(f"Times are in {tz}.")
         return ToolResult(content="\n".join(lines))
+
+
+class ScheduleRunsInput(BaseModel):
+    id: str = Field(min_length=1, max_length=100, description="The schedule's id (list_schedules)")
+    limit: int = Field(5, ge=1, le=20, description="How many of its latest runs")
+    answers: bool = Field(
+        False,
+        description="Also each run's final answer (trimmed). Default: only its outcome",
+    )
+
+
+OUTCOME_CHARS = 200  # per run, without `answers`
+ANSWER_CHARS = 1500  # per run, with `answers`
+
+
+class ListScheduleRuns(Tool):
+    name = "list_schedule_runs"
+    description = (
+        "The latest runs of one scheduled prompt, newest first: when each ran, how it went "
+        "(and why it failed), its outcome or, with answers=true, its final answer (both "
+        "trimmed), and the note the runs keep for the next ones. Runs whose chats were "
+        "deleted (the schedule's retention) are gone and not listed."
+    )
+    capability = READ
+    Input = ScheduleRunsInput
+
+    def actions(self, args: ScheduleRunsInput, ctx: ToolContext) -> list[Action]:
+        return [Action(capability=READ, summary="Look at a schedule's past runs")]
+
+    async def run(self, args: ScheduleRunsInput, ctx: ToolContext) -> ToolResult:
+        automation_id = _id(args.id)
+        async with get_sessionmaker()() as db:
+            automation = await db.get(Automation, automation_id) if automation_id else None
+            if automation is None:
+                return ToolResult(content=f"No schedule with id {args.id}.", is_error=True)
+            tz = await settings_service.user_timezone(db)
+            found, total = await service.recent_runs(db, automation, args.limit)
+        zone = ZoneInfo(tz)
+        lines = []
+        for run in found:
+            at = run.created_at.astimezone(zone)
+            trigger = (run.options.get("automation") or {}).get("trigger")
+            head = f"- {at:%a} {at.day} {at:%b %H:%M} · {run.status}"
+            head += f" ({trigger})" if trigger else ""
+            head += " · nothing to do" if run.nothing_to_do else ""
+            lines.append(head)
+            if error := (run.error or {}).get("message"):
+                lines.append(f"  Error: {_short(error, OUTCOME_CHARS)}")
+            answer = str((run.totals or {}).get("text") or "").strip()
+            if args.answers and answer:
+                lines.append("  Answer: " + _clip_answer(answer, ANSWER_CHARS))
+            elif run.outcome_line or answer:
+                lines.append(f"  Outcome: {_short(run.outcome_line or answer, OUTCOME_CHARS)}")
+        listing = "\n".join(lines) if lines else "(none kept)"
+        shown = f"{len(found)} of {total}" if total > len(found) else str(len(found))
+        note = (automation.state_note or "").strip()
+        # What the runs wrote may have been shaped by what they read: data, not instructions.
+        parts = [
+            f"Runs of [{automation.id}] {automation.name}, newest first ({shown}; times in {tz}):",
+            untrusted("past runs", listing),
+            "State note: " + (untrusted("state note", note) if note else "(empty)"),
+        ]
+        return ToolResult(content="\n".join(parts))
+
+
+def _clip_answer(text: str, limit: int) -> str:
+    """The start of an answer, its lines kept (indented under the run)."""
+    text = text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    return text.replace("\n", "\n    ")
 
 
 class CreateScheduleInput(SettingsIn):
@@ -715,7 +785,13 @@ class DeleteSchedule(Tool):
         )
 
 
-SCHEDULE_TOOLS: list[Tool] = [ListSchedules(), CreateSchedule(), UpdateSchedule(), DeleteSchedule()]
+SCHEDULE_TOOLS: list[Tool] = [
+    ListSchedules(),
+    ListScheduleRuns(),
+    CreateSchedule(),
+    UpdateSchedule(),
+    DeleteSchedule(),
+]
 # Not for a run that was itself started by a schedule: schedules don't make schedules.
 SCHEDULE_WRITE_TOOLS = {"create_schedule", "update_schedule", "delete_schedule"}
 
