@@ -117,8 +117,12 @@ test('a shared Claude Code job shows on the Code page and updates live', async (
 
     await page.goto('/code')
     await expect(page.getByText(project).first()).toBeVisible()
-    const row = page.getByTestId('code-thread').filter({ hasText: title })
+    // The row carries the job's short title from the background model (spec 28 §5); the
+    // scripted model titles everything "Fake conversation title", so find it by its project.
+    const row = page.getByTestId('code-thread').filter({ hasText: project })
     await expect(row).toBeVisible()
+    await expect(row).toContainText('Fake conversation title')
+    await expect(row).not.toContainText('Then run the check')
     await expect(row.getByText('Running', { exact: true })).toBeVisible()
     await row.click()
     await expect(page).toHaveURL(/\/code\/[0-9a-f-]{36}/)
@@ -146,7 +150,7 @@ test('a shared Claude Code job shows on the Code page and updates live', async (
     await page.waitForTimeout(2000)
     expect(watched.lastAck(ignored)).toBeUndefined()
     await page.reload()
-    await expect(page.getByTestId('code-thread').filter({ hasText: title })).toBeVisible()
+    await expect(page.getByTestId('code-thread').filter({ hasText: project })).toBeVisible()
     await expect(page.getByText(`Ignored ${s}`)).toHaveCount(0)
   } finally {
     await computer?.remove()
@@ -191,7 +195,7 @@ test('the usage indicator, and a message for a running job delivered at its next
     expect(await computer.ackAtLeast(id, events.length)).toBe(events.length)
 
     await page.goto('/code')
-    await page.getByTestId('code-thread').filter({ hasText: title }).click()
+    await page.getByTestId('code-thread').filter({ hasText: project }).click()
     // The usage shows in the thread's header (and the list's); the event isn't a step of the job.
     await expect(page.getByTestId('code-usage').first()).toContainText('49%')
     await expect(page.getByTestId('code-usage').first()).toContainText('25%')

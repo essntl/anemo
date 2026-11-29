@@ -89,7 +89,9 @@ test('G then a letter jumps to a page, and Ctrl and a digit to a place on the ra
   await focusRail(page)
   await page.keyboard.press('g')
   await page.keyboard.press('s')
-  await expect(page).toHaveURL(/\/settings/)
+  // Settings opens its first section: wait for that redirect before the next keys.
+  await expect(page).toHaveURL(/\/settings\/general/)
+  await expect(page.getByRole('heading', { name: 'General' }).first()).toBeVisible()
   await focusRail(page)
   await page.keyboard.press('g')
   await page.keyboard.press('k')
