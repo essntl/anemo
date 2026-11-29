@@ -98,7 +98,7 @@ function MemoryRow({ memory, onEdit }: { memory: Memory; onEdit: (m: Memory) => 
             </span>
             {memory.source_conversation_id && (
               <Link to={`/c/${memory.source_conversation_id}`} aria-label={t('Open the chat it came from')} title={t('Open the chat it came from')}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-accent hover:bg-surface-hover pointer-coarse:h-8 pointer-coarse:w-8">
+                className="press inline-flex h-6 w-6 items-center justify-center rounded-md text-accent hover:bg-surface-hover pointer-coarse:h-8 pointer-coarse:w-8">
                 <MessageSquare className="h-3.5 w-3.5" />
               </Link>
             )}

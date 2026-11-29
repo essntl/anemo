@@ -143,7 +143,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 function Row({ title, detail, value, checked, onClick, flat }: { title: string; detail?: string; value?: string; checked: boolean; onClick: () => void; flat?: boolean }) {
   return (
     <button type="button" role="radio" aria-checked={checked} data-value={value} onClick={onClick}
-      className={cn('flex w-full items-center gap-3 px-4 text-left transition-colors hover:bg-surface-hover active:bg-surface-hover', flat ? 'min-h-11 py-2' : 'min-h-14 py-2.5')}>
+      className={cn('flex w-full items-center gap-3 px-4 text-left press-row active:bg-surface-hover', flat ? 'min-h-11 py-2' : 'min-h-14 py-2.5')}>
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate font-medium', flat ? 'text-base' : 'text-lg')}>{title}</span>
         {detail && <span className="block truncate text-sm text-muted">{detail}</span>}
@@ -158,7 +158,7 @@ function Setting({ label, value, open, onToggle, children }: { label: string; va
   return (
     <div className="border-b border-bg last:border-b-0">
       <button type="button" aria-expanded={open} onClick={onToggle}
-        className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-surface-hover active:bg-surface-hover">
+        className="flex min-h-14 w-full items-center gap-3 px-4 text-left press-row active:bg-surface-hover">
         <span className="flex-1 text-lg font-medium">{label}</span>
         {value && <span className="min-w-0 truncate text-base text-muted">{value}</span>}
         <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted transition-transform', open && 'rotate-90')} aria-hidden />

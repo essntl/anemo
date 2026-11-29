@@ -135,7 +135,7 @@ export function CustomGradientEditor({ value, onChange, background, accent }: {
               <ColorField label={t('Color {n}', { n: i + 1 })} value={c} onChange={(hex) => setStop(i, hex)} />
               {value.colors.length > MIN_STOPS && (
                 <button type="button" aria-label={t('Remove color {n}', { n: i + 1 })} onClick={() => removeStop(i)}
-                  className="flex h-8 w-7 items-center justify-center rounded-md text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+                  className="flex h-8 w-7 items-center justify-center rounded-md text-subtle press-row hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}

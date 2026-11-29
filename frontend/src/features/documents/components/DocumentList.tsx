@@ -306,7 +306,7 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
         onPointerEnter={() => prefetch(doc.id)} onFocus={() => prefetch(doc.id)}
         className={({ isActive }) =>
           cn('group/row flex items-start gap-2 rounded-control py-(--list-row-y) pl-2 pr-8 text-base leading-snug transition-colors',
-            isActive ? 'bg-accent-soft text-accent' : 'hover:bg-surface-hover')}>
+            isActive ? 'bg-accent-soft text-accent' : 'press-row')}>
         {/* As tall as one line of the title, so the icon sits in the middle of the first line. */}
         <span aria-hidden className="flex h-[1lh] shrink-0 items-center opacity-75">
           {doc.kind === 'sketch' ? <PenLine className="h-4 w-4" /> : <FileText className="h-4 w-4" />}

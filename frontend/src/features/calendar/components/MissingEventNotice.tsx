@@ -13,7 +13,7 @@ export function MissingEventNotice({ eventId, onOpenTrash, onClose }: { eventId:
     <div role="status" className="mb-2 flex items-center gap-2 rounded-control border border-border bg-surface-2 px-3 py-1.5 text-sm">
       <span className="min-w-0 flex-1">{trashed ? t('This event is in the trash.') : t('Event not found. It may have been deleted.')}</span>
       {trashed && <Button size="sm" variant="ghost" onClick={onOpenTrash}>{t('Open the trash')}</Button>}
-      <button type="button" aria-label={t('Close')} onClick={onClose} className="rounded-control p-1 text-muted hover:bg-surface-hover hover:text-text">
+      <button type="button" aria-label={t('Close')} onClick={onClose} className="rounded-control p-1 text-muted press-row hover:text-text">
         <X className="h-3.5 w-3.5" />
       </button>
     </div>

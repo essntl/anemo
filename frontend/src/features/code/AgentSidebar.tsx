@@ -56,7 +56,7 @@ function Row({ active, onClick, depth, icon, title, children }: {
     <button type="button" onClick={onClick} aria-current={active ? 'true' : undefined} title={title}
       style={{ paddingLeft: `${0.5 + Math.min(depth, 4) * 0.875}rem` }}
       className={cn('flex w-full min-w-0 items-start gap-2 rounded-control py-1.5 pr-2 text-left text-sm pointer-coarse:py-2.5',
-        active ? 'bg-accent-soft text-text' : 'hover:bg-surface-hover')}>
+        active ? 'bg-accent-soft text-text' : 'press-row')}>
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate', active && 'font-medium')}>{title}</span>
@@ -109,7 +109,7 @@ export function AgentBar({ agents, selected, onSelect }: { agents: readonly Thre
   }
   const trigger = (
     <button type="button" aria-label={t('Agent: {name}', { name: current?.description ?? t('Main agent') })} aria-haspopup="dialog" aria-expanded={open}
-      className="relative touch-target flex h-10 w-full min-w-0 items-center gap-2 border-b border-border px-3 text-left text-sm hover:bg-surface-hover md:px-4 pointer-coarse:h-11">
+      className="relative touch-target flex h-10 w-full min-w-0 items-center gap-2 border-b border-border px-3 text-left text-sm press-row md:px-4 pointer-coarse:h-11">
       {current ? <AgentStatusIcon status={current.status} />
         : <Network aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', running ? 'text-tool-running' : 'text-muted')} />}
       <span className="min-w-0 flex-1 truncate font-medium">{current?.description ?? t('Main agent')}</span>

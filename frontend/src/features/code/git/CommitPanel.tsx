@@ -62,7 +62,7 @@ function FileRow({ file, most, remote }: { file: GitFile; most: number; remote: 
   const color = STATUS_COLOR[file.status[0]] ?? 'var(--text-muted)'
   const counted = file.additions !== null && file.deletions !== null
   return (
-    <li className="flex min-w-0 items-center gap-2 px-4 py-1 text-sm hover:bg-surface-hover" title={file.path}>
+    <li className="flex min-w-0 items-center gap-2 px-4 py-1 text-sm press-row" title={file.path}>
       <span title={statusLabel(file.status)} aria-label={statusLabel(file.status)}
         className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] font-mono text-xs font-semibold"
         style={{ color, backgroundColor: `color-mix(in oklch, ${color} 14%, transparent)` }}>
@@ -156,11 +156,11 @@ export function CommitPanel({ choice, hash, commit, remote, known, onJump, onClo
           : <GitCommitHorizontal aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" />}
         <span className="text-sm font-medium text-muted">{parents.length > 1 ? t('Merge commit') : t('Commit')}</span>
         <button type="button" onClick={() => void copy()} title={t('Copy the full hash')}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-xs text-text hover:bg-surface-hover">
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-xs text-text press-row">
           {shortHash(hash)}<Copy aria-hidden="true" className="h-3 w-3 text-subtle" />
         </button>
         <button type="button" onClick={onClose} aria-label={t('Close')} title={t('Close (Esc)')}
-          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+          className="press ml-auto inline-flex h-7 w-7 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
           <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
@@ -177,7 +177,7 @@ export function CommitPanel({ choice, hash, commit, remote, known, onJump, onClo
               <span>{plural(parents.length, 'Parent', 'Parents')}</span>
               {parents.map((p) => (
                 <button key={p} type="button" onClick={() => onJump(p)} title={known(p) ? t('Show {hash} in the graph', { hash: shortHash(p) }) : t('{hash} is older than the loaded history', { hash: shortHash(p) })}
-                  className={cn('rounded-md border border-border px-1.5 py-px font-mono text-xs hover:border-border-strong hover:bg-surface-hover',
+                  className={cn('rounded-md border border-border px-1.5 py-px font-mono text-xs hover:border-border-strong press-row',
                     known(p) ? 'text-accent' : 'text-muted')}>
                   {shortHash(p)}
                 </button>

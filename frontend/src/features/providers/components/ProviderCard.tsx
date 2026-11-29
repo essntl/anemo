@@ -56,7 +56,7 @@ function ModelRow({ model }: { model: Model }) {
       {/* What the model can do is a starting guess for most providers: press to correct it. */}
       <button type="button" aria-label={t('Change what {name} can do', { name: model.display_name })} title={t('Change what this model can do')}
         onClick={() => setEditingCapabilities(true)}
-        className="-m-1 rounded-control p-1 text-left hover:bg-surface-hover">
+        className="-m-1 rounded-control p-1 text-left press-row">
         <CapabilityChips capabilities={model.capabilities} />
       </button>
       <Lingering value={editingCapabilities}>{() => <CapabilityDialog model={model} onOpenChange={setEditingCapabilities} />}</Lingering>

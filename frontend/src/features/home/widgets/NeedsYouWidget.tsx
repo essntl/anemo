@@ -37,7 +37,7 @@ export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLay
         <button type="button" onClick={() => onPin(!item.pinned)} aria-pressed={!!item.pinned}
           aria-label={item.pinned ? t('Hide when there is nothing') : t('Keep showing when there is nothing')}
           title={item.pinned ? t('Pinned: shown even when empty') : t('Hidden when there is nothing')}
-          className={cn('flex h-8 w-8 items-center justify-center rounded-full hover:bg-surface-hover pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', item.pinned ? 'text-accent' : 'text-muted')}>
+          className={cn('press flex h-8 w-8 items-center justify-center rounded-full hover:bg-surface-hover pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', item.pinned ? 'text-accent' : 'text-muted')}>
           {item.pinned ? <Pin className="h-4 w-4" /> : <PinOff className="h-4 w-4" />}
         </button>
       </WidgetHeader>
@@ -46,7 +46,7 @@ export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLay
         <ul>
           {rows.slice(0, n).map((r) => (
             <li key={r.key}>
-              <Link to={r.to} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover">
+              <Link to={r.to} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 press-row">
                 <span className={cn('shrink-0 [&>svg]:h-4 [&>svg]:w-4', tone(r.kind))}>{ICON[r.kind]}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-medium">{r.title}</span>
@@ -74,7 +74,7 @@ function NeedsYouChips({ rows }: { rows: NeedsRow[] }) {
           {chips.map((c) => (
             <li key={c.kind}>
               <Link to={c.to} data-testid="needs-chip"
-                className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-2.5 pr-3 text-sm font-medium tabular-nums hover:bg-surface-hover">
+                className="press flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-2.5 pr-3 text-sm font-medium tabular-nums hover:bg-surface-hover">
                 <span className={cn('shrink-0 [&>svg]:h-[15px] [&>svg]:w-[15px]', tone(c.kind))} aria-hidden>{ICON[c.kind]}</span>
                 {c.label}
               </Link>

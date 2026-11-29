@@ -100,7 +100,7 @@ function Row({ icon, children, aside, to, className }: { icon: ReactNode; childr
   if (!to) return <li className={cn(ROW, className)}>{body}</li>
   return (
     <li>
-      <Link to={to} className={cn(ROW, 'hover:bg-surface-hover pointer-coarse:py-3', className)}>
+      <Link to={to} className={cn(ROW, 'press-row pointer-coarse:py-3', className)}>
         {body}
         <ChevronRight className="text-subtle" />
       </Link>

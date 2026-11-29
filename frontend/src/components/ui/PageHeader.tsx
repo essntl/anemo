@@ -125,7 +125,7 @@ export function PageActions({ actions, label }: { actions: MenuAction[]; label?:
 
 /** A page's only secondary action, as an icon button (its name is its label and tooltip). */
 function SoleAction({ action }: { action: MenuAction }) {
-  const cls = cn('relative touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text [&>svg]:h-4.5 [&>svg]:w-4.5',
+  const cls = cn('press relative touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text [&>svg]:h-4.5 [&>svg]:w-4.5',
     action.danger ? 'text-error' : action.checked ? 'text-accent' : 'text-muted')
   if (action.download || action.href) {
     return (

@@ -8,7 +8,7 @@ import { useProjectStore, useScope } from './projectStore'
 import { t } from '@/lib/i18n'
 
 const ITEM =
-  'flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-base hover:bg-surface-hover pointer-coarse:min-h-12 pointer-coarse:text-lg'
+  'flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-base press-row pointer-coarse:min-h-12 pointer-coarse:text-lg'
 const DOT = 'block h-2 w-2 shrink-0 rounded-full'
 const SEPARATOR = 'mx-1 my-1.5 h-px bg-border'
 

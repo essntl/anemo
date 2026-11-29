@@ -235,7 +235,7 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
                       <GripVertical className="h-4 w-4" />
                     </span>
                     <button type="button" data-no-drag aria-label={t('Hide {name}', { name })} title={t('Hide')} onClick={() => actions.setHidden(item.id, true)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+                      className="press flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                       <EyeOff className="h-4 w-4" />
                     </button>
                   </div>

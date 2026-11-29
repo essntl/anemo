@@ -55,7 +55,7 @@ function TitleField({ server, initial, onChange }: { server: DocumentContent; in
       onBlur={() => { setEditing(false); if (!value.trim()) setValue(server.title) }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
       onChange={(e) => { setValue(e.target.value); if (e.target.value.trim()) onChange(e.target.value) }}
-      className="h-8 min-w-0 flex-1 truncate rounded-md bg-transparent px-1 text-lg font-semibold hover:bg-surface-hover focus:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-accent-soft" />
+      className="h-8 min-w-0 flex-1 truncate rounded-md bg-transparent px-1 text-lg font-semibold press-row focus:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-accent-soft" />
   )
 }
 

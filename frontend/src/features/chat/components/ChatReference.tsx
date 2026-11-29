@@ -31,7 +31,7 @@ export function ReferenceChip({ chat, onRemove, link }: { chat: ChatRef; onRemov
   const box = 'group relative flex h-9 max-w-56 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3'
   if (link) {
     return (
-      <Link to={`/c/${chat.id}`} title={t('Referenced chat: {title}', { title: chat.title })} className={`${box} hover:bg-surface-hover`}>
+      <Link to={`/c/${chat.id}`} title={t('Referenced chat: {title}', { title: chat.title })} className={`${box} press-row`}>
         {body}
       </Link>
     )
@@ -41,7 +41,7 @@ export function ReferenceChip({ chat, onRemove, link }: { chat: ChatRef; onRemov
       {body}
       {onRemove && (
         <button type="button" aria-label={t('Remove reference to {title}', { title: chat.title })} onClick={onRemove}
-          className="relative -mr-1.5 flex h-6 w-6 shrink-0 touch-target items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
+          className="press relative -mr-1.5 flex h-6 w-6 shrink-0 touch-target items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
           <X className="h-3.5 w-3.5" />
         </button>
       )}
@@ -83,7 +83,7 @@ export function ChatPickerDialog({ exclude, onPick, onClose }: {
         {chats.data && shown.length === 0 && <p className="p-4 text-sm text-muted">{t('No other chats match.')}</p>}
         {shown.map((c) => (
           <button key={c.id} type="button" onClick={() => { onPick({ id: c.id, title: c.title }); onClose() }}
-            className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-0 hover:bg-surface-hover">
+            className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-0 press-row">
             <MessagesSquare className="h-4 w-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-base font-medium">{c.title}</span>

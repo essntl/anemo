@@ -27,7 +27,7 @@ export function SessionDots({ className }: { className?: string }) {
   )
 }
 
-const round = 'flex shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted transition-colors hover:bg-surface-hover hover:text-text'
+const round = 'flex shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted press-row hover:text-text'
 
 /**
  * The large timer: a progress ring with the phase and the clock in the middle, the

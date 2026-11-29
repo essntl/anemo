@@ -94,7 +94,7 @@ export function RepoPicker({ devices, value, onChange }: {
     <Popover.Root open={open} onOpenChange={show}>
       <Popover.Trigger asChild>
         <button type="button" aria-label={value ? t('Repository: {name} on {device}', { name: repoLabel(value), device: device?.name ?? '' }) : t('Pick a repository')}
-          className="inline-flex h-8 min-w-0 max-w-[22rem] items-center gap-2 rounded-control border border-border bg-surface pl-2 pr-1.5 text-left hover:border-border-strong hover:bg-surface-hover data-[state=open]:border-border-strong pointer-coarse:h-10">
+          className="inline-flex h-8 min-w-0 max-w-[22rem] items-center gap-2 rounded-control border border-border bg-surface pl-2 pr-1.5 text-left hover:border-border-strong press-row data-[state=open]:border-border-strong pointer-coarse:h-10">
           {value?.repo !== undefined ? <Cloud aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" /> : <Folder aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" />}
           <span className="min-w-0 truncate text-sm font-semibold">{value ? repoLabel(value) : t('Pick a repository')}</span>
           {device && <span className="hidden min-w-0 shrink truncate text-xs text-muted sm:inline">{t('on {device}', { device: device.name })}</span>}

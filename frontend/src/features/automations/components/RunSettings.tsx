@@ -60,12 +60,12 @@ export function RunSettings({ form, onChange, editing }: Props) {
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium">{t('Tools its runs may use')}</legend>
-        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
+        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm press-row">
           <input type="radio" name="tools" className="accent-[var(--accent)]" checked={form.tools === null}
             onChange={() => set({ tools: null })} />
           {t('All the tools the agent may use')}
         </label>
-        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
+        <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm press-row">
           <input type="radio" name="tools" className="accent-[var(--accent)]" checked={form.tools !== null}
             onChange={() => set({ tools: form.tools ?? [] })} />
           {t('Only these:')}
@@ -75,7 +75,7 @@ export function RunSettings({ form, onChange, editing }: Props) {
             {names.map((name, i) => {
               const description = described.get(name)
               return (
-                <label key={name} className="flex min-w-0 items-start gap-2 rounded-control px-2 py-1 text-sm hover:bg-surface-hover">
+                <label key={name} className="flex min-w-0 items-start gap-2 rounded-control px-2 py-1 text-sm press-row">
                   <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={form.tools?.includes(name) ?? false}
                     aria-labelledby={`${ids}-${i}`} aria-describedby={description ? `${ids}-${i}-about` : undefined}
                     onChange={(e) => toggle(name, e.target.checked)} />

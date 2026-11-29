@@ -30,7 +30,7 @@ export function WidgetHeader({ title, icon, to, children }: { title: string; ico
       {children}
       {to && (
         <Link to={to} aria-label={t('Open {title}', { title })} title={t('Open {title}', { title })}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text max-md:hidden pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+          className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text max-md:hidden pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       )}
@@ -44,7 +44,7 @@ export function TaskLine({ task, showDue = true }: { task: Task; showDue?: boole
   const done = task.status === 'done'
   const overdue = !done && bucketOf(task) === 'overdue'
   return (
-    <li className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover">
+    <li className="flex items-center gap-2.5 rounded-control px-2 py-1.5 press-row">
       <button type="button" role="checkbox" aria-checked={done} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
         onClick={() => void toggle(task)}
         className={cn('flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',

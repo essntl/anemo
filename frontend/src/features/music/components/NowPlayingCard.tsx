@@ -82,7 +82,7 @@ export function VolumeControl({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center gap-2 text-muted', className)}>
       <button type="button" aria-label={p.volume ? t('Mute') : t('Unmute')} onClick={player.toggleMute}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:w-11">
+        className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:w-11">
         <Icon className="h-4 w-4" />
       </button>
       <Slider label={t('Volume')} className="flex-1" value={p.volume} onChange={player.setVolume} valueText={(v) => `${Math.round(v * 100)}%`} />

@@ -82,22 +82,22 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
           {note.link && (
-            <button type="button" onClick={open} className="relative touch-target rounded-control px-1.5 py-0.5 font-medium text-accent hover:bg-surface-hover">{t('Open')}</button>
+            <button type="button" onClick={open} className="relative touch-target rounded-control px-1.5 py-0.5 font-medium text-accent press-row">{t('Open')}</button>
           )}
           {unread && (
-            <button type="button" onClick={() => markRead.mutate([note.id])} className="relative inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-muted touch-target hover:bg-surface-hover hover:text-text">
+            <button type="button" onClick={() => markRead.mutate([note.id])} className="relative inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-muted touch-target press-row hover:text-text">
               <Check aria-hidden className="h-3.5 w-3.5" />{t('Mark as read')}
             </button>
           )}
           {long && (
-            <button type="button" className="rounded-control px-1.5 py-0.5 text-muted hover:bg-surface-hover hover:text-text" onClick={() => setExpanded(!expanded)}>
+            <button type="button" className="rounded-control px-1.5 py-0.5 text-muted press-row hover:text-text" onClick={() => setExpanded(!expanded)}>
               {expanded ? t('Show less') : t('Show all')}
             </button>
           )}
         </div>
       </div>
       <button type="button" aria-label={t('Delete notification')} title={t('Delete notification')} onClick={() => remove.mutate(note.id, { onError: fail })}
-        className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+        className="press -mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
         <X className="h-4 w-4" />
       </button>
     </li>

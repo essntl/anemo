@@ -163,7 +163,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         {results.isFetching && typed && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />}
         {/* Clears what was typed; with nothing typed it closes the search (handy on a phone). */}
         <button type="button" aria-label={query ? t('Clear the search') : t('Close the search')} onClick={() => (query ? setQuery('') : onDone())}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted hover:bg-surface-hover hover:text-text md:hidden">
+          className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted hover:bg-surface-hover hover:text-text md:hidden">
           <X className="h-4 w-4" />
         </button>
         <kbd className="hidden shrink-0 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-sans text-xs text-subtle md:block">esc</kbd>

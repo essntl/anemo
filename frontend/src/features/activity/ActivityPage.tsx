@@ -232,7 +232,7 @@ export function ActivityPage() {
             {objectId && (
               <span className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft pl-3 pr-1 text-sm text-accent">
                 {t('History of one item')}
-                <button type="button" aria-label={t('Show everything')} onClick={() => set('object_id', '')} className="rounded-full p-1 hover:bg-surface-hover">
+                <button type="button" aria-label={t('Show everything')} onClick={() => set('object_id', '')} className="press rounded-full p-1 hover:bg-surface-hover">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>

@@ -112,7 +112,7 @@ export function RunDetailPage() {
         )}
         {data.conversation_id && (
           <Link to={`/c/${data.conversation_id}`}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-surface-hover hover:text-text">
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted press-row hover:text-text">
             <MessageSquare className="h-3.5 w-3.5" /> {data.conversation_title ?? t('Open conversation')}
           </Link>
         )}

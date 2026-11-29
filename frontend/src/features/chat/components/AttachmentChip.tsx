@@ -26,7 +26,7 @@ export function AttachmentChip({ name, size, kind, imageUrl, status = 'ready', e
         'group relative flex h-14 max-w-56 items-center gap-2.5 rounded-xl border bg-surface-2 pr-3',
         imageUrl ? 'pl-1' : 'pl-3',
         status === 'error' ? 'border-error/50' : 'border-border',
-        download && 'transition-colors hover:border-accent/60 hover:bg-surface-hover',
+        download && 'transition-colors hover:border-accent/60 press-row',
       )}
     >
       {imageUrl ? (

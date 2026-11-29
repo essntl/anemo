@@ -76,7 +76,7 @@ const Row = memo(function Row({ commit, index, top, height, width, laneW, layout
     <div id={rowId} role="option" aria-selected={selected} data-hash={commit.hash}
       onClick={() => onPick(index)}
       className={cn('absolute inset-x-0 flex cursor-pointer items-center gap-2 pr-3 text-sm',
-        selected ? 'bg-accent-soft group-focus-visible/list:shadow-[inset_2px_0_0_var(--accent)]' : 'hover:bg-surface-hover',
+        selected ? 'bg-accent-soft group-focus-visible/list:shadow-[inset_2px_0_0_var(--accent)]' : 'press-row',
         flashing && 'flash')}
       style={{ top, height }}>
       <GraphCell row={row} width={width} height={height} head={head} laneW={laneW} />
@@ -231,7 +231,7 @@ export function GitGraphList({ ref, commits, layout, pills, selected, flash, hea
           <div className="absolute inset-x-0 flex items-center justify-center gap-2 text-sm text-muted" style={{ top: commits.length * height, height }}>
             {truncated && limit < maxLimit ? (
               <button type="button" onClick={onLoadMore} disabled={loadingMore}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-medium text-text shadow-soft hover:bg-surface-hover disabled:opacity-60">
+                className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-medium text-text shadow-soft hover:bg-surface-hover disabled:opacity-60">
                 {loadingMore && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
                 {loadingMore ? t('Loading more commits…') : t('Load more commits')}
               </button>

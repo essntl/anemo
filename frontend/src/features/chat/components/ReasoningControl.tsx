@@ -28,7 +28,7 @@ export function ReasoningControl() {
           className={cn(
             'flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm transition-[background-color,color,box-shadow] duration-(--motion-base) pointer-coarse:h-10',
             'data-[state=open]:bg-surface-hover',
-            hot ? 'bg-accent-soft text-accent hover:bg-accent-soft' : 'text-muted hover:bg-surface-hover hover:text-text',
+            hot ? 'bg-accent-soft text-accent hover:bg-accent-soft' : 'text-muted press-row hover:text-text',
             // Max glows a little, without moving: the toolbar is in view all the time.
             index === 4 && 'shadow-[0_0_0_1px_color-mix(in_oklch,var(--accent)_30%,transparent),0_0_14px_-4px_var(--accent)]',
           )}

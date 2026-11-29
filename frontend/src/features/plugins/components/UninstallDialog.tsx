@@ -21,7 +21,7 @@ function Option({ value, choice, onChoose, title, children }: { value: Choice; c
   return (
     <button type="button" role="radio" aria-checked={on} onClick={() => onChoose(value)}
       className={cn('flex w-full items-start gap-3 rounded-card border px-(--card-x) py-(--card-y) text-left transition-colors',
-        on ? 'border-accent bg-accent-soft' : 'border-border hover:bg-surface-hover')}>
+        on ? 'border-accent bg-accent-soft' : 'border-border press-row')}>
       <span aria-hidden className={cn('mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent' : 'border-border-strong')}>
         {on && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
       </span>

@@ -36,7 +36,7 @@ export function FileFinder({ start = '', onPick }: { start?: string; onPick: (en
         <div className="mt-2 flex items-center gap-1 text-sm text-muted">
           {folder && (
             <button type="button" onClick={() => setFolder(parent(folder))} aria-label={t('Up one folder')}
-              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
+              className="press flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
               <ChevronLeft className="h-4 w-4" />
             </button>
           )}
@@ -47,7 +47,7 @@ export function FileFinder({ start = '', onPick }: { start?: string; onPick: (en
         {entries.map((e) => (
           <li key={e.path}>
             <button type="button" onClick={() => (e.is_dir ? setFolder(e.path) : onPick(e))}
-              className={cn('flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-left text-base hover:bg-surface-hover pointer-coarse:py-3')}>
+              className={cn('flex w-full items-center gap-2.5 rounded-control px-2 py-2 text-left text-base press-row pointer-coarse:py-3')}>
               {e.is_dir ? <Folder className="h-4 w-4 shrink-0 text-accent" /> : <FileIcon name={e.name} className="h-4 w-4 shrink-0 text-muted" />}
               <span className="min-w-0 flex-1 truncate">{searching ? e.path : e.name}</span>
               {!e.is_dir && <span className="shrink-0 text-xs text-muted">{formatSize(e.size)}</span>}

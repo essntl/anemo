@@ -16,7 +16,7 @@ import { t } from '@/lib/i18n'
 import { LauncherContent } from './Launcher'
 import { pageEntry } from './pageList'
 
-const TAB = 'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium leading-none'
+const TAB = 'press relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium leading-none'
 const ICON = 'relative flex h-6 items-center [&>svg]:h-5.5 [&>svg]:w-5.5'
 
 /** Which tab the address belongs to: a new chat (`/`) is the ＋, a page that is no tab is More's. */
@@ -102,7 +102,7 @@ export function MobileTabBar() {
           {/* A new chat, always in the middle: a modest accent button. */}
           <Link to="/" aria-label={t('New chat')} title={t('New chat')} aria-current={active === 'new' ? 'page' : undefined}
             className="flex h-full min-w-0 flex-1 items-center justify-center">
-            <span aria-hidden className={cn('flex h-10 w-14 items-center justify-center rounded-card bg-accent text-accent-contrast shadow-soft transition-transform active:scale-95',
+            <span aria-hidden className={cn('flex h-10 w-14 items-center justify-center rounded-card bg-accent text-accent-contrast shadow-soft press',
               active === 'new' && 'ring-2 ring-accent-soft ring-offset-2 ring-offset-surface')}>
               <Plus className="h-5.5 w-5.5" strokeWidth={2.25} />
             </span>

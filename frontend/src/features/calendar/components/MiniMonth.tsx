@@ -35,7 +35,7 @@ export function MiniMonth({ shown, today, onPick }: {
   const title = new Date(year, month, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
   // A week or a few days on show are marked; a whole month on show would mark every day.
   const partOfMonth = shown !== null && new Date(`${shown.end}T12:00:00`).getTime() - new Date(`${shown.start}T12:00:00`).getTime() <= 14 * 86_400_000
-  const arrow = 'relative flex h-7 w-7 touch-target items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
+  const arrow = 'press relative flex h-7 w-7 touch-target items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
   return (
     <div className="rounded-card border border-border bg-card p-3 shadow-soft">
       <div className="mb-1 flex items-center">
@@ -51,7 +51,7 @@ export function MiniMonth({ shown, today, onPick }: {
           return (
             <button key={day} type="button" onClick={() => onPick(day)} aria-label={new Date(`${day}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
               aria-current={day === today ? 'date' : undefined}
-              className={cn('mx-auto my-px flex h-7 w-7 items-center justify-center rounded-full tabular-nums hover:bg-surface-hover',
+              className={cn('press mx-auto my-px flex h-7 w-7 items-center justify-center rounded-full tabular-nums hover:bg-surface-hover',
                 !inMonth && 'text-subtle/60', inView && day !== today && 'bg-surface-2',
                 day === today && 'bg-accent font-semibold text-accent-contrast hover:bg-accent-hover')}>
               {Number(day.slice(8))}

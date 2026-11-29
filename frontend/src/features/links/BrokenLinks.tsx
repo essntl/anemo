@@ -27,7 +27,7 @@ function Row({ link, onDone }: { link: BrokenLink; onDone: () => void }) {
       <span className="max-w-[45%] shrink-0 truncate font-mono text-xs text-subtle" title={link.target.ref}>{link.target.ref}</span>
       {link.origin === 'explicit' ? (
         <button type="button" onClick={() => remove.mutate(link.target.ref, { onError: (err) => toast({ message: errorMessage(err) }) })}
-          className="rounded-control p-1 text-muted hover:bg-surface-hover hover:text-text" title={t('Remove the link')}>
+          className="rounded-control p-1 text-muted press-row hover:text-text" title={t('Remove the link')}>
           <X className="h-3.5 w-3.5" />
           <span className="sr-only">{t('Remove the link from {title}', { title: link.source.title })}</span>
         </button>

@@ -66,7 +66,7 @@ export function GitToolbar({ devices, choice, onChoice, graph, refreshing, onRef
         {choice && (
           <button type="button" onClick={onBranches} aria-pressed={branchesOpen}
             aria-label={branchesOpen ? t('Hide the branches') : t('Show the branches')} title={branchesOpen ? t('Hide the branches') : t('Show the branches')}
-            className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+            className="press -ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
             {branchesOpen ? <PanelLeftClose aria-hidden="true" className="h-4 w-4" /> : <PanelLeft aria-hidden="true" className="h-4 w-4" />}
           </button>
         )}
@@ -85,7 +85,7 @@ export function GitToolbar({ devices, choice, onChoice, graph, refreshing, onRef
           {choice && (
             <button type="button" onClick={onRefresh} disabled={refreshing}
               title={hasRemote ? t('Fetch from the remote, then read the repository again') : t('Read the repository again')}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-sm font-medium hover:bg-surface-hover disabled:opacity-60 pointer-coarse:h-10">
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 text-sm font-medium press-row disabled:opacity-60 pointer-coarse:h-10">
               <RefreshCw aria-hidden="true" className={cn('h-3.5 w-3.5', refreshing && 'animate-spin motion-reduce:animate-none')} />
               {refreshing ? (hasRemote ? t('Fetching…') : t('Reading…')) : t('Refresh')}
             </button>

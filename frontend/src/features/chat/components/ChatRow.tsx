@@ -61,7 +61,7 @@ export function ChatRow({ conv, quickDelete }: { conv: Conversation; quickDelete
         className={({ isActive }) =>
           cn(
             'flex h-[calc(var(--nav-row-h)+0.25rem)] items-center gap-2 rounded-control pl-3 pr-9 text-sm pointer-coarse:h-11 pointer-coarse:pr-11 pointer-coarse:text-lg',
-            isActive ? 'bg-accent-soft font-medium text-text' : 'text-muted hover:bg-surface-hover hover:text-text',
+            isActive ? 'bg-accent-soft font-medium text-text' : 'text-muted press-row hover:text-text',
           )
         }
       >

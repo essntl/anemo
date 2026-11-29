@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 
 const iconButton =
-  'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target hover:bg-surface-hover hover:text-text'
+  'press relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target hover:bg-surface-hover hover:text-text'
 
 export function NewChatButton({ className }: { className?: string }) {
   return (

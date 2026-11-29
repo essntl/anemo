@@ -63,14 +63,14 @@ function Breadcrumbs({ path, onOpen }: { path: string; onOpen: (path: string) =>
   const parts = path ? path.split('/') : []
   return (
     <div className="flex min-w-0 items-center gap-1 text-sm">
-      <button type="button" onClick={() => onOpen('')} className="flex shrink-0 items-center gap-1.5 rounded px-1.5 py-1 font-medium hover:bg-surface-hover">
+      <button type="button" onClick={() => onOpen('')} className="flex shrink-0 items-center gap-1.5 rounded px-1.5 py-1 font-medium press-row">
         <HardDrive className="h-4 w-4 text-muted" /> {t('Workspace')}
       </button>
       {parts.map((part, i) => (
         <span key={i} className="flex min-w-0 items-center gap-1">
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-subtle" />
           <button type="button" onClick={() => onOpen(parts.slice(0, i + 1).join('/'))}
-            className="truncate rounded px-1.5 py-1 hover:bg-surface-hover">
+            className="truncate rounded px-1.5 py-1 press-row">
             {part}
           </button>
         </span>
@@ -159,7 +159,7 @@ function Row({ entry, selected, onOpen, showPath, onShowFolder }: {
     <div
       onDoubleClick={onOpen}
       className={cn('group flex items-center gap-3 border-b border-border px-4 py-2 text-sm last:border-0 max-md:py-1 max-md:pr-1 max-md:text-lg',
-        selected ? 'bg-accent-soft' : 'hover:bg-surface-hover', isCut && 'opacity-50')}
+        selected ? 'bg-accent-soft' : 'press-row', isCut && 'opacity-50')}
     >
       {entry.is_dir ? <Folder className="h-4 w-4 shrink-0 fill-accent/20 text-accent" /> : <File className="h-4 w-4 shrink-0 text-muted" />}
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 truncate py-1.5 text-left">
@@ -433,7 +433,7 @@ export function FilesPage() {
         >
           {!searching && path && (
             <button type="button" onClick={() => go({ path: parentOf(path), file: null })}
-              className="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-sm text-muted hover:bg-surface-hover max-md:py-3.5 max-md:text-lg">
+              className="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-sm text-muted press-row max-md:py-3.5 max-md:text-lg">
               <Folder className="h-4 w-4" /> ..
             </button>
           )}

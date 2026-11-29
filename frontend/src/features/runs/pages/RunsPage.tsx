@@ -46,7 +46,7 @@ function RunRow({ run }: { run: RunListItem }) {
   // (on a desktop, when and cost on the right).
   return (
     <Link to={`/runs/${run.id}`}
-      className="flex items-start gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-soft transition-colors hover:border-border-strong hover:bg-surface-hover">
+      className="flex items-start gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-soft hover:border-border-strong press-row">
       <div className="min-w-0 flex-1">
         <div className="line-clamp-2 break-words text-base font-medium">{run.request || t('(no request)')}</div>
         <div className="mt-1.5 flex min-w-0 items-center gap-2">

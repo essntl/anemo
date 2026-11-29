@@ -12,7 +12,7 @@ import { t } from '@/lib/i18n'
 import { useHub } from '../api'
 import { hubGroups } from '../hub'
 
-const ROW = 'flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-surface-hover [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted'
+const ROW = 'flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm press-row [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-muted'
 
 export function HubList({ documentId }: { documentId: string }) {
   const hub = useHub(documentId)

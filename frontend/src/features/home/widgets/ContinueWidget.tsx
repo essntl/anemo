@@ -39,7 +39,7 @@ export function ContinueWidget({ item }: { item: WidgetLayout }) {
             const color = projects.find((p) => p.id === chat.project_id)?.color
             return (
               <li key={chat.id}>
-                <Link to={`/c/${chat.id}`} className="flex min-h-10 items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover pointer-coarse:min-h-11">
+                <Link to={`/c/${chat.id}`} className="flex min-h-10 items-center gap-2.5 rounded-control px-2 py-1.5 press-row pointer-coarse:min-h-11">
                   <span aria-hidden className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
                     {chat.active_run_id
                       ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent motion-reduce:animate-none" />

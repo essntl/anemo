@@ -43,7 +43,7 @@ export function FilterSuggestions({ query, onPick }: { query: string; onPick: (q
       {options.slice(0, 12).map((o) => (
         <button key={o.id} type="button" role="option" aria-selected={false}
           onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(completeFilter(query, o.slug))}
-          className="h-7 rounded-full border border-border px-2.5 text-xs hover:bg-surface-hover">
+          className="h-7 rounded-full border border-border px-2.5 text-xs press-row">
           {o.label}
         </button>
       ))}

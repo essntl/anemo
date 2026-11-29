@@ -41,7 +41,7 @@ export function SketchPickerDialog({ onPick, onClose, title, description }: {
         )}
         {shown.map((d) => (
           <button key={d.id} type="button" onClick={() => pick(d)}
-            className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-hover">
+            className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 press-row">
             <PenLine className="h-4 w-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-base font-medium">{d.title}</span>

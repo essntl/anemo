@@ -27,7 +27,7 @@ function Group({ title, children }: { title: string; children: ReactNode[] }) {
 function Choice({ icon, title, detail, onPick }: { icon: ReactNode; title: string; detail: string; onPick: () => void }) {
   return (
     <button type="button" onClick={onPick}
-      className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted">
+      className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left press-row [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted">
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-medium">{title}</span>

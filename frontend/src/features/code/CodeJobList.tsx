@@ -59,7 +59,7 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
     <li>
       <Link to={`/code/${job.id}${search}`} aria-current={selected ? 'page' : undefined} data-testid="code-thread"
         onPointerEnter={() => prefetch(job.id)} onFocus={() => prefetch(job.id)}
-        className={cn('block rounded-lg px-3 py-2 hover:bg-surface-hover', selected && 'bg-accent-soft hover:bg-accent-soft')}>
+        className={cn('block rounded-lg px-3 py-2 press-row', selected && 'bg-accent-soft hover:bg-accent-soft')}>
         <div className="flex min-w-0 items-start gap-2">
           <span className="min-w-0 flex-1 break-words text-base font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{jobTitle(thread.first) || t('(no title)')}</span>
           <StateBadge state={job.state} />
@@ -170,7 +170,7 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
               options={[{ value: '', label: t('All states') }, ...JOB_STATES.map((s) => ({ value: s, label: t(STATE_FILTER[s]) }))]} />
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}
             <Link to={`/code/git${search}`} title={t('Git: the branches and commits of a repository')}
-              className="relative touch-target ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9 lg:hidden">
+              className="press relative touch-target ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9 lg:hidden">
               <GitBranch aria-hidden="true" className="h-3.5 w-3.5" />{t('Git')}
             </Link>
           </>

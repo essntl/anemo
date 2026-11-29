@@ -11,7 +11,7 @@ import { rich, t } from '@/lib/i18n'
 import type { WidgetLayout } from '../layout'
 import { WidgetHeader } from './parts'
 
-const small = 'flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:w-11'
+const small = 'press flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:w-11'
 
 /** Focus: the dial with its controls (a single row when the widget is one row tall, and on a phone). */
 export function FocusWidget({ item, phone = false }: { item: WidgetLayout; phone?: boolean }) {

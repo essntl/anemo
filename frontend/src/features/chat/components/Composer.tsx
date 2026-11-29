@@ -129,7 +129,7 @@ function useWidth(ref: RefObject<HTMLElement | null>): number | null {
   return width
 }
 
-const ADD_ITEM = 'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-base font-medium hover:bg-surface-hover disabled:opacity-40 pointer-coarse:py-2.5'
+const ADD_ITEM = 'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-base font-medium press-row disabled:opacity-40 pointer-coarse:py-2.5'
 
 /** The box grows with the text up to this height (px), then scrolls. */
 const MAX_HEIGHT = 240
@@ -539,7 +539,7 @@ export function Composer({
             )}
           </div>
           <Link to="/settings/skills" onMouseDown={(e) => e.preventDefault()}
-            className="flex items-center gap-2 border-t border-border px-4 py-2 text-sm text-muted hover:bg-surface-hover hover:text-text">
+            className="flex items-center gap-2 border-t border-border px-4 py-2 text-sm text-muted press-row hover:text-text">
             <Settings2 className="h-3.5 w-3.5" /> {t('Manage skills')}
           </Link>
         </div>
@@ -587,7 +587,7 @@ export function Composer({
           <Popover.Root open={adding} onOpenChange={setAdding}>
             <Popover.Trigger asChild>
               <button type="button" aria-label={t('Add to the message')} title={t('Attach files, reference a chat or use a skill')} disabled={disabled}
-                className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-hover disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
+                className={cn('press flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-hover disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
                   skill ? 'text-accent' : 'text-text')}>
                 <Plus className={cn('h-4 w-4 transition-transform', adding && 'rotate-45')} />
               </button>
@@ -655,7 +655,7 @@ export function Composer({
               {controls.mode}
               <button type="button" aria-label={t('Model and options')} title={t('Model and options')} aria-haspopup="dialog" aria-expanded={optionsOpen}
                 onClick={() => setOptionsOpen(true)}
-                className="flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium text-text transition-colors hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:min-w-9">
+                className="press flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium text-text transition-colors hover:bg-surface-hover pointer-coarse:h-9 pointer-coarse:min-w-9">
                 {controls.summary && width >= TIGHT ? <span className="min-w-0 truncate">{controls.summary}</span> : <SlidersHorizontal className="h-4 w-4 shrink-0" />}
                 {controls.summary && controls.detail && width >= ROOMY && <span className="shrink-0 font-normal text-muted">{controls.detail}</span>}
               </button>

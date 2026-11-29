@@ -188,7 +188,7 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
   return (
     <div className="py-1">
       <button type="button" onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-surface-hover pointer-coarse:py-2.5">
+        className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-sm press-row pointer-coarse:py-2.5">
         <Icon className={cn('h-3.5 w-3.5 shrink-0', s.tone, (call.status === 'running' || call.status === 'waiting_child') && 'animate-spin')} />
         <span className="min-w-0 flex-1 truncate">{describe(call)}</span>
         <CallDuration call={call} />
@@ -314,7 +314,7 @@ function PlanSection({ runId, data }: { runId: string; data: Timeline }) {
         {t('Plan')}
         {data.status === 'paused' && !draft && (
           <button type="button" onClick={() => setDraft(toEditable(plan))}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 normal-case tracking-normal text-muted hover:bg-surface-hover hover:text-text">
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 normal-case tracking-normal text-muted press-row hover:text-text">
             <Pencil className="h-3 w-3" /> {t('Edit')}
           </button>
         )}
@@ -459,7 +459,7 @@ export function RunPanel({ runId }: { runId: string }) {
           <div className={label}>{t('Pages read')}</div>
           {pages.map((url) => (
             <a key={url} href={url} target="_blank" rel="noreferrer noopener" title={url}
-              className="flex h-8 items-center gap-2 rounded-control px-2 text-sm hover:bg-surface-hover">
+              className="flex h-8 items-center gap-2 rounded-control px-2 text-sm press-row">
               <Globe className="h-3.5 w-3.5 shrink-0 text-muted" />
               <span className="min-w-0 truncate">{host(url)}</span>
             </a>

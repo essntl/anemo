@@ -81,7 +81,7 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
         aria-describedby={open ? popupId : undefined}
         aria-label={[name ? usage.device_name : null, ...main.map(describe)].filter(Boolean).join('; ')}
         onClick={() => setPinned(!pinned)} onFocus={() => setPinned(true)} onBlur={() => setPinned(false)}
-        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-0.5 text-left text-xs hover:bg-surface-hover">
+        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-0.5 text-left text-xs press-row">
         <Gauge aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-subtle" />
         {name && <span className="min-w-0 max-w-[8rem] truncate font-medium text-muted">{usage.device_name}</span>}
         {main.map((v) => <Window key={v.name} v={v} />)}

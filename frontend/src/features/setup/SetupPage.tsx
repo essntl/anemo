@@ -313,7 +313,7 @@ function Setup({ settings }: { settings: AllSettings }) {
           {STEPS.map((s, i) => (
             <li key={s.id} className="min-w-0 flex-1">
               <button type="button" onClick={() => go(s.id)} aria-current={s.id === step ? 'step' : undefined}
-                className={cn('flex w-full flex-col items-start gap-1 rounded-control px-2 py-1.5 text-left hover:bg-surface-hover')}>
+                className={cn('flex w-full flex-col items-start gap-1 rounded-control px-2 py-1.5 text-left press-row')}>
                 <span className={cn('h-1 w-full rounded-full', i <= index ? 'bg-accent' : 'bg-surface-2')} />
                 <span className={cn('truncate text-xs', s.id === step ? 'font-semibold text-text' : 'text-muted')}>
                   <span className="sr-only">{t('Step {n}:', { n: i + 1 })} </span>{t(s.title)}

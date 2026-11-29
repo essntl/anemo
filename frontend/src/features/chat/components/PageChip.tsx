@@ -44,7 +44,7 @@ export function PageChip({ page, conversationId, messageId }: { page: PageSummar
         type="button"
         onClick={() => setOpen(true)}
         title={page.url}
-        className="flex max-w-72 items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left hover:bg-surface-hover"
+        className="flex max-w-72 items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left press-row"
       >
         <Icon className="h-4 w-4 shrink-0 text-accent" />
         <span className="min-w-0">

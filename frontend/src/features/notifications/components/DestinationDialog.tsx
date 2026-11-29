@@ -57,7 +57,7 @@ export function DestinationDialog({ destination, onClose }: { destination: Desti
           <legend className="mb-1.5 text-sm font-medium">{t('Send here')}</legend>
           <div className="flex flex-col gap-0.5">
             {KINDS.map((kind) => (
-              <label key={kind} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover pointer-coarse:py-2.5">
+              <label key={kind} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm press-row pointer-coarse:py-2.5">
                 <input type="checkbox" className="accent-[var(--accent)]" checked={form.kinds.includes(kind)}
                   onChange={(e) => toggle(kind, e.target.checked)} />
                 {t(KIND_LABELS[kind])}

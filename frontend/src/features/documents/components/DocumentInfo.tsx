@@ -34,7 +34,7 @@ function lastTab(): Tab {
 }
 
 const LABEL = 'px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-subtle'
-const ROW = 'flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-surface-hover'
+const ROW = 'flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-sm press-row'
 const AUTHORS: Record<string, string> = { user: msg('You'), agent: msg('An agent'), extension: msg('The browser extension') }
 
 /** How a heading of each level is set in the outline: size, weight, colour and how far in. */
@@ -58,7 +58,7 @@ function Outline({ outline, active, onJump }: { outline: OutlineItem[]; active: 
     <nav ref={list} aria-label={t('Outline')} className="min-h-0 flex-1 overflow-y-auto p-2">
       {outline.map((h, i) => (
         <button key={`${h.line}-${h.slug}`} type="button" onClick={() => onJump(i)} title={h.title} aria-current={i === active ? 'true' : undefined}
-          className={cn('relative flex min-h-8 w-full items-center rounded-control py-1 pr-2 text-left leading-snug hover:bg-surface-hover', LEVEL[h.level],
+          className={cn('relative flex min-h-8 w-full items-center rounded-control py-1 pr-2 text-left leading-snug press-row', LEVEL[h.level],
             // Under a top-level heading the rest hangs on a thin line, so the levels read at a glance.
             h.level > 1 && 'before:absolute before:inset-y-0 before:left-[9px] before:w-px before:bg-border',
             i === active && 'bg-accent-soft font-medium text-accent hover:bg-accent-soft before:w-0.5 before:bg-accent')}>
@@ -184,7 +184,7 @@ export function DocumentInfo({ documentId, path, words, outline = [], active = -
         </div>
         {onClose && (
           <button type="button" aria-label={t('Close')} onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
+            className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
             <X className="h-4 w-4" />
           </button>
         )}

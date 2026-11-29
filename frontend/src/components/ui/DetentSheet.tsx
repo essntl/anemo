@@ -187,7 +187,7 @@ function Body({ title, children, onClose }: { title: string; children: ReactNode
           <span className="h-1 w-9 rounded-full bg-border-strong" />
         </button>
         <div className="relative flex h-11 items-center justify-center">
-          <RadixDialog.Close className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full text-text hover:bg-surface-hover">
+          <RadixDialog.Close className="press absolute left-0 flex h-10 w-10 items-center justify-center rounded-full text-text hover:bg-surface-hover">
             <X className="h-5 w-5" />
             <span className="sr-only">{t('Close')}</span>
           </RadixDialog.Close>

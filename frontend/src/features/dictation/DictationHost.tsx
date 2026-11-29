@@ -66,7 +66,7 @@ function DictationBar() {
         )}
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => dictation.cancel()}
           title={t('Cancel (Esc)')} aria-label={t('Cancel dictation')}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
+          className="press flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
           <X className="h-4 w-4" />
         </button>
       </div>

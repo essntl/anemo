@@ -28,7 +28,7 @@ import { ReasoningControl } from '../components/ReasoningControl'
 
 const PANEL = 'rounded-card bg-card p-2 shadow-soft'
 const PANEL_TITLE = 'flex h-8 items-center px-2 text-xs font-semibold'
-const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-base hover:bg-surface-hover pointer-coarse:min-h-12'
+const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-base press-row pointer-coarse:min-h-12'
 
 /**
  * Under the message box: the chats last talked in, the skills to start a message with,
@@ -78,7 +78,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
             <div className="flex flex-wrap gap-1.5 px-2 pb-2 pt-0.5">
               {skills.map((s) => (
                 <button key={s.id} type="button" title={s.hint || s.description} onClick={() => onSkill(s)}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-muted">
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-sm font-medium press-row pointer-coarse:h-10 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-muted">
                   <SkillIcon name={s.icon} /> {s.name}
                 </button>
               ))}
@@ -174,7 +174,7 @@ export function NewChatPage() {
           <button type="button" aria-pressed={temporary} aria-label={t('Temporary chat')} onClick={() => setTemporary(!temporary)}
             title={t('Temporary chat: deleted 5 minutes after the last message')}
             className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
-              temporary ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
+              temporary ? 'bg-accent-soft text-accent' : 'text-muted press-row hover:text-text')}>
             <Timer className="h-4 w-4" />
           </button>
         }

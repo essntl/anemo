@@ -32,7 +32,7 @@ export function AmbientCard() {
             return (
               <button key={k.id} type="button" role="radio" aria-checked={on} onClick={() => ambientActions.setKind(k.id)}
                 className={cn('flex flex-col items-center gap-1 rounded-control py-2.5 text-xs font-medium transition-colors [&>svg]:h-5 [&>svg]:w-5',
-                  on ? 'bg-accent-soft text-accent ring-1 ring-accent' : 'bg-surface-2 text-muted hover:bg-surface-hover hover:text-text')}>
+                  on ? 'bg-accent-soft text-accent ring-1 ring-accent' : 'bg-surface-2 text-muted press-row hover:text-text')}>
                 {ICONS[k.id]}
                 {t(k.label)}
               </button>

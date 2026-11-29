@@ -33,7 +33,7 @@ function ChooseDialog({ request }: { request: ChooseOptions & { resolve: (value:
           {request.options.map((o) => (
             <li key={o.value}>
               <button type="button" role="option" aria-selected={false} disabled={o.disabled} onClick={() => finish(o.value)}
-                className="flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left hover:bg-surface-hover disabled:opacity-50 disabled:hover:bg-transparent">
+                className="flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left press-row disabled:opacity-50 disabled:hover:bg-transparent">
                 {o.icon && <span className="shrink-0 text-muted [&>svg]:h-4 [&>svg]:w-4">{o.icon}</span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base">{o.label}</span>

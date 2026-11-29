@@ -61,7 +61,7 @@ export function TodayWidget({ item }: { item: WidgetLayout }) {
               <TaskLine key={e.task.id} task={e.task} />
             ) : (
               <li key={`${e.event.id}-${e.event.start_at}`}>
-                <Link to={`/calendar?date=${today}`} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-surface-hover">
+                <Link to={`/calendar?date=${today}`} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 press-row">
                   <span className="h-6 w-1 shrink-0 rounded-full" style={{ background: e.event.color ?? 'var(--accent)' }} />
                   <span className="min-w-0 flex-1 truncate text-base">{e.event.title}</span>
                   <span className="shrink-0 text-xs text-muted tabular-nums">{e.event.all_day ? t('All day') : timeOf(e.event.start_at)}</span>

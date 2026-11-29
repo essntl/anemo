@@ -132,7 +132,7 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
                 {/* On a phone the buttons wrap: in some languages they don't fit side by side. */}
                 <div className="ml-11 flex min-w-0 flex-wrap items-center gap-1.5 sm:ml-0 sm:shrink-0">
                   {r.approval && <DecideButtons approval={r.approval} />}
-                  <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
+                  <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium press-row pointer-coarse:h-10">
                     {r.question ? t('Open chat') : t(OPEN_LABEL[kind] ?? 'Open')}
                   </Link>
                 </div>

@@ -16,7 +16,7 @@ import { type ChecklistItem, blockerCandidates, checklistProgress, isOpen, newIt
 import { useToggleDone } from '../useToggleDone'
 
 const iconButton =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
+  'press flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
 
 /** A small heading with an icon, like Attachments. */
 function Heading({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
@@ -65,7 +65,7 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
       )}
       <ul className="flex max-h-56 flex-col overflow-y-auto">
         {items.map((item) => (
-          <li key={item.id} className="group flex items-center gap-2 rounded-control py-0.5 pr-1 hover:bg-surface-hover">
+          <li key={item.id} className="group flex items-center gap-2 rounded-control py-0.5 pr-1 press-row">
             <Checkbox checked={item.done} aria-label={t('Done: {item}', { item: item.text || t('item') })} onChange={(e) => set(item.id, { done: e.target.checked })} />
             <input value={item.text} maxLength={500} aria-label={t('Checklist item')}
               onChange={(e) => set(item.id, { text: e.target.value })} onKeyDown={(e) => onItemKey(e, item)}
@@ -114,7 +114,7 @@ function DoneButton({ task }: { task: Task }) {
 function RelatedTask({ task, onOpen, children }: { task: Task; onOpen?: (task: Task) => void; children?: ReactNode }) {
   const finished = !isOpen(task)
   return (
-    <li className="group flex items-center gap-2 rounded-control px-1 py-1 hover:bg-surface-hover">
+    <li className="group flex items-center gap-2 rounded-control px-1 py-1 press-row">
       {children}
       <button type="button" disabled={!onOpen} onClick={() => onOpen?.(task)} title={onOpen ? t('Open') : undefined}
         className={cn('min-w-0 flex-1 truncate text-left text-sm enabled:hover:text-accent', finished && 'text-muted line-through')}>
@@ -268,7 +268,7 @@ export function TaskPickerDialog({ title, description, tasks, onPick, onClose }:
                 onPick(task)
                 onClose()
               }}
-              className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-hover">
+              className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 press-row">
               <CheckSquare className="h-4 w-4 shrink-0 text-muted" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-medium">{task.title}</span>

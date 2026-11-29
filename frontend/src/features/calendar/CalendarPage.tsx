@@ -386,7 +386,7 @@ export function CalendarPage() {
       {/* Phones: "+" where the thumb is. */}
       {!desktop && (
         <button type="button" aria-label={t('New event')} onClick={newEvent}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-float active:scale-95">
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-float press">
           <Plus className="h-6 w-6" />
         </button>
       )}

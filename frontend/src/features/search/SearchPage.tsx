@@ -30,7 +30,7 @@ function Group({ group, onShowAll }: { group: SearchGroup; onShowAll?: () => voi
       <div className="overflow-hidden rounded-card border border-border bg-card shadow-soft">
         {group.hits.map((hit) => (
           <Link key={hit.id} to={hit.url}
-            className="flex items-start gap-3 border-t border-border px-4 py-2.5 first:border-t-0 hover:bg-surface-hover">
+            className="flex items-start gap-3 border-t border-border px-4 py-2.5 first:border-t-0 press-row">
             <div className="min-w-0 flex-1">
               <div className="break-words text-base font-medium">{hit.title}</div>
               {hit.snippet && (
@@ -96,7 +96,7 @@ export function SearchPage() {
         {[{ kind: null, label: msg('Everything') }, ...KINDS].map((k) => (
           <button key={k.label} type="button" role="tab" aria-selected={kind === k.kind} onClick={() => show({ kind: k.kind })}
             className={cn('h-8 rounded-full px-3 text-sm font-medium transition-colors pointer-coarse:h-10',
-              kind === k.kind ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
+              kind === k.kind ? 'bg-accent-soft text-accent' : 'text-muted press-row hover:text-text')}>
             {t(k.label)}
           </button>
         ))}

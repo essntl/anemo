@@ -56,7 +56,7 @@ function PhoneHeaderButtons({ onEdit }: { onEdit: () => void }) {
   return (
     <div className="flex items-center">
       <Link to="/notifications" aria-label={t('Inbox')} title={t('Inbox')}
-        className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
+        className="press relative flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text">
         <Bell className="h-5 w-5" />
         <span className="absolute right-0.5 top-0.5 scale-90 empty:hidden"><InboxBadge /></span>
       </Link>

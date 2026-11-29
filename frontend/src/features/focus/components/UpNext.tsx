@@ -47,18 +47,18 @@ export function UpNext() {
         {queued.map((task) => (
           <li key={task.id} className="flex items-center gap-1 text-sm">
             <button type="button" onClick={() => startNow(task)} title={t('Work on this now')}
-              className="-ml-2 min-w-0 flex-1 truncate rounded-control px-2 py-1.5 text-left hover:bg-surface-hover">
+              className="-ml-2 min-w-0 flex-1 truncate rounded-control px-2 py-1.5 text-left press-row">
               {task.title}
             </button>
             <button type="button" aria-label={t('Take “{title}” off the queue', { title: task.title })} onClick={() => focusQueue.remove(task.id)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+              className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <X className="h-3.5 w-3.5" />
             </button>
           </li>
         ))}
       </ul>
       <button type="button" onClick={() => void add()}
-        className="-ml-2 mt-1 flex h-8 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-accent hover:bg-surface-hover pointer-coarse:h-10">
+        className="-ml-2 mt-1 flex h-8 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-accent press-row pointer-coarse:h-10">
         <Plus className="h-3.5 w-3.5" /> {t('Queue a task')}
       </button>
     </div>

@@ -62,7 +62,7 @@ export function AnswerDuration({ timing, label: spoken }: { timing: RunTiming; l
       <button type="button" aria-expanded={open} aria-controls={open ? detailsId : undefined}
         aria-describedby={open ? detailsId : undefined}
         onClick={() => setPinned(!pinned)} onBlur={() => setPinned(false)}
-        className={cn('relative touch-target rounded-md px-1.5 py-0.5 tabular-nums hover:bg-surface-hover hover:text-text',
+        className={cn('relative touch-target rounded-md px-1.5 py-0.5 tabular-nums press-row hover:text-text',
           timing.outcome !== 'done' && 'rounded-full bg-surface-2 px-2 text-muted')}>
         <span className="sr-only">{spoken ?? t('How long the answer took:')}</span> {label}
       </button>

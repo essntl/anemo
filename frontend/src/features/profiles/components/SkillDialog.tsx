@@ -103,7 +103,7 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
             <button key={name} type="button" role="radio" aria-checked={form.icon === name} aria-label={name} title={name}
               onClick={() => set({ icon: name })}
               className={cn('flex h-8 w-8 items-center justify-center rounded-control border transition-colors pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
-                form.icon === name ? 'border-accent bg-accent-soft text-accent' : 'border-transparent text-muted hover:bg-surface-hover hover:text-text')}>
+                form.icon === name ? 'border-accent bg-accent-soft text-accent' : 'border-transparent text-muted press-row hover:text-text')}>
               <SkillIcon name={name} />
             </button>
           ))}
@@ -145,7 +145,7 @@ export function SkillDialog({ skill, onClose }: { skill: Skill | null; onClose: 
         <p className="mb-2 text-xs text-muted">{t('Only a reminder: you are warned when one is set to Never. Permissions still decide what the agent may do.')}</p>
         <div className="grid gap-1 sm:grid-cols-2">
           {catalog.data?.categories.map((cat) => (
-            <label key={cat.capability} className="flex items-center gap-2 rounded-control px-2 py-1 text-sm hover:bg-surface-hover">
+            <label key={cat.capability} className="flex items-center gap-2 rounded-control px-2 py-1 text-sm press-row">
               <input type="checkbox" className="accent-[var(--accent)]" checked={form.required_capabilities.includes(cat.capability)}
                 onChange={(e) => toggleCap(cat.capability, e.target.checked)} />
               {t(cat.label)}
