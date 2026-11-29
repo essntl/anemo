@@ -136,7 +136,7 @@ test('the project chip by the title starts at All projects, and each page keeps 
   await page.getByRole('menuitemradio', { name: 'Uncategorized' }).click()
   await expect(chip).toHaveAccessibleName('Showing Uncategorized')
   // Documents has its own choice, still All projects.
-  await rail(page).getByRole('link', { name: 'Documents' }).click()
+  await rail(page).getByRole('link', { name: 'Docs', exact: true }).click()
   await expect(page).toHaveURL(/\/documents/)
   await expect(header.getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing All projects')
   // Back on Tasks, its choice is kept.
