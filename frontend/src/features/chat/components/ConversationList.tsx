@@ -45,7 +45,8 @@ function QuickDelete({ conv }: { conv: Conversation }) {
   )
 }
 
-function Item({ conv, quickDelete }: { conv: Conversation; quickDelete: boolean }) {
+/** One chat in a list of chats: its title (a spinner while it runs), and its actions on hover. */
+export function ChatRow({ conv, quickDelete }: { conv: Conversation; quickDelete: boolean }) {
   const actions = useChatActions(conv)
   const prefetch = usePrefetchChat()
   // The open chat stays in sight, also when it is further down than the list shows.
@@ -125,7 +126,7 @@ export function ConversationList() {
               {group.kind === 'favorites' && <Star className="h-3 w-3" />}
               {group.kind === 'temporary' && <Timer className="h-3 w-3 text-accent" />} {group.label}
             </div>
-            {group.chats.map((c) => <Item key={c.id} conv={c} quickDelete={shift} />)}
+            {group.chats.map((c) => <ChatRow key={c.id} conv={c} quickDelete={shift} />)}
           </section>
         ))}
         {conversations.data && all.length === 0 && (
