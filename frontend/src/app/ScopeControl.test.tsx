@@ -8,13 +8,13 @@ import { ScopeControl } from './ScopeControl'
 
 const project = (id: string, name: string, archived = false) => ({ id, name, color: '#1f9d6b', archived }) as Project
 
-function show(projects: Project[] = [project('p1', 'Thesis'), project('p2', 'Old', true)], variant: 'field' | 'inline' = 'field') {
+function show(projects: Project[] = [project('p1', 'Thesis'), project('p2', 'Old', true)], variant: 'field' | 'chip' = 'chip', page?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
   client.setQueryData(projectsKey, projects)
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ScopeControl variant={variant} />
+        <ScopeControl variant={variant} page={page} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -26,55 +26,67 @@ async function openMenu() {
   return screen.getByRole('menu', { name: 'Show' })
 }
 
+const tasks = () => useProjectStore.getState().scopes.tasks
+
 beforeEach(() => {
   localStorage.clear()
-  useProjectStore.setState({ projectId: null, view: 'uncategorized' })
+  useProjectStore.setState({ page: '/tasks', scopes: {} })
 })
 
 describe('ScopeControl', () => {
-  it('starts on Uncategorized, and says so on the button', async () => {
+  it('starts on All projects, and says so on the chip', async () => {
     show()
-    expect(screen.getByRole('button', { name: 'Showing Uncategorized' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Showing All projects' })).toBeInTheDocument()
     const menu = await openMenu()
-    expect(within(menu).getByRole('menuitemradio', { name: 'Uncategorized' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(menu).getByRole('menuitemradio', { name: 'All' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(menu).getByRole('menuitemradio', { name: 'All projects' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(menu).getByRole('menuitemradio', { name: 'Uncategorized' })).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('All shows everything, and Uncategorized goes back', async () => {
+  it('Uncategorized shows what is in no project, and All projects goes back', async () => {
     show()
-    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'All' }))
-    expect(useProjectStore.getState()).toMatchObject({ projectId: null, view: 'all' })
-    // Choosing closes the list, and the button names the choice.
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Showing All' })).toBeInTheDocument()
     await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'Uncategorized' }))
-    expect(useProjectStore.getState()).toMatchObject({ projectId: null, view: 'uncategorized' })
+    expect(tasks()).toEqual({ projectId: null, view: 'uncategorized' })
+    // Choosing closes the list, and the chip names the choice.
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Showing Uncategorized' })).toBeInTheDocument()
+    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'All projects' }))
+    expect(tasks()).toEqual({ projectId: null, view: 'all' })
   })
 
   it('lists the projects that are not archived, and chooses one', async () => {
     show()
     const menu = await openMenu()
-    expect(within(menu).getAllByRole('menuitemradio').map((el) => el.getAttribute('aria-label'))).toEqual(['Uncategorized', 'All', 'Thesis'])
+    expect(within(menu).getAllByRole('menuitemradio').map((el) => el.getAttribute('aria-label'))).toEqual(['All projects', 'Uncategorized', 'Thesis'])
     await userEvent.click(within(menu).getByRole('menuitemradio', { name: 'Thesis' }))
-    expect(useProjectStore.getState().projectId).toBe('p1')
-    // The button now names the project, and the list marks it.
+    expect(tasks()?.projectId).toBe('p1')
+    // The chip now names the project, and the list marks it.
     expect(screen.getByRole('button', { name: 'Showing Thesis' })).toBeInTheDocument()
     const again = await openMenu()
     expect(within(again).getByRole('menuitemradio', { name: 'Thesis' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(again).getByRole('menuitemradio', { name: 'Uncategorized' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(again).getByRole('menuitemradio', { name: 'All projects' })).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('leaving a project with All forgets it', async () => {
-    useProjectStore.setState({ projectId: 'p1' })
+  it('changes only the page it is on', async () => {
+    useProjectStore.setState({ scopes: { documents: { projectId: null, view: 'uncategorized' } } })
     show()
-    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'All' }))
-    expect(useProjectStore.getState()).toMatchObject({ projectId: null, view: 'all' })
+    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'Thesis' }))
+    expect(useProjectStore.getState().scopes).toEqual({
+      documents: { projectId: null, view: 'uncategorized' },
+      tasks: { projectId: 'p1', view: 'all' },
+    })
+  })
+
+  it('leaving a project with All projects forgets it', async () => {
+    useProjectStore.setState({ scopes: { tasks: { projectId: 'p1', view: 'all' } } })
+    show()
+    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'All projects' }))
+    expect(tasks()).toEqual({ projectId: null, view: 'all' })
   })
 
   it('a project that was archived or deleted falls back to the view chosen last', () => {
-    useProjectStore.setState({ projectId: 'p2', view: 'all' })
+    useProjectStore.setState({ scopes: { tasks: { projectId: 'p2', view: 'uncategorized' } } })
     show()
-    expect(screen.getByRole('button', { name: 'Showing All' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Showing Uncategorized' })).toBeInTheDocument()
   })
 
   it('without projects the list offers to create one', async () => {
@@ -84,10 +96,10 @@ describe('ScopeControl', () => {
     expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(2)
   })
 
-  it('the line under a phone page title offers the same choices', async () => {
-    show(undefined, 'inline')
+  it('the field in the phone menu chooses for the page it names (the chats)', async () => {
+    show(undefined, 'field', 'chats')
     await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'Thesis' }))
-    expect(useProjectStore.getState().projectId).toBe('p1')
+    expect(useProjectStore.getState().scopes).toEqual({ chats: { projectId: 'p1', view: 'all' } })
     expect(screen.getByRole('button', { name: 'Showing Thesis' })).toBeInTheDocument()
   })
 })

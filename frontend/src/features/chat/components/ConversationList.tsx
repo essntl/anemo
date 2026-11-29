@@ -109,7 +109,7 @@ function groupChats(all: Conversation[]): Group[] {
  * search (Ctrl+K) or the All chats page; a filter here would only be a weaker copy.
  */
 export function ConversationList() {
-  const scope = useScope()
+  const scope = useScope('chats')
   const conversations = useConversations('', scope.kind === 'project' ? { projectId: scope.project.id } : { noProject: scope.kind === 'uncategorized' })
   const all = conversations.data ?? []
   const groups = groupChats(all)

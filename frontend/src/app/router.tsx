@@ -5,6 +5,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { ConversationPage } from '@/features/chat/pages/ConversationPage'
 import { SettingsIndex, SettingsLayout } from '@/features/settings/pages/SettingsLayout'
 import { AppLayout } from './AppLayout'
+import { useProjectStore } from './projectStore'
 import type { RouteHandle } from './mobileNavStore'
 import { staysOnPage } from './pageTransition'
 import { RouteError } from './RouteError'
@@ -107,6 +108,11 @@ export const router = createBrowserRouter([
     ],
   },
 ])
+
+// The project chip of each page reads the page shown from here (projectStore), set before
+// the new page renders, so it never draws once with the last page's choice.
+useProjectStore.getState().setPage(router.state.location.pathname)
+router.subscribe((state) => useProjectStore.getState().setPage(state.location.pathname))
 
 /*
  * Page changes cross-fade (the .page rules in styles/app.css). React Router does this

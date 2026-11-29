@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Archive, ArchiveRestore, FolderKanban, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
-import { useProjectStore } from '@/app/projectStore'
+import { useProjectStore, useScopeChoice } from '@/app/projectStore'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -105,7 +105,9 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
   const navigate = useNavigate()
   const save = useSaveProject()
   const remove = useDeleteProject()
-  const { projectId, setProjectId } = useProjectStore()
+  // Working in a project: new chats go into it (the Chats page's choice).
+  const { projectId } = useScopeChoice('chats')
+  const setProjectId = useProjectStore((s) => s.setProjectId)
   const askShare = useShareDialog((s) => s.ask)
   const current = projectId === project.id
 
@@ -117,10 +119,10 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
       danger: true,
     })
     // mutateAsync: this card is gone before the answer arrives.
-    if (ok) void remove.mutateAsync(project.id).then(() => current && setProjectId(null), () => undefined)
+    if (ok) void remove.mutateAsync(project.id).then(() => current && setProjectId(null, 'chats'), () => undefined)
   }
   const open = () => {
-    setProjectId(project.id)
+    setProjectId(project.id, 'chats')
     void navigate('/')
   }
 
@@ -151,7 +153,7 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
             { label: t('Share'), icon: <Link2 />, onSelect: () => askShare({ kind: 'project', id: project.id, title: project.name }) },
             project.archived
               ? { label: t('Use again'), icon: <ArchiveRestore />, onSelect: () => save.mutate({ ...project, archived: false }) }
-              : { label: t('Archive'), icon: <Archive />, onSelect: () => save.mutate({ ...project, archived: true }, { onSuccess: () => current && setProjectId(null) }) },
+              : { label: t('Archive'), icon: <Archive />, onSelect: () => save.mutate({ ...project, archived: true }, { onSuccess: () => current && setProjectId(null, 'chats') }) },
             { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => void confirmDelete() },
           ]}
         />

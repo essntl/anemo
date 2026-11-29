@@ -206,7 +206,7 @@ export function Sidebar({ className, onClose }: { className?: string; onClose?: 
       </div>
 
       {/* What is shown: Uncategorized, a project, or All. */}
-      <ScopeControl onNavigate={onClose} />
+      <ScopeControl variant="field" page="chats" onNavigate={onClose} />
 
       <Button variant="primary" className="mt-2.5 w-full shrink-0 justify-center" icon={<Plus className="h-4 w-4" />} onClick={() => navigate('/')}>
         {t('New chat')}

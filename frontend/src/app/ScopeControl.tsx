@@ -30,26 +30,28 @@ function Choice({ checked, mark, label, hint, onSelect }: {
 }
 
 /**
- * What the app shows, as one button that names it and opens the choices: Uncategorized
- * (only what is in no project), All, or one project.
+ * What a page shows, as one button that names it and opens the choices: All projects
+ * (the default), Uncategorized (only what is in no project), or one project. Each page
+ * keeps its own choice (projectStore); `page` picks another page's than the current one.
  *
- * `field` is the full-width button at the top of the sidebar. `inline` is the small line
- * under a page's title on a phone, where a row of its own would cost too much height.
+ * `chip` is the small pill next to a page's title in the top bar. `field` is the
+ * full-width button at the top of the phone menu (which lists the chats: `page="chats"`).
  */
-export function ScopeControl({ variant = 'field', className, onNavigate }: {
-  variant?: 'field' | 'inline'
+export function ScopeControl({ variant = 'chip', page, className, onNavigate }: {
+  variant?: 'field' | 'chip'
+  page?: string
   className?: string
   onNavigate?: () => void
 }) {
   const navigate = useNavigate()
   const projects = useProjects()
-  const scope = useScope()
+  const scope = useScope(page)
   const setProjectId = useProjectStore((s) => s.setProjectId)
   const setView = useProjectStore((s) => s.setView)
   const [open, setOpen] = useState(false)
   const active = (projects.data ?? []).filter((p) => !p.archived)
   const current = scope.kind === 'project' ? scope.project : null
-  const label = current?.name ?? (scope.kind === 'all' ? t('All') : t('Uncategorized'))
+  const label = current?.name ?? (scope.kind === 'all' ? t('All projects') : t('Uncategorized'))
   const mark = current
     ? <span className={DOT} style={{ backgroundColor: current.color }} />
     : scope.kind === 'all' ? <Layers /> : <CircleDashed />
@@ -70,10 +72,12 @@ export function ScopeControl({ variant = 'field', className, onNavigate }: {
             <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-subtle" />
           </button>
         ) : (
-          // The line is slim; the area that takes the tap reaches a little past it (the `before`).
-          <button type="button" aria-label={t('Showing {what}', { what: label })}
-            className={cn('relative flex h-4 min-w-0 max-w-full items-center gap-1 text-xs font-medium leading-4 text-muted before:absolute before:-inset-x-2 before:-bottom-2.5 before:-top-1', className)}>
-            <span className="flex h-3 w-3 shrink-0 items-center justify-center [&>svg]:h-3 [&>svg]:w-3">{mark}</span>
+          // A pill as tall as a small button; the area that takes a tap reaches a little past it on touch screens.
+          <button type="button" aria-label={t('Showing {what}', { what: label })} title={t('Choose what is shown: what is in no project, everything, or one project')}
+            className={cn('relative flex h-7 min-w-0 max-w-48 shrink items-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium text-muted transition-colors',
+              'hover:border-border-strong hover:text-text pointer-coarse:before:absolute pointer-coarse:before:-inset-2',
+              open && 'border-border-strong text-text', className)}>
+            <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">{mark}</span>
             <span className="min-w-0 truncate">{label}</span>
             <ChevronDown className={cn('h-3 w-3 shrink-0 transition-transform', open && 'rotate-180')} />
           </button>
@@ -84,15 +88,15 @@ export function ScopeControl({ variant = 'field', className, onNavigate }: {
           className={cn('pop z-50 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float',
             variant === 'field' ? 'w-[var(--radix-popover-trigger-width)] min-w-56' : 'w-64')}>
           <div role="menu" aria-label={t('Show')}>
+            <Choice checked={scope.kind === 'all'} mark={<Layers />} label={t('All projects')} hint={t('Everything')}
+              onSelect={() => choose(() => setView('all', page))} />
             <Choice checked={scope.kind === 'uncategorized'} mark={<CircleDashed />} label={t('Uncategorized')} hint={t('In no project')}
-              onSelect={() => choose(() => setView('uncategorized'))} />
-            <Choice checked={scope.kind === 'all'} mark={<Layers />} label={t('All')} hint={t('Everything')}
-              onSelect={() => choose(() => setView('all'))} />
+              onSelect={() => choose(() => setView('uncategorized', page))} />
             <div aria-hidden className={SEPARATOR} />
             {active.length > 0 && <div aria-hidden className="px-2.5 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Projects')}</div>}
             {active.map((p) => (
               <Choice key={p.id} checked={p.id === current?.id} mark={<span className={DOT} style={{ backgroundColor: p.color }} />} label={p.name}
-                onSelect={() => choose(() => setProjectId(p.id))} />
+                onSelect={() => choose(() => setProjectId(p.id, page))} />
             ))}
             <button type="button" role="menuitem" className={cn(ITEM, 'text-muted hover:text-text')}
               onClick={() => { setOpen(false); onNavigate?.(); void navigate('/projects') }}>
