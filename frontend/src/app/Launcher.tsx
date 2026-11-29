@@ -1,9 +1,10 @@
 /**
  * The launcher (spec 28 §2): every place of the app one step away. The rail's "All"
  * opens it as a popover (Rail.tsx); a phone's More shows the same content in a sheet,
- * where it is narrow (`narrow`, spec 28 §3): Recent as a row that scrolls, then every page
- * that is not one of the phone's tabs in one grid of four ("All pages", with "Edit tabs"
- * leading to Settings > Pages).
+ * where it is narrow (`narrow`, spec 28 §3): Recent as two columns of cards, then every page
+ * that is not one of the phone's tabs, four a row, under the same small group headings as
+ * the launcher ("All pages", with "Edit tabs" leading to Settings > Pages). Nothing in it
+ * scrolls sideways, and a tile's name stays on one line.
  *
  * From the top: a search field (typing hands over to the Ctrl+K search with the text),
  * Recent (the last four things opened, recentStore), then the pages as tiles in groups:
@@ -127,7 +128,7 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
       className={cn('group relative flex min-w-0 flex-col items-center gap-1.5 rounded-card px-1 text-center press-row focus-visible:bg-surface-hover',
         narrow ? 'pb-1.5 pt-2' : 'pb-2 pt-3')}>
       <span className={cn('relative flex items-center justify-center rounded-card border border-border bg-surface-2 text-text',
-        narrow ? 'h-14 w-14 [&>svg]:h-6 [&>svg]:w-6' : 'h-11 w-11 [&>svg]:h-5 [&>svg]:w-5')}>
+        narrow ? 'h-12 w-12 [&>svg]:h-5.5 [&>svg]:w-5.5' : 'h-11 w-11 [&>svg]:h-5 [&>svg]:w-5')}>
         {tile.icon}
         {tile.badge && <span className="absolute -right-2 -top-2 scale-90 empty:hidden">{tile.badge}</span>}
       </span>
@@ -168,8 +169,10 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
   const groups = useTileGroups(narrow)
   const tabs = useNavigation().phone_tabs
   const openSearch = usePalette((s) => s.openWith)
-  // A phone: one grid of every page that is not one of its tabs.
-  const all = narrow ? groups.flatMap((g) => g.tiles).filter((tile) => !tile.page || !tabs.includes(tile.page)) : []
+  // A phone: every page that is not one of its tabs, in its group (a group of tabs only goes).
+  const phoneGroups = narrow
+    ? groups.map((g) => ({ ...g, tiles: g.tiles.filter((tile) => !tile.page || !tabs.includes(tile.page)) })).filter((g) => g.tiles.length > 0)
+    : []
   return (
     <div className="flex flex-col gap-4" data-testid="launcher">
       {/* The search: the first letter typed moves over to the Ctrl+K search, which goes on from there. */}
@@ -188,7 +191,7 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
       {recent.length > 0 && (
         <section aria-label={t('Recent')}>
           <Heading>{t('Recent')}</Heading>
-          <div className={cn(narrow ? 'no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 [&>*]:w-40 [&>*]:shrink-0' : 'grid grid-cols-4 gap-2')}>
+          <div className={cn('grid gap-2', narrow ? 'grid-cols-2' : 'grid-cols-4')}>
             {recent.map((item) => <RecentCard key={`${item.kind}:${item.id}`} item={item} onNavigate={onNavigate} />)}
           </div>
         </section>
@@ -204,8 +207,16 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
               {t('Edit tabs')}
             </Link>
           </div>
-          <div className="grid grid-cols-4 gap-1">
-            {all.map((tile) => <TileLink key={tile.key} tile={tile} narrow onNavigate={onNavigate} />)}
+          {/* Room between the tiles and the groups: a wall of icons was hard to read (spec 30). */}
+          <div className="flex flex-col gap-5 pt-1">
+            {phoneGroups.map((group) => (
+              <section key={group.id} aria-label={group.title}>
+                <h4 className="px-1 pb-1.5 text-xs font-medium text-muted">{group.title}</h4>
+                <div className="grid grid-cols-4 gap-x-2 gap-y-3">
+                  {group.tiles.map((tile) => <TileLink key={tile.key} tile={tile} narrow onNavigate={onNavigate} />)}
+                </div>
+              </section>
+            ))}
           </div>
         </section>
       ) : groups.map((group) => (
