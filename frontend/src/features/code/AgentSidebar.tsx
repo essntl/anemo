@@ -3,14 +3,13 @@
  * state, time and number of tool calls. Picking one shows only its events in the thread
  * (`?agent=<call id>` in the address, so a reload keeps it).
  *
- *  - `AgentSidebar`: the list in a column right of the thread, on wide screens;
- *  - `AgentSwitcher`: on narrower ones, a button in the thread's top bar that opens the
- *    same list (a popup from `md` up, a sheet along the bottom edge on a phone).
+ *  - `AgentBar`: a full-width row under the thread's top bar that names the agent shown
+ *    and opens the list (a popup from `md` up, a sheet along the bottom edge on a phone).
  */
 import { type ReactNode, useCallback, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { Ban, Bot, CheckCircle2, ChevronDown, Loader2, Network, XCircle } from 'lucide-react'
+import { Ban, CheckCircle2, ChevronDown, Loader2, Network, XCircle } from 'lucide-react'
 import { Elapsed } from '@/components/ui/Elapsed'
 import { useCloseOnScroll } from '@/hooks/useCloseOnScroll'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
@@ -91,34 +90,33 @@ export function AgentList({ agents, selected, onSelect }: { agents: readonly Thr
   )
 }
 
-/** The column right of the thread (wide screens). */
-export function AgentSidebar(props: { agents: readonly ThreadAgent[]; selected: string; onSelect: (agent: string) => void }) {
-  return (
-    <aside aria-label={t('Agents')} className="h-full w-64 shrink-0 overflow-y-auto border-l border-border px-2 py-3">
-      <h3 className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Agents')}</h3>
-      <AgentList {...props} />
-    </aside>
-  )
-}
-
-/** The compact switcher in the top bar (narrower screens): the agent shown, and the list on a tap. */
-export function AgentSwitcher({ agents, selected, onSelect }: { agents: readonly ThreadAgent[]; selected: string; onSelect: (agent: string) => void }) {
+/**
+ * The agent shown, as a full-width row under the thread's top bar (every screen size): its
+ * state, its name, and how many sub-agents the thread has. A tap opens the list: a popup the
+ * width of the row from `md` up, a sheet along the bottom edge on a phone. It replaced a
+ * column right of the thread (which squeezed the thread beside the job list) and a small
+ * dropdown in the top bar (which crowded the bar and scrolled sideways on a phone).
+ */
+export function AgentBar({ agents, selected, onSelect }: { agents: readonly ThreadAgent[]; selected: string; onSelect: (agent: string) => void }) {
   const [open, setOpen] = useState(false)
   const desktop = useMediaQuery(DESKTOP)
   useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), []))
   const current = agents.find((a) => a.id === selected)
-  const running = agents.some((a) => a.status === 'running')
+  const running = agents.filter((a) => a.status === 'running').length
   const pick = (agent: string) => {
     setOpen(false)
     onSelect(agent)
   }
   const trigger = (
-    <button type="button" aria-label={t('Agent: {name}', { name: current?.description ?? t('Main agent') })}
-      className="inline-flex h-8 min-w-0 max-w-[9rem] shrink-0 items-center gap-1 rounded-control border border-border px-2 text-sm hover:bg-surface-hover pointer-coarse:h-10 sm:max-w-[13rem]">
+    <button type="button" aria-label={t('Agent: {name}', { name: current?.description ?? t('Main agent') })} aria-haspopup="dialog" aria-expanded={open}
+      className="relative touch-target flex h-10 w-full min-w-0 items-center gap-2 border-b border-border px-3 text-left text-sm hover:bg-surface-hover md:px-4 pointer-coarse:h-11">
       {current ? <AgentStatusIcon status={current.status} />
-        : <Bot aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', running ? 'animate-pulse text-tool-running' : 'text-muted')} />}
-      <span className="min-w-0 truncate">{current?.description ?? t('Main agent')}</span>
-      <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-subtle" />
+        : <Network aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', running ? 'text-tool-running' : 'text-muted')} />}
+      <span className="min-w-0 flex-1 truncate font-medium">{current?.description ?? t('Main agent')}</span>
+      <span className="shrink-0 text-xs text-muted tabular-nums">
+        {running > 0 ? plural(running, '{n} sub-agent running', '{n} sub-agents running') : plural(agents.length, '{n} sub-agent', '{n} sub-agents')}
+      </span>
+      <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-subtle transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
     </button>
   )
   const list = <AgentList agents={agents} selected={selected} onSelect={pick} />
@@ -142,8 +140,8 @@ export function AgentSwitcher({ agents, selected, onSelect }: { agents: readonly
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} collisionPadding={12}
-          className="pop z-50 max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float">
+        <Popover.Content align="start" sideOffset={4} collisionPadding={12} aria-label={t('Agents')}
+          className="pop z-50 max-h-[min(28rem,var(--radix-popover-content-available-height))] w-[min(var(--radix-popover-trigger-width),36rem)] overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float">
           {list}
         </Popover.Content>
       </Popover.Portal>

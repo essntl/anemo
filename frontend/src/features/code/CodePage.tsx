@@ -7,7 +7,9 @@
  * Git, and the plugins' (CodePluginTabs.tsx).
  */
 import { useLocation, useMatch, useNavigate, useParams } from 'react-router'
-import { SquareTerminal } from 'lucide-react'
+import { GitBranch, Puzzle, SquareTerminal } from 'lucide-react'
+import type { MenuAction } from '@/components/ui/ActionMenu'
+import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { usePluginCodeTabs } from '@/features/plugins/slotData'
 import { cn } from '@/lib/cn'
@@ -30,6 +32,10 @@ export function CodePage() {
   const tab = gitRoute ? GIT_TAB : chosen
   const list = `/code${withoutAgent(search)}`
   const right = Boolean(jobId) || gitRoute
+  // A phone shows a job under one compact header: the tabs row goes, and Git and the
+  // plugins' tabs are items of the job header's ⋯ (spec 30 §2).
+  const phone = !useMediaQuery(DESKTOP)
+  const jobOnPhone = phone && Boolean(jobId) && tab === JOB_TAB
 
   const onTab = (next: string) => {
     setTab(next)
@@ -48,7 +54,7 @@ export function CodePage() {
         <CodeJobList jobId={jobId} />
       </aside>
       <section className={cn('flex h-full min-w-0 flex-1 flex-col', !right && 'max-lg:hidden')}>
-        <CodeTabs tabs={tabs} tab={tab} onTab={onTab} backTo={list} />
+        {!jobOnPhone && <CodeTabs tabs={tabs} tab={tab} onTab={onTab} backTo={list} />}
         <div className="min-h-0 flex-1">
           {tab === GIT_TAB ? (
             // Not keyed by the job: the repository stays when another job of it is opened.
@@ -59,7 +65,11 @@ export function CodePage() {
             pickJob
           ) : tab === JOB_TAB ? (
             // A thread of its own: its own scroll position and live streams.
-            <CodeThreadView key={jobId} jobId={jobId} backTo={list} />
+            <CodeThreadView key={jobId} jobId={jobId} backTo={list} views={jobOnPhone ? [
+              { label: t('Git'), icon: <GitBranch />, onSelect: () => onTab(GIT_TAB) },
+              // A plugin's own title is shown as it is (plugin texts aren't translated).
+              ...tabs.map((p): MenuAction => ({ label: p.label, icon: <Puzzle />, onSelect: () => onTab(p.id) })),
+            ] : undefined} />
           ) : (
             // Not keyed by the job: the plugin's frame stays when another job is opened.
             <CodePluginPanel tabId={tab} jobId={jobId} />

@@ -328,10 +328,15 @@ describe('a job with sub-agents', () => {
     events = { o1: SAMPLE }
   })
 
-  it('lists Main and each sub-agent beside the thread, and shows only the picked agent\'s events', async () => {
-    media.wide = true
+  /** The agent row under the top bar opens the list of agents (spec 30: no column beside the thread). */
+  async function openAgents(name = 'Agent: Main agent') {
+    await userEvent.click(await screen.findByRole('button', { name }))
+    return screen.findByRole('list', { name: 'Agents' })
+  }
+
+  it('lists Main and each sub-agent from the agent row, and shows only the picked agent\'s events', async () => {
     show('o1')
-    const list = await screen.findByRole('list', { name: 'Agents' })
+    const list = await openAgents()
     expect(await within(list).findByText('B: Android voice mode')).toBeInTheDocument()
     expect(within(list).getByText('Main agent')).toBeInTheDocument()
     expect(within(list).getByText('Set up local test toolchain').closest('button')).toHaveTextContent('27 tool calls')
@@ -343,6 +348,9 @@ describe('a job with sub-agents', () => {
 
     await userEvent.click(within(list).getByText('B: Android voice mode'))
     expect(screen.getByTestId('search')).toHaveTextContent(`?agent=${VOICE}`)
+    // The list closes and the row names the agent shown.
+    expect(screen.queryByRole('list', { name: 'Agents' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agent: B: Android voice mode' })).toHaveTextContent('2 sub-agents')
     const view = await screen.findByTestId('code-agent')
     expect(within(view).getByText(/voice-mode-android && git status/)).toBeInTheDocument()
     expect(screen.queryByText(/start by reading the required docs/)).not.toBeInTheDocument()
@@ -353,16 +361,17 @@ describe('a job with sub-agents', () => {
     expect(await screen.findByText(/start by reading the required docs/)).toBeInTheDocument()
   })
 
-  it('keeps the follow-up box under the thread, beside the list of agents rather than under it', async () => {
+  it('gives the thread the whole width: the agent row is above it, the follow-up box under it', async () => {
     media.wide = true
     show('o1')
-    const list = await screen.findByRole('list', { name: 'Agents' })
+    const row = await screen.findByRole('button', { name: 'Agent: Main agent' })
     const column = screen.getByTestId('code-thread-column')
-    // The box (here the line saying why nothing can be sent) is centred in the thread's
-    // column; the list of agents is a column of its own next to it.
+    // The box (here the line saying why nothing can be sent) is in the thread's column; no
+    // list of agents stands beside it on any screen, the row above it opens one.
     expect(column).toContainElement(screen.getByTestId('follow-up-off'))
-    expect(column).not.toContainElement(list)
-    expect(column.parentElement).toContainElement(list)
+    expect(column).not.toContainElement(row)
+    expect(screen.queryByRole('list', { name: 'Agents' })).not.toBeInTheDocument()
+    expect(column.parentElement?.children).toHaveLength(1)
   })
 
   it('opens on the sub-agent in the address (a reload keeps it)', async () => {
@@ -383,7 +392,7 @@ describe('a job with sub-agents', () => {
     expect(screen.getByTestId('search')).toHaveTextContent(`?agent=${VOICE}`)
   })
 
-  it('on narrower screens, switches agents from the top bar', async () => {
+  it('on a phone, switches agents from the agent row, in a sheet', async () => {
     media.desktop = false // a phone: the list is a sheet
     show('o1')
     const switcher = await screen.findByRole('button', { name: 'Agent: Main agent' })
@@ -396,10 +405,10 @@ describe('a job with sub-agents', () => {
   })
 
   it('shows a running sub-agent as running, and its end as it comes', async () => {
-    media.wide = true
     thread = [codeJob({ id: 'o1', title: 'Orchestrate round 3', state: 'running', last_seq: SAMPLE.length })]
     show('o1')
-    const list = await screen.findByRole('list', { name: 'Agents' })
+    expect(await screen.findByRole('button', { name: 'Agent: Main agent' })).toHaveTextContent('2 sub-agents running')
+    const list = await openAgents()
     expect(await within(list).findAllByRole('img', { name: 'Running' })).toHaveLength(2)
     expect(within(list).getByText('2 sub-agents running')).toBeInTheDocument()
     // A new event on the job's stream: the first agent ends.
