@@ -177,7 +177,7 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
         }
         menu={[{ label: t('New sketch'), icon: <PenLine />, onSelect: () => setNewSketch(true) }]}
         chipsClassName="flex flex-wrap items-center gap-2 px-3 pt-3" />
-      {tidying && <TidyDialog ids={tidyIds} within={projectFolder ?? null} onClose={() => setTidying(false)} />}
+      <Lingering value={tidying}>{() => <TidyDialog ids={tidyIds} within={projectFolder ?? null} onClose={() => setTidying(false)} />}</Lingering>
       <Lingering value={newSketch}>
         {() => <NewSketchDialog busy={create.isPending} onCreate={createSketch} onClose={() => setNewSketch(false)} />}
       </Lingering>

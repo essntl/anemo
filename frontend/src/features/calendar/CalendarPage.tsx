@@ -29,6 +29,7 @@ import { TaskDialog } from '@/features/tasks/components/TaskDialog'
 import { addDays, dayOf, today } from '@/features/tasks/dates'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
+import { crossFade } from '@/lib/motion'
 import { currentLocale, dateLocale, type Locale, msg, t } from '@/lib/i18n'
 import { browserTimeZone, type CalendarEvent, type Occurrence, useChangeOccurrence, useEvent, useOccurrencesIn, useSaveEvent } from './api'
 import { DayList } from './components/DayList'
@@ -162,9 +163,12 @@ export function CalendarPage() {
     shownLink.current = null
     setParams((p) => { p.delete('event'); return p }, { replace: true })
   }
+  // Another view, week or month: the grid cross-fades where it is (spec 30 §3).
+  const grid = useRef<HTMLDivElement>(null)
   const changeView = (next: View) => {
     setChosen(next)
     api()?.changeView(FC_VIEW[next][device])
+    crossFade(grid.current)
   }
   // Turning a tablet or resizing the window: the same choice, in the other layout (or the
   // view that suits it, while none was chosen).
@@ -270,8 +274,8 @@ export function CalendarPage() {
 
   // On a phone the arrows are slim: with Today they must fit beside the Dynamic Island.
   const ARROW = 'shrink-0 max-md:w-8! md:-mx-1'
-  const previous = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Previous')} onClick={() => api()?.prev()}><ChevronLeft className="h-4 w-4" /></Button>
-  const next = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Next')} onClick={() => api()?.next()}><ChevronRight className="h-4 w-4" /></Button>
+  const previous = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Previous')} onClick={() => { api()?.prev(); crossFade(grid.current) }}><ChevronLeft className="h-4 w-4" /></Button>
+  const next = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Next')} onClick={() => { api()?.next(); crossFade(grid.current) }}><ChevronRight className="h-4 w-4" /></Button>
   return (
     <div className={cn('flex h-full flex-col px-3 pb-3 pt-2 md:px-6 md:pb-6 md:pt-1', phoneMonth && 'overflow-y-auto pb-24')}>
       {/* The month or week shown is the page's title, with the arrows around it. On a phone the
@@ -292,7 +296,7 @@ export function CalendarPage() {
             <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
             {/* A pill like the project chip beside it: same height and shape on every screen;
                 on touch its 44 px tap area is invisible (touch-target), not a bigger pill. */}
-            <button type="button" onClick={() => { api()?.today(); setSelected(today()) }}
+            <button type="button" onClick={() => { api()?.today(); setSelected(today()); crossFade(grid.current) }}
               className="relative touch-target flex h-8 shrink-0 items-center rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-border-strong hover:text-text">
               {t('Today')}
             </button>
@@ -325,7 +329,7 @@ export function CalendarPage() {
           <UnscheduledTasks tasks={unscheduled} onOpen={(task) => setOpen({ kind: 'task', task })} />
         </aside>
       )}
-      <div className={cn(
+      <div ref={grid} className={cn(
         'min-w-0 rounded-card border border-border bg-card p-2 shadow-soft md:p-3',
         // A phone's calendar has the whole width; the month grid sizes itself, the rest fills.
         desktop ? 'min-h-0 flex-1' : 'border-0 bg-transparent p-0 shadow-none',

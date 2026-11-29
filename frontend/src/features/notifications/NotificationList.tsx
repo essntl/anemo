@@ -6,6 +6,7 @@ import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
 import { confirmDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { MotionList, MotionLi } from '@/components/ui/MotionList'
 import { Markdown } from '@/components/ui/Markdown'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
@@ -60,7 +61,7 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
   }
 
   return (
-    <li data-note tabIndex={first ? 0 : -1} onKeyDown={onKeyDown} aria-label={note.title}
+    <MotionLi data-note tabIndex={first ? 0 : -1} onKeyDown={onKeyDown} aria-label={note.title}
       className={cn('group relative flex gap-3 border-b border-border px-4 py-3 last:border-b-0 focus-visible:bg-surface-hover focus-visible:outline-none',
         unread && 'bg-accent-soft/35')}>
       {unread && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" />}
@@ -100,7 +101,7 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
         className="press -mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
         <X className="h-4 w-4" />
       </button>
-    </li>
+    </MotionLi>
   )
 }
 
@@ -205,8 +206,10 @@ export function NotificationList({ unread }: { unread: number }) {
               {t(DAY_LABELS[day])}
               <span className="rounded-full bg-surface-hover px-1.5 text-xs leading-4 tracking-normal tabular-nums">{notes.length}</span>
             </h3>
-            <ul aria-label={t(DAY_LABELS[day])}>
-              {notes.map((note) => <NotificationRow key={note.id} note={note} first={note.id === shown[0].id} />)}
+            <ul aria-label={t(DAY_LABELS[day])} className="relative">
+              <MotionList>
+                {notes.map((note) => <NotificationRow key={note.id} note={note} first={note.id === shown[0].id} />)}
+              </MotionList>
             </ul>
           </div>
         ))}

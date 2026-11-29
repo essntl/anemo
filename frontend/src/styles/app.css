@@ -318,6 +318,9 @@
 @keyframes sheet-out { to { transform: translateY(100%); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(0.75rem); } }
 @keyframes rise-out { to { opacity: 0; transform: translateY(0.5rem); } }
+/* A task's check mark as it is completed (TaskRow). */
+@keyframes check-in { from { opacity: 0; scale: 0.4; } }
+.check-in { animation: check-in var(--motion-in) var(--ease-out); }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 /* A list and the item it opens on a stacked screen: the item slides over from the right, the
    list moves a third of the way left and dims; going back does the opposite. */

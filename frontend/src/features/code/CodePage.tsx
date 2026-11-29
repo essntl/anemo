@@ -55,7 +55,8 @@ export function CodePage() {
       </aside>
       <section className={cn('flex h-full min-w-0 flex-1 flex-col', !right && 'max-lg:hidden')}>
         {!jobOnPhone && <CodeTabs tabs={tabs} tab={tab} onTab={onTab} backTo={list} />}
-        <div className="min-h-0 flex-1">
+        {/* Another tab (the job, Git, a plugin's) cross-fades in its place (spec 30 §3). */}
+        <div key={tab} className="swap-in min-h-0 flex-1">
           {tab === GIT_TAB ? (
             // Not keyed by the job: the repository stays when another job of it is opened.
             <div role="tabpanel" aria-label={t('Git')} className="h-full min-h-0">

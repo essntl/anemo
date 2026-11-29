@@ -14,6 +14,7 @@ import { errorMessage } from '@/api/client'
 import { inScope, useProjectStore, useScope } from '@/app/projectStore'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { MotionItem, MotionList } from '@/components/ui/MotionList'
 import { Select } from '@/components/ui/Select'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useDraft } from '@/lib/drafts'
@@ -190,11 +191,14 @@ export function TasksPage() {
 
       {(tasks.error ?? create.error) && <p className="mb-2 text-sm text-error">{errorMessage(tasks.error ?? create.error)}</p>}
 
+      {/* List and Board cross-fade into each other (spec 30 §3). */}
       {view === 'board' ? (
-        <TaskBoard tasks={shown} info={info} projects={projectMap} onOpen={(task) => setEditing({ task })}
-          onAdd={(status) => setEditing({ task: null, status })} />
+        <div key="board" className="swap-in">
+          <TaskBoard tasks={shown} info={info} projects={projectMap} onOpen={(task) => setEditing({ task })}
+            onAdd={(status) => setEditing({ task: null, status })} />
+        </div>
       ) : (
-        <>
+        <div key="list" className="swap-in">
           <div className="mb-4 flex items-center gap-2 rounded-card border border-border bg-card px-3 py-1.5 shadow-soft">
             <Plus className="h-4 w-4 shrink-0 text-muted" />
             <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && quickAdd()}
@@ -216,31 +220,39 @@ export function TasksPage() {
             const items = open.filter((t) => bucketOf(t) === bucket)
             if (!items.length) return null
             return (
-              <section key={bucket} className="mb-4">
+              <section key={bucket} className="relative mb-4">
                 <h2 className={cn('mb-1 px-2 text-xs font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
                   {t(BUCKET_LABELS[bucket])} <span className="font-normal">{items.length}</span>
                 </h2>
-                {items.map((t) => (
-                  <TaskRow key={t.id} task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
-                    notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
-                ))}
+                <MotionList>
+                  {items.map((t) => (
+                    <MotionItem key={t.id}>
+                      <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
+                        notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
+                    </MotionItem>
+                  ))}
+                </MotionList>
               </section>
             )
           })}
           {finished.length > 0 && (
-            <section className="mb-4">
+            <section className="relative mb-4">
               <button type="button" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}
                 className="mb-1 flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-subtle hover:text-text">
                 <ChevronRight className={cn('h-3 w-3 transition-transform', showDone && 'rotate-90')} />
                 {t('Finished')} <span className="font-normal">{finished.length}</span>
               </button>
-              {showDone && finished.slice(0, 100).map((t) => (
-                <TaskRow key={t.id} task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
-                  notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
-              ))}
+              <MotionList>
+                {showDone && finished.slice(0, 100).map((t) => (
+                  <MotionItem key={t.id}>
+                    <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
+                      notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
+                  </MotionItem>
+                ))}
+              </MotionList>
             </section>
           )}
-        </>
+        </div>
       )}
 
       {elsewhere > 0 && (

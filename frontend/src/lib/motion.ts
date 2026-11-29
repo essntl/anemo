@@ -52,3 +52,12 @@ export const listItem = {
   animate: { opacity: 1, y: 0, transition: { duration: duration.in, ease: ease.out } },
   exit: { opacity: 0, transition: { duration: duration.out, ease: ease.in } },
 } as const
+
+/**
+ * Cross-fade an area whose content was just swapped in place, where remounting it (a key,
+ * `.swap-in`) would lose its state: a calendar changing view or week. The same fade as
+ * `.swap-in`, through the Web Animations API. A fade, so it stays with reduced motion.
+ */
+export function crossFade(element: Element | null | undefined) {
+  element?.animate?.([{ opacity: 0.35 }, { opacity: 1 }], { duration: duration.base * 1000, easing: `cubic-bezier(${ease.out.join(', ')})` })
+}

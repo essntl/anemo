@@ -8,6 +8,7 @@ import { Markdown } from '@/components/ui/Markdown'
 import { toast } from '@/components/ui/toast'
 import { useFocusOnTask } from '@/features/focus/focusOnTask'
 import { cn } from '@/lib/cn'
+import { duration } from '@/lib/motion'
 import { plural, t } from '@/lib/i18n'
 import { PRIORITY_LABELS, PRIORITY_TONE, type Project, type Task, useCreateTask, useDeleteTask } from '../api'
 import { bucketOf, formatDue } from '../dates'
@@ -113,6 +114,16 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
   const remove = useDeleteTask()
   const create = useCreateTask()
   const done = task.status === 'done'
+  // Completing: the check shows first, then the task leaves the open list (spec 30 §3).
+  const [checking, setChecking] = useState(false)
+  const checked = done || checking
+  const onCheck = async () => {
+    if (done) return toggle(task)
+    setChecking(true)
+    await new Promise((resolve) => setTimeout(resolve, duration.enter * 1000))
+    await toggle(task)
+    setChecking(false)
+  }
   const finished = done || task.status === 'cancelled'
   const hasNotes = task.description.trim() !== ''
   const expanded = notesShown(task.id)
@@ -157,11 +168,11 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
   return (
     <div ref={row} aria-current={linked || undefined} className={cn('rounded-control', linked && 'flash')}>
       <div className="group flex items-start gap-3 rounded-control px-2 py-(--list-row-y) press-row">
-        <button type="button" role="checkbox" aria-checked={done} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
-          onClick={() => void toggle(task)}
-          className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
-            done ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
-          {done && <Check className="h-3 w-3" strokeWidth={3} />}
+        <button type="button" role="checkbox" aria-checked={checked} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
+          onClick={() => void onCheck()} disabled={checking}
+          className={cn('press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
+            checked ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
+          {checked && <Check className={cn('h-3 w-3', checking && 'check-in')} strokeWidth={3} />}
         </button>
         <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left pointer-coarse:min-h-11">
           <span className={cn('block break-words text-base', finished && 'text-muted line-through')}>
