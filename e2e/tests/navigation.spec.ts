@@ -1,11 +1,16 @@
 import { expect, type Page, test } from '@playwright/test'
-import { login, signOutAfterEach } from './helpers'
+import { FakeComputer, jobId } from './fakeDevice'
+import { ignoreAppEvents, login, signOutAfterEach } from './helpers'
 
 /*
  * The desktop shell of spec 28 §2: the rail, the launcher ("All"), G then a letter,
  * Ctrl+1…9, the Chats panel (Ctrl+\) and the project chip per page. Dragging a tile onto
  * the rail changes the rail for every test running at the same time, so it is covered by
  * the unit tests (Rail.test.tsx, Launcher.test.tsx) instead.
+ *
+ * A tablet (spec 28 §4): upright (820 x 1180) the places with a list show the list until an
+ * item is opened, then the item with a way back; on its side (1180 x 820) the list sits
+ * beside the page.
  */
 
 signOutAfterEach()
@@ -147,4 +152,136 @@ test('the project chip leads the page chips, starts at All projects, and each pa
   // Back on Tasks, its choice is kept.
   await rail(page).getByRole('link', { name: 'Tasks' }).click()
   await expect(header.getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing Uncategorized')
+})
+
+const mark = () => Math.random().toString(36).slice(2, 8)
+
+test.describe('a tablet upright: list, then detail', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true })
+
+  test('Chats: the list fills the page; a chat opens alone and Back returns to the list', async ({ page }) => {
+    await ignoreAppEvents(page)
+    await login(page)
+    const title = `E2E tablet list ${mark()}`
+    const chat = (await (await page.request.post('/api/conversations', { data: { title } })).json()) as { id: string }
+    try {
+      await page.goto('/home')
+      await rail(page).getByRole('link', { name: 'Chats' }).tap()
+      await expect(page).toHaveURL(/\/chats$/)
+      // The chat list itself (not All chats), with no panel beside it.
+      await expect(page.getByRole('heading', { level: 1, name: 'Chats' })).toBeVisible()
+      await expect(page.getByRole('textbox', { name: 'Filter chats' })).toBeVisible()
+      await expect(page.getByTestId('context-panel')).toHaveCount(0)
+      const row = page.getByRole('main').getByRole('region', { name: 'Today' }).getByRole('link', { name: new RegExp(title) })
+      await row.tap()
+      await expect(page).toHaveURL(new RegExp(`/c/${chat.id}$`))
+      await expect(row).toHaveCount(0)
+      await page.getByRole('link', { name: 'Back', exact: true }).tap()
+      await expect(page).toHaveURL(/\/chats$/)
+      await expect(row).toBeVisible()
+      // Tapping Chats on the rail while there slides the panel over the page as a drawer.
+      await rail(page).getByRole('link', { name: 'Chats' }).tap()
+      await expect(page.getByTestId('context-panel')).toBeVisible()
+    } finally {
+      await page.request.delete(`/api/conversations/${chat.id}`)
+    }
+  })
+
+  test('Documents: the list fills the page until a document is opened; back returns to it', async ({ page }) => {
+    await ignoreAppEvents(page)
+    await login(page)
+    const title = `E2E tablet doc ${mark()}`
+    const made = await page.request.post('/api/documents', { data: { title, folder: '', content: 'Some text.' } })
+    expect(made.ok()).toBe(true)
+    const doc = (await made.json()) as { id: string }
+    try {
+      await page.goto('/documents')
+      const find = page.getByRole('textbox', { name: 'Find by title' })
+      await expect(find).toBeVisible()
+      // No empty "Choose a document" pane beside the list.
+      await expect(page.getByText('Choose a document')).toBeHidden()
+      await find.fill(title)
+      await page.getByRole('link', { name: title }).tap()
+      await expect(page).toHaveURL(new RegExp(`/documents/${doc.id}`))
+      // The document has the page: the list is put away.
+      await expect(page.getByRole('heading', { name: title })).toBeVisible()
+      await expect(find).toBeHidden()
+      await page.getByRole('link', { name: 'All documents' }).tap()
+      await expect(page).toHaveURL(/\/documents$/)
+      await expect(find).toBeVisible()
+    } finally {
+      await page.request.delete(`/api/documents/${doc.id}`).catch(() => undefined)
+    }
+  })
+
+  test('Code: the job list, a job alone with the way back, and the Git view', async ({ page, baseURL }) => {
+    await ignoreAppEvents(page)
+    await login(page)
+    const s = mark()
+    const project = `e2e-tablet-${s}`
+    let computer: FakeComputer | undefined
+    try {
+      computer = await FakeComputer.connect(page.request, baseURL!, `E2E tablet PC ${s}`)
+      const id = jobId()
+      computer.job({
+        id, device_job_dir: `C:\\anemo-bridge\\jobs\\${id}`, project, dir: `C:\\dev\\${project}`,
+        started: new Date().toISOString(), prompt: `Tablet job ${s}`, resume_session: null, model: null, pid: 4242,
+        state: 'running', ended: null, branch: null, stderr_tail: null,
+      })
+      expect(await computer.ackAtLeast(id, 0)).toBe(0)
+
+      await page.goto('/code')
+      const row = page.getByRole('region', { name: project, exact: true }).getByTestId('code-thread')
+      await expect(row).toBeVisible()
+      // No empty "Pick a job" pane beside the list.
+      await expect(page.getByText('Pick a job')).toBeHidden()
+      await row.tap()
+      await expect(page).toHaveURL(/\/code\/[^/?]+/)
+      await expect(row).toBeHidden()
+      // The job's tabs: Git is one tap away.
+      await expect(page.getByRole('tab', { name: 'Git' })).toBeVisible()
+      await page.getByRole('link', { name: 'All jobs' }).first().tap()
+      await expect(page).toHaveURL(/\/code$/)
+      await expect(row).toBeVisible()
+      // Git without a job: its own screen from the list.
+      await page.getByRole('link', { name: 'Git', exact: true }).tap()
+      await expect(page).toHaveURL(/\/code\/git$/)
+    } finally {
+      await computer?.remove()
+    }
+  })
+
+  test('Settings: the list of sections, then a section with the way back', async ({ page }) => {
+    await ignoreAppEvents(page)
+    await login(page)
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(page).toHaveURL(/\/settings$/)
+    await page.getByRole('link', { name: 'Usage', exact: true }).tap()
+    await expect(page).toHaveURL(/\/settings\/usage$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Usage' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'General', exact: true })).toBeHidden()
+    await page.getByRole('link', { name: 'Back to Settings' }).tap()
+    await expect(page).toHaveURL(/\/settings$/)
+  })
+})
+
+test.describe('a tablet on its side', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true })
+
+  test('the Chats panel and the documents list sit beside the page', async ({ page }) => {
+    await ignoreAppEvents(page)
+    await login(page)
+    await page.goto('/chats')
+    const panel = page.getByTestId('context-panel')
+    await expect(panel).toBeVisible()
+    const [p, m] = [(await panel.boundingBox())!, (await page.getByRole('main').boundingBox())!]
+    expect(p.x + p.width).toBeLessThanOrEqual(m.x + 1)
+    // Beside the panel, All chats.
+    await expect(page.getByRole('heading', { level: 1, name: 'All chats' })).toBeVisible()
+
+    await page.goto('/documents')
+    await expect(page.getByRole('textbox', { name: 'Find by title' })).toBeVisible()
+    await expect(page.getByText('Choose a document')).toBeVisible()
+  })
 })
