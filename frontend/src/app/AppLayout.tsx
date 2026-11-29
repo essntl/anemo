@@ -25,6 +25,7 @@ import { useHistoryTrail } from '@/hooks/historyTrail'
 import { useShortcut } from '@/hooks/useShortcut'
 import { ContextPanel } from './ContextPanel'
 import { TopBar } from './mobileNav'
+import { useRememberPlace } from './lastPlaces'
 import { MobileTabBar } from './MobileTabBar'
 import { PersistentLayer } from './PersistentLayer'
 import type { RouteHandle } from './mobileNavStore'
@@ -50,6 +51,8 @@ export function AppLayout() {
   // Phones: a bottom sheet follows a pull down and goes away; back closes what is open.
   useSheetSwipe()
   useBackToClose()
+  // Where you were in each section, for the rail, the tabs and the launcher (spec 30).
+  useRememberPlace()
   const location = useLocation()
   // A page that is turned off (Settings > Pages) is not part of the app: its address leads Home.
   const off = isOffAddress(location.pathname, useOffPages())

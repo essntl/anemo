@@ -11,6 +11,7 @@ import { LayoutGrid, Plus } from 'lucide-react'
 import { useToastLift } from '@/components/ui/useToastLift'
 import { pageAt, type PhoneTab, useNavigation } from '@/features/settings/navigation'
 import { cn } from '@/lib/cn'
+import { placeHref, useLastPlaces } from './lastPlaces'
 import { t } from '@/lib/i18n'
 import { LauncherContent } from './Launcher'
 import { pageEntry } from './pageList'
@@ -65,6 +66,8 @@ export function MobileTabBar() {
   const { pathname } = useLocation()
   const tabs = useNavigation().phone_tabs
   const active = activeTab(pathname, tabs)
+  // Each tab opens its section where you were, its list when you are in it (lastPlaces.ts).
+  const places = useLastPlaces((s) => s.places)
 
   const tab = (id: PhoneTab) => {
     const on = active === id
@@ -78,7 +81,7 @@ export function MobileTabBar() {
     }
     const page = pageEntry(id)
     return (
-      <Link key={id} to={page.to} aria-current={on ? 'page' : undefined} title={page.title ?? page.label}
+      <Link key={id} to={placeHref(id, page.to, pathname, places)} aria-current={on ? 'page' : undefined} title={page.title ?? page.label}
         className={cn(TAB, on ? 'text-text [&_svg]:text-accent' : 'text-muted')}>
         <TabLabel icon={page.icon} label={page.short ?? page.label} badge={page.badge} />
       </Link>
