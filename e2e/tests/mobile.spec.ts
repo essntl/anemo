@@ -613,7 +613,7 @@ test('the Island sits in the top bar, at the right where that end is free, and p
   }
 })
 
-test('Home on a phone: the saved layout in one column, same order', async ({ page }) => {
+test('Home on a phone: the saved layout in one column, what matters today first', async ({ page }) => {
   await login(page)
   await useHomeLayout()
   const before = (await (await page.request.get('/api/settings')).json()).home
@@ -624,12 +624,14 @@ test('Home on a phone: the saved layout in one column, same order', async ({ pag
     { id: 'today', w: 1, h: 1, hidden: true, pinned: false, options: {} },
   ]
   try {
-    await page.request.put('/api/settings/home', { data: { layout } })
+    await page.request.put('/api/settings/home', { data: { layout, mobile_layout: [] } })
     await page.goto('/home')
     await expect(page.locator('[data-widget="music"]')).toBeVisible()
     const widgets = page.locator('[data-widget]')
     const ids = await widgets.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget))
-    expect(ids.slice(0, 3)).toEqual(['music', 'tasks', 'focus'])
+    // Until Home is arranged on the phone: the wider screens' widgets (Today stays hidden), the
+    // daily ones first ("Needs you" only shows when something needs you), then the rest in their order.
+    expect(ids.filter((id) => id !== 'needs').slice(0, 5)).toEqual(['daily', 'upcoming', 'music', 'tasks', 'focus'])
     expect(ids).not.toContain('today')
     // One column: every widget starts at the same x and spans the width.
     const boxes = await widgets.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.width)]))
@@ -637,6 +639,78 @@ test('Home on a phone: the saved layout in one column, same order', async ({ pag
     expect(new Set(boxes.map(([, w]) => w)).size).toBe(1)
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   } finally {
+    await page.request.put('/api/settings/home', { data: before })
+  }
+})
+
+test('Home on a phone: one compact header, Needs you as chips, empty widgets folded to a line', async ({ page }) => {
+  await ignoreAppEvents(page)
+  await login(page)
+  await useHomeLayout()
+  const before = (await (await page.request.get('/api/settings')).json()).home
+  // A project of its own, so the counts are this test's: 3 overdue tasks and nothing coming up.
+  const project = await (await page.request.post('/api/projects', { data: { name: `Phone home ${Date.now()}` } })).json() as { id: string }
+  const day = (by: number) => new Date(Date.now() + by * 86_400_000).toLocaleDateString('sv-SE')
+  const tasks: string[] = []
+  // Memory suggestions and the update notice come from elsewhere: as on Artem's phone.
+  await page.route('**/api/memories/summary', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), pending: 9 } })
+  })
+  await page.route('**/api/updates', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), whats_new: { from_commit: 'a1b2c3d', to_commit: 'e4f5a6b', changes: [] } } })
+  })
+  try {
+    for (const by of [-3, -2, -1]) {
+      const task = await (await page.request.post('/api/tasks', { data: { title: `Overdue ${by}`, due_date: day(by), project_id: project.id } })).json() as { id: string }
+      tasks.push(task.id)
+    }
+    await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { projectId: id, view: 'uncategorized' }, version: 0 })), project.id)
+    await page.goto('/home')
+
+    // The greeting and the date are the page's title, in the top bar.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening) · \S/)
+    // Needs you: a chip per kind, each with its own count (no badge that counts rows).
+    const needs = page.getByRole('list', { name: 'Needs you' })
+    await expect(needs.getByRole('link', { name: '3 overdue' })).toHaveAttribute('href', '/tasks')
+    await expect(needs.getByRole('link', { name: '9 memories' })).toBeVisible()
+    await expect(needs.getByRole('link', { name: 'Updated' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Keep showing when there is nothing|Hide when there is nothing/ })).toHaveCount(0)
+    // It comes first and starts right under the top bar.
+    const first = page.locator('[data-widget]').first()
+    await expect(first).toHaveAttribute('data-widget', 'needs')
+    expect((await first.boundingBox())!.y).toBeLessThan(120)
+
+    // Nothing coming up: Upcoming is one line that leads to the calendar.
+    const upcoming = page.locator('[data-widget="upcoming"]')
+    await expect(upcoming.getByRole('link', { name: /Upcoming.*Nothing in the next 7 days/ })).toHaveAttribute('href', '/calendar')
+    expect((await upcoming.boundingBox())!.height).toBeLessThan(60)
+
+    // The daily note: one field; the day is a button by the title that opens the arrows.
+    const daily = page.locator('[data-widget="daily"]')
+    await expect(daily.getByPlaceholder('Add a note…')).toBeVisible()
+    await expect(daily.getByText('Nothing noted yet.', { exact: false })).toHaveCount(0)
+    await expect(daily.getByRole('group', { name: 'Day' })).toHaveCount(0)
+    await daily.getByRole('button', { name: 'Today' }).tap()
+    await expect(daily.getByRole('button', { name: 'Previous day' })).toBeVisible()
+
+    // Editing the layout shows every widget whole again.
+    await page.getByRole('button', { name: 'Edit layout' }).tap()
+    await expect(upcoming.getByText('Nothing in the next 7 days.')).toBeVisible()
+    await expect(upcoming.getByTestId('folded-widget')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Done' }).tap()
+
+    // The tab bar: slim, with New chat as one of the tabs.
+    const bar = page.getByRole('navigation', { name: 'Main' })
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60)
+    await expect(bar.getByRole('link', { name: 'New chat' })).toBeVisible()
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  } finally {
+    await page.evaluate(() => localStorage.removeItem('anemo-project'))
+    for (const id of tasks) await page.request.delete(`/api/tasks/${id}`)
+    await page.request.delete(`/api/projects/${project.id}`)
     await page.request.put('/api/settings/home', { data: before })
   }
 })
