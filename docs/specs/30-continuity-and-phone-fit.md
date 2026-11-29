@@ -78,7 +78,7 @@ How each part moved on `ui/xnav-followup` (#163), read from the code and checked
 | Changing page (rail, tab bar, More, links) | View transition on `.page`: old fades out 90 ms, new rises 6 px in 180 ms. Shell still. | The same, through one `navMotion()` decision for every route; `router.test.ts` fails if a route is drawn outside AppLayout's page column. |
 | Chats → a chat, Docs → a document, Code → a job, Runs → a run, Settings → a section (phone, upright tablet) | Chats → chat cross-faded like another page; within a page (`/code` → `/code/x`) nothing moved, the item cut in. Back: the same. | Push: the item slides in from the right over the list, which moves a third left and dims (280 ms, ease-in-out). Back (button or browser) pops the other way. The phone top bar slides with its page; the tab bar fades. |
 | Another item beside its list (desktop, landscape tablet) | `.swap-in` 140 ms fade of the item area. | Unchanged. |
-| Switches inside a page | Settings sections, chats, documents, Code jobs: `.swap-in`. Tasks List/Board, Code tabs, Calendar views, Files folders: cut. | `.swap-in` on Tasks List/Board and Code Job/Git/plugin tabs; Calendar view, week and month changes fade with `crossFade()` (FullCalendar keeps its state); another Files folder cross-fades its list. |
+| Switches inside a page | Settings sections, chats, documents, Code jobs: `.swap-in`. Tasks List/Board, Code tabs, Calendar views, Files folders: cut. | `.swap-in` on Tasks List/Board and Code Job/Git/plugin tabs; the Calendar's view and date changes run as a view transition of the calendar and its title (below); another Files folder cross-fades its list. |
 | Dialogs | `.sheet`: pop-in from 0.96 (desktop), slide up (phone), out the same. `{x && <Dialog>}` dialogs used `<Lingering>`, except the documents tidy dialog. | Desktop dialogs grow from 0.98. Tidy dialog and the diagram viewer animate out too. |
 | Menus, popovers, selects | `.pop`: fade + scale from 0.96 at the anchor's origin. | Also move 4 px out of the side of their button (`data-side`). |
 | More sheet, sheets with detents, drawers, toasts | Slide/rise in and out (240/150 ms). | Unchanged; durations from the tokens. |
@@ -96,6 +96,23 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
 - **Page transitions.** `app/pageTransition.ts navMotion(from, to, stacked)` returns `fade` (another page), `push`/`pop` (deeper into or back out of the same page below 1024 px; `/c/:id` counts as inside Chats), or `none` (same depth, a filter, or a wide screen where the list stays). `router.tsx` asks React Router for the view transition unless it's `none` or a dialog is open, and a router subscriber writes `html[data-nav]`, so browser Back slides the right way. `html[data-sliding]` exists only while a push/pop runs and gives the page and top bar a background (they have none, and the picture underneath showed through).
 - **Why view transitions and not `motion` for pages:** the shell never re-mounts and the outgoing page needs no extra React tree; the browser snapshots it. Browsers without them simply change page.
 - **Lists.** `components/ui/MotionList.tsx` (`MotionList`, `MotionItem`, `MotionLi`). `popLayout` takes a leaving row out of the flow at once so the others move by transform, never by height. The list is keyed by what it shows when all of it changes (a Files folder, once its data has arrived), so that is one cross-fade, not every row leaving.
+- **Calendar (after Artem's review, 30 Nov).**
+  - **Why it snapped:** the first version faded the new view in after FullCalendar had swapped it (`crossFade`, opacity 0.35 → 1). The old view vanished in the same frame, and the ease-out did most of the fade in two or three frames. It read as a snap at every size, with normal and reduced motion alike.
+  - **Now:** `features/calendar/viewMotion.ts moveCalendar()` makes each change inside one view transition:
+    1. the browser keeps the old view's picture;
+    2. FullCalendar switches;
+    3. the new range's events load (`settled`, 400 ms at most);
+    4. only then is the new picture taken.
+  - **Moves:**
+    - Month → Week → Day zooms in (new 0.98 → 1, old → 1.02, fading), and back zooms out.
+    - ‹ › and Today slide 2 rem from the side the days come from.
+    - Agenda, and a day already shown, cross-fade.
+    - The title's dates cross-fade with the grid; the page, top bar and tab bar hold still.
+  - **Switch control:** the shared `Segmented`, whose highlight slides.
+  - **Reduced motion:** the same transitions, as plain cross-fades.
+  - **Data:** the calendar's due tasks keep the last range while the next loads.
+  - **Tests:** `viewMotion.test.ts` fails if a FullCalendar move skips `moveCalendar`; `e2e/tests/motion.spec.ts` checks in a browser that the animations run.
+  - **Videos and frames:** `C:\Users\drift\xnav-motion\calendar-v2\`.
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.
 - **Not done:** edge swipe-back on touch (a nice-to-have); a shared-element morph for list → detail beyond Plugins; skeleton screens (the existing `DelayedLoading` shows text after a delay); a 4× CPU throttling measurement. Chat messages keep `.msg-in`, music keeps its own `Reorder`.
 

@@ -628,6 +628,45 @@ html[data-nav='pop']::view-transition-old(topbar) { display: block; animation: p
 html[data-nav='pop']:not(.plugin-vt)::view-transition-new(page),
 html[data-nav='pop']::view-transition-new(topbar) { animation: pop-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
 
+/* The calendar changing view or days (features/calendar/viewMotion.ts): only the calendar and
+   its title (the dates) move, as one; the page, the top bar and the tab bar stay as they are. Month → Week
+   → Day zooms in, back zooms out; ‹ › slide the days in from the side they come from. */
+html[data-calendar-motion] .calendar-view { view-transition-name: calendar; }
+html[data-calendar-motion] .calendar-title { view-transition-name: calendar-title; }
+html[data-calendar-motion] .calendar-daylist { view-transition-name: calendar-daylist; }
+html[data-calendar-motion]::view-transition-old(calendar-daylist) { animation: fade-out var(--motion-base) var(--ease-in) both; }
+html[data-calendar-motion]::view-transition-new(calendar-daylist) { animation: fade-in var(--motion-push) var(--ease-out) both; }
+html[data-calendar-motion]::view-transition-old(page),
+html[data-calendar-motion]::view-transition-old(topbar),
+html[data-calendar-motion]::view-transition-old(tabbar) { display: none !important; }
+html[data-calendar-motion]::view-transition-new(page),
+html[data-calendar-motion]::view-transition-new(topbar),
+html[data-calendar-motion]::view-transition-new(tabbar) { animation: none !important; }
+html[data-calendar-motion]::view-transition-group(calendar) { animation-duration: var(--motion-push); animation-timing-function: var(--ease-in-out); }
+html[data-calendar-motion]::view-transition-image-pair(calendar) { overflow: hidden; border-radius: var(--radius-card); }
+html[data-calendar-motion]::view-transition-old(calendar) { animation: fade-out var(--motion-base) var(--ease-in) both; }
+html[data-calendar-motion]::view-transition-new(calendar) { animation: fade-in var(--motion-push) var(--ease-out) both; }
+html[data-calendar-motion='zoom-in']::view-transition-old(calendar) { animation-name: cal-grow-out; }
+html[data-calendar-motion='zoom-in']::view-transition-new(calendar) { animation-name: cal-grow-in; }
+html[data-calendar-motion='zoom-out']::view-transition-old(calendar) { animation-name: cal-shrink-out; }
+html[data-calendar-motion='zoom-out']::view-transition-new(calendar) { animation-name: cal-shrink-in; }
+html[data-calendar-motion='next']::view-transition-old(calendar) { animation-name: cal-left-out; }
+html[data-calendar-motion='next']::view-transition-new(calendar) { animation-name: cal-right-in; }
+html[data-calendar-motion='prev']::view-transition-old(calendar) { animation-name: cal-right-out; }
+html[data-calendar-motion='prev']::view-transition-new(calendar) { animation-name: cal-left-in; }
+/* The dates in the title change with the calendar, at its pace. */
+html[data-calendar-motion]::view-transition-old(calendar-title) { animation: fade-out var(--motion-base) var(--ease-in) both; }
+html[data-calendar-motion]::view-transition-new(calendar-title) { animation: fade-in var(--motion-push) var(--ease-out) both; }
+html[data-calendar-motion]::view-transition-group(calendar-title) { animation-duration: var(--motion-push); }
+@keyframes cal-grow-in { from { opacity: 0; scale: 0.98; } }
+@keyframes cal-grow-out { to { opacity: 0; scale: 1.02; } }
+@keyframes cal-shrink-in { from { opacity: 0; scale: 1.02; } }
+@keyframes cal-shrink-out { to { opacity: 0; scale: 0.98; } }
+@keyframes cal-right-in { from { opacity: 0; translate: 2rem 0; } }
+@keyframes cal-left-in { from { opacity: 0; translate: -2rem 0; } }
+@keyframes cal-left-out { to { opacity: 0; translate: -2rem 0; } }
+@keyframes cal-right-out { to { opacity: 0; translate: 2rem 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   /* Reduced motion means fades only (spec 30 §3): what slides or grows elsewhere fades here. */
   .drawer[data-state='open'], .drawer-right[data-state='open'], .sheet[data-state='open'], .sheet-detents[data-state='open'],
@@ -646,6 +685,9 @@ html[data-nav='pop']::view-transition-new(topbar) { animation: pop-new var(--mot
   html::view-transition-new(page) { animation: fade-in var(--motion-page-in) var(--ease-out) both !important; }
   html::view-transition-old(topbar) { display: none !important; }
   html::view-transition-new(topbar) { animation: none !important; }
+  /* The calendar cross-fades: no zoom, no slide. */
+  html[data-calendar-motion]::view-transition-old(calendar), html[data-calendar-motion]::view-transition-old(calendar-title) { animation: fade-out var(--motion-base) var(--ease-in) both !important; }
+  html[data-calendar-motion]::view-transition-new(calendar), html[data-calendar-motion]::view-transition-new(calendar-title) { animation: fade-in var(--motion-push) var(--ease-out) both !important; }
 }
 
 /* iOS zooms into any text field whose font is smaller than 16px. Unlayered, so it

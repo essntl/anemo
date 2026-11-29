@@ -29,7 +29,6 @@ import { TaskDialog } from '@/features/tasks/components/TaskDialog'
 import { addDays, dayOf, today } from '@/features/tasks/dates'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
-import { crossFade } from '@/lib/motion'
 import { currentLocale, dateLocale, type Locale, msg, t } from '@/lib/i18n'
 import { browserTimeZone, type CalendarEvent, type Occurrence, useChangeOccurrence, useEvent, useOccurrencesIn, useSaveEvent } from './api'
 import { DayList } from './components/DayList'
@@ -44,6 +43,11 @@ import { SyncedEventContent } from './components/SyncedEventContent'
 import { isSynced, onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
 import { type CalendarView, defaultView, PORTRAIT_TABLET_QUERY } from './defaultView'
+import { dateMotion, moveCalendar, viewMotion } from './viewMotion'
+import { Segmented } from '@/components/ui/Segmented'
+import { useQueryClient } from '@tanstack/react-query'
+import { occurrencesQuery } from './api'
+import { tasksDueQuery } from '@/features/tasks/api'
 
 type View = CalendarView
 /** The FullCalendar view behind each choice; a phone has no room for seven time columns. */
@@ -146,7 +150,7 @@ export function CalendarPage() {
     if (!event || shownLink.current === event.id) return
     shownLink.current = event.id
     const day = linkedEventDay(event, today())
-    api()?.gotoDate(day)
+    api()?.gotoDate(day) // motion-ok: a link arrives with the page and opens the event's dialog over it
     setSelected(day)
     setOpen({ kind: 'stored', event })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,17 +167,31 @@ export function CalendarPage() {
     shownLink.current = null
     setParams((p) => { p.delete('event'); return p }, { replace: true })
   }
-  // Another view, week or month: the grid cross-fades where it is (spec 30 §3).
-  const grid = useRef<HTMLDivElement>(null)
+  // Another view, or other days: one view transition (viewMotion.ts). The new view's events
+  // are loaded before its picture is taken, so it arrives drawn with them.
+  const queryClient = useQueryClient()
+  const settled = () => {
+    const shownView = api()?.view
+    if (!shownView) return Promise.resolve()
+    const next = { start: shownView.activeStart.toISOString(), end: shownView.activeEnd.toISOString() }
+    return Promise.all([
+      queryClient.ensureQueryData(occurrencesQuery(next, scope.kind === 'project' ? scope.project.id : null)),
+      queryClient.ensureQueryData(tasksDueQuery(dayOf(shownView.activeStart), dayOf(shownView.activeEnd))),
+    ])
+  }
+  /** Which way a jump to `day` goes, seen from the days shown now. */
+  const towards = (day: Date) => {
+    const shownView = api()?.view
+    return shownView ? dateMotion(day, shownView.currentStart, shownView.currentEnd) : 'fade'
+  }
   const changeView = (next: View) => {
-    setChosen(next)
-    api()?.changeView(FC_VIEW[next][device])
-    crossFade(grid.current)
+    if (next === view) return
+    moveCalendar(viewMotion(view, next), () => { setChosen(next); api()?.changeView(FC_VIEW[next][device]) }, settled)
   }
   // Turning a tablet or resizing the window: the same choice, in the other layout (or the
   // view that suits it, while none was chosen).
   useEffect(() => {
-    api()?.changeView(FC_VIEW[view][device])
+    api()?.changeView(FC_VIEW[view][device]) // motion-ok: the same view in the other layout (a tablet turned); a no-op after a switch
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [device, view])
   // A time grid opens at 7:00 (scrollTime only applies to the first view shown, and a
@@ -260,28 +278,22 @@ export function CalendarPage() {
     saveEvent.mutate({ id: o.event_id, body }, { onError: arg.revert })
   }
 
+  // The shared Segmented: its highlight slides to the chosen view.
   const segmented = (
-    <div className="flex rounded-lg bg-surface-2 p-0.5 max-md:w-full" role="radiogroup" aria-label={t('View')}>
-      {(Object.keys(FC_VIEW) as View[]).map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => changeView(v)}
-          className={cn('relative touch-target h-8 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors max-md:h-9 max-md:flex-1 max-md:px-2',
-            view === v ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
-          {t(VIEW_LABEL[v][device])}
-        </button>
-      ))}
-    </div>
+    <Segmented label={t('View')} value={view} onChange={changeView} className="p-0.5 max-md:w-full"
+      options={(Object.keys(FC_VIEW) as View[]).map((v) => ({ value: v, label: t(VIEW_LABEL[v][device]) }))} />
   )
 
   // On a phone the arrows are slim: with Today they must fit beside the Dynamic Island.
   const ARROW = 'shrink-0 max-md:w-8! md:-mx-1'
-  const previous = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Previous')} onClick={() => { api()?.prev(); crossFade(grid.current) }}><ChevronLeft className="h-4 w-4" /></Button>
-  const next = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Next')} onClick={() => { api()?.next(); crossFade(grid.current) }}><ChevronRight className="h-4 w-4" /></Button>
+  const previous = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Previous')} onClick={() => moveCalendar('prev', () => api()?.prev(), settled)}><ChevronLeft className="h-4 w-4" /></Button>
+  const next = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Next')} onClick={() => moveCalendar('next', () => api()?.next(), settled)}><ChevronRight className="h-4 w-4" /></Button>
   return (
     <div className={cn('flex h-full flex-col px-3 pb-3 pt-2 md:px-6 md:pb-6 md:pt-1', phoneMonth && 'overflow-y-auto pb-24')}>
       {/* The month or week shown is the page's title, with the arrows around it. On a phone the
           title is short and stands alone (what is shown is the line under it) and the arrows sit
           at the right; the view switch and Today are the page's chips, the Trash is in its ⋯. */}
-      <PageHeader title={<span aria-live="polite">{(desktop || !shown ? title : shortTitle(shown, view === 'month', dateLocale() ?? navigator.language)) || t('Calendar')}</span>}
+      <PageHeader title={<span aria-live="polite" className="calendar-title inline-block">{(desktop || !shown ? title : shortTitle(shown, view === 'month', dateLocale() ?? navigator.language)) || t('Calendar')}</span>}
         before={desktop ? previous : undefined} after={desktop ? next : undefined}
         // On a phone "+" floats at the bottom instead.
         primary={desktop && (
@@ -296,7 +308,7 @@ export function CalendarPage() {
             <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
             {/* A pill like the project chip beside it: same height and shape on every screen;
                 on touch its 44 px tap area is invisible (touch-target), not a bigger pill. */}
-            <button type="button" onClick={() => { api()?.today(); setSelected(today()); crossFade(grid.current) }}
+            <button type="button" onClick={() => moveCalendar(towards(new Date()), () => { api()?.today(); setSelected(today()) }, settled)}
               className="relative touch-target flex h-8 shrink-0 items-center rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-border-strong hover:text-text">
               {t('Today')}
             </button>
@@ -311,7 +323,7 @@ export function CalendarPage() {
       {/* Wide screens: a column with a small month, the projects' colours (in All) and the tasks without a date. */}
       {desktop && (
         <aside aria-label={t('Calendar tools')} className="hidden w-60 shrink-0 flex-col gap-3 lg:flex">
-          <MiniMonth shown={shown} today={today()} onPick={(day) => { api()?.gotoDate(day); setSelected(day) }} />
+          <MiniMonth shown={shown} today={today()} onPick={(day) => moveCalendar(towards(new Date(`${day}T00:00`)), () => { api()?.gotoDate(day); setSelected(day) }, settled)} />
           {legend.length > 0 && (
             <section aria-label={t('Projects')} className="rounded-card border border-border bg-card p-3 text-sm shadow-soft">
               <h2 className="pb-1 text-xs font-semibold">{t('Projects')}</h2>
@@ -329,8 +341,9 @@ export function CalendarPage() {
           <UnscheduledTasks tasks={unscheduled} onOpen={(task) => setOpen({ kind: 'task', task })} />
         </aside>
       )}
-      <div ref={grid} className={cn(
-        'min-w-0 rounded-card border border-border bg-card p-2 shadow-soft md:p-3',
+      {/* .calendar-view: what a view switch animates (viewMotion.ts). */}
+      <div className={cn(
+        'calendar-view min-w-0 rounded-card border border-border bg-card p-2 shadow-soft md:p-3',
         // A phone's calendar has the whole width; the month grid sizes itself, the rest fills.
         desktop ? 'min-h-0 flex-1' : 'border-0 bg-transparent p-0 shadow-none',
         !desktop && !phoneMonth && 'min-h-0 flex-1',
@@ -385,7 +398,8 @@ export function CalendarPage() {
         />
       </div>
       </div>
-      {phoneMonth && <DayList day={selected} entries={entries} onOpen={openEntry} />}
+      {/* A phone's month lists the chosen day's entries under it; it comes and goes with the month (viewMotion.ts). */}
+      {phoneMonth && <div className="calendar-daylist"><DayList day={selected} entries={entries} onOpen={openEntry} /></div>}
 
       {/* Phones: "+" where the thumb is. */}
       {!desktop && (

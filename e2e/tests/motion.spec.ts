@@ -87,3 +87,54 @@ test('going to another page cross-fades; changing a tab on the same page does no
   await expect(page).toHaveURL(/view=board/)
   expect(await transitions()).toBe(before + 1)
 })
+
+/*
+ * The Calendar's view switch (Artem's review of #164): it used to cut from one view to the
+ * next. Each change now runs as a view transition of the calendar and its title, zooming
+ * between Month, Week and Day and sliding for ‹ ›; with reduced motion it still fades.
+ */
+async function calendarAnimations(page: import('@playwright/test').Page, act: () => Promise<void>): Promise<string[]> {
+  const seen = page.evaluate(() => new Promise<string[]>((done) => {
+    const names = new Set<string>()
+    const t0 = performance.now()
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const pseudo = (a.effect as KeyframeEffect | null)?.pseudoElement
+        if (pseudo?.includes('(calendar')) names.add(`${pseudo} ${(a as CSSAnimation).animationName}`)
+      }
+      if (performance.now() - t0 < 1500) requestAnimationFrame(tick)
+      else done([...names].sort())
+    }
+    requestAnimationFrame(tick)
+  }))
+  await act()
+  return seen
+}
+
+for (const reduced of [false, true]) {
+  test(`calendar: switching views and days animates${reduced ? ' (reduced motion: a fade)' : ''}`, async ({ page }) => {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
+    await login(page)
+    await page.goto('/calendar')
+    const views = page.getByRole('radiogroup', { name: 'View' })
+    const radio = (name: string) => views.getByRole('radio', { name, exact: true })
+    if ((await radio('Month').getAttribute('aria-checked')) !== 'true') {
+      await radio('Month').click()
+      await expect(radio('Month')).toHaveAttribute('aria-checked', 'true')
+    }
+    const toWeek = await calendarAnimations(page, () => radio('Week').click())
+    const toMonth = await calendarAnimations(page, () => radio('Month').click())
+    const next = await calendarAnimations(page, () => page.getByRole('button', { name: 'Next', exact: true }).click())
+    if (reduced) {
+      for (const seen of [toWeek, toMonth, next]) {
+        expect(seen).toEqual(expect.arrayContaining(['::view-transition-new(calendar) fade-in', '::view-transition-old(calendar) fade-out']))
+      }
+    } else {
+      expect(toWeek).toEqual(expect.arrayContaining(['::view-transition-new(calendar) cal-grow-in', '::view-transition-old(calendar) cal-grow-out']))
+      expect(toMonth).toEqual(expect.arrayContaining(['::view-transition-new(calendar) cal-shrink-in', '::view-transition-old(calendar) cal-shrink-out']))
+      expect(next).toEqual(expect.arrayContaining(['::view-transition-new(calendar) cal-right-in', '::view-transition-old(calendar) cal-left-out']))
+    }
+    // The dates in the title change with the calendar.
+    expect(toWeek).toEqual(expect.arrayContaining(['::view-transition-new(calendar-title) fade-in']))
+  })
+}
