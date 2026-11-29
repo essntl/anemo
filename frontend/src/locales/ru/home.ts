@@ -114,5 +114,15 @@ const messages: Messages = {
   "{n} open | {n} open": "{n} открытая | {n} открытые | {n} открытых",
   "{name}, {w} by {h}, at column {x}, row {y}. Arrow keys move it, Shift and arrows resize it.": "{name}, {w} на {h}, в столбце {x}, строке {y}. Стрелки перемещают его, Shift со стрелками меняет размер.",
   "Drag a widget anywhere on the grid and its corner to resize it; widgets in the way move down. With the keyboard, focus a widget and use the arrow keys to move it by a cell, Shift and the arrows to resize it. Phones keep their own layout.": "Перетаскивайте виджет куда угодно на сетке, а его угол – чтобы изменить размер; виджеты на пути сдвигаются вниз. С клавиатуры: перейдите на виджет и перемещайте его стрелками на одну клетку, а с Shift меняйте размер. У телефонов свой макет.",
+  "{n} to approve": "подтвердить: {n}",
+  "{n} question | {n} questions": "{n} вопрос | {n} вопроса | {n} вопросов",
+  "{n} to review": "проверить: {n}",
+  "{n} failed": "сбоев: {n}",
+  "{n} overdue": "просрочено: {n}",
+  "{n} memory | {n} memories": "{n} воспоминание | {n} воспоминания | {n} воспоминаний",
+  "Updated": "Обновлено",
+  "Update available": "Есть обновление",
+  "Add a note…": "Добавить заметку…",
+  "Other days": "Другие дни",
 }
 export default messages

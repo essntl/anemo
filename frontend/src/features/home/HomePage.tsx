@@ -5,8 +5,10 @@
  * project switcher.
  *
  * From `md` up the page has no title in the top bar (the greeting is its heading) and
- * the layout button sits on the greeting's line. A phone keeps "Home" in the bar, where
- * the project switcher hangs under it, with the button beside it.
+ * the layout button sits on the greeting's line. A phone has one compact header: the
+ * greeting and the date are the title in the top bar ("Good morning · Sun, Nov 29"), the
+ * project switcher hangs under it and the layout button sits beside it, so the widgets
+ * start right under the bar.
  */
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useNow } from '@/hooks/useNow'
@@ -70,8 +72,8 @@ export function HomePage() {
   // Settings > Appearance > Full width (or this page's own button): the free grid.
   const fullWidth = useFullWidth('home')
   const off = (w: WidgetLayout) => !!w.hidden || !available(w)
-  // "Needs you" hides itself while empty (unless pinned).
-  const showsNow = (item: WidgetLayout) => item.id !== 'needs' || !!item.pinned || (needs.ready && needs.rows.length > 0)
+  // "Needs you" hides itself while empty (unless pinned; a phone always hides it then).
+  const showsNow = (item: WidgetLayout) => item.id !== 'needs' || (!phone && !!item.pinned) || (needs.ready && needs.rows.length > 0)
   const gridPlacesOf = (l: WidgetLayout[]) => placesOf(l, off, (w) => !showsNow(w))
 
   const actions: GridActions = {
@@ -104,27 +106,25 @@ export function HomePage() {
       return ui ? <PluginHomeWidget ui={ui} item={item} /> : null
     }
     switch (item.id) {
-      case 'focus': return <FocusWidget item={item} />
+      case 'focus': return <FocusWidget item={item} phone={phone} />
       case 'music': return <MusicWidget item={item} />
       case 'today': return <TodayWidget item={item} />
-      case 'daily': return <DailyNoteWidget item={item} />
+      case 'daily': return <DailyNoteWidget item={item} phone={phone} />
       case 'tasks': return <TasksWidget item={item} />
       case 'week': return <WeekWidget item={item} />
       case 'documents': return <DocumentsWidget item={item} />
       case 'ask': return <AskWidget />
       case 'upcoming': return <UpcomingWidget item={item} />
-      case 'needs': return <NeedsYouWidget item={item} onPin={(pinned) => update((l) => patchWidget(l, 'needs', { pinned }))} />
+      case 'needs': return <NeedsYouWidget item={item} phone={phone} onPin={(pinned) => update((l) => patchWidget(l, 'needs', { pinned }))} />
       case 'board': return <TaskBoardWidget item={item} onOptions={(options) => update((l) => patchWidget(l, 'board', { options }))} />
       case 'briefing':
         return <BriefingWidget item={item} onChoose={(id) => update((l) => patchWidget(l, 'briefing', { options: { ...item.options, automation_id: id } }))} />
     }
   }
 
-  // Without a title in the top bar, the greeting is the page's main heading.
-  const Greeting = phone ? 'h2' : 'h1'
   const tools = editing ? (
     <div className="flex items-center gap-1.5">
-      <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => update(() => resetLayout(plugins.widgets))}>{t('Reset layout')}</Button>
+      <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => update(() => resetLayout(plugins.widgets, phone))}>{t('Reset layout')}</Button>
       <Button size="sm" variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => setEditing(false)}>{t('Done')}</Button>
     </div>
   ) : (
@@ -137,19 +137,23 @@ export function HomePage() {
   )
 
   return (
-    <div className={cn('mx-auto p-4 md:px-8 md:pb-8 md:pt-2', fullWidth ? 'max-w-none' : 'max-w-6xl')}>
-      {phone && <PageHeader title={t('Home')}>{tools}</PageHeader>}
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <Greeting className="text-[26px] font-bold leading-tight tracking-tight md:text-[30px]">
-            {greeting(now.getHours())}<span className="text-accent">.</span>
-          </Greeting>
-          <span className="text-[13px] text-muted md:text-sm">
-            {now.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
-          </span>
+    <div className={cn('mx-auto px-4 pb-4 pt-1 md:px-8 md:pb-8 md:pt-2', fullWidth ? 'max-w-none' : 'max-w-6xl')}>
+      {phone ? (
+        <PageHeader title={`${greeting(now.getHours())} · ${now.toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}`}>{tools}</PageHeader>
+      ) : (
+        // Without a title in the top bar, the greeting is the page's main heading.
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-[30px]">
+              {greeting(now.getHours())}<span className="text-accent">.</span>
+            </h1>
+            <span className="text-[13px] text-muted md:text-sm">
+              {now.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
+            </span>
+          </div>
+          <div className="shrink-0">{tools}</div>
         </div>
-        {!phone && <div className="shrink-0">{tools}</div>}
-      </div>
+      )}
 
       {editing && (
         <p className="mb-3 text-[13px] text-muted">
@@ -167,8 +171,7 @@ export function HomePage() {
       )}
       {ready && !fullWidth && (
         <WidgetGrid layout={layout} editing={editing} actions={actions} render={render}
-          available={available} nameOf={nameOf}
-          shown={(item) => item.id !== 'needs' || !!item.pinned || (needs.ready && needs.rows.length > 0)} />
+          available={available} nameOf={nameOf} shown={showsNow} />
       )}
     </div>
   )

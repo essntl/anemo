@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Reorder, useDragControls } from 'motion/react'
-import { Check, ChevronLeft, ChevronRight, GripVertical, NotebookPen, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, NotebookPen, X } from 'lucide-react'
 import { useCurrentProject } from '@/app/projectStore'
 import { useToday } from '@/hooks/useNow'
 import { cn } from '@/lib/cn'
@@ -19,8 +19,12 @@ const ROW_PX = 36
  * be ticked off, edited in place, dragged (or moved with the arrow keys on their grip)
  * and deleted. The arrows step through earlier days. Kept as the document
  * documents/daily/<date>.md (in a project's folder when a project is chosen).
+ *
+ * On a phone it is one "Add a note…" line under the title: the day is a small button
+ * beside the title that opens the arrows, and there is no empty-state sentence under
+ * the field.
  */
-export function DailyNoteWidget({ item }: { item: WidgetLayout }) {
+export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; phone?: boolean }) {
   const qc = useQueryClient()
   const project = useCurrentProject()
   const projectId = project?.id ?? null
@@ -30,6 +34,9 @@ export function DailyNoteWidget({ item }: { item: WidgetLayout }) {
   const today = note?.today
   const shownDay = note?.date
   const isToday = day === 'today' || (!!today && shownDay === today)
+  // Phones: the arrows show once the day beside the title is tapped.
+  const [daysOpen, setDaysOpen] = useState(false)
+  const dayLabel = !shownDay ? ' ' : isToday ? t('Today, {day}', { day: shortDay(shownDay) }) : shortDay(shownDay)
 
   // A new day (at midnight, or the next morning): "today" is another note.
   const localDay = useToday()
@@ -51,12 +58,21 @@ export function DailyNoteWidget({ item }: { item: WidgetLayout }) {
   const rows = ROWS[item.h] + (item.h === 1 ? 0 : 1)
   return (
     <>
-      <WidgetHeader title={t('Daily note')} icon={<NotebookPen />} to={doc ? `/documents/${doc.id}` : '/documents'} />
+      <WidgetHeader title={t('Daily note')} icon={<NotebookPen />} to={doc ? `/documents/${doc.id}` : '/documents'}>
+        {phone && (
+          <button type="button" aria-expanded={daysOpen} onClick={() => setDaysOpen((x) => !x)} title={t('Other days')}
+            className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted hover:bg-surface-hover hover:text-text">
+            {/* The date is in the page's title already. */}
+            {isToday ? t('Today') : dayLabel}
+            <ChevronDown className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', daysOpen && 'rotate-180')} aria-hidden />
+          </button>
+        )}
+      </WidgetHeader>
       <div className="flex min-h-0 flex-1 flex-col px-2 pb-3">
-        <div className="mb-1.5 flex items-center gap-1 px-2" role="group" aria-label={t('Day')}>
+        {(!phone || daysOpen) && <div className="mb-1.5 flex items-center gap-1 px-2" role="group" aria-label={t('Day')}>
           <NavButton label={t('Previous day')} disabled={!ready} onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" /></NavButton>
           <span className="min-w-0 flex-1 truncate text-center text-[12.5px] font-medium text-muted" aria-live="polite" data-testid="daily-note-day">
-            {!shownDay ? ' ' : isToday ? t('Today, {day}', { day: shortDay(shownDay) }) : shortDay(shownDay)}
+            {dayLabel}
           </span>
           {!isToday && (
             <button type="button" onClick={() => setDay('today')}
@@ -65,14 +81,14 @@ export function DailyNoteWidget({ item }: { item: WidgetLayout }) {
             </button>
           )}
           <NavButton label={t('Next day')} disabled={!ready || isToday} onClick={() => go(1)}><ChevronRight className="h-4 w-4" /></NavButton>
-        </div>
+        </div>}
         <div className="px-2">
-          <QuickAdd placeholder={isToday ? t('Add a note for today') : t('Add a note for this day')}
+          <QuickAdd placeholder={phone ? t('Add a note…') : isToday ? t('Add a note for today') : t('Add a note for this day')}
             onAdd={(text) => note && apply(addNote(text, note.heading))} busy={!ready} />
         </div>
         {isError && <p className="px-2 py-2 text-[13px] text-error">{t('The note could not be loaded.')}</p>}
         {error && <p role="alert" className="px-2 py-1 text-[12.5px] text-error">{t('Not saved: {error}', { error })}</p>}
-        {ready && notes.length === 0 && (
+        {ready && notes.length === 0 && !phone && (
           <p className="px-2 py-3 text-center text-[13px] text-muted">
             {isToday ? t('Nothing noted yet. Jot down what must not slip today.') : t('No notes on this day.')}
           </p>

@@ -9,6 +9,7 @@ import { useOccurrencesIn } from '@/features/calendar/api'
 import { useTasks } from '@/features/tasks/api'
 import { addDays, dayOf, formatDay } from '@/features/tasks/dates'
 import { dayRange, timeOf } from '../dates'
+import { useEmptyNote } from '../emptyWidget'
 import type { WidgetLayout } from '../layout'
 import { ROWS } from './rows'
 import { MoreLink, WidgetHeader } from './parts'
@@ -38,6 +39,9 @@ export function UpcomingWidget({ item }: { item: WidgetLayout }) {
     return out.filter((i) => i.day >= today && i.day <= last).sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time))
   }, [events.data, tasks.data, scope, today])
 
+  const empty = events.isSuccess && tasks.isSuccess && items.length === 0
+  // A phone folds it to one line while there is nothing.
+  useEmptyNote(empty ? t('Nothing in the next 7 days.') : null)
   const rows = ROWS[item.h] + 1
   const shown = items.slice(0, rows)
   const wide = item.w > 1
@@ -46,7 +50,7 @@ export function UpcomingWidget({ item }: { item: WidgetLayout }) {
     <>
       <WidgetHeader title={t('Upcoming')} icon={<CalendarClock />} to="/calendar" />
       <div className="flex-1 px-2 pb-3">
-        {events.isSuccess && tasks.isSuccess && items.length === 0 && (
+        {empty && (
           <p className="px-2 py-2 text-[13px] text-muted">{t('Nothing in the next 7 days.')}</p>
         )}
         <div className={cn(wide && 'grid grid-cols-2 gap-x-3')}>
