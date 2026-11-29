@@ -447,7 +447,7 @@ function Conversation() {
           clipped in here; otherwise it lands on the page under the chat and makes it scroll. */}
       <ReportActivity stream={stream} running={Boolean(activeRunId) && !paused && !question} />
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-3 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-3xl')}>
+        <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-3 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-chat')}>
           {conversation.data?.branched_from_id && (
             <Link to={`/c/${conversation.data.branched_from_id}`}
               className="flex items-center gap-1.5 self-center rounded-full bg-surface-2 px-3 py-1 text-xs text-muted hover:text-text">
@@ -462,7 +462,7 @@ function Conversation() {
         </div>
       </div>
 
-      <div className={cn('mx-auto w-full px-3 pb-2 md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-3xl')}>
+      <div className={cn('mx-auto w-full px-3 pb-2 md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-chat')}>
         {actionError && <p className="mb-2 text-center text-sm text-error">{errorMessage(actionError)}</p>}
         {warning && !activeRunId && <p className="mb-2 text-center text-xs text-muted">{warning}</p>}
         {/* What the agent waits for stays in sight here, whatever the chat is scrolled to. */}

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Loader2, MessageSquare, Timer } from 'lucide-react'
 import { api, errorMessage, unwrap } from '@/api/client'
 import { inScope, useScope } from '@/app/projectStore'
+import { usePageColumn } from '@/components/ui/topBarSlots'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { type Mode, ModeSwitch, PermissionChip } from '@/features/agents/components/ModeSwitch'
 import { useSlashSkills } from '@/features/profiles/api'
@@ -160,20 +161,25 @@ export function NewChatPage() {
   }
 
   const needsSetup = setup.data && !setup.data.has_chat_default
+  // The top bar lines the title up with the chat column.
+  usePageColumn('chat')
 
   return (
     // Phones: the heading and the starters scroll, the message box stays at the bottom
     // within thumb reach. From `md` up: the box sits under the heading, the starters under it.
     <div className="flex h-full flex-col px-2 pb-2 md:items-center md:overflow-y-auto md:px-6 md:pb-8">
-      <PageHeader title={t('New chat')}>
-        <button type="button" aria-pressed={temporary} aria-label={t('Temporary chat')} onClick={() => setTemporary(!temporary)}
-          title={t('Temporary chat: deleted 5 minutes after the last message')}
-          className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors pointer-coarse:h-10 pointer-coarse:w-10',
-            temporary ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
-          <Timer className="h-4 w-4" />
-        </button>
-      </PageHeader>
-      <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col md:flex-none md:pt-[9vh]">
+      {/* The project chip is the page's only filter, over the chat column. */}
+      <PageHeader title={t('New chat')}
+        primary={
+          <button type="button" aria-pressed={temporary} aria-label={t('Temporary chat')} onClick={() => setTemporary(!temporary)}
+            title={t('Temporary chat: deleted 5 minutes after the last message')}
+            className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors pointer-coarse:h-10 pointer-coarse:w-10',
+              temporary ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text')}>
+            <Timer className="h-4 w-4" />
+          </button>
+        }
+        chipsClassName="flex w-full max-w-chat flex-wrap items-center gap-2 px-2 pt-2 md:px-1 md:pt-0" />
+      <div className="flex min-h-0 w-full max-w-chat flex-1 flex-col md:flex-none md:pt-[9vh]">
         <div className="px-2 pt-3 md:mb-4 md:px-1 md:pt-0">
           <h2 className="text-2xl font-bold leading-tight tracking-tight md:text-2xl">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
           {temporary && (

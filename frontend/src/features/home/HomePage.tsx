@@ -11,7 +11,8 @@
  * and your avatar (a menu: Edit layout, Profile, Settings), so the widgets start right
  * under the bar (spec 28 §3).
  */
-import { PageHeader } from '@/components/ui/PageHeader'
+import { PageBody } from '@/components/ui/PageBody'
+import { PageChips, PageHeader } from '@/components/ui/PageHeader'
 import { useNow } from '@/hooks/useNow'
 import { Bell, Check, LayoutGrid, RotateCcw, Settings, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
@@ -23,10 +24,8 @@ import { useShortcut } from '@/hooks/useShortcut'
 import { dateLocale, t } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { FullWidthToggle } from '@/features/appearance/fullWidth'
-import { useFullWidth } from '@/features/appearance/useFullWidth'
+import { useFullWidth, useFullWidthAction } from '@/features/appearance/useFullWidth'
 import { useOffPages } from '@/features/settings/navigation'
-import { cn } from '@/lib/cn'
 import { FreeGrid, type FreeGridActions } from './FreeGrid'
 import { firstFree, moveTo, placesOf, toFullGrid, withPlaces } from './gridPlaces'
 import { isPluginWidget, moveWidget, patchWidget, resetLayout, resizeWidget, spanLimits, widgetAvailable, type WidgetId, type WidgetLayout, widgetName } from './layout'
@@ -98,6 +97,7 @@ export function HomePage() {
   const now = new Date(useNow())
   // Settings > Appearance > Full width (or this page's own button): the free grid.
   const fullWidth = useFullWidth('home')
+  const fullWidthAction = useFullWidthAction('home')
   const off = (w: WidgetLayout) => !!w.hidden || !available(w)
   const todayShown = layout.some((w) => w.id === 'today' && !off(w))
   // "Needs you" hides itself while empty (unless pinned; a phone always hides it then).
@@ -162,15 +162,16 @@ export function HomePage() {
     <PhoneHeaderButtons onEdit={() => setEditing(true)} />
   ) : (
     <div className="flex items-center gap-1">
-      <FullWidthToggle page="home" />
       <Button size="icon" variant="ghost" aria-label={t('Edit layout')} title={t('Edit layout (E)')} onClick={() => setEditing(true)}>
         <LayoutGrid className="h-4 w-4" />
       </Button>
+      {fullWidthAction && <ActionMenu label={t('Page actions')} actions={[fullWidthAction]} />}
     </div>
   )
 
   return (
-    <div className={cn('mx-auto px-4 pb-4 pt-1 md:px-8 md:pb-8 md:pt-2', fullWidth ? 'max-w-none' : 'max-w-6xl')}>
+    // The widgets are in the content column (two of them side by side from `md`), or the free grid at full width.
+    <PageBody full={fullWidth}>
       {phone ? (
         <PageHeader title={`${greeting(now.getHours())} · ${now.toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}`}>{tools}</PageHeader>
       ) : (
@@ -187,6 +188,8 @@ export function HomePage() {
           <div className="shrink-0">{tools}</div>
         </div>
       )}
+      {/* The project chip (a phone's <PageHeader> has it already). */}
+      {!phone && <PageChips />}
 
       {editing && (
         <p className="mb-3 text-sm text-muted">
@@ -206,6 +209,6 @@ export function HomePage() {
         <WidgetGrid layout={layout} editing={editing} actions={actions} render={render}
           available={available} nameOf={nameOf} shown={showsNow} />
       )}
-    </div>
+    </PageBody>
   )
 }
