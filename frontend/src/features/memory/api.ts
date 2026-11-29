@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { msg } from '@/lib/i18n'
 import { settingsKey } from '@/features/settings/api'
@@ -21,6 +21,8 @@ export const KIND_LABELS: Record<MemoryKind, string> = {
 export function useMemories(status: MemoryStatus, q: string) {
   return useQuery({
     queryKey: [...memoriesKey, 'list', status, q],
+    // The last list stays while another one loads: no blank frame (spec 30 §3).
+    placeholderData: keepPreviousData,
     queryFn: async () =>
       unwrap(await api.GET('/api/memories', { params: { query: { status, ...(q ? { q } : {}) } } })),
   })

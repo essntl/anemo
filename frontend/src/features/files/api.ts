@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, type Schemas, unwrap } from '@/api/client'
 import { t } from '@/lib/i18n'
 import { failureSummary, type UploadItem, type UploadProgress, type UploadResult, uploadAll } from './upload'
@@ -14,6 +14,8 @@ export const contentKey = (path: string) => ['files', 'content', path] as const
 export function useFolder(path: string) {
   return useQuery({
     queryKey: folderKey(path),
+    // The last list stays while another one loads: no blank frame (spec 30 §3).
+    placeholderData: keepPreviousData,
     queryFn: async () => unwrap(await api.GET('/api/files', { params: { query: { path } } })),
   })
 }

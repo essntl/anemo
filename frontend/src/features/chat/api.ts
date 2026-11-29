@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { type AllSettings, settingsKey, useSettings } from '@/features/settings/api'
 
@@ -49,6 +49,8 @@ export function useConversations(q: string, filters: ChatFilters = {}, enabled =
   const query = listQuery(q, filters)
   return useQuery({
     queryKey: [...conversationsKey, query],
+    // The last list stays while another one loads: no blank frame (spec 30 §3).
+    placeholderData: keepPreviousData,
     enabled,
     queryFn: async () => unwrap(await api.GET('/api/conversations', { params: { query } })),
   })
