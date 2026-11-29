@@ -124,5 +124,8 @@ const messages: Messages = {
   "Update available": "Есть обновление",
   "Add a note…": "Добавить заметку…",
   "Other days": "Другие дни",
+  "Actions for “{text}”": "Действия для «{text}»",
+  "Nothing queued": "Очередь пуста",
+  "Nothing coming up after today.": "После сегодняшнего дня ничего не запланировано.",
 }
 export default messages

@@ -72,6 +72,7 @@ export function HomePage() {
   // Settings > Appearance > Full width (or this page's own button): the free grid.
   const fullWidth = useFullWidth('home')
   const off = (w: WidgetLayout) => !!w.hidden || !available(w)
+  const todayShown = layout.some((w) => w.id === 'today' && !off(w))
   // "Needs you" hides itself while empty (unless pinned; a phone always hides it then).
   const showsNow = (item: WidgetLayout) => item.id !== 'needs' || (!phone && !!item.pinned) || (needs.ready && needs.rows.length > 0)
   const gridPlacesOf = (l: WidgetLayout[]) => placesOf(l, off, (w) => !showsNow(w))
@@ -114,7 +115,8 @@ export function HomePage() {
       case 'week': return <WeekWidget item={item} />
       case 'documents': return <DocumentsWidget item={item} />
       case 'ask': return <AskWidget />
-      case 'upcoming': return <UpcomingWidget item={item} />
+      // Upcoming starts tomorrow while Today (which lists today) is shown; see upcoming.ts.
+      case 'upcoming': return <UpcomingWidget item={item} afterToday={todayShown} />
       case 'needs': return <NeedsYouWidget item={item} phone={phone} onPin={(pinned) => update((l) => patchWidget(l, 'needs', { pinned }))} />
       case 'board': return <TaskBoardWidget item={item} onOptions={(options) => update((l) => patchWidget(l, 'board', { options }))} />
       case 'briefing':
