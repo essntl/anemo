@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
 import { errorMessage } from '@/api/client'
-import { MenuButton, NewChatButton } from '@/app/mobileNav'
+import { NewChatButton } from '@/app/mobileNav'
 import { useRecordRecent } from '@/app/recentStore'
 import { fixRequest } from '@/components/diagrams/context'
 import { ActionMenu } from '@/components/ui/ActionMenu'
@@ -16,6 +16,7 @@ import { FullWidthToggle } from '@/features/appearance/fullWidth'
 import { useFullWidth } from '@/features/appearance/useFullWidth'
 import { useBrowserStatus } from '@/features/browser/api'
 import { BrowserView } from '@/features/browser/BrowserView'
+import { useBackLink } from '@/hooks/historyTrail'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { ApprovalDock } from '@/features/agents/components/ApprovalCard'
 import { RunActivity, RunPanel } from '@/features/agents/components/RunActivity'
@@ -274,6 +275,8 @@ function Conversation() {
 
   // Phones while the Dynamic Island shows: the header takes two rows (see below).
   const stacked = island && !desktop
+  // Back: to the page of the app the chat was opened from (not a new chat's empty page), else to Chats.
+  const back = useBackLink((address) => address !== '/')
   const title = (
     // Beside the Island (desktop) the title stops short of it, in the middle of the header.
     <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold',
@@ -416,10 +419,10 @@ function Conversation() {
     <div className="swap-in flex h-full min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border">
         <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
-          <MenuButton />
-          {/* A tablet upright has no Chats panel beside the chat: back to the list (spec 28 §4). */}
-          <Link to="/chats" aria-label={t('All chats')} title={t('All chats')}
-            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:max-lg:flex">
+          {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list
+              (spec 28 §3, §4), or to the page of the app it was opened from. */}
+          <Link to="/chats" onClick={back} aria-label={t('Back')} title={t('Back')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:h-10 md:w-10 lg:hidden">
             <ChevronLeft className="h-5 w-5" />
           </Link>
           {!stacked && title}

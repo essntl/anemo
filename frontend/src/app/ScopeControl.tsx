@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { useNavigate } from 'react-router'
-import { Check, ChevronDown, ChevronsUpDown, CircleDashed, Layers, Settings2 } from 'lucide-react'
+import { Check, ChevronDown, CircleDashed, Layers, Settings2 } from 'lucide-react'
 import { useProjects } from '@/features/tasks/api'
 import { cn } from '@/lib/cn'
 import { useProjectStore, useScope } from './projectStore'
@@ -32,20 +32,13 @@ function Choice({ checked, mark, label, hint, onSelect }: {
 /**
  * What a page shows, as one button that names it and opens the choices: All projects
  * (the default), Uncategorized (only what is in no project), or one project. Each page
- * keeps its own choice (projectStore); `page` picks another page's than the current one.
- *
- * `chip` is the small pill next to a page's title in the top bar. `field` is the
- * full-width button at the top of the phone menu (which lists the chats: `page="chats"`).
+ * keeps its own choice (projectStore).
+ * It is the small pill next to a page's title in the top bar.
  */
-export function ScopeControl({ variant = 'chip', page, className, onNavigate }: {
-  variant?: 'field' | 'chip'
-  page?: string
-  className?: string
-  onNavigate?: () => void
-}) {
+export function ScopeControl({ className }: { className?: string }) {
   const navigate = useNavigate()
   const projects = useProjects()
-  const scope = useScope(page)
+  const scope = useScope()
   const setProjectId = useProjectStore((s) => s.setProjectId)
   const setView = useProjectStore((s) => s.setView)
   const [open, setOpen] = useState(false)
@@ -62,18 +55,9 @@ export function ScopeControl({ variant = 'chip', page, className, onNavigate }: 
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
+      {/* A pill as tall as a small button; the area that takes a tap reaches a little past it on touch screens.
+          On a phone the title needs the room: the pill is its mark alone (the name is in its label). */}
       <Popover.Trigger asChild>
-        {variant === 'field' ? (
-          <button type="button" aria-label={t('Showing {what}', { what: label })} title={t('Choose what is shown: what is in no project, everything, or one project')}
-            className={cn('flex h-9 w-full shrink-0 items-center gap-2.5 rounded-control border border-border bg-surface-2 px-2.5 text-left text-base font-medium',
-              'hover:border-border-strong pointer-coarse:h-11 pointer-coarse:text-lg', className)}>
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-muted [&>svg]:h-4 [&>svg]:w-4">{mark}</span>
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-subtle" />
-          </button>
-        ) : (
-          // A pill as tall as a small button; the area that takes a tap reaches a little past it on touch screens.
-          // On a phone the title needs the room: the pill is its mark alone (the name is in its label).
           <button type="button" aria-label={t('Showing {what}', { what: label })} title={t('Choose what is shown: what is in no project, everything, or one project')}
             className={cn('relative flex h-7 min-w-0 max-w-48 items-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium text-muted transition-colors max-md:shrink-0 md:shrink',
               'hover:border-border-strong hover:text-text pointer-coarse:before:absolute pointer-coarse:before:-inset-2',
@@ -82,25 +66,23 @@ export function ScopeControl({ variant = 'chip', page, className, onNavigate }: 
             <span className="min-w-0 truncate max-md:hidden">{label}</span>
             <ChevronDown className={cn('h-3 w-3 shrink-0 transition-transform', open && 'rotate-180')} />
           </button>
-        )}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="start" sideOffset={6} collisionPadding={12}
-          className={cn('pop z-50 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float',
-            variant === 'field' ? 'w-[var(--radix-popover-trigger-width)] min-w-56' : 'w-64')}>
+          className="pop z-50 max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float">
           <div role="menu" aria-label={t('Show')}>
             <Choice checked={scope.kind === 'all'} mark={<Layers />} label={t('All projects')} hint={t('Everything')}
-              onSelect={() => choose(() => setView('all', page))} />
+              onSelect={() => choose(() => setView('all'))} />
             <Choice checked={scope.kind === 'uncategorized'} mark={<CircleDashed />} label={t('Uncategorized')} hint={t('In no project')}
-              onSelect={() => choose(() => setView('uncategorized', page))} />
+              onSelect={() => choose(() => setView('uncategorized'))} />
             <div aria-hidden className={SEPARATOR} />
             {active.length > 0 && <div aria-hidden className="px-2.5 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Projects')}</div>}
             {active.map((p) => (
               <Choice key={p.id} checked={p.id === current?.id} mark={<span className={DOT} style={{ backgroundColor: p.color }} />} label={p.name}
-                onSelect={() => choose(() => setProjectId(p.id, page))} />
+                onSelect={() => choose(() => setProjectId(p.id))} />
             ))}
             <button type="button" role="menuitem" className={cn(ITEM, 'text-muted hover:text-text')}
-              onClick={() => { setOpen(false); onNavigate?.(); void navigate('/projects') }}>
+              onClick={() => { setOpen(false); void navigate('/projects') }}>
               <Settings2 className="h-4 w-4 shrink-0" />
               {active.length ? t('Manage projects…') : t('Create a project…')}
             </button>

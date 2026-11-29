@@ -1,4 +1,4 @@
-import { dayLabel, formatAge, formatAgo, formatCost, formatCount, formatDateTime, formatDuration, formatWhen } from './format'
+import { dayLabel, formatAge, formatAgo, formatCost, formatCount, formatDateTime, formatDuration, formatListTime, formatWhen } from './format'
 
 describe('formatters', () => {
   it('says how long ago a time was', () => {
@@ -76,5 +76,14 @@ describe('formatters', () => {
     expect(formatWhen(new Date(2026, 8, 30, 9, 5).toISOString(), now)).not.toMatch(/Yesterday|Sep/)
     expect(formatWhen(new Date(2026, 8, 29, 9, 5).toISOString(), now)).toMatch(/^Yesterday /)
     expect(formatWhen(new Date(2025, 0, 2, 9, 5).toISOString(), now)).toMatch(/2025/)
+  })
+
+  it('formatListTime: the time today and yesterday, the weekday this week, else the date', () => {
+    const now = new Date(2026, 10, 29, 15, 0) // a Sunday
+    expect(formatListTime(new Date(2026, 10, 29, 9, 5).toISOString(), now)).toMatch(/^0?9:05/)
+    expect(formatListTime(new Date(2026, 10, 28, 22, 10).toISOString(), now)).toMatch(/22:10|10:10/)
+    expect(formatListTime(new Date(2026, 10, 27, 9, 5).toISOString(), now)).toBe('Fri')
+    expect(formatListTime(new Date(2026, 10, 2, 9, 5).toISOString(), now)).toMatch(/Nov/)
+    expect(formatListTime(new Date(2025, 0, 2, 9, 5).toISOString(), now)).toMatch(/2025/)
   })
 })

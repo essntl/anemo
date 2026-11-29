@@ -8,13 +8,13 @@ import { ScopeControl } from './ScopeControl'
 
 const project = (id: string, name: string, archived = false) => ({ id, name, color: '#1f9d6b', archived }) as Project
 
-function show(projects: Project[] = [project('p1', 'Thesis'), project('p2', 'Old', true)], variant: 'field' | 'chip' = 'chip', page?: string) {
+function show(projects: Project[] = [project('p1', 'Thesis'), project('p2', 'Old', true)]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
   client.setQueryData(projectsKey, projects)
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ScopeControl variant={variant} page={page} />
+        <ScopeControl />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -94,12 +94,5 @@ describe('ScopeControl', () => {
     const menu = await openMenu()
     expect(within(menu).getByRole('menuitem', { name: 'Create a project…' })).toBeInTheDocument()
     expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(2)
-  })
-
-  it('the field in the phone menu chooses for the page it names (the chats)', async () => {
-    show(undefined, 'field', 'chats')
-    await userEvent.click(within(await openMenu()).getByRole('menuitemradio', { name: 'Thesis' }))
-    expect(useProjectStore.getState().scopes).toEqual({ chats: { projectId: 'p1', view: 'all' } })
-    expect(screen.getByRole('button', { name: 'Showing Thesis' })).toBeInTheDocument()
   })
 })

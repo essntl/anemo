@@ -32,3 +32,6 @@ export function useCodeTab(tabs: readonly PluginCodeTab[]): [string, (tab: strin
   }, [])
   return [chosen === GIT_TAB || tabs.some((tab) => tab.id === chosen) ? chosen : JOB_TAB, choose]
 }
+
+/** Whether an address is the list of jobs (`/code`, with or without its filters). */
+export const isJobList = (address: string): boolean => address.split(/[?#]/)[0] === '/code'

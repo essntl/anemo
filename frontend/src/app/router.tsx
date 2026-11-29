@@ -119,7 +119,7 @@ router.subscribe((state) => useProjectStore.getState().setPage(state.location.pa
  * per navigation (`viewTransition: true`), so it is switched on here for all of them,
  * except where it would get in the way:
  *  - it stays on the same page (staysOnPage: a tab, a filter, another item of the page);
- *  - a dialog, menu or the phone drawer is open: it has its own closing animation, and
+ *  - a dialog, menu or drawer is open: it has its own closing animation, and
  *    the page area would be drawn on top of it during a transition;
  *  - the user asked the system for less motion.
  */

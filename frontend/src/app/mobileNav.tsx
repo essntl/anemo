@@ -1,28 +1,17 @@
 /**
- * The top bar of a page, and the phone navigation: below the `md` breakpoint (768px) the
- * sidebar lives in a slide-in drawer. Where the tabs along the bottom show, they lead
- * everywhere and a swipe from the left opens the drawer; a conversation, which has no
- * tabs, has a menu button in its own header.
+ * The top bar of a page. A phone's navigation is the tab bar along the bottom
+ * (MobileTabBar); a conversation, which has no tab bar, has a back button and a
+ * new-chat button in its own header.
  */
 import { Link } from 'react-router'
-import { Menu, SquarePen } from 'lucide-react'
+import { SquarePen } from 'lucide-react'
 import { topBarEnd, topBarStart } from '@/components/ui/topBarSlots'
 import { cn } from '@/lib/cn'
-import { useMobileNav } from './mobileNavStore'
 import { ScopeControl } from './ScopeControl'
 import { t } from '@/lib/i18n'
 
 const iconButton =
   'flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text'
-
-export function MenuButton({ className }: { className?: string }) {
-  const setOpen = useMobileNav((s) => s.setOpen)
-  return (
-    <button type="button" aria-label={t('Open menu')} onClick={() => setOpen(true)} className={cn(iconButton, 'md:hidden', className)}>
-      <Menu className="h-5 w-5" />
-    </button>
-  )
-}
 
 export function NewChatButton({ className }: { className?: string }) {
   return (
@@ -51,7 +40,7 @@ export function TopBar({ scoped, phoneHidden }: { scoped?: boolean; phoneHidden?
     <header className={cn('flex h-12 shrink-0 items-center gap-1 overflow-x-clip px-1.5 md:h-14 md:gap-3 md:px-8', phoneHidden && 'max-md:hidden')}>
       <div className={cn(half, 'items-center gap-2.5 max-md:pl-2.5')}>
         <div ref={topBarStart} className="flex min-w-0 items-center gap-2.5" />
-        {scoped && <ScopeControl variant="chip" />}
+        {scoped && <ScopeControl />}
       </div>
       {/* On a phone the buttons take the room they need, at their full width (the Island
           makes way for them, not they for it), and the title gets the rest. */}

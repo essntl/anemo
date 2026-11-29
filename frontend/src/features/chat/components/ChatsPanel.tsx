@@ -3,18 +3,26 @@
  * filter, the project chips and the chats in groups (Pinned, Today, Yesterday, This
  * week, Older). A chip filters the list and is the Chats page's project choice, so a
  * new chat started from here goes into that project.
+ *
+ * `variant="page"`: a phone's Chats (spec 28 §3), the list full screen. The title and a
+ * search button are in the top bar, the chips scroll sideways, and each chat is a taller
+ * row with its time (and the matching text while searching); opening one pushes the chat,
+ * whose back button returns here.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Plus, Search, Star, Timer } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { ListChecks, Loader2, Plus, Search, Star, Timer, X } from 'lucide-react'
 import { useProjectStore, useScope } from '@/app/projectStore'
+import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
-import { useProjects } from '@/features/tasks/api'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { type Project, useProjects } from '@/features/tasks/api'
 import { useShiftHeld } from '@/hooks/useShiftHeld'
 import { cn } from '@/lib/cn'
+import { formatListTime } from '@/lib/format'
 import { msg, t } from '@/lib/i18n'
-import { type Conversation, useConversations } from '../api'
-import { ChatRow } from './ConversationList'
+import { type Conversation, useConversations, usePrefetchChat } from '../api'
+import { ChatRow } from './ChatRow'
 
 /** How many project chips show before "+N". */
 const CHIPS = 3
@@ -53,10 +61,12 @@ export function groupByAge<T extends Pick<Conversation, 'temporary' | 'pinned' |
   return ORDER.filter((g) => by.has(g)).map((group) => ({ group, chats: by.get(group)! }))
 }
 
-function Chip({ on, label, color, onClick }: { on: boolean; label: string; color?: string; onClick: () => void }) {
+function Chip({ on, label, color, large, onClick }: { on: boolean; label: string; color?: string; large?: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={cn('flex h-7 min-w-0 max-w-36 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors pointer-coarse:h-9',
+      className={cn('flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border font-medium transition-colors',
+        // A phone's page: the area that takes a tap reaches into the gap around it (44px).
+        large ? 'relative h-10 max-w-44 px-3.5 text-base before:absolute before:inset-x-0 before:-inset-y-0.5' : 'h-7 max-w-36 px-2.5 text-sm pointer-coarse:h-9',
         on ? 'border-transparent bg-accent-soft text-accent' : 'border-border text-muted hover:border-border-strong hover:text-text')}>
       {color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
       <span className="truncate">{label}</span>
@@ -74,13 +84,39 @@ function useSettled(value: string, ms = 200): string {
   return settled
 }
 
-export function ChatsPanel({ className }: { className?: string }) {
+/** A chat on a phone's Chats page: a dot (its project's colour; a spinner while it runs), its title and time, and the matching text while searching. */
+function ListRow({ conv, project }: { conv: Conversation; project?: Project }) {
+  const prefetch = usePrefetchChat()
+  return (
+    <Link to={`/c/${conv.id}`} onFocus={() => prefetch(conv.id)} onPointerDown={() => prefetch(conv.id)}
+      className="flex min-h-14 items-start gap-3 border-b border-border px-2 py-2.5 last:border-0 active:bg-surface-hover">
+      <span aria-hidden className="mt-1.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+        {conv.active_run_id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+          : project ? <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: project.color }} />
+            : <span className="h-2.5 w-2.5 rounded-full border border-border-strong" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate text-lg font-medium">{conv.title}</span>
+          <span className="shrink-0 text-sm tabular-nums text-muted">{formatListTime(conv.last_message_at)}</span>
+        </span>
+        {conv.snippet && <span className="mt-0.5 block truncate text-base text-muted">{conv.snippet}</span>}
+      </span>
+    </Link>
+  )
+}
+
+export function ChatsPanel({ className, variant = 'panel' }: { className?: string; variant?: 'panel' | 'page' }) {
+  const page = variant === 'page'
   const navigate = useNavigate()
   const scope = useScope('chats')
   const setProjectId = useProjectStore((s) => s.setProjectId)
   const setView = useProjectStore((s) => s.setView)
-  const projects = (useProjects().data ?? []).filter((p) => !p.archived)
+  const allProjects = useProjects().data ?? []
+  const projects = allProjects.filter((p) => !p.archived)
   const [filter, setFilter] = useState('')
+  // A phone's page: the filter field shows once the search button is pressed.
+  const [searching, setSearching] = useState(false)
   const [allChips, setAllChips] = useState(false)
   const q = useSettled(filter.trim())
   const conversations = useConversations(q, scope.kind === 'project' ? { projectId: scope.project.id } : { noProject: scope.kind === 'uncategorized' })
@@ -90,44 +126,68 @@ export function ChatsPanel({ className }: { className?: string }) {
   const shift = useShiftHeld()
 
   // The chosen project stays among the chips shown, also when it is past the first few.
+  // A phone's chips scroll sideways: all of them.
   const chosen = scope.kind === 'project' ? scope.project.id : null
   const first = projects.slice(0, CHIPS)
-  const shown = allChips ? projects : chosen && !first.some((p) => p.id === chosen) ? [...first, ...projects.filter((p) => p.id === chosen)] : first
+  const shown = allChips || page ? projects : chosen && !first.some((p) => p.id === chosen) ? [...first, ...projects.filter((p) => p.id === chosen)] : first
   const hidden = projects.length - shown.length
+  const projectOf = (c: Conversation) => (c.project_id ? allProjects.find((p) => p.id === c.project_id) : undefined)
+  const closeSearch = () => {
+    setSearching(false)
+    setFilter('')
+  }
 
   return (
-    <section aria-label={t('Chats')} className={cn('flex h-full min-h-0 flex-col', className)}>
-      <div className="flex h-14 shrink-0 items-center gap-2 px-4">
-        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{t('Chats')}</h2>
-        <Button variant="primary" size="icon" aria-label={t('New chat')} title={t('New chat')} onClick={() => void navigate('/')}>
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
-      <div className="shrink-0 px-3">
-        <label className="flex h-9 items-center gap-2 rounded-control border border-border bg-surface-2 px-2.5 focus-within:border-accent pointer-coarse:h-11">
-          <Search className="h-4 w-4 shrink-0 text-subtle" />
-          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter chats')} aria-label={t('Filter chats')}
-            className="min-w-0 flex-1 bg-transparent text-sm placeholder:text-subtle focus:outline-none" />
-        </label>
+    <section aria-label={t('Chats')} className={cn('flex min-h-0 flex-col', !page && 'h-full', className)}>
+      {page ? (
+        <PageHeader title={t('Chats')}>
+          <button type="button" aria-label={searching ? t('Close the search') : t('Search chats')} aria-pressed={searching}
+            onClick={() => (searching ? closeSearch() : setSearching(true))}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
+            {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+          </button>
+          {/* All chats with its filters, the archive and actions on several chats at once. */}
+          <ActionMenu className="h-11 w-11"
+            actions={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]} />
+        </PageHeader>
+      ) : (
+        <div className="flex h-14 shrink-0 items-center gap-2 px-4">
+          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{t('Chats')}</h2>
+          <Button variant="primary" size="icon" aria-label={t('New chat')} title={t('New chat')} onClick={() => void navigate('/')}>
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+      <div className={cn('shrink-0', page ? 'px-4' : 'px-3')}>
+        {(!page || searching) && (
+          <label className={cn('flex items-center gap-2 rounded-control border border-border bg-surface-2 px-2.5 focus-within:border-accent',
+            page ? 'mb-2 h-11' : 'h-9 pointer-coarse:h-11')}>
+            <Search className="h-4 w-4 shrink-0 text-subtle" />
+            {/* On a phone the field opens from the search button: ready to type in. */}
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter chats')} aria-label={t('Filter chats')} autoFocus={page}
+              className={cn('min-w-0 flex-1 bg-transparent placeholder:text-subtle focus:outline-none', page ? 'text-base' : 'text-sm')} />
+          </label>
+        )}
         {projects.length > 0 && (
-          <div role="group" aria-label={t('Project')} className="mt-2 flex flex-wrap gap-1.5">
-            <Chip on={scope.kind === 'all'} label={t('All')} onClick={() => setView('all', 'chats')} />
+          <div role="group" aria-label={t('Project')}
+            className={cn('flex gap-1.5', page ? 'no-scrollbar -mx-4 overflow-x-auto px-4 py-0.5' : 'mt-2 flex-wrap')}>
+            <Chip large={page} on={scope.kind === 'all'} label={t('All')} onClick={() => setView('all', 'chats')} />
             {shown.map((p) => (
-              <Chip key={p.id} on={p.id === chosen} label={p.name} color={p.color}
+              <Chip key={p.id} large={page} on={p.id === chosen} label={p.name} color={p.color}
                 onClick={() => (p.id === chosen ? setView('all', 'chats') : setProjectId(p.id, 'chats'))} />
             ))}
             {hidden > 0 && <Chip on={false} label={t('+{n}', { n: hidden })} onClick={() => setAllChips(true)} />}
           </div>
         )}
       </div>
-      <div className="group/list mt-2 min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <div className={cn('group/list mt-2 min-h-0 flex-1', page ? 'px-2 pb-4' : 'overflow-y-auto px-2 pb-3')}>
         {groups.map(({ group, chats: inGroup }) => (
           <section key={group} aria-label={t(GROUP_LABELS[group])}>
-            <div className="glass-sticky sticky top-0 z-10 flex h-8 items-center gap-1 bg-surface px-3 text-xs font-semibold uppercase tracking-wider text-subtle">
+            <div className={cn('glass-sticky sticky top-0 z-10 flex h-8 items-center gap-1 px-3 text-xs font-semibold uppercase tracking-wider text-subtle', page ? 'bg-bg' : 'bg-surface')}>
               {group === 'pinned' && <Star className="h-3 w-3" />}
               {group === 'temporary' && <Timer className="h-3 w-3 text-accent" />} {t(GROUP_LABELS[group])}
             </div>
-            {inGroup.map((c) => <ChatRow key={c.id} conv={c} quickDelete={shift} />)}
+            {inGroup.map((c) => (page ? <ListRow key={c.id} conv={c} project={projectOf(c)} /> : <ChatRow key={c.id} conv={c} quickDelete={shift} />))}
           </section>
         ))}
         {conversations.data && chats.length === 0 && (

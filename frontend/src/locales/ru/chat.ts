@@ -215,5 +215,6 @@ const messages: Messages = {
   "+{n}": "+{n}",
   "Filter chats": "Фильтр чатов",
   "No chats match “{q}”.": "Нет чатов, подходящих под «{q}».",
+  "Select and manage chats": "Выбрать чаты и управлять ими",
 }
 export default messages

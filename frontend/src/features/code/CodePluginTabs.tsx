@@ -16,17 +16,20 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { useCodeJob } from './api'
 import { type CodeSelection, watchProjectJobs } from './codeJobNotices'
-import { GIT_TAB, JOB_TAB } from './codeTab'
+import { useBackLink } from '@/hooks/historyTrail'
+import { GIT_TAB, isJobList, JOB_TAB } from './codeTab'
 
 /** The row of tabs. `backTo`: the list, for narrow screens (the thread's own bar has it on the job tab). */
 export function CodeTabs({ tabs, tab, onTab, backTo }: { tabs: readonly PluginCodeTab[]; tab: string; onTab: (tab: string) => void; backTo: string }) {
   const location = useLocation()
+  // Back to the list it came from (history back), else the link to it.
+  const back = useBackLink(isJobList)
   const all = [{ id: JOB_TAB, label: t('Job'), icon: null, iconUrl: null }, { id: GIT_TAB, label: t('Git'), icon: null, iconUrl: null }, ...tabs]
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-border px-2.5 py-1.5 md:px-4">
       {tab !== JOB_TAB && (
-        <Link to={backTo} state={location.state} aria-label={t('All jobs')} title={t('All jobs')}
-          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:min-w-10 lg:hidden">
+        <Link to={backTo} state={location.state} onClick={back} aria-label={t('All jobs')} title={t('All jobs')}
+          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:min-w-11 lg:hidden">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         </Link>
       )}

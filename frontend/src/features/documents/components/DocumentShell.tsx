@@ -10,6 +10,7 @@ import { AlertTriangle, ArrowLeft, Check, CloudOff, Loader2, PanelLeft, PanelRig
 import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { useIslandVisible } from '@/features/island/islandStore'
+import { useBackLink } from '@/hooks/historyTrail'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 import { FullWidthToggle } from '@/features/appearance/fullWidth'
@@ -73,10 +74,12 @@ export function PanelButton({ panel, label, showLabel, hideLabel, dot }: {
 export function DocumentHeader({ list, heading, children }: { list?: ListToggle; heading: ReactNode; children: ReactNode }) {
   const desktop = useMediaQuery(DESKTOP)
   const stacked = useIslandVisible((s) => s.visible) && !desktop
+  // Back to the list it came from (history back), else the link to it.
+  const back = useBackLink((address) => address.split(/[?#]/)[0] === '/documents')
   return (
     <header className="shrink-0 border-b border-border">
       <div className="flex h-12 items-center gap-2 px-2 md:px-4">
-        <Link to="/documents" aria-label={t('All documents')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text md:hidden">
+        <Link to="/documents" onClick={back} aria-label={t('All documents')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text md:hidden pointer-coarse:h-11 pointer-coarse:w-11">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         {list && (

@@ -7,7 +7,7 @@
  *    beside a document;
  *  - `PluginCodePanel` (with `usePluginCodeTabs` in slotData.ts): one tab per `code.panel`
  *    beside a job on the Code page;
- *  - `PluginLinks`: the plugins' pages, in their own group of the sidebar;
+ *  - the plugins' pages: tiles in the launcher (app/Launcher.tsx);
  *  - `PluginFences`: registers each `chat.block` fence with lib/fenceRenderers, so chat
  *    answers draw it (mounted once in AppLayout);
  *  - `PluginPage` (its own file): a plugin's page at /plugins/:pluginId/:uiId.
@@ -15,14 +15,12 @@
  * With the kill switch on, every one of them shows nothing.
  */
 import { useEffect } from 'react'
-import { NavLink } from 'react-router'
 import { cn } from '@/lib/cn'
 import { type FenceRendererProps, registerFenceRenderer } from '@/lib/fenceRenderers'
-import { t } from '@/lib/i18n'
 import { usePluginContributions } from './api'
 import { PluginFrame, type PluginFrameProps } from './host/PluginFrame'
-import { NamedIcon, PluginIcon } from './PluginIcon'
-import { activeFences, codeTabId, documentTabId, framePlugin, pagesOf, panelsFor, pluginPageLink, usePluginUis } from './slotData'
+import { PluginIcon } from './PluginIcon'
+import { activeFences, codeTabId, documentTabId, framePlugin, pagesOf, panelsFor, usePluginUis } from './slotData'
 import type { ContributionUi, ObjectType } from './types'
 
 /** A plugin's small heading above its panel: its icon and the panel's title. */
@@ -90,26 +88,6 @@ export function PluginCodePanel({ tabId, context, events }: { tabId: string; con
     <PluginFrame key={`${ui.plugin}@${ui.version}/${ui.id}`} plugin={framePlugin(ui)} ui={ui.id} slot="code.panel"
       permissions={ui.permissions} pages={pagesOf(all, ui.plugin)} context={context} events={events}
       active fill title={ui.title ?? ui.plugin_name} />
-  )
-}
-
-/** The plugins' pages in the sidebar, under their own heading. */
-export function PluginLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pages = usePluginUis().filter((u) => u.slot === 'page')
-  if (pages.length === 0) return null
-  return (
-    <nav aria-label={t('Plugins')} className="mt-1 flex shrink-0 flex-col gap-0.5">
-      <div className="px-2.5 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Plugins')}</div>
-      {pages.map((ui) => (
-        <NavLink key={`${ui.plugin}/${ui.id}`} to={pluginPageLink(ui.plugin, ui.id)} onClick={onNavigate}
-          className={({ isActive }) =>
-            cn('flex h-(--nav-row-h) min-w-0 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium transition-colors pointer-coarse:h-10',
-              isActive ? 'bg-surface-2 font-semibold text-text [&>svg]:text-accent' : 'text-text hover:bg-surface-hover [&>svg]:text-muted')}>
-          <NamedIcon name={ui.icon} className="h-[17px] w-[17px] shrink-0" fallback={<PluginIcon url={ui.icon_url} size={17} className="rounded-[5px]" />} />
-          <span className="min-w-0 flex-1 truncate">{ui.title ?? ui.plugin_name}</span>
-        </NavLink>
-      ))}
-    </nav>
   )
 }
 

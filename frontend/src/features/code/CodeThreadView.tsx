@@ -33,6 +33,8 @@ import { CodeTimeline } from './CodeTimeline'
 import { CancelJobButton, FollowUpBox, FromChat } from './controls'
 import { JobContext } from './jobContext'
 import { jobTitle } from './jobTitle'
+import { isJobList } from './codeTab'
+import { useBackLink } from '@/hooks/historyTrail'
 import { useRecordRecent } from '@/app/recentStore'
 import { StateBadge, TodoChecklist } from './parts'
 import { type CodeJob, jobDurationMs, pullRequest, toThreads } from './threads'
@@ -333,6 +335,8 @@ function Header({ thread }: { thread: CodeJob[] }) {
  */
 function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: string; switcher?: ReactNode }) {
   const location = useLocation()
+  // Back to the list it came from (history back), else the link to it.
+  const back = useBackLink(isJobList)
   const latest = thread.at(-1)
   // A phone while the Dynamic Island shows: it floats over the middle of this bar, so the
   // state and the title move to a slim row underneath, as in a chat.
@@ -350,8 +354,8 @@ function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: strin
   return (
     <div className="shrink-0 border-b border-border">
       <div className="flex min-h-11 items-center gap-2 px-2.5 py-1 md:px-4 md:py-1.5">
-        <Link to={backTo} state={location.state} aria-label={t('All jobs')} title={t('All jobs')}
-          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-control px-1.5 text-sm pointer-coarse:h-10 pointer-coarse:min-w-10 text-muted hover:bg-surface-hover hover:text-text lg:hidden">
+        <Link to={backTo} state={location.state} onClick={back} aria-label={t('All jobs')} title={t('All jobs')}
+          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-control px-1.5 text-sm pointer-coarse:h-11 pointer-coarse:min-w-11 text-muted hover:bg-surface-hover hover:text-text lg:hidden">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /><span className="max-sm:hidden">{t('All jobs')}</span>
         </Link>
         {!stacked && about}

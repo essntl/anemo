@@ -8,9 +8,9 @@ import { projectsKey, type Project } from '@/features/tasks/api'
 import type { Conversation } from '../api'
 
 const useConversations = vi.fn((_q: string, _filters: unknown) => ({ data: [] as Conversation[] }))
-vi.mock('../api', () => ({ useConversations: (q: string, filters: unknown) => useConversations(q, filters) }))
-// The rows themselves are ConversationList's (tested there): here just their titles.
-vi.mock('./ConversationList', () => ({ ChatRow: ({ conv }: { conv: Conversation }) => <div data-testid="chat">{conv.title}</div> }))
+vi.mock('../api', () => ({ useConversations: (q: string, filters: unknown) => useConversations(q, filters), usePrefetchChat: () => () => {} }))
+// The rows themselves are ChatRow's: here just their titles.
+vi.mock('./ChatRow', () => ({ ChatRow: ({ conv }: { conv: Conversation }) => <div data-testid="chat">{conv.title}</div> }))
 
 const { ChatsPanel, ageGroup, groupByAge } = await import('./ChatsPanel')
 
@@ -20,11 +20,11 @@ const chat = (id: string, last: string, extra: Partial<Conversation> = {}) =>
   ({ id, title: `Chat ${id}`, last_message_at: last, pinned: false, temporary: false, ...extra }) as Conversation
 const project = (id: string, name: string) => ({ id, name, color: '#1f9d6b', archived: false }) as Project
 
-function show(chats: Conversation[] = [], projects: Project[] = []) {
+function show(chats: Conversation[] = [], projects: Project[] = [], variant: 'panel' | 'page' = 'panel') {
   useConversations.mockImplementation(() => ({ data: chats }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
   client.setQueryData(projectsKey, projects)
-  render(<QueryClientProvider client={client}><MemoryRouter><ChatsPanel /></MemoryRouter></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter><ChatsPanel variant={variant} /></MemoryRouter></QueryClientProvider>)
 }
 const lastFilters = () => useConversations.mock.calls.at(-1)?.[1]
 
@@ -102,5 +102,43 @@ describe('the Chats panel', () => {
   it('without projects has no chips', () => {
     show([chat('a', at(0))])
     expect(screen.queryByRole('group', { name: 'Project' })).toBeNull()
+  })
+})
+
+describe('a phone’s Chats page (the panel as a page)', () => {
+  // A phone's window (its ⋯ menu asks).
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    return () => vi.unstubAllGlobals()
+  })
+
+  it('lists each chat as a row that opens it, with its time and the matching text', () => {
+    show([chat('a', new Date(2026, 10, 29, 12, 32).toISOString(), { snippet: 'Job started on the VM' } as Partial<Conversation>)], [], 'page')
+    const row = screen.getByRole('link', { name: /Chat a/ })
+    expect(row).toHaveAttribute('href', '/c/a')
+    expect(row).toHaveTextContent('12:32')
+    expect(row).toHaveTextContent('Job started on the VM')
+    // Not the panel's row (with a new chat button beside the title).
+    expect(screen.queryByTestId('chat')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull()
+  })
+
+  it('has the filter behind a search button', async () => {
+    show([], [], 'page')
+    expect(screen.getByRole('heading', { name: 'Chats' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Filter chats' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Search chats' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Filter chats' }), 'bus')
+    await vi.waitFor(() => expect(useConversations.mock.calls.at(-1)?.[0]).toBe('bus'))
+    await userEvent.click(screen.getByRole('button', { name: 'Close the search' }))
+    expect(screen.queryByRole('textbox', { name: 'Filter chats' })).toBeNull()
+    await vi.waitFor(() => expect(useConversations.mock.calls.at(-1)?.[0]).toBe(''))
+  })
+
+  it('shows every project chip, in a row that scrolls', () => {
+    show([], ['A', 'B', 'C', 'D', 'E'].map((n) => project(n, n)), 'page')
+    const chips = screen.getByRole('group', { name: 'Project' })
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'A', 'B', 'C', 'D', 'E'])
+    expect(chips).toHaveClass('overflow-x-auto')
   })
 })

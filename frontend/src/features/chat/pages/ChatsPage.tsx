@@ -2,6 +2,9 @@
  * All chats in one place: search, filter by project, tag, favorites or archive, sort,
  * and change several at once. Filters are kept in the URL (?q=…&project=…&tag=…&show=…&sort=…),
  * so a filtered view can be bookmarked.
+ *
+ * On a phone, /chats is the chat list itself (ChatsPanel as a page, spec 28 §3); this page
+ * opens from its ⋯ menu (/chats?all=1) or from any address with filters.
  */
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -22,6 +25,8 @@ import { AGES, ageRange } from '../age'
 import { type BulkAction, type ChatFilters, type Conversation, useBulkChats, useChatTags, useConversations } from '../api'
 import { useChatActions, useMoveChats } from '../chatActions'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { useDeviceClass } from '@/hooks/useDeviceClass'
+import { ChatsPanel } from '../components/ChatsPanel'
 
 const PAGE = 50
 const SORTS = [
@@ -77,6 +82,12 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
 }
 
 export function ChatsPage() {
+  const [params] = useSearchParams()
+  const phone = useDeviceClass().device === 'phone'
+  return phone && [...params.keys()].length === 0 ? <ChatsPanel variant="page" /> : <AllChats />
+}
+
+function AllChats() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const projectId = params.get('project') ?? ''
