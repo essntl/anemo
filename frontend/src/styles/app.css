@@ -306,7 +306,9 @@
 @keyframes flash { from, 35% { background-color: var(--accent-soft); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
-@keyframes pop-in { from { opacity: 0; scale: 0.96; } }
+@keyframes pop-in { from { opacity: 0; scale: 0.96; translate: var(--pop-x, 0) var(--pop-y, 0); } }
+@keyframes dialog-in { from { opacity: 0; scale: 0.98; } }
+@keyframes dialog-out { to { opacity: 0; scale: 0.98; } }
 @keyframes pop-out { to { opacity: 0; scale: 0.97; } }
 @keyframes drawer-in { from { transform: translateX(-100%); } }
 @keyframes drawer-out { to { transform: translateX(-100%); } }
@@ -317,6 +319,12 @@
 @keyframes rise-in { from { opacity: 0; transform: translateY(0.75rem); } }
 @keyframes rise-out { to { opacity: 0; transform: translateY(0.5rem); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+/* A list and the item it opens on a stacked screen: the item slides over from the right, the
+   list moves a third of the way left and dims; going back does the opposite. */
+@keyframes push-old { to { transform: translateX(-30%); opacity: 0.6; } }
+@keyframes push-new { from { transform: translateX(100%); } }
+@keyframes pop-old { to { transform: translateX(100%); } }
+@keyframes pop-new { from { transform: translateX(-30%); opacity: 0.6; } }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes wave { 0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1); } }
 @keyframes progress-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -330,6 +338,11 @@
 .pop {
   transform-origin: var(--radix-popover-content-transform-origin, var(--radix-select-content-transform-origin, center));
 }
+/* A menu comes 4px out of the side its button is on (Radix sets data-side). */
+.pop[data-side='bottom'] { --pop-y: -4px; }
+.pop[data-side='top'] { --pop-y: 4px; }
+.pop[data-side='left'] { --pop-x: 4px; }
+.pop[data-side='right'] { --pop-x: -4px; }
 .pop[data-state='open'] { animation: pop-in var(--motion-in) var(--ease-out); }
 .pop[data-state='closed'] { animation: pop-out var(--motion-out) var(--ease-in) forwards; }
 
@@ -352,8 +365,8 @@
 .drawer-right[data-state='open'] { animation: drawer-right-in var(--motion-enter) var(--ease-out); }
 .drawer-right[data-state='closed'] { animation: drawer-right-out var(--motion-leave) var(--ease-in) forwards; }
 
-.sheet[data-state='open'] { animation: pop-in var(--motion-in) var(--ease-out); }
-.sheet[data-state='closed'] { animation: pop-out var(--motion-out) var(--ease-in) forwards; }
+.sheet[data-state='open'] { animation: dialog-in var(--motion-in) var(--ease-out); }
+.sheet[data-state='closed'] { animation: dialog-out var(--motion-out) var(--ease-in) forwards; }
 @media (max-width: 767px) {
   .sheet[data-state='open'] { animation: sheet-in var(--motion-enter) var(--ease-out); }
   .sheet[data-state='closed'] { animation: sheet-out var(--motion-leave) var(--ease-in) forwards; }
@@ -538,6 +551,25 @@
   }
 }
 
+/* Press and hover feedback, the same everywhere (spec 30 §3).
+   press: a button, a tab or an icon gives a little under a finger or a click (scale, so it
+   is composited) and its colours change with the same timing.
+   press-row: a row of a list or a menu doesn't shrink; it lights up on hover and a little
+   more while it is pressed. */
+@utility press {
+  transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled) { scale: 0.96; }
+}
+@utility press-row {
+  transition-property: color, background-color;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-out);
+  @media (hover: hover) { &:hover { background-color: var(--color-surface-hover); } }
+  &:active { background-color: var(--color-surface-hover); }
+}
+
 /* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone).
    It, code blocks and boxes marked `data-scroll-row` (a board, a table) are the only things
    allowed to scroll sideways on a phone: e2e/tests/mobile-fit.spec.ts (spec 30). */
@@ -561,15 +593,32 @@
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(page) { animation: fade-out var(--motion-page-out) var(--ease-in) both; }
 ::view-transition-new(page) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; }
+/* Into an item and back out of it, where the item takes the list's place (a phone or an
+   upright tablet; data-nav from app/router.tsx). The moving pictures are cut to the page
+   area, so they never cross the rail or the tab bar. */
+html[data-nav='push']:not(.plugin-vt)::view-transition-image-pair(page),
+html[data-nav='pop']:not(.plugin-vt)::view-transition-image-pair(page) { overflow: hidden; }
+html[data-nav='push']:not(.plugin-vt)::view-transition-old(page) { animation: push-old var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
+html[data-nav='push']:not(.plugin-vt)::view-transition-new(page) { animation: push-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
+html[data-nav='pop']:not(.plugin-vt)::view-transition-old(page) { animation: pop-old var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; z-index: 1; }
+html[data-nav='pop']:not(.plugin-vt)::view-transition-new(page) { animation: pop-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer-right, .fade, .sheet, .pop, .toast, .msg-in, .swap-in, .shimmer, .wave > span, .eq-bar, .progress-sweep { animation: none !important; }
+  /* Reduced motion means fades only (spec 30 §3): what slides or grows elsewhere fades here. */
+  .drawer[data-state='open'], .drawer-right[data-state='open'], .sheet[data-state='open'], .sheet-detents[data-state='open'],
+  .pop[data-state='open'], .toast, .msg-in { animation: fade-in var(--motion-in) var(--ease-out) !important; }
+  .drawer[data-state='closed'], .drawer-right[data-state='closed'], .sheet[data-state='closed'], .sheet-detents[data-state='closed'],
+  .pop[data-state='closed'], .toast[data-leaving] { animation: fade-out var(--motion-out) var(--ease-in) forwards !important; }
+  .shimmer, .wave > span, .eq-bar, .progress-sweep { animation: none !important; }
   /* The reasoning slider keeps its colours and glow; nothing sweeps, breathes or flies. */
   .effort-sheen::before, .effort-halo { animation: none !important; }
   .effort-sheen, .effort-sparks { display: none !important; }
   .effort-rail, .effort-fill, .effort-glow { transition-property: opacity; }
   .shimmer { color: var(--text-muted); background: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  /* The page still changes with a fade, never a slide. */
+  ::view-transition-group(*) { animation: none !important; }
+  html::view-transition-old(page) { animation: fade-out var(--motion-page-out) var(--ease-in) both !important; z-index: auto; }
+  html::view-transition-new(page) { animation: fade-in var(--motion-page-in) var(--ease-out) both !important; }
 }
 
 /* iOS zooms into any text field whose font is smaller than 16px. Unlayered, so it
