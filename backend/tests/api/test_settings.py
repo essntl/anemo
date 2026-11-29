@@ -203,9 +203,24 @@ async def test_navigation_refuses_what_makes_no_sense(authed):
         {"pinned": ["home"], "more": [], "off": ["chats"]},
         # Phone tabs: four, each once, More among them, all of them pages.
         {"pinned": ["home"], "more": [], "off": [], "phone_tabs": ["home", "more"]},
-        {"pinned": ["home"], "more": [], "off": [], "phone_tabs": ["home", "home", "tasks", "more"]},
-        {"pinned": ["home"], "more": [], "off": [], "phone_tabs": ["home", "chats", "tasks", "music"]},
-        {"pinned": ["home"], "more": [], "off": [], "phone_tabs": ["home", "chats", "casino", "more"]},
+        {
+            "pinned": ["home"],
+            "more": [],
+            "off": [],
+            "phone_tabs": ["home", "home", "tasks", "more"],
+        },
+        {
+            "pinned": ["home"],
+            "more": [],
+            "off": [],
+            "phone_tabs": ["home", "chats", "tasks", "music"],
+        },
+        {
+            "pinned": ["home"],
+            "more": [],
+            "off": [],
+            "phone_tabs": ["home", "chats", "casino", "more"],
+        },
     ):
         r = await authed.put("/api/settings/navigation", json=bad)
         assert r.status_code == 422, bad

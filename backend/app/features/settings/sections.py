@@ -170,7 +170,8 @@ PageId = Literal[
 # Home is where the app opens, the Inbox is where approvals wait and Chats is where
 # conversations live: these stay.
 PAGES_ALWAYS_ON: frozenset[str] = frozenset({"home", "notifications", "chats"})
-# A phone's bottom tab: a page, or More (the launcher). docs/specs/28-cross-platform-navigation.md §3.
+# A phone's bottom tab: a page, or More (the launcher).
+# docs/specs/28-cross-platform-navigation.md §3.
 PhoneTab = PageId | Literal["more"]
 PHONE_TAB_COUNT = 4
 
