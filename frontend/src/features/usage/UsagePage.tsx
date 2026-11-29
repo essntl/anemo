@@ -158,12 +158,11 @@ export function UsagePage() {
 
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <BarChart3 className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-semibold">{t('Usage')}</h2>
           <p className="text-sm text-muted">
             {rich('Model calls, tokens and cost. Costs are what the provider reported, or worked out from the prices set in <a>Providers & Models</a>.', { a: (c) => <Link to="/settings/providers" className="text-accent underline">{c}</Link> })}
           </p>

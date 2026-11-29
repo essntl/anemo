@@ -132,12 +132,11 @@ export function WebSettingsPage() {
   const web = settings.data?.web as WebSettings | undefined
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <Globe className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold">{t('Web & Search')}</h2>
           <p className="text-sm text-muted">
             {rich('How agents search and read the web. Whether they may at all is set in <a>Agent Permissions</a>.', { a: (c) => <Link to="/settings/permissions" className="text-accent underline">{c}</Link> })}
           </p>

@@ -27,7 +27,6 @@ export function ProvidersPage() {
     <div className="flex flex-col gap-(--card-gap)">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">{t('Providers & Models')}</h2>
           <p className="text-sm text-muted">{t('Connect AI providers, pick models, and choose defaults per task.')}</p>
         </div>
         <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>

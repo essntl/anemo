@@ -158,12 +158,11 @@ export function PermissionsPage() {
   const settings = useSettings()
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <ShieldCheck className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold">{t('Agent Permissions')}</h2>
           <p className="text-sm text-muted">
             {t('Enforced by the server for every tool call, whatever the model says. Runs that are already going keep the permissions they started with.')}
           </p>

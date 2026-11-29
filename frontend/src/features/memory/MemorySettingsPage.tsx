@@ -96,12 +96,11 @@ export function MemorySettingsPage() {
   const memory = settings.data?.memory as MemorySettings | undefined
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <Brain className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold">{t('Memory')}</h2>
           <p className="text-sm text-muted">
             {rich('What is remembered is on the <a>Memory page</a>, where you can edit and delete it.', { a: (c) => <Link to="/memory" className="text-accent underline">{c}</Link> })}
           </p>

@@ -97,12 +97,11 @@ export function McpSettingsPage() {
 
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           <Plug className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-semibold">MCP</h2>
           <p className="text-sm text-muted">
             {rich('Connect MCP servers to give agents more tools. Whether those tools ask first is the “MCP tools” level in <a>Agent Permissions</a> (they always ask by default); you can make exceptions per tool here.', { a: (c) => <Link to="/settings/permissions" className="text-accent underline">{c}</Link> })}
           </p>

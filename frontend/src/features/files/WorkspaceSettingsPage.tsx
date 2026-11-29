@@ -142,7 +142,6 @@ export function WorkspaceSettingsPage() {
   return (
     <div className="flex flex-col gap-(--card-gap)">
       <div>
-        <h2 className="text-xl font-semibold">{t('Workspace')}</h2>
         <p className="text-sm text-muted">
           {t('The workspace is the folder mounted from your server (WORKSPACE_PATH). Agents, the file manager and your own tools on the server all see the same files.')}
         </p>
