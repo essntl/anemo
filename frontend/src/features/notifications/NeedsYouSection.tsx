@@ -73,7 +73,7 @@ function AnswerForm({ question }: { question: NonNullable<NeedsRow['question']> 
             return (
               <button key={o} type="button" disabled={decide.isPending} aria-pressed={question.multiple ? on : undefined}
                 onClick={() => (question.multiple ? setPicked(on ? picked.filter((p) => p !== o) : [...picked, o]) : answer(o))}
-                className={cn('flex min-h-8 items-center gap-1 rounded-full border px-3 text-left text-sm transition-colors disabled:opacity-50 pointer-coarse:min-h-10',
+                className={cn('flex min-h-8 max-w-full items-center gap-1 rounded-full border px-3 text-left text-sm wrap-anywhere transition-colors disabled:opacity-50 pointer-coarse:min-h-10',
                   on ? 'border-accent bg-accent text-accent-contrast' : 'border-border-strong bg-surface hover:border-accent hover:text-accent')}>
                 {question.multiple && on && <Check aria-hidden className="h-3.5 w-3.5" />}
                 {o}
@@ -129,7 +129,8 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
                   )}
                   {r.question && <AnswerForm question={r.question} />}
                 </div>
-                <div className="ml-11 flex shrink-0 items-center gap-1.5 sm:ml-0">
+                {/* On a phone the buttons wrap: in some languages they don't fit side by side. */}
+                <div className="ml-11 flex min-w-0 flex-wrap items-center gap-1.5 sm:ml-0 sm:shrink-0">
                   {r.approval && <DecideButtons approval={r.approval} />}
                   <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
                     {r.question ? t('Open chat') : t(OPEN_LABEL[kind] ?? 'Open')}

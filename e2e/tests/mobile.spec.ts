@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { FakeComputer, jobId } from './fakeDevice'
 import { answerPrompt, confirmWith, fakeModels, login, openMessageBox, pickModel, recordAnimations, removeTrack, signOutAfterEach, startMusic, useHomeLayout, useNavigationLock, ignoreAppEvents } from './helpers'
 
 /*
@@ -69,6 +70,136 @@ test('no screen scrolls sideways on a phone', async ({ page }) => {
     await page.goto(url)
     await page.waitForLoadState('networkidle')
     expect(await horizontalOverflow(page), `${url} is wider than the screen`).toBeLessThanOrEqual(0)
+  }
+})
+
+/**
+ * The Inbox's elements that end right of the screen. What is inside a box that scrolls or
+ * clips sideways (the kind chips, a code block, a cut-off line) is that box's business:
+ * the box itself has to fit. The page's own wrapper clips too, so it doesn't count.
+ */
+async function widerThanScreen(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const inbox = document.querySelector('main section')!.parentElement!
+    return [...inbox.querySelectorAll('*')]
+      .filter((el) => {
+        const box = el.getBoundingClientRect()
+        if (!box.width || box.right <= window.innerWidth + 0.5) return false
+        for (let a = el.parentElement; a && a !== inbox; a = a.parentElement) {
+          if (getComputedStyle(a).overflowX !== 'visible') return false
+        }
+        return true
+      })
+      .map((el) => `${el.tagName} to ${Math.round(el.getBoundingClientRect().right)}px: ${el.textContent?.slice(0, 60)}`)
+  })
+}
+
+test('the Inbox fits a phone with long titles in running jobs and wake-ups', async ({ page, baseURL }) => {
+  await login(page)
+  const s = Date.now().toString(36)
+  // Long, and partly without spaces, as branch and tool names are.
+  const jobTitle = `Follow-up ${s} on PR 154 (branch home/mobile-redesign_check_the_screenshots_and_the_review_comments_again)`
+  const chatTitle = `Token-costs ${s} round ended: check the PRs with code_git_github_status_and_report_back_with_the_results`
+  const word = `e2e-inbox-${s}-with_a_very_long_word_that_has_no_place_to_break_anywhere_in_it_at_all`
+  // The notifications are made up here: long ones of every kind, so the kind chips overflow.
+  const kinds = [['agent', '/code/0'], ['automation', null], ['reminder', null], ['agent', null], ['focus', null]]
+  const notes = kinds.map(([kind, link], n) => ({
+    id: `0190bbbb-0000-7000-8000-00000000000${n}`, title: `Finished: ${word}`, body: `See https://example.com/${word}`,
+    level: 'info', kind, link, read_at: null, created_at: new Date().toISOString(),
+  }))
+  await page.route(/\/api\/notifications\?/, (route) => route.fulfill({ json: notes }))
+  await page.route('**/api/notifications/summary', (route) => route.fulfill({ json: { unread: notes.length } }))
+  let computer: FakeComputer | undefined
+  let chatId: string | undefined
+  try {
+    computer = await FakeComputer.connect(page.request, baseURL!, `E2E Inbox computer with a rather long name ${s}`)
+    const id = jobId()
+    computer.job({
+      id, device_job_dir: `C:\\anemo-bridge\\jobs\\${id}`, project: `e2e-inbox-${s}`, dir: 'C:\\dev\\inbox',
+      started: new Date().toISOString(), prompt: jobTitle, resume_session: null, model: null, pid: 4242,
+      state: 'running', ended: null, branch: null, stderr_tail: null,
+    })
+    expect(await computer.ackAtLeast(id, 0)).toBe(0)
+
+    // A chat that asks to be woken (the fake agent does, with the message as its note).
+    const models = await fakeModels(page.request)
+    const chat = await page.request.post('/api/conversations', { data: { title: chatTitle, model_id: models.agent } })
+    chatId = ((await chat.json()) as { id: string }).id
+    const turn = await page.request.post(`/api/conversations/${chatId}/turns`, {
+      data: { text: `watch for tasks titled ${word}`, mode: 'agent', model_id: models.agent },
+    })
+    expect(turn.ok(), await turn.text()).toBe(true)
+    await expect.poll(async () => ((await (await page.request.get(`/api/triggers?conversation_id=${chatId}`)).json()) as unknown[]).length, { timeout: 30_000 }).toBe(1)
+
+    await page.goto('/notifications')
+    const running = page.getByRole('region', { name: /In progress/ })
+    // By its computer: the row's title becomes the background model's short title once it
+    // answers (spec 28 §5), the long prompt until then.
+    const job = running.getByRole('link', { name: new RegExp(`rather long name ${s}`) })
+    const wake = running.getByRole('link', { name: new RegExp(`Token-costs ${s}`) })
+    const list = page.getByRole('region', { name: /Notifications/ })
+    await expect(job).toBeVisible()
+    await expect(wake).toBeVisible()
+    await expect(list.getByText(`Finished: ${word}`).first()).toBeVisible()
+
+    for (const width of [412, 360]) {
+      await page.setViewportSize({ width, height: 839 })
+      expect(await widerThanScreen(page), `wider than ${width}px`).toEqual([])
+      // Neither the window nor the part of the app the page scrolls in goes sideways.
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+      expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+      for (const section of await page.getByRole('main').locator('section').all()) {
+        const box = (await section.boundingBox())!
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+      }
+
+      // A title takes two lines at most, the line under it one; both are there in full to read.
+      for (const card of [job, wake]) {
+        // The title line (the job's may already be its short title, so not found by its text).
+        const heading = card.locator('span.line-clamp-2').first()
+        await expect(heading).toHaveAttribute('title', (await heading.textContent())!)
+        expect(await heading.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeLessThanOrEqual(2.1)
+        const under = card.locator('span.truncate')
+        expect(await under.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+        await expect(under).toHaveAttribute('title', (await under.textContent())!)
+      }
+      // How long the job has been going and the way to all jobs are still on the screen.
+      await expect(job.getByText(/running since/).locator('..')).toBeInViewport({ ratio: 1 })
+      await expect(running.getByRole('link', { name: 'All jobs' })).toBeInViewport({ ratio: 1 })
+
+      // The heading is whole: Mark all as read is only its icon here.
+      const heading = list.getByRole('heading', { name: /Notifications/ }).locator('span').first()
+      expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+      expect((await list.getByRole('button', { name: 'Mark all as read' }).boundingBox())!.width).toBeLessThanOrEqual(44)
+
+      // The kind chips are one row that scrolls sideways by itself.
+      const chips = list.getByRole('group', { name: 'Kind' })
+      expect(await chips.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+      expect(new Set(await chips.getByRole('button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))).size).toBe(1)
+      await chips.getByRole('button', { name: /System/ }).scrollIntoViewIfNeeded()
+      await expect(chips.getByRole('button', { name: /System/ })).toBeInViewport({ ratio: 0.9 })
+      await chips.evaluate((el) => el.scrollTo({ left: 0 }))
+    }
+
+    // Longer words: in Russian the buttons under an approval don't fit side by side.
+    await page.route('**/api/settings', async (route) => {
+      const response = await route.fetch()
+      const settings = await response.json()
+      await route.fulfill({ response, json: { ...settings, general: { ...settings.general, language: 'ru' } } })
+    })
+    await page.route('**/api/approvals*', (route) => route.fulfill({
+      json: [{
+        id: '0190bbbb-0000-7000-8000-0000000000a1', run_id: '0190bbbb-0000-7000-8000-0000000000a2', kind: 'action',
+        tool_name: 'delete_file', summary: `Delete ${word}`, conversation_id: chatId, conversation_title: chatTitle,
+        created_at: new Date().toISOString(),
+      }],
+    }))
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Разрешить один раз' })).toBeVisible()
+    expect(await widerThanScreen(page), 'wider than 360px in Russian').toEqual([])
+  } finally {
+    await computer?.remove()
+    if (chatId) await page.request.delete(`/api/conversations/${chatId}`)
   }
 })
 
