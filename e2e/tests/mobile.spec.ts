@@ -121,7 +121,8 @@ test('the pages bar grows into a card in the middle, and folds back', async ({ p
 
   await bar.click()
   const card = page.getByRole('dialog', { name: 'Pages' })
-  await expect(card.getByRole('link')).toHaveCount(14)
+  // Every page but the Inbox (a header icon), Chats included (spec 28 made it a page).
+  await expect(card.getByRole('link')).toHaveCount(15)
   // Once grown, it sits in the middle of the screen, not in the menu.
   const view = page.viewportSize()!
   await expect.poll(async () => {
@@ -667,7 +668,7 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
       tasks.push(task.id)
     }
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { projectId: id, view: 'uncategorized' }, version: 0 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
     await page.goto('/home')
 
     // The greeting and the date are the page's title, in the top bar.
@@ -729,7 +730,7 @@ test('Home on a phone: a daily note is moved with a long press and drag, and del
     })
     expect(put.ok(), await put.text()).toBe(true)
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { projectId: id, view: 'uncategorized' }, version: 0 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
     await page.goto('/home')
 
     const daily = page.locator('[data-widget="daily"]')

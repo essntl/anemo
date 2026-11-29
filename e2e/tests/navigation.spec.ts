@@ -12,9 +12,9 @@ signOutAfterEach()
 
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Places' })
 
-/** Nothing focused, so single keys reach the app (not a message box). */
-async function blur(page: Page) {
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+/** The focus on the rail, so single keys reach the app (not a message box a page may focus as it loads). */
+async function focusRail(page: Page) {
+  await rail(page).getByRole('link').first().focus()
 }
 
 test('the rail lists the pinned places in order, with the Inbox count, and leads to them', async ({ page }) => {
@@ -81,15 +81,16 @@ test('the launcher opens from All, its tiles lead to pages, and Recent holds a c
 test('G then a letter jumps to a page, and Ctrl and a digit to a place on the rail', async ({ page }) => {
   await login(page)
   await page.goto('/home')
-  await blur(page)
+  await expect(rail(page).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+  await focusRail(page)
   await page.keyboard.press('g')
   await page.keyboard.press('t')
   await expect(page).toHaveURL(/\/tasks$/)
-  await blur(page)
+  await focusRail(page)
   await page.keyboard.press('g')
   await page.keyboard.press('s')
   await expect(page).toHaveURL(/\/settings/)
-  await blur(page)
+  await focusRail(page)
   await page.keyboard.press('g')
   await page.keyboard.press('k')
   await expect(page).toHaveURL(/\/code/)
@@ -97,7 +98,7 @@ test('G then a letter jumps to a page, and Ctrl and a digit to a place on the ra
   await page.keyboard.press('Control+5')
   await expect(page).toHaveURL(/\/calendar/)
   // The shortcut sheet lists them.
-  await blur(page)
+  await focusRail(page)
   await page.keyboard.press('Shift+?')
   const sheet = page.getByTestId('shortcut-sheet')
   await expect(sheet.getByRole('region', { name: 'Go to (G, then a letter)' })).toContainText('Tasks')
