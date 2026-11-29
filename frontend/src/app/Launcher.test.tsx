@@ -108,7 +108,7 @@ describe('the launcher', () => {
     expect(screen.getByText('Drag a tile onto the rail to pin it')).toBeInTheDocument()
   })
 
-  it('in a phone sheet: every page but the tabs in one grid of four, nothing to drag, no footer', () => {
+  it('in a phone sheet: every page but the tabs, four a row under group headings, nothing to drag, no footer', () => {
     show({ narrow: true })
     const all = tiles('All pages')
     // Home, Chats and Tasks are tabs (and More is the sheet itself); the Inbox, off the rail on a phone, gets a tile.
@@ -121,7 +121,10 @@ describe('the launcher', () => {
     // Short names where room is tight, and no rail pins on a phone.
     expect(all[2]).toHaveTextContent('Docs')
     expect(screen.queryByLabelText('On the rail')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Work' })).toBeNull()
+    // Grouped like the launcher, under small headings, so it reads as more than a wall of icons.
+    const groups = within(screen.getByRole('region', { name: 'All pages' })).getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(groups[0]).toBe('Work')
+    expect(groups).toContain('You')
     expect(screen.queryByText('Drag a tile onto the rail to pin it')).toBeNull()
   })
 

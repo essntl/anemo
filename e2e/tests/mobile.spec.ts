@@ -288,6 +288,36 @@ test('More is every other page in a sheet: a tile goes there, Edit tabs leads to
   }
 })
 
+test('More: what was opened last is under Recent, above the pages in their groups; nothing scrolls sideways', async ({ page }) => {
+  await login(page)
+  const title = `Packing list ${Math.random().toString(36).slice(2, 7)}`
+  const doc = (await (await page.request.post('/api/documents', { data: { title, content: 'Passport, charger' } })).json()) as { id: string }
+  try {
+    // Opening it notes it on this device (recentStore), like a chat or a Code job.
+    await page.goto(`/documents/${doc.id}`)
+    await expect(page.getByRole('main').getByText('Passport, charger')).toBeVisible()
+    await page.goto('/tasks')
+    const sheet = page.getByRole('dialog', { name: 'More' })
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    const recent = sheet.getByRole('region', { name: 'Recent' })
+    await expect(recent.getByRole('link', { name: new RegExp(title) })).toBeVisible()
+    // Recent comes before the pages, which are grouped under headings.
+    const recentBox = (await recent.boundingBox())!
+    const pages = sheet.getByRole('region', { name: 'All pages' })
+    expect(recentBox.y).toBeLessThan((await pages.boundingBox())!.y)
+    await expect(pages.getByRole('region', { name: 'Work' })).toBeVisible()
+    // No sideways scroll anywhere in the sheet, and every tile's name on one line.
+    const wide = await sheet.evaluate((el) => [el, ...el.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden' && getComputedStyle(e).overflowX !== 'visible').length)
+    expect(wide).toBe(0)
+    const twoLines = await pages.locator('a[title] > span.truncate').evaluateAll((spans) =>
+      spans.filter((s) => s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5).map((s) => s.textContent))
+    expect(twoLines).toEqual([])
+  } finally {
+    await page.request.delete(`/api/documents/${doc.id}`)
+  }
+})
+
 test('the phone tabs are chosen in Settings > Pages, and the bar follows', async ({ page }) => {
   await login(page)
   await useNavigationLock()
