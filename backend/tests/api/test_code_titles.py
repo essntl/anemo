@@ -141,7 +141,7 @@ async def test_an_empty_answer_leaves_no_title(authed):
     await ws.disconnect()
 
 
-async def test_with_no_model_jobs_wait_for_the_backfill(authed):
+async def test_with_no_model_jobs_wait_for_the_backfill(authed, monkeypatch):
     _, ws = await computer(authed)
     await announce(ws)
     row = await stored()
@@ -155,6 +155,10 @@ async def test_with_no_model_jobs_wait_for_the_backfill(authed):
     # Once there is one, the backfill titles it.
     await models(authed)
     answers(PROMPT, TextDelta("Login form fix"), Done("end"))
+    await titles.backfill_if_due()  # not again within 10 minutes
+    async with get_sessionmaker()() as db:
+        assert await db.scalar(select(Job).where(Job.type == titles.BACKFILL_JOB_TYPE)) is None
+    monkeypatch.setattr(titles, "_last_backfill", None)  # 10 minutes later
     await titles.backfill_if_due()
     async with get_sessionmaker()() as db:
         assert await db.scalar(select(Job).where(Job.type == titles.BACKFILL_JOB_TYPE))
