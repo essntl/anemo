@@ -114,15 +114,15 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
   const remove = useDeleteTask()
   const create = useCreateTask()
   const done = task.status === 'done'
-  // Completing: the check shows first, then the task leaves the open list (spec 30 §3).
+  // Completing: the check shows first, then the task leaves the open list (spec 30 §3); the
+  // check stays until it has gone, and goes again if completing was cancelled or failed.
   const [checking, setChecking] = useState(false)
   const checked = done || checking
   const onCheck = async () => {
-    if (done) return toggle(task)
+    if (done) return void toggle(task)
     setChecking(true)
     await new Promise((resolve) => setTimeout(resolve, duration.enter * 1000))
-    await toggle(task)
-    setChecking(false)
+    if (!(await toggle(task))) setChecking(false)
   }
   const finished = done || task.status === 'cancelled'
   const hasNotes = task.description.trim() !== ''
