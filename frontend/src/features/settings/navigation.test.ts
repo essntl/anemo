@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_NAVIGATION, isOffAddress, movePage, normalizeNavigation, pageAt, placeOf, shiftPage, type Navigation } from './navigation'
+import { DEFAULT_NAVIGATION, isOffAddress, movePage, normalizeNavigation, normalizePhoneTabs, pageAt, placeOf, shiftPage, type Navigation } from './navigation'
 
 describe('normalizeNavigation', () => {
   it('is the default until something is saved', () => {
@@ -8,7 +8,8 @@ describe('normalizeNavigation', () => {
 
   it('puts a page that is in no list under More', () => {
     const nav = normalizeNavigation({ pinned: ['home', 'music'], more: ['tasks'], off: ['focus'] })
-    expect(nav.pinned).toEqual(['home', 'music'])
+    // Chats (a page since spec 28) joins a choice saved before, on the rail.
+    expect(nav.pinned).toEqual(['home', 'chats', 'music'])
     expect(nav.off).toEqual(['focus'])
     expect(nav.more.slice(0, 2)).toEqual(['tasks', 'notifications'])
     expect([...nav.pinned, ...nav.more, ...nav.off].sort()).toEqual([...DEFAULT_NAVIGATION.pinned, ...DEFAULT_NAVIGATION.more].sort())
@@ -17,11 +18,46 @@ describe('normalizeNavigation', () => {
   it('drops unknown pages and repeats, and never has Home or the Inbox off', () => {
     const saved = { pinned: ['home', 'home', 'casino'], more: ['tasks'], off: ['notifications', 'tasks', 'music'] } as unknown as Navigation
     const nav = normalizeNavigation(saved)
-    expect(nav.pinned).toEqual(['home'])
+    expect(nav.pinned).toEqual(['home', 'chats'])
     // Off wins over a second place; the Inbox comes back under More.
     expect(nav.off).toEqual(['tasks', 'music'])
     expect(nav.more).toContain('notifications')
     expect(nav.more).not.toContain('tasks')
+  })
+})
+
+describe('Chats and the phone tabs (spec 28)', () => {
+  it('puts Chats right after the Inbox in a choice saved before it was a page', () => {
+    expect(normalizeNavigation({ pinned: ['home', 'notifications', 'tasks'], more: [], off: [] }).pinned).toEqual(['home', 'notifications', 'chats', 'tasks'])
+    // Where it was put since, it stays.
+    expect(normalizeNavigation({ pinned: ['home'], more: ['chats'], off: [] }).more[0]).toBe('chats')
+  })
+
+  it('never turns Chats off', () => {
+    expect(normalizeNavigation({ pinned: ['home'], more: [], off: ['chats'] } as unknown as Navigation).off).toEqual([])
+  })
+
+  it('keeps four phone tabs, each once, with More among them', () => {
+    expect(normalizePhoneTabs(undefined, [])).toEqual(['home', 'chats', 'tasks', 'more'])
+    expect(normalizePhoneTabs(['music', 'home', 'more', 'calendar'], [])).toEqual(['music', 'home', 'more', 'calendar'])
+    // Repeats and unknown ones go, short lists are filled from the defaults.
+    expect(normalizePhoneTabs(['home', 'home', 'casino', 'more'], [])).toEqual(['home', 'more', 'chats', 'tasks'])
+    // Without More, the last tab becomes More.
+    expect(normalizePhoneTabs(['home', 'chats', 'tasks', 'calendar'], [])).toEqual(['home', 'chats', 'tasks', 'more'])
+    // A page that is off is no tab.
+    expect(normalizePhoneTabs(['home', 'tasks', 'chats', 'more'], ['tasks'])).toEqual(['home', 'chats', 'more', 'notifications'])
+  })
+
+  it('takes a page off the phone tabs when it is turned off', () => {
+    const nav = movePage(DEFAULT_NAVIGATION, 'tasks', 'off')
+    expect(nav.phone_tabs).not.toContain('tasks')
+    expect(nav.phone_tabs).toHaveLength(4)
+    expect(nav.phone_tabs).toContain('more')
+  })
+
+  it('knows a conversation belongs to Chats', () => {
+    expect(pageAt('/c/123')).toBe('chats')
+    expect(pageAt('/chats')).toBe('chats')
   })
 })
 
@@ -39,7 +75,7 @@ describe('moving pages', () => {
   })
 
   it('shifts a page within its list, and stops at the ends', () => {
-    expect(shiftPage(DEFAULT_NAVIGATION, 'tasks', -1).pinned.slice(0, 3)).toEqual(['home', 'tasks', 'notifications'])
+    expect(shiftPage(DEFAULT_NAVIGATION, 'tasks', -1).pinned.slice(0, 4)).toEqual(['home', 'notifications', 'tasks', 'chats'])
     expect(shiftPage(DEFAULT_NAVIGATION, 'home', -1)).toBe(DEFAULT_NAVIGATION)
     expect(shiftPage(DEFAULT_NAVIGATION, 'activity', 1)).toBe(DEFAULT_NAVIGATION)
   })

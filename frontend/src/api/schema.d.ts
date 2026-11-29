@@ -10313,10 +10313,16 @@ export interface components {
         };
         /**
          * NavigationSettings
-         * @description Where each page of the app goes (Settings > Pages): in the sidebar's list, behind
-         *     "More", or off. A page that is off is not in any menu or in search, and the agents
-         *     don't get its tools (tools/registry.py: FEATURE_TOOLS). A page in none of the lists
-         *     (one added in a later version) is shown under "More".
+         * @description Where each page of the app goes (Settings > Pages): on the rail ("pinned"), in the
+         *     launcher ("more", the "All" button), or off. A page that is off is not in any menu or
+         *     in search, and the agents don't get its tools (tools/registry.py: FEATURE_TOOLS). A
+         *     page in none of the lists (one added in a later version) is shown in the launcher.
+         *
+         *     `phone_tabs`: a phone's four bottom tabs, around the fixed new-chat button in the
+         *     middle (spec 28 §3); set apart from the rail, since a phone has room for fewer. More
+         *     (the launcher) is always one of them, so every page stays reachable. A tab whose page
+         *     is off is skipped by the app (not refused here, so turning a page off never makes the
+         *     saved section invalid).
          */
         NavigationSettings: {
             /**
@@ -10324,30 +10330,41 @@ export interface components {
              * @default [
              *       "home",
              *       "notifications",
+             *       "chats",
              *       "tasks",
              *       "calendar",
              *       "documents",
-             *       "files"
+             *       "code"
              *     ]
              */
-            pinned: ("home" | "notifications" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity")[];
+            pinned: ("home" | "notifications" | "chats" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity")[];
             /**
              * More
              * @default [
+             *       "files",
              *       "projects",
              *       "focus",
              *       "music",
              *       "runs",
-             *       "code",
              *       "automations",
              *       "agents",
              *       "memory",
              *       "activity"
              *     ]
              */
-            more: ("home" | "notifications" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity")[];
+            more: ("home" | "notifications" | "chats" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity")[];
             /** Off */
-            off?: ("home" | "notifications" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity")[];
+            off?: ("home" | "notifications" | "chats" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity")[];
+            /**
+             * Phone Tabs
+             * @default [
+             *       "home",
+             *       "chats",
+             *       "tasks",
+             *       "more"
+             *     ]
+             */
+            phone_tabs: (("home" | "notifications" | "chats" | "tasks" | "calendar" | "documents" | "files" | "projects" | "focus" | "music" | "runs" | "code" | "automations" | "agents" | "memory" | "activity") | "more")[];
         };
         /** NewDeviceOut */
         NewDeviceOut: {

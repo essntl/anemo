@@ -152,6 +152,7 @@ class HomeSettings(BaseModel):
 PageId = Literal[
     "home",
     "notifications",
+    "chats",
     "tasks",
     "calendar",
     "documents",
@@ -166,27 +167,37 @@ PageId = Literal[
     "memory",
     "activity",
 ]
-# Home is where the app opens and the Inbox is where approvals wait: these stay.
-PAGES_ALWAYS_ON: frozenset[str] = frozenset({"home", "notifications"})
+# Home is where the app opens, the Inbox is where approvals wait and Chats is where
+# conversations live: these stay.
+PAGES_ALWAYS_ON: frozenset[str] = frozenset({"home", "notifications", "chats"})
+# A phone's bottom tab: a page, or More (the launcher). docs/specs/28-cross-platform-navigation.md §3.
+PhoneTab = PageId | Literal["more"]
+PHONE_TAB_COUNT = 4
 
 
 class NavigationSettings(BaseModel):
-    """Where each page of the app goes (Settings > Pages): in the sidebar's list, behind
-    "More", or off. A page that is off is not in any menu or in search, and the agents
-    don't get its tools (tools/registry.py: FEATURE_TOOLS). A page in none of the lists
-    (one added in a later version) is shown under "More"."""
+    """Where each page of the app goes (Settings > Pages): on the rail ("pinned"), in the
+    launcher ("more", the "All" button), or off. A page that is off is not in any menu or
+    in search, and the agents don't get its tools (tools/registry.py: FEATURE_TOOLS). A
+    page in none of the lists (one added in a later version) is shown in the launcher.
+
+    `phone_tabs`: a phone's four bottom tabs, around the fixed new-chat button in the
+    middle (spec 28 §3); set apart from the rail, since a phone has room for fewer. More
+    (the launcher) is always one of them, so every page stays reachable. A tab whose page
+    is off is skipped by the app (not refused here, so turning a page off never makes the
+    saved section invalid)."""
 
     pinned: list[PageId] = Field(
-        default=["home", "notifications", "tasks", "calendar", "documents", "files"],
+        default=["home", "notifications", "chats", "tasks", "calendar", "documents", "code"],
         max_length=20,
     )
     more: list[PageId] = Field(
         default=[
+            "files",
             "projects",
             "focus",
             "music",
             "runs",
-            "code",
             "automations",
             "agents",
             "memory",
@@ -195,6 +206,11 @@ class NavigationSettings(BaseModel):
         max_length=20,
     )
     off: list[PageId] = Field(default_factory=list, max_length=20)
+    phone_tabs: list[PhoneTab] = Field(
+        default=["home", "chats", "tasks", "more"],
+        min_length=PHONE_TAB_COUNT,
+        max_length=PHONE_TAB_COUNT,
+    )
 
     @model_validator(mode="after")
     def _each_page_once(self) -> "NavigationSettings":
@@ -202,7 +218,11 @@ class NavigationSettings(BaseModel):
         if len(pages) != len(set(pages)):
             raise ValueError("a page can only be in one place")
         if PAGES_ALWAYS_ON & set(self.off):
-            raise ValueError("Home and the Inbox cannot be turned off")
+            raise ValueError("Home, the Inbox and Chats cannot be turned off")
+        if len(self.phone_tabs) != len(set(self.phone_tabs)):
+            raise ValueError("a phone tab can only be there once")
+        if "more" not in self.phone_tabs:
+            raise ValueError("More must be one of the phone tabs")
         return self
 
 

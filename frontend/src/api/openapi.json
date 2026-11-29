@@ -36313,6 +36313,7 @@
               "enum": [
                 "home",
                 "notifications",
+                "chats",
                 "tasks",
                 "calendar",
                 "documents",
@@ -36334,10 +36335,11 @@
             "default": [
               "home",
               "notifications",
+              "chats",
               "tasks",
               "calendar",
               "documents",
-              "files"
+              "code"
             ]
           },
           "more": {
@@ -36346,6 +36348,7 @@
               "enum": [
                 "home",
                 "notifications",
+                "chats",
                 "tasks",
                 "calendar",
                 "documents",
@@ -36365,11 +36368,11 @@
             "maxItems": 20,
             "title": "More",
             "default": [
+              "files",
               "projects",
               "focus",
               "music",
               "runs",
-              "code",
               "automations",
               "agents",
               "memory",
@@ -36382,6 +36385,7 @@
               "enum": [
                 "home",
                 "notifications",
+                "chats",
                 "tasks",
                 "calendar",
                 "documents",
@@ -36400,11 +36404,52 @@
             "type": "array",
             "maxItems": 20,
             "title": "Off"
+          },
+          "phone_tabs": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "notifications",
+                    "chats",
+                    "tasks",
+                    "calendar",
+                    "documents",
+                    "files",
+                    "projects",
+                    "focus",
+                    "music",
+                    "runs",
+                    "code",
+                    "automations",
+                    "agents",
+                    "memory",
+                    "activity"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "const": "more"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Phone Tabs",
+            "default": [
+              "home",
+              "chats",
+              "tasks",
+              "more"
+            ]
           }
         },
         "type": "object",
         "title": "NavigationSettings",
-        "description": "Where each page of the app goes (Settings > Pages): in the sidebar's list, behind\n\"More\", or off. A page that is off is not in any menu or in search, and the agents\ndon't get its tools (tools/registry.py: FEATURE_TOOLS). A page in none of the lists\n(one added in a later version) is shown under \"More\"."
+        "description": "Where each page of the app goes (Settings > Pages): on the rail (\"pinned\"), in the\nlauncher (\"more\", the \"All\" button), or off. A page that is off is not in any menu or\nin search, and the agents don't get its tools (tools/registry.py: FEATURE_TOOLS). A\npage in none of the lists (one added in a later version) is shown in the launcher.\n\n`phone_tabs`: a phone's four bottom tabs, around the fixed new-chat button in the\nmiddle (spec 28 \u00a73); set apart from the rail, since a phone has room for fewer. More\n(the launcher) is always one of them, so every page stays reachable. A tab whose page\nis off is skipped by the app (not refused here, so turning a page off never makes the\nsaved section invalid)."
       },
       "NewDeviceOut": {
         "properties": {
