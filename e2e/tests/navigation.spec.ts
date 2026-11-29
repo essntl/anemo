@@ -37,6 +37,8 @@ test('the rail lists the pinned places in order, with the Inbox count, and leads
   await expect(rail(page).getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page')
   await page.goto('/')
   await expect(rail(page).getByRole('link', { name: 'Chats' })).toHaveAttribute('aria-current', 'page')
+  // A summary request still in flight must not outlive the test (it failed the next one).
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('the launcher opens from All, its tiles lead to pages, and Recent holds a chat just opened', async ({ page }) => {
