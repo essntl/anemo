@@ -1,7 +1,7 @@
 """code job short titles: a few words the background model writes from the prompt
 
 Revision ID: 0093
-Revises: 0091
+Revises: 0092
 Create Date: 2026-11-29 18:00:00.000000
 
 `short_title`: at most 60 characters ("Token costs round"), shown instead of the prompt's
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0093"
-down_revision: str | None = "0091"
+down_revision: str | None = "0092"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

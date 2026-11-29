@@ -40,6 +40,8 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent / 'src'
     changed = 0
     for path in [*root.rglob('*.tsx'), *root.rglob('*.ts'), *root.rglob('*.css')]:
+        if '.test.' in path.name:
+            continue  # tests may hold arbitrary sizes on purpose (the lint's own samples)
         text = path.read_text(encoding='utf-8')
         new = SPACE.sub(space, TEXT.sub(lambda m: f'text-{text_token(float(m.group(1)))}', text))
         # The timer dial's smaller numerals (38 px) get their own step.
