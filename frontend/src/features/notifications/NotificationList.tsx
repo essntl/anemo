@@ -14,6 +14,7 @@ import { t } from '@/lib/i18n'
 import { type Notification, useClearNotifications, useDeleteNotification, useMarkRead, useNotifications } from './api'
 import { byDay, CATEGORIES, type Category, categoryOf, countByCategory, DAY_LABELS } from './inbox'
 import { InboxSection } from './InboxSection'
+import { useStoredState } from '@/hooks/useStoredState'
 
 const ICONS: Record<Category | Notification['kind'], typeof Bell> = {
   job: SquareTerminal,
@@ -110,8 +111,10 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
  * Delete dismisses.
  */
 export function NotificationList({ unread }: { unread: number }) {
-  const [unreadOnly, setUnreadOnly] = useState(false)
-  const [category, setCategory] = useState<Category | null>(null)
+  // The filters stay as they were left, on this device (spec 30).
+  const [unreadOnly, setUnreadOnly] = useStoredState('anemo.inbox.unreadOnly', false, (v): v is boolean => typeof v === 'boolean')
+  const [category, setCategory] = useStoredState<Category | null>('anemo.inbox.category', null,
+    (v): v is Category | null => v === null || CATEGORIES.some((c) => c.id === v))
   const notifications = useNotifications(unreadOnly)
   const markRead = useMarkRead()
   const clear = useClearNotifications()

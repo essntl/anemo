@@ -108,7 +108,7 @@ export function TableLayout({ view, rows, definitions, onChange }: { view: Saved
     </th>
   )
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-card shadow-soft">
+    <div data-scroll-row className="overflow-x-auto rounded-card border border-border bg-card shadow-soft">
       <table className="w-full min-w-[32rem] text-sm">
         <thead className="border-b border-border text-xs text-muted">
           <tr>

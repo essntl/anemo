@@ -63,8 +63,11 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
             const item = byCap[cat.capability]
             const level = (form.levels?.[cat.capability] as Level | undefined) ?? cat.default_level
             return (
-              <div key={cat.capability} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                <div className="min-w-48 flex-1">
+              // On a phone the name and description take a line of their own and the level
+              // its full width under them (side by side, the select was squeezed to a stub
+              // and the row ran off the screen, spec 30).
+              <div key={cat.capability} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0 flex-1 basis-full sm:min-w-48 sm:basis-0">
                   <div className="text-base font-medium">
                     {t(cat.label)}
                     {item && !item.available && (
@@ -81,14 +84,14 @@ function PermissionsForm({ initial }: { initial: PermissionSettings }) {
                 </div>
                 <Select
                   aria-label={t('{name} level', { name: t(cat.label) })}
-                  className="flex-1 sm:w-56 sm:flex-none"
+                  className="min-w-0 flex-1 sm:w-56 sm:flex-none"
                   value={level}
                   onValueChange={(v) => setLevel(cat.capability, v as Level)}
                   options={levels
                     .filter((l) => cat.workspace_scoped || l.level !== 'workspace')
                     .map((l) => ({ value: l.level, label: t(l.label) }))}
                 />
-                {item && <span className={`text-right text-xs sm:w-20 ${GROUP_TONE[item.group]}`}>{t(GROUP_LABEL[item.group] ?? item.group)}</span>}
+                {item && <span className={`shrink-0 text-right text-xs sm:w-20 ${GROUP_TONE[item.group]}`}>{t(GROUP_LABEL[item.group] ?? item.group)}</span>}
               </div>
             )
           })}

@@ -135,7 +135,7 @@ test('Ctrl+\\ hides and shows the Chats panel; tapping Chats again brings it bac
   await expect(panel).toHaveCount(0)
 })
 
-test('the project chip leads the page chips, starts at All projects, and each page keeps its own', async ({ page }) => {
+test('the project chip leads the page chips, starts at All projects, and is one choice for every page', async ({ page }) => {
   await login(page)
   // The first of the page's filter chips, at the top of the page (spec 28 §1, A3).
   const header = page.getByRole('main').getByRole('group', { name: 'Filters' })
@@ -145,13 +145,20 @@ test('the project chip leads the page chips, starts at All projects, and each pa
   await chip.click()
   await page.getByRole('menuitemradio', { name: 'Uncategorized' }).click()
   await expect(chip).toHaveAccessibleName('Showing Uncategorized')
-  // Documents has its own choice, still All projects.
+  // One choice for every page (spec 30): Documents and Code show it too.
   await rail(page).getByRole('link', { name: 'Docs', exact: true }).click()
   await expect(page).toHaveURL(/\/documents/)
-  await expect(header.getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing All projects')
-  // Back on Tasks, its choice is kept.
-  await rail(page).getByRole('link', { name: 'Tasks' }).click()
   await expect(header.getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing Uncategorized')
+  await rail(page).getByRole('link', { name: 'Code' }).click()
+  await expect(header.getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing Uncategorized')
+  // Changed there, it changes back here, and another tab of this browser follows.
+  const other = await page.context().newPage()
+  await other.goto('/tasks')
+  await expect(other.getByRole('main').getByRole('group', { name: 'Filters' }).getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing Uncategorized')
+  await header.getByRole('button', { name: /^Showing / }).click()
+  await page.getByRole('menuitemradio', { name: 'All projects' }).click()
+  await expect(other.getByRole('main').getByRole('group', { name: 'Filters' }).getByRole('button', { name: /^Showing / })).toHaveAccessibleName('Showing All projects')
+  await other.close()
 })
 
 const mark = () => Math.random().toString(36).slice(2, 8)

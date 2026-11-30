@@ -41,6 +41,8 @@ export function ScopeControl({ className }: { className?: string }) {
   const scope = useScope()
   const setProjectId = useProjectStore((s) => s.setProjectId)
   const setView = useProjectStore((s) => s.setView)
+  // The page has wandered off the chosen project (Files out of its folder): dimmed, and a tap goes back.
+  const back = useProjectStore((s) => s.chipBack)
   const [open, setOpen] = useState(false)
   const active = (projects.data ?? []).filter((p) => !p.archived)
   const current = scope.kind === 'project' ? scope.project : null
@@ -57,9 +59,19 @@ export function ScopeControl({ className }: { className?: string }) {
     <Popover.Root open={open} onOpenChange={setOpen}>
       {/* A pill as tall as the page's other filter pills; the area that takes a tap reaches a little past it on touch screens. */}
       <Popover.Trigger asChild>
-          <button type="button" aria-label={t('Showing {what}', { what: label })} title={t('Choose what is shown: what is in no project, everything, or one project')}
+          <button type="button"
+            aria-label={back && current ? t('Back to {project}', { project: current.name }) : t('Showing {what}', { what: label })}
+            title={back && current ? t('Back to {project}', { project: current.name }) : t('Choose what is shown: what is in no project, everything, or one project')}
+            data-away={back ? 'true' : undefined}
+            onClick={(e) => {
+              // Away from the project's place: one tap brings you back (the list opens from there).
+              if (!back) return
+              e.preventDefault()
+              back()
+            }}
             className={cn('relative flex h-8 min-w-0 max-w-48 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors',
               'hover:border-border-strong hover:text-text pointer-coarse:before:absolute pointer-coarse:before:-inset-2',
+              back && 'border-dashed opacity-60 hover:opacity-100',
               open && 'border-border-strong text-text', className)}>
             <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">{mark}</span>
             <span className="min-w-0 truncate">{label}</span>

@@ -288,6 +288,37 @@ test('More is every other page in a sheet: a tile goes there, Edit tabs leads to
   }
 })
 
+test('More: what was opened last is under Recent, above the pages in their groups; nothing scrolls sideways', async ({ page }) => {
+  await login(page)
+  const title = `Packing list ${Math.random().toString(36).slice(2, 7)}`
+  const doc = (await (await page.request.post('/api/documents', { data: { title, content: 'Passport, charger' } })).json()) as { id: string }
+  try {
+    // Opening it notes it on this device (recentStore), like a chat or a Code job.
+    await page.goto(`/documents/${doc.id}`)
+    await expect(page.getByRole('main').getByText('Passport, charger')).toBeVisible()
+    await page.goto('/tasks')
+    const sheet = page.getByRole('dialog', { name: 'More' })
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    const recent = sheet.getByRole('region', { name: 'Recent' })
+    // By its address: the server names the document after its file (packing-list-…).
+    await expect(recent.locator(`a[href="/documents/${doc.id}"]`)).toBeVisible()
+    // Recent comes before the pages, which are grouped under headings.
+    const recentBox = (await recent.boundingBox())!
+    const pages = sheet.getByRole('region', { name: 'All pages' })
+    expect(recentBox.y).toBeLessThan((await pages.boundingBox())!.y)
+    await expect(pages.getByRole('region', { name: 'Work' })).toBeVisible()
+    // No sideways scroll anywhere in the sheet, and every tile's name on one line.
+    const wide = await sheet.evaluate((el) => [el, ...el.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden' && getComputedStyle(e).overflowX !== 'visible').length)
+    expect(wide).toBe(0)
+    const twoLines = await pages.locator('a[title] > span.truncate').evaluateAll((spans) =>
+      spans.filter((s) => s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5).map((s) => s.textContent))
+    expect(twoLines).toEqual([])
+  } finally {
+    await page.request.delete(`/api/documents/${doc.id}`)
+  }
+})
+
 test('the phone tabs are chosen in Settings > Pages, and the bar follows', async ({ page }) => {
   await login(page)
   await useNavigationLock()
@@ -364,7 +395,7 @@ test('Chats on a phone: the list full screen; a chat opens over it and back retu
     await expect(page).toHaveURL(/\/chats$/)
 
     // The All chats page (filters, archive, several at once) is behind the ⋯ menu.
-    await page.getByRole('button', { name: 'Page actions' }).tap()
+    // The page's only other action: a button of its own (spec 30).
     await page.getByRole('button', { name: 'Select and manage chats' }).tap()
     await expect(page).toHaveURL(/\/chats\?all=1$/)
     await expect(page.getByRole('heading', { level: 1, name: 'All chats' })).toBeVisible()
@@ -619,6 +650,11 @@ test('calendar on a phone: month with dots and the chosen day listed, + adds to 
     // Phones start in the agenda; "Week" is three days.
     await expect(views.getByRole('radio', { name: 'Agenda' })).toHaveAttribute('aria-checked', 'true')
     await expect(views.getByRole('radio', { name: '3 days' })).toBeVisible()
+    // Today looks like the project chip beside it: same height and shape (its 44 px tap
+    // area is invisible), not a bigger blob.
+    const todayBox = (await page.getByRole('button', { name: 'Today', exact: true }).boundingBox())!
+    const chipBox = (await page.getByRole('button', { name: /^Showing / }).boundingBox())!
+    expect(Math.abs(todayBox.height - chipBox.height)).toBeLessThanOrEqual(1)
     await views.getByRole('radio', { name: 'Month' }).click()
     // The month's name is whole in the top bar (it used to be cut off beside the buttons).
     const heading = page.locator('#main-column > header').getByRole('heading', { level: 1 })
@@ -786,9 +822,10 @@ test('the Island sits in the top bar, at the right where that end is free, and p
       return Math.abs(Math.round(pill.x + pill.width / 2 - width / 2))
     }).toBeLessThanOrEqual(2)
     await expect(island).toHaveAttribute('data-mode', 'compact', { timeout: 10_000 })
-    // The Trash is in the page's ⋯ (spec 28 §1): the bar holds New task and the ⋯ only.
-    await expect(bar.getByRole('button', { name: 'Trash' })).toHaveCount(0)
-    await expect(bar.getByRole('button', { name: 'Page actions' })).toBeVisible()
+    // The Trash is the page's only other action on a phone: a button of its own, not a "⋯"
+    // that holds one item (spec 30).
+    await expect(bar.getByRole('button', { name: 'Trash' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Page actions' })).toHaveCount(0)
     await island.getByRole('button', { name: /Show controls/ }).tap()
     await island.getByRole('button', { name: 'Pause music' }).tap()
     await expect(island.getByRole('button', { name: 'Play music' })).toBeVisible()
@@ -854,7 +891,7 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
       tasks.push(task.id)
     }
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scope: { projectId: id, view: 'all' } }, version: 2 })), project.id)
     await page.goto('/home')
 
     // The greeting and the date are the page's title, in the top bar, with the bell (the Inbox) and the avatar.
@@ -924,7 +961,7 @@ test('Home on a phone: a daily note is moved with a long press and drag, and del
     })
     expect(put.ok(), await put.text()).toBe(true)
     await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
-    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scopes: { home: { projectId: id, view: 'all' } } }, version: 1 })), project.id)
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scope: { projectId: id, view: 'all' } }, version: 2 })), project.id)
     await page.goto('/home')
 
     const daily = page.locator('[data-widget="daily"]')

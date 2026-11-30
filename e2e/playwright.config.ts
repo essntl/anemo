@@ -24,10 +24,10 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: [/mobile\.spec\.ts/, /automations\.spec\.ts/, /pages-and-language\.spec\.ts/],
+      testIgnore: [/mobile(-[a-z]+)?\.spec\.ts/, /automations\.spec\.ts/, /pages-and-language\.spec\.ts/],
     },
     // Phone size with touch (pointer: coarse), Chromium-based so no extra browser is needed.
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile(-[a-z]+)?\.spec\.ts/ },
     // Runs after the others, with nothing beside it: it switches the app's language and
     // turns pages off for everyone, so a test logging in at the same time on the other
     // worker would see Ukrainian menus or a page missing.

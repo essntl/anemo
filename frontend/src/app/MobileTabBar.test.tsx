@@ -6,7 +6,7 @@ import { DEFAULT_NAVIGATION, movePage, type Navigation } from '@/features/settin
 
 // The parts of the bar this test is not about.
 vi.mock('./badges', () => ({ InboxBadge: () => <span data-testid="inbox-badge">3</span>, RunsBadge: () => null, MemoryBadge: () => null }))
-vi.mock('./Launcher', () => ({ LauncherContent: ({ narrow }: { narrow?: boolean }) => <div data-testid="launcher" data-narrow={narrow} /> }))
+vi.mock('./Launcher', () => ({ LauncherContent: ({ narrow }: { narrow?: boolean }) => <div data-testid="launcher" data-narrow={narrow}><input aria-label="Search" /></div> }))
 vi.mock('@/components/ui/useToastLift', () => ({ useToastLift: () => {} }))
 let navigation: Navigation = DEFAULT_NAVIGATION
 vi.mock('@/features/settings/api', () => ({ useSettings: () => ({ data: { navigation } }) }))
@@ -64,6 +64,22 @@ describe('the phone tab bar', () => {
     const sheet = screen.getByRole('dialog', { name: 'More' })
     expect(sheet).toHaveClass('sheet')
     expect(within(sheet).getByTestId('launcher')).toHaveAttribute('data-narrow', 'true')
+  })
+
+  it('does not focus its search on a touch screen, so the keyboard stays down (spec 30)', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query === '(pointer: coarse)', media: query, addEventListener() {}, removeEventListener() {} })) as never
+    try {
+      show()
+      await userEvent.click(bar().getByRole('button', { name: 'More' }))
+      const sheet = screen.getByRole('dialog', { name: 'More' })
+      expect(sheet.querySelector('input')).not.toBeNull()
+      expect(sheet.querySelector('input')).not.toHaveFocus()
+      // Up and down only: it never scrolls sideways.
+      expect(within(sheet).getByTestId('launcher').parentElement).toHaveClass('overflow-x-hidden')
+    } finally {
+      window.matchMedia = real
+    }
   })
 })
 

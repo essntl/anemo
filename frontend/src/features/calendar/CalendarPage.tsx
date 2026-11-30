@@ -38,6 +38,7 @@ import { colorOf, daysOf } from './entries'
 import { EventDialog, type NewEventDefaults, StoredEventDialog } from './components/EventDialog'
 import { linkedEventDay } from './linkedEvent'
 import { MissingEventNotice } from './components/MissingEventNotice'
+import { useStoredState } from '@/hooks/useStoredState'
 import { SyncedEventContent } from './components/SyncedEventContent'
 import { isSynced, onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
@@ -84,7 +85,8 @@ export function CalendarPage() {
   const portraitTablet = useMediaQuery(PORTRAIT_TABLET_QUERY)
   // Until a view is chosen on the switch, the one that suits the screen (and follows it when
   // a tablet is turned); once chosen, that one.
-  const [chosen, setChosen] = useState<View | null>(null)
+  // Remembered on this device (spec 30): the calendar opens in the view chosen last.
+  const [chosen, setChosen] = useStoredState<View | null>('anemo.calendar.view', null, (v): v is View | null => v === null || (typeof v === 'string' && v in FC_VIEW))
   const view = chosen ?? defaultView({ desktop, portraitTablet })
   // Phone month: the day whose entries are listed under the grid.
   const [selected, setSelected] = useState(startDate ?? today())
@@ -288,7 +290,12 @@ export function CalendarPage() {
         chips={
           <>
             <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
-            <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => { api()?.today(); setSelected(today()) }}>{t('Today')}</Button>
+            {/* A pill like the project chip beside it: same height and shape on every screen;
+                on touch its 44 px tap area is invisible (touch-target), not a bigger pill. */}
+            <button type="button" onClick={() => { api()?.today(); setSelected(today()) }}
+              className="relative touch-target flex h-8 shrink-0 items-center rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-border-strong hover:text-text">
+              {t('Today')}
+            </button>
           </>
         }>
         {!desktop && <span className="-mr-1 flex shrink-0 items-center">{previous}{next}</span>}

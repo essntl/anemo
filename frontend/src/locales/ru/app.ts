@@ -48,5 +48,6 @@ const messages: Messages = {
   "Docs": "Доки",
   "Edit tabs": "Изменить вкладки",
   "Search everything": "Искать везде",
+  "Back to {project}": "Назад к {project}",
 }
 export default messages

@@ -151,7 +151,7 @@ function EditorSession({ doc, server, onServerChanged, onLoadOther, list }: Sess
         <PropertiesBar doc={server} projectId={project?.id ?? null} baseHash={autosave.baseHash} flush={autosave.flush} />
       )}
       {mode === 'rich' ? (
-        <RichEditor initial={imagesToEditor(splitFrontMatter(autosave.text).body, server.path)} onChange={onRichChange}
+        <RichEditor initial={imagesToEditor(splitFrontMatter(autosave.text).body, server.path)} onChange={onRichChange} scrollKey={`doc:${doc.id}`}
           onError={(message) => toast({ message })} />
       ) : (
         <div className="min-h-0 flex-1">

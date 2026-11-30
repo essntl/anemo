@@ -51,7 +51,8 @@ export function SshKeyCard() {
                 </Button>
               </div>
               <pre className="whitespace-pre-wrap break-all rounded-control bg-surface-2 p-3 font-mono text-xs">{publicKey}</pre>
-              {key.data?.fingerprint && <p className="mt-1 font-mono text-xs text-subtle">{key.data.fingerprint}</p>}
+              {/* One long token ("SHA256:…"): it breaks anywhere rather than widen a phone's page. */}
+              {key.data?.fingerprint && <p className="mt-1 break-all font-mono text-xs text-subtle">{key.data.fingerprint}</p>}
             </div>
             <ol className="list-decimal space-y-1.5 pl-5 text-muted">
               <li>

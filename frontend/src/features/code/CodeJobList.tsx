@@ -3,11 +3,13 @@
  * showing its latest job, grouped by project; filters by project and state, kept in
  * the address. Refreshed by the app-wide `code.job` notice (features/chat/useAppEvents.ts).
  */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Clock, GitBranch, GitPullRequest, Plus, SquareTerminal, TriangleAlert } from 'lucide-react'
+import { Clock, FolderGit2, GitBranch, GitPullRequest, Plus, SquareTerminal, TriangleAlert, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
+import type { MenuAction } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
+import { chooseDialog } from '@/components/ui/dialogs'
 import { Elapsed } from '@/components/ui/Elapsed'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Lingering } from '@/components/ui/Lingering'
@@ -25,6 +27,9 @@ import { CodeUsageBar } from './UsageMeter'
 import { StateBadge } from './parts'
 import { useCodeQueue } from './queueStore'
 import { type CodeJobState, type CodeThread, JOB_STATES, groupByProject, jobDurationMs, pullRequest, toThreads } from './threads'
+import { repoInScope } from './projectScope'
+import { useScope } from '@/app/projectStore'
+import { useProjects } from '@/features/tasks/api'
 
 const STATE_FILTER: Record<CodeJobState, string> = {
   running: msg('Running'),
@@ -121,7 +126,11 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
   const filters = filtersOf(params)
   const jobs = useCodeJobs(filters)
   const pages = jobs.data?.pages
-  const groups = useMemo(() => groupByProject(toThreads(pages?.flatMap((p) => p.jobs) ?? [])), [pages])
+  // The shared project chip (spec 30): a job is in the Anemo project its repository is named after.
+  const scope = useScope()
+  const anemoProjects = useProjects().data
+  const inScope = useCallback((repo: string) => repoInScope(repo, scope, anemoProjects ?? []), [scope, anemoProjects])
+  const groups = useMemo(() => groupByProject(toThreads(pages?.flatMap((p) => p.jobs).filter((j) => inScope(j.project)) ?? [])), [pages, inScope])
   const projects = useMemo(() => {
     const names = new Set(pages?.flatMap((p) => p.projects) ?? [])
     if (filters.project) names.add(filters.project)
@@ -132,8 +141,22 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
   const filtered = Boolean(filters.project || filters.state)
 
   // Running now, of the jobs loaded (the page's count).
-  const running = useMemo(() => pages?.flatMap((p) => p.jobs).filter((j) => j.state === 'running').length ?? 0, [pages])
+  const running = useMemo(() => pages?.flatMap((p) => p.jobs).filter((j) => j.state === 'running' && inScope(j.project)).length ?? 0, [pages, inScope])
   const fullWidth = useFullWidthAction('code')
+  // The repository filter lives in the ⋯ (the project chip already narrows by repository, and
+  // three pills wrapped onto two lines in the list's narrow column). With one chosen, the list
+  // shows that repository only, and its heading has the way back to all of them.
+  const chooseRepository = async () => {
+    const chosen = await chooseDialog({
+      title: t('Repository'),
+      options: [{ value: ' all', label: t('All repositories') }, ...projects.map((p) => ({ value: p, label: p, icon: <FolderGit2 className="h-4 w-4" /> }))],
+    })
+    if (chosen !== null) setFilter('project', chosen === ' all' ? '' : chosen)
+  }
+  const menu: MenuAction[] = [
+    { label: filters.project ? t('Repository: {name}', { name: filters.project }) : t('Filter by repository'), icon: <FolderGit2 />, onSelect: () => void chooseRepository() },
+    ...(fullWidth ? [fullWidth] : []),
+  ]
 
   const setFilter = (name: 'project' | 'state', value: string) => {
     const next = new URLSearchParams(params)
@@ -152,12 +175,11 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
             <span className="max-md:sr-only">{t('New job')}</span>
           </Button>
         }
-        menu={fullWidth ? [fullWidth] : undefined}
-        chipsClassName="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-2"
+        menu={menu}
+        // One row in the narrow column: the project chip and the state (the repository is in the ⋯).
+        chipsClassName="flex shrink-0 items-center gap-2 px-3 pt-2 [&>*]:shrink-0"
         chips={
           <>
-            <Select variant="pill" aria-label={t('Project')} value={filters.project ?? ''} onValueChange={(v) => setFilter('project', v)}
-              options={[{ value: '', label: t('All projects') }, ...projects.map((p) => ({ value: p, label: p }))]} />
             <Select variant="pill" aria-label={t('State')} value={filters.state ?? ''} onValueChange={(v) => setFilter('state', v)}
               options={[{ value: '', label: t('All states') }, ...JOB_STATES.map((s) => ({ value: s, label: t(STATE_FILTER[s]) }))]} />
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}
@@ -194,6 +216,12 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
                 <h3 className="flex items-center gap-2 px-4 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-subtle">
                   <span className="min-w-0 truncate normal-case tracking-normal text-sm text-muted">{group.project}</span>
                   <span className="tabular-nums">{group.threads.length}</span>
+                  {filters.project === group.project && (
+                    <button type="button" onClick={() => setFilter('project', '')} title={t('Show all repositories')}
+                      className="relative touch-target -my-1 ml-auto hover:bg-surface-hover inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium normal-case tracking-normal text-accent">
+                      <X aria-hidden="true" className="h-3.5 w-3.5" />{t('All repositories')}
+                    </button>
+                  )}
                 </h3>
                 <ul className="px-1.5">
                   {group.threads.map((thread) => (

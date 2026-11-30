@@ -309,7 +309,7 @@ function Setup({ settings }: { settings: AllSettings }) {
       </div>
 
       <nav aria-label={t('Setup steps')}>
-        <ol className="flex gap-1 overflow-x-auto">
+        <ol data-scroll-row className="flex gap-1 overflow-x-auto">
           {STEPS.map((s, i) => (
             <li key={s.id} className="min-w-0 flex-1">
               <button type="button" onClick={() => go(s.id)} aria-current={s.id === step ? 'step' : undefined}

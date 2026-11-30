@@ -227,7 +227,8 @@ function Conversation() {
     }
     previousRun.current = activeRunId
   }, [activeRunId, conversationId, qc])
-  const { ref: scrollRef, follow } = useStickToBottom(messages.data?.length)
+  // A chat left scrolled up opens there again (spec 30).
+  const { ref: scrollRef, follow } = useStickToBottom(messages.data?.length, `chat:${conversationId}`)
 
   const list = messages.data ?? []
   // Messages already there when the chat opened stay still; new ones rise into place.
@@ -471,6 +472,8 @@ function Conversation() {
           running={Boolean(activeRunId) && !paused && !question}
           placeholder={question ? t('Answer the agent’s question…') : paused ? t('Paused. Send a message to resume with it…') : undefined}
           conversationId={conversationId}
+          // Unsent text stays with this chat (lib/drafts.ts, spec 30).
+          draftKey={`chat:${conversationId}`}
           // Not when the message answers the agent's question or resumes a paused run.
           skills={!question && !paused}
           // An answer to the agent, or a message to resume with, is text.

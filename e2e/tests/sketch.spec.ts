@@ -32,7 +32,7 @@ test('sketches: draw, autosave with an image, embed in a document', async ({ pag
   try {
     // Made from the list, with its title (an endless sheet by default).
     await page.goto('/documents')
-    await page.getByRole('button', { name: 'Page actions' }).click()
+    // Documents' only other action: a button of its own (spec 30).
     await page.getByRole('button', { name: 'New sketch', exact: true }).click()
     await answerPrompt(page, title)
     await page.waitForURL(/\/documents\/[0-9a-f-]{36}$/)

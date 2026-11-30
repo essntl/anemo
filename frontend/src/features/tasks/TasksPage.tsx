@@ -15,7 +15,8 @@ import { inScope, useProjectStore, useScope } from '@/app/projectStore'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Select } from '@/components/ui/Select'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
+import { useDraft } from '@/lib/drafts'
 import { cn } from '@/lib/cn'
 import { useFullWidth, useFullWidthAction } from '@/features/appearance/useFullWidth'
 import { plural, t } from '@/lib/i18n'
@@ -31,6 +32,7 @@ import { Lingering } from '@/components/ui/Lingering'
 import type { MenuAction } from '@/components/ui/ActionMenu'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { useStoredState } from '@/hooks/useStoredState'
 
 const BUCKETS: Bucket[] = ['overdue', 'today', 'upcoming', 'later', 'none']
 
@@ -61,9 +63,11 @@ export function TasksPage() {
   const tasks = useTasks()
   const projects = useProjects()
   const create = useCreateTask()
-  const [quick, setQuick] = useState('')
+  // Unsent text stays on this device until the task is added (spec 30).
+  const [quick, setQuick] = useDraft('tasks:add')
+  const phone = !useMediaQuery(DESKTOP)
   const [search, setSearch] = useState('')
-  const [showDone, setShowDone] = useState(false)
+  const [showDone, setShowDone] = useStoredState('anemo.tasks.showDone', false, (v): v is boolean => typeof v === 'boolean')
   const [editing, setEditing] = useState<Editing>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   // Tasks whose notes are shown in the list.
@@ -194,7 +198,8 @@ export function TasksPage() {
           <div className="mb-4 flex items-center gap-2 rounded-card border border-border bg-card px-3 py-1.5 shadow-soft">
             <Plus className="h-4 w-4 shrink-0 text-muted" />
             <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && quickAdd()}
-              placeholder={t('Add a task: “Call the bank fri !high #errands”')} aria-label={t('Add a task')}
+              // A phone's field is too narrow for the example (it was cut off).
+              placeholder={phone ? t('Add a task…') : t('Add a task: “Call the bank fri !high #errands”')} aria-label={t('Add a task')}
               className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
             {/* What was understood from the end of the text, before it is added. */}
             {understood.due_date && <span className={QUICK_CHIP}>{formatDay(understood.due_date)}</span>}

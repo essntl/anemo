@@ -37,7 +37,7 @@ const windowWidth = (width: number) =>
 
 beforeEach(() => {
   useConversations.mockClear()
-  useProjectStore.setState({ page: '/c/1', scopes: {} })
+  useProjectStore.setState({ scope: { projectId: null, view: 'all' } })
   // A desktop window, where the panel sits beside the page.
   windowWidth(1440)
   return () => vi.unstubAllGlobals()
@@ -85,12 +85,12 @@ describe('the Chats panel', () => {
     expect(within(chips).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
     expect(lastFilters()).toEqual({ noProject: false })
     await userEvent.click(within(chips).getByRole('button', { name: 'Anemo' }))
-    expect(useProjectStore.getState().scopes.chats).toEqual({ projectId: 'p1', view: 'all' })
+    expect(useProjectStore.getState().scope).toEqual({ projectId: 'p1', view: 'all' })
     expect(lastFilters()).toEqual({ projectId: 'p1' })
     expect(within(chips).getByRole('button', { name: 'Anemo' })).toHaveAttribute('aria-pressed', 'true')
     // The chosen chip again (or All) goes back to every chat.
     await userEvent.click(within(chips).getByRole('button', { name: 'Anemo' }))
-    expect(useProjectStore.getState().scopes.chats).toEqual({ projectId: null, view: 'all' })
+    expect(useProjectStore.getState().scope).toEqual({ projectId: null, view: 'all' })
   })
 
   it('shows a few project chips and the rest behind +N', async () => {
@@ -102,7 +102,7 @@ describe('the Chats panel', () => {
   })
 
   it('keeps a chosen project past the first few among the chips', () => {
-    useProjectStore.setState({ scopes: { chats: { projectId: 'E', view: 'all' } } })
+    useProjectStore.setState({ scope: { projectId: 'E', view: 'all' } })
     show([], ['A', 'B', 'C', 'D', 'E'].map((n) => project(n, n)))
     const chips = screen.getByRole('group', { name: 'Project' })
     expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'A', 'B', 'C', 'E', '+1'])

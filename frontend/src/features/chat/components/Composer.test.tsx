@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dictation } from '@/features/dictation/dictationStore'
+import { useDrafts } from '@/lib/drafts'
 import { Composer } from './Composer'
 
 // The hook returns the skills themselves (an array), not a query.
@@ -24,6 +25,32 @@ function renderComposer(onSend: (text: string) => void | Promise<unknown>) {
 }
 
 describe('the message box', () => {
+  it('keeps unsent text per chat across leaving and a reload, and forgets it when sent (spec 30)', async () => {
+    useDrafts.setState({ drafts: {} })
+    const onSend = vi.fn(() => Promise.resolve())
+    const box = (key: string) => {
+      const qc = new QueryClient()
+      return render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter><Composer running={false} onSend={onSend} draftKey={key} /></MemoryRouter>
+        </QueryClientProvider>,
+      )
+    }
+    const first = box('chat:1')
+    await userEvent.type(screen.getByRole('textbox'), 'Half a thought')
+    first.unmount()
+    // Another chat starts empty; back in the first one the text is there.
+    const other = box('chat:2')
+    expect(screen.getByRole('textbox')).toHaveValue('')
+    other.unmount()
+    box('chat:1')
+    expect(screen.getByRole('textbox')).toHaveValue('Half a thought')
+    expect(JSON.parse(localStorage.getItem('anemo.drafts')!).state.drafts['chat:1']).toBe('Half a thought')
+    await userEvent.type(screen.getByRole('textbox'), '{Enter}')
+    expect(onSend).toHaveBeenCalledWith('Half a thought', [], [], null)
+    expect(useDrafts.getState().drafts['chat:1']).toBeUndefined()
+  })
+
   it('is cleared when the message is sent', async () => {
     const onSend = vi.fn(() => Promise.resolve())
     renderComposer(onSend)

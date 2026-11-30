@@ -66,7 +66,7 @@ function Breakdown({ groups, grouping }: { groups: UsageGroup[]; grouping: Group
   if (groups.length === 0) return <p className="text-sm text-muted">{t('Nothing in this period.')}</p>
   const label = (g: UsageGroup) => (grouping === 'kind' ? (KIND_LABELS[g.label] ? t(KIND_LABELS[g.label]) : g.label) : g.label)
   return (
-    <div className="overflow-x-auto">
+    <div data-scroll-row className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-xs uppercase tracking-wider text-subtle">
           <tr>

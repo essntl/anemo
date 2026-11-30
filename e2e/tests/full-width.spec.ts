@@ -96,19 +96,17 @@ test('full width: the setting, a page button, and Home as a free grid', async ({
     await expect(music).toHaveAttribute('data-place', '0,4,4,2')
     expect((await focus.boundingBox())!.width).toBeGreaterThan(slots.width) // the page is wider
 
-    // Home's own switch, in its ⋯, turns just this page back, and on again.
-    const menu = page.getByRole('button', { name: 'Page actions' })
+    // Home's own switch turns just this page back, and on again. It is Home's only other
+    // action, so a button of its own rather than a "⋯" with one item (spec 30).
     const toggle = page.getByRole('button', { name: 'Full width' })
-    await menu.click()
+    await expect(page.getByRole('button', { name: 'Page actions' })).toHaveCount(0)
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await toggle.click()
     await expect(grid).not.toHaveAttribute('data-grid', 'free')
-    await menu.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await toggle.click()
     await expect(grid).toHaveAttribute('data-grid', 'free')
-    // The menu is gone (keys go to the page again).
-    await expect(toggle).toHaveCount(0)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
 
     // Edit with the keyboard: focus a widget, arrows move it by a cell, Shift and arrows
     // resize it; the widgets in the way move down.

@@ -348,6 +348,8 @@
 .sheet-detents[data-state='open'] { animation: sheet-in 260ms var(--ease-out); }
 .sheet-detents[data-state='closed'] { animation: sheet-out 180ms var(--ease-in) forwards; }
 
+/* An icon button's name on hover or keyboard focus (components/ui/TooltipHost.tsx). */
+.tooltip { animation: fade-in var(--motion-in) var(--ease-out); }
 .toast { animation: rise-in var(--motion-in) var(--ease-out); }
 .toast[data-leaving] { animation: rise-out var(--motion-out) var(--ease-in) forwards; }
 /* A notice's time left (ToastHost): shrinks from full width; its duration and pause come
@@ -521,7 +523,9 @@
   }
 }
 
-/* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone). */
+/* A row that scrolls sideways without showing a scrollbar (e.g. filter pills on a phone).
+   It, code blocks and boxes marked `data-scroll-row` (a board, a table) are the only things
+   allowed to scroll sideways on a phone: e2e/tests/mobile-fit.spec.ts (spec 30). */
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }

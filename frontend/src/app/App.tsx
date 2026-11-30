@@ -1,6 +1,7 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { RouterProvider } from 'react-router'
+import { TooltipHost } from '@/components/ui/TooltipHost'
 import { useLocaleStore } from '@/lib/i18n'
 import { router } from './router'
 
@@ -16,6 +17,8 @@ export function App({ queryClient }: { queryClient: QueryClient }) {
       <MotionConfig reducedMotion="user">
         <LazyMotion features={loadMotionFeatures}>
           <RouterProvider key={locale} router={router} />
+          {/* Names for icon-only buttons on hover and keyboard focus. */}
+          <TooltipHost />
         </LazyMotion>
       </MotionConfig>
     </QueryClientProvider>

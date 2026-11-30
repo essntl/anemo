@@ -16,6 +16,7 @@ import { localSkills, matchSkills, slashQuery, typedCommand } from '@/features/s
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useToastLift } from '@/components/ui/useToastLift'
 import { cn } from '@/lib/cn'
+import { draftOf, saveDraft } from '@/lib/drafts'
 import { t } from '@/lib/i18n'
 import { COMMANDS, type CommandHost, type CommandOption, type CommandSpec, commandOf, matchCommands, matchOptions } from '../commands'
 import { LIST_MAX, type MenuPlacement, placeMenu, visibleArea } from '../menuPlacement'
@@ -54,6 +55,12 @@ interface ComposerProps {
   placeholder?: string
   /** Text the box starts with (e.g. a question about a document). */
   initialText?: string
+  /**
+   * Where unsent text is kept on this device (lib/drafts.ts), e.g. `chat:<id>`: the box
+   * starts with it (unless `initialText` is given) and keeps it as it is typed, so leaving
+   * the chat or reloading loses nothing. Sending clears it.
+   */
+  draftKey?: string
   /** Attachments the box starts with (e.g. a sketch's image). */
   initialAttachments?: UploadedAttachment[]
   /** The controls under the text box: the mode switch, the model and the like. */
@@ -129,9 +136,13 @@ const MAX_HEIGHT = 240
 
 export function Composer({
   handle, onSend, onStop, running, disabled, filesOnly = true, placeholder, initialText, initialAttachments, controls, conversationId, skills: skillsOn = true, onSkillChange, autoFocus = true,
-  commands: commandHost,
+  commands: commandHost, draftKey,
 }: ComposerProps) {
-  const [text, setText] = useState(initialText ?? '')
+  const [text, setText] = useState(() => initialText || (draftKey ? draftOf(draftKey) : ''))
+  // The draft follows the box (and goes when it is sent and the box is empty).
+  useEffect(() => {
+    if (draftKey) saveDraft(draftKey, text)
+  }, [draftKey, text])
   const [dragging, setDragging] = useState(false)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)

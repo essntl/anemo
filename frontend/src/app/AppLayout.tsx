@@ -25,6 +25,7 @@ import { useHistoryTrail } from '@/hooks/historyTrail'
 import { useShortcut } from '@/hooks/useShortcut'
 import { ContextPanel } from './ContextPanel'
 import { TopBar } from './mobileNav'
+import { useRememberPlace } from './lastPlaces'
 import { MobileTabBar } from './MobileTabBar'
 import { PersistentLayer } from './PersistentLayer'
 import type { RouteHandle } from './mobileNavStore'
@@ -37,7 +38,8 @@ import { useBackToClose } from './useBackToClose'
 import { useSheetSwipe } from './useSheetSwipe'
 
 /** The pages that show only what the switcher allows. */
-const SCOPED = ['/', '/home', '/tasks', '/calendar', '/documents', '/files', '/stats']
+// The pages with the project chip; it is one choice for all of them (spec 30 §1).
+const SCOPED = ['/', '/home', '/chats', '/tasks', '/calendar', '/documents', '/files', '/stats', '/code', '/notifications']
 
 export function AppLayout() {
   useAppearanceSync()
@@ -49,6 +51,8 @@ export function AppLayout() {
   // Phones: a bottom sheet follows a pull down and goes away; back closes what is open.
   useSheetSwipe()
   useBackToClose()
+  // Where you were in each section, for the rail, the tabs and the launcher (spec 30).
+  useRememberPlace()
   const location = useLocation()
   // A page that is turned off (Settings > Pages) is not part of the app: its address leads Home.
   const off = isOffAddress(location.pathname, useOffPages())

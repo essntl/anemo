@@ -67,9 +67,12 @@ vi.mock('@/features/chat/useAttachments', () => ({
 }))
 const png = (name: string, size = 100) => new File([new Uint8Array(size)], name, { type: 'image/png' })
 
-// `coarse`: a touch screen (the only media query the follow-up box asks).
-const media = vi.hoisted(() => ({ coarse: false }))
-vi.mock('@/hooks/useMediaQuery', () => ({ DESKTOP: '(min-width: 768px)', useMediaQuery: () => media.coarse }))
+// `coarse`: a touch screen; `desktop`: the `md` width and up (the follow-up box asks both).
+const media = vi.hoisted(() => ({ coarse: false, desktop: true }))
+vi.mock('@/hooks/useMediaQuery', () => ({
+  DESKTOP: '(min-width: 768px)',
+  useMediaQuery: (query: string) => (query === '(min-width: 768px)' ? media.desktop : media.coarse),
+}))
 
 const { CancelJobButton, FollowUpBox, FromChat } = await import('./controls')
 const { useCodeQueue } = await import('./queueStore')
@@ -84,6 +87,7 @@ beforeEach(() => {
   toasts.length = 0
   fail = null
   media.coarse = false
+  media.desktop = true
   localStorage.clear()
   useCodeQueue.setState({ byThread: {}, drafts: {}, draftImages: {} })
   messages = []
@@ -206,6 +210,14 @@ describe('Follow-up', () => {
     expect(box).toHaveAttribute('rows', '1')
     expect(box).toHaveAttribute('placeholder', 'Ask for more in the same session…')
     expect(screen.getByRole('button', { name: 'Send' }).parentElement).toBe(box.parentElement)
+  })
+
+  it('has a short placeholder on a phone, so it stays on one line', () => {
+    media.desktop = false
+    const { rerender } = show(<FollowUpBox job={ended()} />)
+    expect(screen.getByRole('textbox', { name: 'Follow-up' })).toHaveAttribute('placeholder', 'Ask for more…')
+    rerender(wrap(<FollowUpBox job={codeJob({ state: 'running' })} />))
+    expect(screen.getByRole('textbox', { name: /./ })).toHaveAttribute('placeholder', 'Queue a message…')
   })
 
   it('keeps the text and says why when it fails', async () => {

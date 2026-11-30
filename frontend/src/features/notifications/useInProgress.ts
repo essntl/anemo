@@ -2,6 +2,9 @@ import { useMemo } from 'react'
 import { useTriggers } from '@/features/automations/api'
 import { useCodeJobs } from '@/features/code/api'
 import { jobTitle } from '@/features/code/jobTitle'
+import { repoInScope } from '@/features/code/projectScope'
+import { useScope } from '@/app/projectStore'
+import { useProjects } from '@/features/tasks/api'
 import { useRuns } from '@/features/runs/api'
 
 export interface InProgressItem {
@@ -28,10 +31,14 @@ export function useInProgress(): { items: InProgressItem[]; ready: boolean } {
   const jobs = useCodeJobs(RUNNING_JOBS)
   const triggers = useTriggers()
   const runs = useRuns(ACTIVE_RUNS)
+  // The shared project chip (spec 30): jobs by their repository's project; chats waiting
+  // for an event and automation runs carry no project here, so they always show.
+  const scope = useScope()
+  const projects = useProjects().data
   return useMemo(() => {
     const items: InProgressItem[] = []
     for (const j of jobs.data?.pages.flatMap((p) => p.jobs) ?? []) {
-      if (j.state !== 'running') continue
+      if (j.state !== 'running' || !repoInScope(j.project, scope, projects ?? [])) continue
       items.push({ key: `j-${j.id}`, kind: 'job', title: jobTitle(j), detail: [j.project, j.device.name].filter(Boolean).join(' · '), since: j.started_at, to: `/code/${j.id}` })
     }
     for (const tr of triggers.data ?? []) {
@@ -46,5 +53,5 @@ export function useInProgress(): { items: InProgressItem[]; ready: boolean } {
       items.push({ key: `r-${r.id}`, kind: 'automation', title: r.automation_name || r.request, detail: r.model_label ?? undefined, since: r.started_at ?? r.created_at, to: `/runs/${r.id}` })
     }
     return { items, ready: jobs.isSuccess && triggers.isSuccess && runs.isSuccess }
-  }, [jobs.data, triggers.data, runs.data, jobs.isSuccess, triggers.isSuccess, runs.isSuccess])
+  }, [jobs.data, triggers.data, runs.data, jobs.isSuccess, triggers.isSuccess, runs.isSuccess, scope, projects])
 }

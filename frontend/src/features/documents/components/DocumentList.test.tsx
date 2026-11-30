@@ -258,7 +258,7 @@ describe('a new sketch', () => {
     show({ currentFolder: 'thesis' })
     // In the page's ⋯ (New document is its button).
     expect(screen.getByRole('button', { name: 'New document' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }))
+    // The page's only other action: a button of its own (no "⋯" with one item, spec 30).
     await userEvent.click(screen.getByRole('button', { name: 'New sketch' }))
     const dialog = screen.getByRole('dialog', { name: 'New sketch' })
     await userEvent.type(within(dialog).getByRole('textbox'), 'Kitchen plan')

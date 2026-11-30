@@ -130,6 +130,14 @@ const messages: Messages = {
   "“{name}” is larger than {size}.": "«{name}» більший за {size}.",
   "Waiting for the images to upload…": "Чекаємо, поки вивантажаться зображення…",
   "1 running | {n} running": "{n} виконується | {n} виконуються | {n} виконуються",
+  "Job actions": "Дії із завданням",
+  "Queue a message…": "Повідомлення в чергу…",
+  "Ask for more…": "Попросіть більше…",
+  "Repository": "Репозиторій",
+  "All repositories": "Усі репозиторії",
+  "Repository: {name}": "Репозиторій: {name}",
+  "Filter by repository": "Фільтр за репозиторієм",
+  "Show all repositories": "Показати всі репозиторії",
 }
 
 export default messages

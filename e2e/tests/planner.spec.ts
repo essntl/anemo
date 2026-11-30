@@ -81,14 +81,16 @@ test('task notes are written with formatting and kept as Markdown', async ({ pag
     const tasks = (await (await page.request.get('/api/tasks?status=all')).json()) as { title: string; description: string }[]
     expect(tasks.find((t) => t.title === title)?.description).toBe('Call the **plumber**\n\n- before noon\n')
 
-    // In the list, the arrow shows the start of the notes under the task, and hides it again.
-    const arrow = page.getByRole('button', { name: `Notes of “${title}”` })
+    // In the list, the row's ⋯ shows the start of the notes under the task, and hides it again
+    // (spec 30: the row opens the task, its ⋯ holds the rest).
+    const more = page.getByRole('button', { name: `More for “${title}”` })
     await expect(page.getByText('before noon')).toHaveCount(0)
-    await arrow.click()
-    await expect(arrow).toHaveAttribute('aria-expanded', 'true')
+    await more.click()
+    await page.getByRole('button', { name: 'Show notes' }).click()
     await expect(page.getByRole('main').locator('strong', { hasText: 'plumber' })).toBeVisible()
     await expect(page.getByText('before noon')).toBeVisible()
-    await arrow.click()
+    await more.click()
+    await page.getByRole('button', { name: 'Hide notes' }).click()
     await expect(page.getByText('before noon')).toHaveCount(0)
 
     // Opening it again shows the formatted text. The details are in a panel of their own.

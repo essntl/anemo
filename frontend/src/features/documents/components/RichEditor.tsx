@@ -13,6 +13,7 @@ import { Lingering } from '@/components/ui/Lingering'
 import { SketchPickerDialog } from '@/features/sketch/SketchPickerDialog'
 import { isAppLink, sketchPreviewUrl } from '@/lib/appLinks'
 import { cn } from '@/lib/cn'
+import { useRememberedScroll } from '@/lib/scrollMemory'
 import { useFullWidth } from '@/features/appearance/useFullWidth'
 import { t } from '@/lib/i18n'
 import { uploadAsset } from '../api'
@@ -35,6 +36,8 @@ interface RichEditorProps {
   variant?: 'document' | 'notes'
   /** Extra classes for the box of the `notes` variant. */
   className?: string
+  /** Where the document's scroll position is kept (`doc:<id>`): it opens where it was left (spec 30). */
+  scrollKey?: string
   /** What the text is, for screen readers. */
   label?: string
   /**
@@ -44,7 +47,8 @@ interface RichEditorProps {
   onOpenAppLink?: (path: string) => void
 }
 
-export function RichEditor({ initial, onChange, onError, variant = 'document', label = t('Document text'), onOpenAppLink, className }: RichEditorProps) {
+export function RichEditor({ initial, onChange, onError, variant = 'document', label = t('Document text'), onOpenAppLink, className, scrollKey }: RichEditorProps) {
+  const scroller = useRememberedScroll<HTMLDivElement>(scrollKey)
   const notes = variant === 'notes'
   // Settings > Appearance > Full width (documents only; the notes stay a column).
   const fullWidth = useFullWidth('documents') && !notes
@@ -169,7 +173,7 @@ export function RichEditor({ initial, onChange, onError, variant = 'document', l
           void insertImages(Array.from(e.target.files ?? []))
           e.target.value = ''
         }} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         {/* Full width: tables and code use the room, the text keeps a readable line length (styles/app.css). */}
         <div className={cn('mx-auto', fullWidth ? 'full-width max-w-none md:px-6' : 'max-w-3xl')}>
           <EditorContent editor={editor} />

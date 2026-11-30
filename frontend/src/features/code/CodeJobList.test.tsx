@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { useProjectStore } from '@/app/projectStore'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,6 +24,10 @@ vi.mock('./api', () => ({
     }
   },
 }))
+
+// The shared project chip (spec 30) matches jobs to Anemo projects by their repository's name.
+let anemoProjects: { id: string; name: string; slug: string; archived: boolean }[] = []
+vi.mock('@/features/tasks/api', () => ({ useProjects: () => ({ data: anemoProjects }) }))
 
 const { CodeJobList } = await import('./CodeJobList')
 
@@ -56,6 +61,23 @@ describe('the Code list', () => {
     state = {}
     asked.length = 0
     vi.clearAllMocks()
+  })
+
+  it('follows the shared project chip: a job is in the Anemo project its repository is named after', () => {
+    anemoProjects = [{ id: 'p1', name: 'Anemo', slug: 'anemo', archived: false }]
+    useProjectStore.setState({ scope: { projectId: 'p1', view: 'all' } })
+    try {
+      state = { jobs: JOBS, projects: ['anemo', 'site'] }
+      show('/code')
+      expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['anemo'])
+      // The repository filter is in the ⋯ now: the row has the project chip and the state only.
+      expect(screen.queryByRole('combobox', { name: 'Repository' })).toBeNull()
+      act(() => useProjectStore.setState({ scope: { projectId: null, view: 'uncategorized' } }))
+      expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['site'])
+    } finally {
+      anemoProjects = []
+      useProjectStore.setState({ scope: { projectId: null, view: 'all' } })
+    }
   })
 
   it('groups threads by project, newest first, one row per thread', () => {
@@ -95,6 +117,13 @@ describe('the Code list', () => {
     show('/code?project=site&state=failed')
     expect(asked.at(-1)).toEqual({ project: 'site', state: 'failed' })
     expect(screen.getByTestId('code-thread')).toHaveAttribute('href', '/code/s1?project=site&state=failed')
+  })
+
+  it('a repository chosen in the ⋯: its heading leads back to all of them', async () => {
+    state = { jobs: [JOBS[2]], projects: ['anemo', 'site'] }
+    show('/code?project=site&state=failed')
+    await userEvent.click(within(screen.getByRole('region', { name: 'site' })).getByRole('button', { name: 'All repositories' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/code\?state=failed$/)
   })
 
   it('ignores a state it does not know', () => {

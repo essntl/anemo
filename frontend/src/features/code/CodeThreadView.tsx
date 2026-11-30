@@ -12,7 +12,7 @@ import { DelayedLoading } from '@/components/ui/DelayedLoading'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import {
-  ArrowDown, ArrowLeft, CheckCircle2, ChevronRight, Copy, GitBranch, GitPullRequest, Loader2, Monitor, Ban, TriangleAlert, XCircle, Folder,
+  ArrowDown, ArrowLeft, Square, CheckCircle2, ChevronRight, Copy, GitBranch, GitPullRequest, Loader2, Monitor, Ban, TriangleAlert, XCircle, Folder,
 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
@@ -27,10 +27,11 @@ import { formatCost, formatCount, formatDuration, formatWhen } from '@/lib/forma
 import { t } from '@/lib/i18n'
 import { AGENT_PARAM, type AgentInfo, MAIN, agentTree, agentsOf, eventsOfAgent } from './agents'
 import { type AgentNav, AgentNavContext, type ThreadAgent } from './agentNav'
-import { AgentFacts, AgentSidebar, AgentStatusIcon, AgentSwitcher } from './AgentSidebar'
+import { AgentBar, AgentFacts, AgentStatusIcon } from './AgentSidebar'
 import { useCodeEvents, useCodeJob, useThreadEvents } from './api'
 import { CodeTimeline } from './CodeTimeline'
-import { CancelJobButton, FollowUpBox, FromChat } from './controls'
+import { CancelJobButton, FollowUpBox, FromChat, useCancelJobAction } from './controls'
+import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
 import { JobContext } from './jobContext'
 import { jobTitle } from './jobTitle'
 import { isJobList } from './codeTab'
@@ -331,9 +332,10 @@ function Header({ thread }: { thread: CodeJob[] }) {
  * The bar over the thread, always in sight: the way back to the list (where the list is
  * a screen of its own), the state, the title and Cancel. On a phone it is the page's only
  * header (the app's top bar with the "Code" title is hidden there, see `ownPhoneHeader`
- * in app/router.tsx): one row as tall as a chat's header.
+ * in app/router.tsx): one compact row (back, title, state, ⋯), with Cancel and the other
+ * views (Git, plugin tabs: `views`) in its ⋯ (spec 30 §2), so nothing wraps or scrolls.
  */
-function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: string; switcher?: ReactNode }) {
+function TopBar({ thread, backTo, views = [] }: { thread: CodeJob[]; backTo: string; views?: MenuAction[] }) {
   const location = useLocation()
   // Back to the list it came from (history back), else the link to it.
   const back = useBackLink(isJobList)
@@ -341,14 +343,21 @@ function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: strin
   // A phone while the Dynamic Island shows: it floats over the middle of this bar, so the
   // state and the title move to a slim row underneath, as in a chat.
   const island = useIslandVisible((s) => s.visible)
-  const stacked = !useMediaQuery(DESKTOP) && island
+  const phone = !useMediaQuery(DESKTOP)
+  const stacked = phone && island
+  const cancel = useCancelJobAction(latest)
+  const menu: MenuAction[] = [
+    ...views,
+    ...(cancel.available ? [{ label: t('Cancel job'), icon: <Square />, danger: true, onSelect: () => void cancel.run() }] : []),
+  ]
   const about = latest && (
     <>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium md:order-1">{jobTitle(thread[0]) || t('(no title)')}</span>
       <StateBadge state={latest.state} />
       {latest.state === 'running' && <Elapsed since={latest.started_at} className="shrink-0 text-sm text-muted max-sm:hidden" />}
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">{jobTitle(thread[0]) || t('(no title)')}</span>
-      {switcher}
-      <CancelJobButton job={latest} />
+      {phone
+        ? menu.length > 0 && <ActionMenu actions={menu} label={t('Job actions')} className="-mr-1 h-9 w-9" />
+        : <span className="order-2"><CancelJobButton job={latest} /></span>}
     </>
   )
   return (
@@ -364,9 +373,6 @@ function TopBar({ thread, backTo, switcher }: { thread: CodeJob[]; backTo: strin
     </div>
   )
 }
-
-/** Wide enough for the list of agents as a column of its own (`xl`); narrower, it is a switcher in the top bar. */
-const WIDE = '(min-width: 1280px)'
 
 /** The sub-agents of every job of the thread: per job, and all of them in the order they are listed. */
 function useThreadAgents(thread: CodeJob[]) {
@@ -386,8 +392,11 @@ function useThreadAgents(thread: CodeJob[]) {
 
 const NO_AGENTS: AgentInfo[] = []
 
-/** The thread of the job `jobId`. `backTo` is the list's address (narrow screens show a back link). */
-export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: string }) {
+/**
+ * The thread of the job `jobId`. `backTo` is the list's address (narrow screens show a back
+ * link); `views` are the page's other views (Git, plugin tabs) for the phone header's ⋯.
+ */
+export function CodeThreadView({ jobId, backTo, views }: { jobId: string; backTo: string; views?: MenuAction[] }) {
   const fullWidth = useFullWidth('code')
   const detail = useCodeJob(jobId)
   const data = detail.data
@@ -401,7 +410,8 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
   useRecordRecent(thread[0] && { kind: 'code', id: jobId, title: jobTitle(thread[0]), to: `/code/${jobId}` })
   // A thread opens on its latest result, a running one on what it does now, and both
   // follow what comes until the user scrolls up.
-  const { scroller, content, away, toEnd } = useFollowEnd()
+  // A thread left scrolled up opens there again (spec 30).
+  const { scroller, content, away, toEnd } = useFollowEnd(`code:${jobId}`)
 
   // The agent shown: from the address; one this thread doesn't have (yet) shows the main one.
   const { perJob, all: agents } = useThreadAgents(thread)
@@ -420,7 +430,6 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
     () => (agents.length ? { byId: new Map(agents.map((a) => [a.id, a])), select } : null),
     [agents, select],
   )
-  const wide = useMediaQuery(WIDE)
   const showMain = useCallback(() => select(MAIN), [select])
 
   return (
@@ -428,8 +437,8 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
     // agents is a column of its own beside both, so the box is centred under the thread.
     // Keyed by the job (CodePage): another job fades in where this one was.
     <div className="swap-in flex h-full flex-col">
-      <TopBar thread={thread} backTo={backTo}
-        switcher={nav && !wide ? <AgentSwitcher agents={agents} selected={selected} onSelect={select} /> : undefined} />
+      <TopBar thread={thread} backTo={backTo} views={views} />
+      {nav && <AgentBar agents={agents} selected={selected} onSelect={select} />}
       <AgentNavContext.Provider value={nav}>
         <div className="flex min-h-0 flex-1">
           <div data-testid="code-thread-column" className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -465,7 +474,6 @@ export function CodeThreadView({ jobId, backTo }: { jobId: string; backTo: strin
             </div>
             {latest && <div className="shrink-0"><FollowUpBox job={latest} title={thread[0]?.title} onSent={toEnd} /></div>}
           </div>
-          {nav && wide && <AgentSidebar agents={agents} selected={selected} onSelect={select} />}
         </div>
       </AgentNavContext.Provider>
     </div>

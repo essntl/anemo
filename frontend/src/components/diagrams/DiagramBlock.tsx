@@ -155,7 +155,7 @@ export function DiagramBlock({ lang, source, editAction }: {
         <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-sm leading-relaxed"><code>{source}</code></pre>
       ) : (
         <div ref={picture} role="figure" aria-label={title}
-          className={cn('flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full', drawing.state === 'loading' && 'min-h-24 items-center')}>
+          data-scroll-row className={cn('flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full', drawing.state === 'loading' && 'min-h-24 items-center')}>
           {drawing.state === 'loading' ? <span className="text-xs text-muted">{t('Drawing…')}</span> : art}
         </div>
       )}

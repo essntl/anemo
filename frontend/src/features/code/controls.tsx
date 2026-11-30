@@ -14,7 +14,7 @@ import { toast } from '@/components/ui/toast'
 import { useToastLift } from '@/components/ui/useToastLift'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { useAutosize } from '@/hooks/useAutosize'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { chatLink } from '@/lib/appLinks'
 import { cn } from '@/lib/cn'
 import { useFullWidth } from '@/features/appearance/useFullWidth'
@@ -29,11 +29,12 @@ import { codeQueue, useCodeQueue } from './queueStore'
 import type { CodeJob } from './threads'
 
 /** Cancel: while the job runs on a computer that lets Anemo stop jobs (`cancel`; it needs no control, §12.5). */
-export function CancelJobButton({ job }: { job: CodeJob }) {
+/** Cancelling a running job (after asking): whether it can be, the action, and whether it is under way. */
+export function useCancelJobAction(job: CodeJob | undefined): { available: boolean; run: () => Promise<void>; pending: boolean } {
   const cancel = useCancelJob()
-  const waiting = useThreadMessages(job.id).filter((m) => isWaiting(m) && m.state !== 'held')
-  if (job.state !== 'running' || !job.device.cancel) return null
+  const waiting = useThreadMessages(job?.id ?? '').filter((m) => isWaiting(m) && m.state !== 'held')
   const run = async () => {
+    if (!job) return
     // Messages waiting for this job go out when it stops: say so before it does.
     const stops = t('Claude Code stops on {device}. What it changed so far stays.', { device: job.device.name })
     const ok = await confirmDialog({
@@ -47,8 +48,14 @@ export function CancelJobButton({ job }: { job: CodeJob }) {
     if (!ok) return
     cancel.mutate(job.id, { onError: (err) => toast({ message: errorMessage(err) }) })
   }
+  return { available: job?.state === 'running' && Boolean(job.device.cancel), run, pending: cancel.isPending }
+}
+
+export function CancelJobButton({ job }: { job: CodeJob }) {
+  const { available, run, pending } = useCancelJobAction(job)
+  if (!available) return null
   return (
-    <Button size="sm" variant="ghost" icon={<Square className="h-3.5 w-3.5" />} loading={cancel.isPending} onClick={() => void run()}>
+    <Button size="sm" variant="ghost" icon={<Square className="h-3.5 w-3.5" />} loading={pending} onClick={() => void run()}>
       {t('Cancel job')}
     </Button>
   )
@@ -145,6 +152,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
   useAutosize(field, text, 240)
   // Touch screens: the on-screen keyboard's Enter adds a line, as in the chat.
   const touch = useMediaQuery('(pointer: coarse)')
+  const phone = !useMediaQuery(DESKTOP)
   const running = job.state === 'running'
   const canStart = job.device.online && job.device.start
 
@@ -240,7 +248,8 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
           <AddImagesButton onFiles={images.add} count={images.count} disabled={pending} />
           <textarea ref={field} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onPaste={drop.onPaste} rows={1} maxLength={100_000}
             aria-label={running ? t('Message for this job') : t('Follow-up')}
-            placeholder={drop.dragging ? t('Drop images to add them') : running ? t('Queue a message for this job…') : t('Ask for more in the same session…')}
+            // Short on a phone, where the long one wrapped onto a second line.
+            placeholder={drop.dragging ? t('Drop images to add them') : running ? (phone ? t('Queue a message…') : t('Queue a message for this job…')) : (phone ? t('Ask for more…') : t('Ask for more in the same session…'))}
             readOnly={pending}
             className={cn(MESSAGE_TEXT, 'px-1.5 read-only:opacity-60')} />
           {running && job.device.cancel && (

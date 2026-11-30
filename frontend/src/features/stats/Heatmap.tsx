@@ -22,7 +22,7 @@ export function Heatmap({ days, today }: { days: DayValue[]; today: string }) {
   const active = days.filter((d) => d.value > 0 && d.day <= today).length
   return (
     <div>
-      <div className="overflow-x-auto pb-1">
+      <div data-scroll-row className="overflow-x-auto pb-1">
         <svg width={weeks * (CELL + GAP)} height={7 * (CELL + GAP)} role="img" onMouseLeave={() => setHover(null)}
           aria-label={t('Focus per day over the last {weeks} weeks: {days} days with focus.', { weeks, days: active })}>
           {days.map((d, i) =>
