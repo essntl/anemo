@@ -5365,7 +5365,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__features__runs__router__PlanIn"
+                "$ref": "#/components/schemas/PlanIn"
               }
             }
           }
@@ -11889,7 +11889,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__features__day_plan__schemas__PlanIn"
+                "$ref": "#/components/schemas/DayPlanIn"
               }
             }
           }
@@ -31003,6 +31003,46 @@
         ],
         "title": "DailyNoteOut"
       },
+      "DayPlanIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Text",
+            "default": ""
+          },
+          "priorities": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Priorities"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/HoursIn"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Hours"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Task Ids"
+          }
+        },
+        "type": "object",
+        "title": "DayPlanIn",
+        "description": "The \"Plan your day\" form (spec 31 \u00a72b)."
+      },
       "DayPlanOut": {
         "properties": {
           "day": {
@@ -31058,7 +31098,7 @@
           "input": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PlanIn-Output"
+                "$ref": "#/components/schemas/DayPlanIn"
               },
               {
                 "type": "null"
@@ -31293,7 +31333,7 @@
           "plan": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__features__runs__router__PlanIn"
+                "$ref": "#/components/schemas/PlanIn"
               },
               {
                 "type": "null"
@@ -38996,45 +39036,23 @@
         ],
         "title": "PinsOut"
       },
-      "PlanIn-Output": {
+      "PlanIn": {
         "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Text",
-            "default": ""
-          },
-          "priorities": {
+          "steps": {
             "items": {
-              "type": "string",
-              "maxLength": 200,
-              "minLength": 1
+              "$ref": "#/components/schemas/PlanStepIn"
             },
             "type": "array",
-            "maxItems": 3,
-            "title": "Priorities"
-          },
-          "hours": {
-            "items": {
-              "$ref": "#/components/schemas/HoursIn"
-            },
-            "type": "array",
-            "maxItems": 12,
-            "title": "Hours"
-          },
-          "task_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Task Ids"
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Steps"
           }
         },
         "type": "object",
-        "title": "PlanIn",
-        "description": "The \"Plan your day\" form (spec 31 \u00a72b)."
+        "required": [
+          "steps"
+        ],
+        "title": "PlanIn"
       },
       "PlanItemOut": {
         "properties": {
@@ -49924,46 +49942,6 @@
         "title": "PropertiesIn",
         "description": "Property values to set; null removes one. The others stay as they are."
       },
-      "app__features__day_plan__schemas__PlanIn": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Text",
-            "default": ""
-          },
-          "priorities": {
-            "items": {
-              "type": "string",
-              "maxLength": 200,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 3,
-            "title": "Priorities"
-          },
-          "hours": {
-            "items": {
-              "$ref": "#/components/schemas/HoursIn"
-            },
-            "type": "array",
-            "maxItems": 12,
-            "title": "Hours"
-          },
-          "task_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Task Ids"
-          }
-        },
-        "type": "object",
-        "title": "PlanIn",
-        "description": "The \"Plan your day\" form (spec 31 \u00a72b)."
-      },
       "app__features__documents__router__MoveIn": {
         "properties": {
           "name": {
@@ -50137,24 +50115,6 @@
           "documents"
         ],
         "title": "ReindexOut"
-      },
-      "app__features__runs__router__PlanIn": {
-        "properties": {
-          "steps": {
-            "items": {
-              "$ref": "#/components/schemas/PlanStepIn"
-            },
-            "type": "array",
-            "maxItems": 30,
-            "minItems": 1,
-            "title": "Steps"
-          }
-        },
-        "type": "object",
-        "required": [
-          "steps"
-        ],
-        "title": "PlanIn"
       }
     }
   }

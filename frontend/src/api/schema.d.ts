@@ -8242,6 +8242,23 @@ export interface components {
             path: string;
             document: components["schemas"]["DocumentContent"] | null;
         };
+        /**
+         * DayPlanIn
+         * @description The "Plan your day" form (spec 31 §2b).
+         */
+        DayPlanIn: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Priorities */
+            priorities?: string[];
+            /** Hours */
+            hours?: components["schemas"]["HoursIn"][];
+            /** Task Ids */
+            task_ids?: string[];
+        };
         /** DayPlanOut */
         DayPlanOut: {
             /**
@@ -8262,7 +8279,7 @@ export interface components {
             busy: ("plan" | "replan" | "log") | null;
             /** Error */
             error: string | null;
-            input: components["schemas"]["PlanIn-Output"] | null;
+            input: components["schemas"]["DayPlanIn"] | null;
             /** Items */
             items: components["schemas"]["PlanItemOut"][];
             /** Document Id */
@@ -8343,7 +8360,7 @@ export interface components {
             folder?: string | null;
             /** Reason */
             reason?: string | null;
-            plan?: components["schemas"]["app__features__runs__router__PlanIn"] | null;
+            plan?: components["schemas"]["PlanIn"] | null;
             /** Answer */
             answer?: string | null;
         };
@@ -11314,22 +11331,10 @@ export interface components {
             /** Document Ids */
             document_ids: string[];
         };
-        /**
-         * PlanIn
-         * @description The "Plan your day" form (spec 31 §2b).
-         */
-        "PlanIn-Output": {
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-            /** Priorities */
-            priorities?: string[];
-            /** Hours */
-            hours?: components["schemas"]["HoursIn"][];
-            /** Task Ids */
-            task_ids?: string[];
+        /** PlanIn */
+        PlanIn: {
+            /** Steps */
+            steps: components["schemas"]["PlanStepIn"][];
         };
         /** PlanItemOut */
         PlanItemOut: {
@@ -15448,23 +15453,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /**
-         * PlanIn
-         * @description The "Plan your day" form (spec 31 §2b).
-         */
-        app__features__day_plan__schemas__PlanIn: {
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-            /** Priorities */
-            priorities?: string[];
-            /** Hours */
-            hours?: components["schemas"]["HoursIn"][];
-            /** Task Ids */
-            task_ids?: string[];
-        };
         /** MoveIn */
         app__features__documents__router__MoveIn: {
             /** Name */
@@ -15529,11 +15517,6 @@ export interface components {
         app__features__properties__schemas__ReindexOut: {
             /** Documents */
             documents: number;
-        };
-        /** PlanIn */
-        app__features__runs__router__PlanIn: {
-            /** Steps */
-            steps: components["schemas"]["PlanStepIn"][];
         };
     };
     responses: never;
@@ -18413,7 +18396,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__features__runs__router__PlanIn"];
+                "application/json": components["schemas"]["PlanIn"];
             };
         };
         responses: {
@@ -21960,7 +21943,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__features__day_plan__schemas__PlanIn"];
+                "application/json": components["schemas"]["DayPlanIn"];
             };
         };
         responses: {

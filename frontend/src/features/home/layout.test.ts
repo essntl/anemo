@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
+import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, showPlanWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
 
 describe('home layout', () => {
   it('fills an empty or broken layout with the defaults', () => {
@@ -130,6 +130,18 @@ describe('plugin widgets on Home', () => {
   it('names a plugin widget by its title', () => {
     expect(widgetName(departures.id, [departures])).toBe('Next departures')
     expect(widgetName('music')).toBe('Music')
+  })
+})
+
+describe('Day plan', () => {
+  it('waits hidden in the tray, and switching it on puts it before Today', () => {
+    const l = normalizeLayout([])
+    expect(l.find((w) => w.id === 'plan')).toMatchObject({ hidden: true, w: 1, h: 2 })
+    const shown = showPlanWidget(l)
+    const ids = shown.map((w) => w.id)
+    expect(ids.indexOf('plan')).toBe(ids.indexOf('today') - 1)
+    expect(shown.find((w) => w.id === 'plan')?.hidden).toBe(false)
+    expect(shown).toHaveLength(l.length)
   })
 })
 
