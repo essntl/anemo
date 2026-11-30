@@ -71,5 +71,62 @@ An agent run writes documents/plans/weekly/YYYY-Www.md with: days planned, done 
 ## Out of scope (v1)
 Calendar events as time blocks (the schedule is tasks with a due time), an Apply/preview step, moving unfinished tasks automatically, a nudge when a block passed and wasn't ticked off.
 
-## Implementation notes
-Filled in with the PR: see §10 below.
+## 10. Implementation notes (PR, 30 Nov 2026)
+
+Where it lives: backend `features/day_plan/` (models, service, runs, firings, history,
+document, timing), `tools/builtin/day_plan.py`, migration 0094; frontend `features/dayplan/`,
+the widget case in `HomePage`, the Island, `Stats → Days`.
+
+- **Runs.** Each run is an ordinary automation run of one of three built-in automations Day
+  plan keeps (`created_by` `dp.plan` for planning and re-planning, `dp.log`, `dp.week`), so
+  runs are in the run log with tokens and cost and under the usual caps (Settings >
+  Automations, plus any cap set on the automation itself). Before every run Day plan sets
+  their fixed parts again (tool list, never asks, notifies nobody, off, no schedule, the
+  model from Settings > Day plan), whatever was changed on the Automations page. They can't
+  be run by hand (`automation_builtin`). `automations.start_run()` gained `prompt` and
+  `options` for this.
+- **Tools.** Read: `list_tasks`, `get_task`, `list_events`, `get_event`, `read_document`,
+  `get_focus_stats`, `list_focus_sessions`, `get_current_time`; plus one writing tool per
+  automation: `set_day_plan`, `write_day_log`, `write_week_review`. They work only in Day
+  plan's own runs (the run's options say the day and kind) and are offered to no other run.
+  Their capability `dayplan.write` is always allowed: switching the feature on and sending
+  the form is the OK (spec §2c), and they can change only the day's plan tasks (through
+  the tasks service: activity log, undo, attributed to the run) and the day's documents.
+- **Numbers from the DB.** The Log and the weekly summary's facts are written by the server
+  from the plans, tasks and focus sessions; the model adds at most a two-sentence comment
+  (log) and the one honest observation (week). The prompts also carry the facts.
+- **Timing.** A periodic task of the worker's scheduler (every 30 s). Each step is claimed
+  once per day (week) in the `reminders` table, as task reminders are. A step more than
+  an hour late is skipped. "Pause all" stops the runs, not the notifications. The morning
+  notification and the check-in are notifications of kind `reminder` (they go where
+  reminders go); the weekly one is `automation`.
+- **Midpoint** is computed from the plan as it is at each tick, so a re-plan moves it. A
+  timed task without an end counts as 30 minutes. A plan made after its own midpoint gets no
+  check-in.
+- **Re-plan drops** give a task back the due date, time and reminder it had before the plan.
+  Untimed plan tasks get no reminder.
+
+### Deviations
+- **Deep links are `/home?plan=form|replan|note`**, not `/?plan=…`: `/` is the start page
+  (a new chat, or a one-time redirect to Home that drops the query).
+- **The widget is "Day plan" (id `plan`)**: the id and name `today` were taken by the
+  existing Today widget. It waits hidden in the tray; switching the feature on in Settings
+  shows it, just before Today.
+- **The `date` front-matter key is not a registered property**: a built-in "date" property
+  would appear on every task, event and document. `type: day-plan` / `week-review` are
+  registered (BUILTINS, and migration 0094 for existing installs); `date:` is kept in the
+  front matter as plain text, which the properties index leaves alone.
+- **The weekly summary is skipped for a week without a planned day** (nothing to sum up,
+  and runs stay quiet).
+- **Streaks use today's weekday switches** (their history isn't kept). A day planned by
+  hand on an off weekday neither counts nor breaks.
+- **The Days view is a view of Stats** (`/stats?view=days`), next to the focus stats.
+- **The Island** shows the plan below focus and music and above plugin activity; tapping it
+  opens Home (it has no controls of its own).
+
+### Open questions
+- Hide the three Day plan automations from the Automations list (they are shown, so their
+  run log, cost and caps are reachable)?
+- When the evening log's run fails (no model, a cap), the Log is not written; write the
+  facts without the model instead?
+- Should a day planned on an off weekday count toward the streak?

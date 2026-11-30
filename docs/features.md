@@ -583,6 +583,23 @@ each finished focus session is saved on the server (also when you were offline: 
 is sent when the connection comes back). Lengths, rounds, auto-start, the chime and a
 daily goal are under **Settings → Focus**, the same for every device.
 
+## Day plan
+
+**Day plan** ties tasks, the calendar, focus and Home into one loop (off until you
+switch it on in **Settings → Day plan**). At each weekday's planning time a "Plan your
+day" notification opens a short form on Home: what's on today, up to three priorities,
+your free and busy hours (from the calendar) and the tasks to include. Sending it is the
+OK: an agent gives the tasks today's times and reminders, adds tasks where the day needs
+them, and writes the day's document, `documents/plans/YYYY-MM-DD.md`. The **Day plan**
+widget shows the timeline (the task going on, a line for now) and the to-do list; tick
+tasks off there or start focus on one. At the plan's midpoint a check-in asks what
+changed, and the agent re-plans the rest of the day; the same box is in the widget. In
+the evening a log of what was done, what wasn't and your focus time goes into the
+document, then you can add a note. On Sundays a summary of the week goes into
+`documents/plans/weekly/`. **Stats → Days** shows each month's plans, your planning
+streak and the weeks. Every run has a short fixed list of tools and is logged with its
+cost under Automations. See `docs/specs/31-day-plan.md`.
+
 ## Music
 
 **Music** plays what you paste: a YouTube video or playlist, a SoundCloud track or
