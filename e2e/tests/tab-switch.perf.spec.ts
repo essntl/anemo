@@ -113,11 +113,10 @@ test('switching rail tabs: the fade starts soon after the press and runs smoothl
  * The fade itself (Artem's second pass, 30 Nov): the pages' pictures sampled every frame. A
  * leaving page that fades out quickly on a strong ease-out, with the new one starting later,
  * left both half-transparent: the background flashed through (+30% brightness) and the change
- * read as a snap. Now both pictures are in one pair, added (plus-lighter) with opacities that
- * sum to 1, over the same 300 ms on one gentle curve.
- *  - coverage: how much of the page the two pictures cover together; 1 on every frame means no
- *    background flashing through (added in one pair: old + new; one over the other:
- *    new + old x (1 - new)).
+ * read as a snap. Now the whole window cross-fades: the old picture of it still, the new one
+ * fading in over it, both holding the background, over 300 ms on one gentle curve.
+ *  - coverage: how much the two pictures cover together; 1 on every frame means no background
+ *    flashing through (one over the other: new + old x (1 - new); added: old + new).
  *  - the change per 16.7 ms frame at most 0.15; its middle half (25% to 75%) over 90 ms or
  *    more; the change visible (2% to 98%) for at least 12 frames at 60 Hz, 200 ms (counted in
  *    time: a runner drawing fewer frames a second would otherwise fail a fade that is fine).
@@ -140,11 +139,25 @@ async function fadeOf(page: Page, href: string): Promise<Fade> {
     const tick = (t: number) => {
       if (w.fadeRun !== run) return
       const pseudos = new Set(document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? ''))
-      const n = pseudos.has('::view-transition-new(page)') ? opacity('::view-transition-new(page)') : null
-      const pair = pseudos.has('::view-transition-old(page)')
-      const oldName = pair ? '::view-transition-old(page)' : pseudos.has('::view-transition-old(page-old)') ? '::view-transition-old(page-old)' : null
-      const o = oldName ? opacity(oldName) : null
-      const plus = pair && n !== null && getComputedStyle(html, '::view-transition-new(page)').mixBlendMode === 'plus-lighter' && getComputedStyle(html, '::view-transition-old(page)').mixBlendMode === 'plus-lighter'
+      let n: number | null = null
+      let o: number | null = null
+      let pair = false
+      let plus = false
+      if (pseudos.has('::view-transition-new(root)')) {
+        // The whole window cross-fades: the old root picture still underneath (when it is shown),
+        // the new one fading in over it.
+        n = opacity('::view-transition-new(root)')
+        o = getComputedStyle(html, '::view-transition-old(root)').display === 'none' ? 0 : opacity('::view-transition-old(root)')
+        pair = true
+        plus = getComputedStyle(html, '::view-transition-new(root)').mixBlendMode === 'plus-lighter'
+      } else {
+        // The page's own pictures (main before Artem's second pass, and its first version).
+        n = pseudos.has('::view-transition-new(page)') ? opacity('::view-transition-new(page)') : null
+        pair = pseudos.has('::view-transition-old(page)')
+        const oldName = pair ? '::view-transition-old(page)' : pseudos.has('::view-transition-old(page-old)') ? '::view-transition-old(page-old)' : null
+        o = oldName ? opacity(oldName) : null
+        plus = pair && n !== null && getComputedStyle(html, '::view-transition-new(page)').mixBlendMode === 'plus-lighter' && getComputedStyle(html, '::view-transition-old(page)').mixBlendMode === 'plus-lighter'
+      }
       if (n !== null || o !== null) w.fade.push({ t: t - t0, o, n, pair, plus })
       if (t - t0 < 3000) requestAnimationFrame(tick)
     }

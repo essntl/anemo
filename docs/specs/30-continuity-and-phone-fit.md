@@ -158,14 +158,18 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
     - The router starts the transition in the same task and draws the new page in one go inside it: `flushSync` on `RouterProvider`, and on every navigation that animates.
     - The rail and the phone's tab bar start loading an item's code as the pointer or finger reaches it (`app/warmPages.ts`). Warming every place while idle was tried and dropped: running page modules and adding their styles under a page in use broke a form's select (`voice.spec`, 2 runs in 9 in the CI container).
     - A first version made the old page fade out over 160 ms and the new one fade in over 260 ms from 40 ms, on a strong ease-out. Artem measured its frames: progress jumped 0 → 0.44 in one frame, and the background flashed through both half-transparent pages (+30 % brightness for about 3 frames).
-    - Now a fade is one cross-fade. Both pages keep one view-transition-name (`page`; and `chat-panel`), so their two pictures are added (`plus-lighter`) in one isolated pair, with opacities summing to 1. Both run 300 ms from the same moment on sine in-out (`--ease-fade`), with no rise.
-    - The group doesn't morph. The router measures both pages' boxes and moves the old picture back to where the old page was, with a `translate` written to one `<style>` per transition (`app/pagePictures.ts`). That keeps #172's fix of the sideways jump.
-    - The page pair is drawn over the chat panel's pictures, so the panel's frosted glass blurs only the background: it used to blur the list you left from the first frame, and Home until the end, which then sprang sharp.
-    - When both pages have the panel, the blur goes on the pair; when only one has it, on that picture. `html[data-vt-panels]` / `html[data-vt-dock]` say which, because `:only-child` on these pseudo-elements made Chrome's renderer crash when a script read the style of one that wasn't there.
-    - Measured on the screencast at 1×:
-      - the largest change between frames 16–20 ms apart is 0.08–0.11;
-      - the middle half of the change takes 100–188 ms;
-      - luminance stays within 2.8 levels of the two pages' (was +12 to +15).
+    - Now a fade is one cross-fade of the whole window. The root's old picture stays still underneath, and the new one fades in over it (300 ms, sine in-out `--ease-fade`, no rise). Both pictures hold the background, so every frame is exactly the two windows mixed: the background never shows through.
+    - What is the same in both (the rail, the background) mixes with itself and stays still. What changes (the page, the rail's current place, the Chats panel coming or going) fades where it is, so nothing can jump sideways (#172).
+    - No page, top bar or chat panel is named in a fade, so none is a backdrop root and the glass stays frosted in the pictures.
+    - A phone's push or pop keeps its named pages and bars, as before.
+    - Tried on the way:
+      - the page's two pictures added (`plus-lighter`) in one pair, the old one moved back to its box by a measured `translate`. Visually the same, but without a GPU it cost every frame: the running-chat entrance's longest frame went from 33 to 50 ms in the CI container and 100 ms on GitHub's runner;
+      - `:only-child` on the tab bar's pictures made Chrome's renderer crash when a script read the style of one that wasn't there, so `html[data-vt-dock]` (`app/pagePictures.ts`) says whether it leaves or comes back.
+    - Measured on the screencast (`fadecheck.py`):
+      - the largest change between frames 16–20 ms apart is 0.09–0.12 at 1× (0.10–0.14 at 4×, with one switch at 0.19);
+      - the middle half of the change takes 101–111 ms;
+      - 15–16 frames show it;
+      - luminance stays within 0.1 level of the two pages' at 1× and 0.7 at 4× (main: +14 to +19).
     - A 2 px blur on the old page was tried and dropped: without a GPU (the CI container) it made the frames of a switch 50 ms instead of 33.
     - The tab bar stays still between pages that both have it. When a chat opens, it slides down off its edge with the push (280 ms, ease-in-out); on Back it slides up again. Any route without a tab bar does the same.
   - **Left:** a page's own render (30–100 ms at 1×) still happens while the transition is frozen. Keeping visited pages mounted (React `Activity`) would remove it, but it changes every page's lifecycle and is not done here.

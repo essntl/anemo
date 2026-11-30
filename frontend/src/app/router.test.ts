@@ -37,7 +37,7 @@ describe('the shared page transition', () => {
 
   it('every page is drawn in the page column, which has the transition', () => {
     expect(layoutSource).toMatch(/<main className="page[ "]/)
-    expect(appCss).toMatch(/html\[data-vt-nav\] \.page \{ view-transition-name: page; \}/)
+    expect(appCss).toMatch(/html\[data-vt-nav\]\[data-sliding\] \.page \{ view-transition-name: page; \}/)
     const routes = walk(router.routes)
     expect(routes.length).toBeGreaterThan(40)
     const outside = routes.filter((r) => !r.inShell && !(r.path in STANDALONE)).map((r) => r.path)
@@ -166,12 +166,14 @@ describe('the shared page transition', () => {
       document.startViewTransition = before
       delete document.documentElement.dataset.nav
     }
-    // What the CSS does with it (Artem, 30 Nov, second pass): a fade keeps one name, so the two
-    // pictures cross-fade in one pair (no flash of the background); a slide gives the page you
-    // leave a name of its own; and no name at all outside a navigation.
-    expect(appCss).toMatch(/html\[data-vt-nav\] \.page \{ view-transition-name: page; \}/)
+    // What the CSS does with it (Artem, 30 Nov, second pass): a fade cross-fades the whole window
+    // (the old root picture still, the new one fading in over it: no flash of the background);
+    // the page is named only in a phone's slide, where the page you leave has its own name.
+    expect(appCss).toMatch(/html\[data-vt-nav\]\[data-sliding\] \.page \{ view-transition-name: page; \}/)
     expect(appCss).toMatch(/html\[data-vt-nav='old'\]\[data-sliding\] \.page \{ view-transition-name: page-old; \}/)
-    expect(appCss).toMatch(/::view-transition-old\(page\),[\s\S]*?mix-blend-mode: plus-lighter/)
+    expect(appCss).toMatch(/html\[data-vt-nav\]:not\(\[data-sliding\]\)::view-transition-old\(root\) \{ display: block; animation: none;/)
+    expect(appCss).toMatch(/html\[data-vt-nav\]:not\(\[data-sliding\]\)::view-transition-new\(root\) \{ animation: fade-in /)
+    expect(appCss).not.toMatch(/mix-blend-mode: plus-lighter/)
     expect(appCss).not.toMatch(/^\.page \{ view-transition-name/m)
   })
 })

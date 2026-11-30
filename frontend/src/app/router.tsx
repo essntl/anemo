@@ -16,7 +16,7 @@ import { trackTransition } from '@/lib/viewTransitions'
 import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
 import { setPageWarmer } from './warmPages'
-import { measurePictures, placePictures } from './pagePictures'
+import { dockSides, hasDock } from './pagePictures'
 
 /**
  * Loads a page's code only when it is first opened. Chat is in the main bundle;
@@ -197,8 +197,9 @@ router.subscribe((state) => {
 /*
  * A navigation's view transition (app.css):
  *  - html[data-vt-nav] is 'old' while the pictures of the page you leave are taken (from the
- *    call to the start of the update), then 'new'. In a cross-fade the old page's pictures are
- *    then moved back to where it was (pagePictures.ts), measured before and after the update. The page, top bar and tab bar have their
+ *    call to the start of the update), then 'new'. The page is named only in a phone's push or
+ *    pop; any other change cross-fades the whole window (app.css). html[data-vt-dock] says
+ *    whether the phone's tab bar leaves or comes back (pagePictures.ts). The page, top bar and tab bar have their
  *    view-transition-names only while it is set: a name makes its element a backdrop root, and
  *    frosted glass inside the page would blur nothing the rest of the time. The page and top
  *    bar you leave get names of their own, so each picture stays in its own box: under one
@@ -209,17 +210,6 @@ router.subscribe((state) => {
  * Both are cleared once the transition has finished. The calendar's transitions are not
  * navigations (they clear data-nav): the page has no name in them and changes at once.
  */
-/** The rules placing the old pictures of the running cross-fade (one <style>, emptied after it). */
-let pictureStyle: HTMLStyleElement | null = null
-const pictureRules = () => {
-  if (!pictureStyle) {
-    pictureStyle = document.createElement('style')
-    pictureStyle.dataset.vtPictures = ''
-    document.head.append(pictureStyle)
-  }
-  return pictureStyle
-}
-
 const startViewTransition = document.startViewTransition?.bind(document)
 if (startViewTransition) {
   document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
@@ -229,19 +219,15 @@ if (startViewTransition) {
     const sliding = nav === 'push' || nav === 'pop'
     if (sliding) root.dataset.sliding = nav
     if (navigation) root.dataset.vtNav = 'old'
-    // The old page's boxes, and whether it has the chat panel and the tab bar (pagePictures.ts).
-    const before = navigation ? measurePictures() : null
+    // Whether the page you leave has the phone's tab bar (pagePictures.ts).
+    const dockBefore = navigation ? hasDock() : false
     const transition = startViewTransition(
       navigation
         ? () => {
             // The old pictures are taken: the new page has the usual names.
             root.dataset.vtNav = 'new'
             return Promise.resolve(update()).then(() => {
-              if (!before) return
-              const { css, panels, dock } = placePictures(before, measurePictures())
-              // A slide moves each page in its own box: no picture to put back.
-              if (!sliding) pictureRules().textContent = css
-              if (panels) root.dataset.vtPanels = panels
+              const dock = dockSides(dockBefore, hasDock())
               if (dock) root.dataset.vtDock = dock
             })
           }
@@ -252,11 +238,7 @@ if (startViewTransition) {
     void transition.finished.finally(() => {
       if (navigation) delete root.dataset.vtNav
       if (root.dataset.sliding === nav) delete root.dataset.sliding
-      if (before) {
-        delete root.dataset.vtPanels
-        delete root.dataset.vtDock
-        pictureRules().textContent = ''
-      }
+      if (navigation) delete root.dataset.vtDock
     })
     return transition
   }) as typeof document.startViewTransition
