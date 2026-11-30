@@ -4,8 +4,8 @@ import { renderWithProviders, stubMatchMedia } from '@/test/pluginFixtures'
 import type { DayPlan, PlanItem } from './api'
 
 const state = vi.hoisted(() => ({ plan: undefined as unknown, tasks: [] as unknown[], toggled: [] as unknown[], focused: [] as unknown[] }))
-vi.mock('./api', () => ({ useDayPlan: () => ({ data: state.plan }) }))
-vi.mock('@/features/tasks/api', () => ({ useTasks: () => ({ data: state.tasks, isSuccess: true }) }))
+vi.mock('./api', () => ({ dayPlanKey: ['day-plan'], useDayPlan: () => ({ data: state.plan }) }))
+vi.mock('@/features/tasks/api', () => ({ useTasks: () => ({ data: state.tasks, isSuccess: true, dataUpdatedAt: 1 }) }))
 vi.mock('@/features/tasks/useToggleDone', () => ({ useToggleDone: () => ({ toggle: (task: unknown) => state.toggled.push(task) }) }))
 vi.mock('@/features/focus/focusOnTask', () => ({ useFocusOnTask: () => (task: unknown) => state.focused.push(task) }))
 

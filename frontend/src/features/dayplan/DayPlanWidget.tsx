@@ -6,6 +6,8 @@
  * task can start the focus timer. Re-plan, the day document and (after the evening log)
  * a note are one tap away. The boxes themselves are DayPlanBoxes, on Home.
  */
+import { useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { CalendarCheck, Check, FileText, Loader2, NotebookPen, Play, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +20,7 @@ import { useToggleDone } from '@/features/tasks/useToggleDone'
 import { TaskLine, WidgetHeader } from '@/features/home/widgets/parts'
 import { ROWS } from '@/features/home/widgets/rows'
 import type { WidgetLayout } from '@/features/home/layout'
-import { type DayPlan, type PlanItem, useDayPlan } from './api'
+import { type DayPlan, dayPlanKey, type PlanItem, useDayPlan } from './api'
 import { openPlanBox } from './dayPlanStore'
 import { endOf, hhmmOf, minutesNow, minutesOf, nowLineAt, timed } from './timeline'
 
@@ -95,6 +97,15 @@ function PlanMenu({ plan }: { plan: DayPlan }) {
 
 function Planned({ plan, rows, phone }: { plan: DayPlan; rows: number; phone: boolean }) {
   const tasks = useTasks()
+  // A task ticked off (here, or anywhere else): the plan's own copy follows.
+  const qc = useQueryClient()
+  const changed = tasks.dataUpdatedAt
+  const seen = useRef(changed)
+  useEffect(() => {
+    if (seen.current === changed) return
+    seen.current = changed
+    void qc.invalidateQueries({ queryKey: dayPlanKey })
+  }, [changed, qc])
   const byId = new Map((tasks.data ?? []).map((task) => [task.id, task]))
   const minutes = minutesNow(new Date(useNow()))
   const list = timed(plan.items)
