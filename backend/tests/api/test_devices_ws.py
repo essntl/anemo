@@ -553,9 +553,10 @@ async def test_the_hello_must_be_one_small_text_frame(authed):
 
 async def test_a_malformed_cursor_counts_as_none(authed):
     phone = await add(authed, "Phone", kind="phone")
-    head = await bus.latest_global_id()
     for bad in ("nonsense", "1-2-3", "-1"):
         ws, welcome = await welcomed(phone["token"], kind="phone", last_id=bad)
+        # The head as it is now: connecting itself publishes devices.changed first.
+        head = await bus.latest_global_id()
         assert welcome["missed"] is False and welcome["cursor"] == (head or "0-0")
         await ws.disconnect()
 
