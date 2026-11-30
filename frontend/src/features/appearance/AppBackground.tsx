@@ -13,6 +13,7 @@ import { type AppearanceAsset, assetUrl, useAsset } from './api'
 import type { Background } from './apply'
 import { gradientLayer } from './gradients'
 import { usePageVisible, useStill } from './motion'
+import { useBackgroundTone } from './tone'
 
 export function AppBackground() {
   const background = useThemeStore((s) => s.background)
@@ -20,6 +21,8 @@ export function AppBackground() {
   const asset = useAsset(background.kind === 'upload' ? background.asset_id : null)
   const still = useStill(background)
   const visible = usePageVisible()
+  // Light or dark: the text on the background follows it (tone.ts, html[data-bg-tone]).
+  useBackgroundTone(background, asset)
 
   // CSS pauses the gradient through this attribute.
   useEffect(() => {

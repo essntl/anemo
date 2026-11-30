@@ -154,7 +154,10 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
             </button>
           )}
           // All chats with its filters, the archive and actions on several chats at once.
-          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]} />
+          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]}
+          // The panel has no padding of its own: the project chip starts where the title,
+          // the search field and the list do (px-4), not at the screen's edge.
+          chipsClassName="mb-2 flex flex-wrap items-center gap-2 px-4" />
       ) : (
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{t('Chats')}</h2>
