@@ -62,6 +62,10 @@ test('plan the day from the sheet, see the timeline, tick a task off', async ({ 
       await expect(timeline.getByRole('link', { name: titles[1] })).toBeVisible()
     }
 
+    // When the next "Plan your day" comes, with Change for a one-off different time.
+    await expect(widget.getByText(/^(Next prompt: |No prompt coming up)/)).toBeVisible()
+    await expect(widget.getByRole('button', { name: 'Change' })).toBeVisible()
+
     // Tick the first one off: it is done in Tasks too.
     const first = timeline.getByRole('checkbox').first()
     await first.click()
