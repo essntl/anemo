@@ -113,6 +113,23 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
   - **Data:** the calendar's due tasks keep the last range while the next loads.
   - **Tests:** `viewMotion.test.ts` fails if a FullCalendar move skips `moveCalendar`; `e2e/tests/motion.spec.ts` checks in a browser that the animations run.
   - **Videos and frames:** `C:\Users\drift\xnav-motion\calendar-v2\`.
+- **Running chats (after Artem's review, 30 Nov; branch ui/motion-perf).** Switching to a chat whose agent was working stuttered every time.
+  - **Measured** in Edge at 1440×900, with long-animation-frame entries, rAF frame gaps, CPU profiles and a CDP trace:
+    - the whole history's markdown and highlighting was drawn synchronously in the frame the transition began;
+    - the run's event stream replayed every event as a synchronous render;
+    - a streaming answer was re-parsed whole for every token;
+    - for the chat, the view-transition snapshot froze the page until the new one was drawn.
+  - **Now:**
+    - The chat opens with its last 6 messages; the rest follow after the entrance, 8 at a time, in interruptible transitions.
+    - A virtualized chat starts at the end, with an overscan of 1 during the entrance.
+    - Message lists and run timelines render at low priority (`useDeferredValue`).
+    - The run store notifies once per animation frame.
+    - A streaming answer is parsed block by block (`components/ui/markdownBlocks.ts`).
+    - Timers wait out the entrance (`lib/viewTransitions.ts`).
+    - On a wide screen, a chat entered from another page makes its own entrance (`.page-enter`, the same page-in) instead of a view transition (`entersOnItsOwn`). Phones keep the push/pop slide.
+    - The page group no longer morphs between two page boxes; that stretched the new page over the Chats panel.
+  - **Guard:** `e2e/tests/running-chat.perf.spec.ts`, in the `perf` project, which runs last and alone.
+  - **Scripts:** `.local-env/tmp/mperf/` (`seed-running.mjs`, `measure.mjs`, `bench.sh`, `ab.sh`, `profile.mjs`, `trace.mjs`).
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.
 - **Not done:** edge swipe-back on touch (a nice-to-have); a shared-element morph for list → detail beyond Plugins; skeleton screens (the existing `DelayedLoading` shows text after a delay); a 4× CPU throttling measurement. Chat messages keep `.msg-in`, music keeps its own `Reorder`.
 
