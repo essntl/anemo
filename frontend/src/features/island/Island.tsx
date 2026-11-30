@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { Maximize2, Pause, Play, Plus, SkipBack, SkipForward, StepForward } from 'lucide-react'
@@ -20,6 +20,7 @@ import { type IslandActivity, usePluginIslandActivities } from '@/features/plugi
 import { framePlugin } from '@/features/plugins/slotData'
 import { AlertBadge, IslandButton, PluginGlyph } from './IslandParts'
 import { useIslandVisible } from './islandStore'
+import { type AnchorBox, anchorBox, useIslandAnchor } from './islandAnchor'
 import { useIslandPlace } from './useIslandSide'
 import { PlanCompact } from '@/features/dayplan/island'
 import { planSummary, useDayPlanNow } from '@/features/dayplan/useDayPlanNow'
@@ -35,6 +36,39 @@ type Mode = 'hidden' | 'compact' | 'expanded' | 'alert'
 
 /** How many pixels the room must grow before the Island tries again to show more. */
 const ROOM_SLACK = 6
+/** The compact pill's height from `md` up (h-10), to centre it on an anchor row. */
+const PILL_H = 40
+
+/**
+ * The anchor row's box in the column (islandAnchor.ts), kept up to date as the row, its
+ * buttons or the column change size; null on pages without one.
+ */
+function useAnchorBox(wrap: RefObject<HTMLDivElement | null>): AnchorBox | null {
+  const row = useIslandAnchor()
+  const [box, setBox] = useState<AnchorBox | null>(null)
+  useLayoutEffect(() => {
+    const column = wrap.current?.parentElement
+    if (!row || !column) return
+    const measure = () =>
+      setBox((old) => {
+        const next = anchorBox(row, column)
+        return old && Object.keys(next).every((k) => old[k as keyof AnchorBox] === next[k as keyof AnchorBox]) ? old : next
+      })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    observer.observe(column)
+    const end = row.querySelector('[data-island-end]')
+    if (end) observer.observe(end)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [row, wrap])
+  // A box measured for a row that has gone is not used.
+  return row ? box : null
+}
 
 /**
  * The Dynamic Island: a dark pill at the top centre of the page area. On a phone it sits
@@ -62,7 +96,12 @@ export function Island() {
   const wrap = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const { place, room } = useIslandPlace()
+  const bar = useIslandPlace()
+  // A chat's header row (inside its card) instead of the top bar: the Island sits on it,
+  // centred, and gives up what does not fit before the row's buttons.
+  const anchor = useAnchorBox(wrap)
+  const place = anchor ? 'between' : bar.place
+  const room = anchor ? anchor.room : bar.room
   const side = place === 'end' ? 'end' : 'center'
 
   // Activity already there when the app opens is just there; only new activity animates in.
@@ -181,8 +220,9 @@ export function Island() {
     // (px-12); opened or alerting it may use the whole width, as its content is sized to
     // the screen. At the right end it grows from there (the pill's layout animation
     // carries it from one place to the other).
-    <div ref={wrap} className={cn('pointer-events-none absolute inset-x-0 top-1.5 z-30 flex px-3 md:top-2',
-      side === 'end' ? 'justify-end' : 'justify-center', mode === 'compact' && side === 'center' && 'max-md:px-12')}>
+    <div ref={wrap} className={cn('pointer-events-none absolute z-30 flex px-3', !anchor && 'inset-x-0 top-1.5 md:top-2',
+      side === 'end' ? 'justify-end' : 'justify-center', mode === 'compact' && side === 'center' && !anchor && 'max-md:px-12')}
+      style={anchor ? { top: anchor.top + Math.max(0, (anchor.height - PILL_H) / 2), left: anchor.left, right: anchor.right } : undefined}>
       {/* Alerts are read out; the timer's phase changes are announced by the timer itself. */}
       <div className="sr-only" role="status" aria-live="polite">{alert ? `${alert.title}. ${alert.body ?? ''}` : ''}</div>
       <AnimatePresence>
