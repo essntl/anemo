@@ -46,10 +46,10 @@ html[data-bg-tone='dark'] {
   --tone-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 }
 /* The areas on the background, and the panels that are see-through over it: the chat
-   panel without frosted glass, a sticky day heading on the page with it. */
+   panel without glass, a sticky day heading on the page with frosted glass. */
 html[data-bg-tone] :is(main.page, .topbar),
 html[data-bg-tone][data-glass='off'] main.page .chat-panel,
-html[data-bg-tone][data-glass='on'] main.page .glass-sticky.bg-bg {
+html[data-bg-tone][data-glass='on'][data-blur='on'] main.page .glass-sticky.bg-bg {
   --text: var(--tone-text);
   --text-muted: var(--tone-text-muted);
   --text-subtle: var(--tone-text-subtle);
@@ -68,9 +68,10 @@ html[data-bg-tone] :is(main.page, .topbar)
   --border-strong: var(--theme-border-strong);
   text-shadow: none;
 }
-/* The chat panel with frosted glass, and a sticky heading without it, have a fill too. */
+/* The chat panel with glass, and a sticky heading without frosted glass, have a fill too. */
 html[data-bg-tone][data-glass='on'] main.page .chat-panel,
-html[data-bg-tone][data-glass='off'] main.page .glass-sticky:is(.bg-bg, .bg-surface) {
+html[data-bg-tone][data-glass='off'] main.page .glass-sticky:is(.bg-bg, .bg-surface),
+html[data-bg-tone][data-glass='on']:not([data-blur='on']) main.page .glass-sticky:is(.bg-bg, .bg-surface) {
   --text: var(--theme-text);
   --text-muted: var(--theme-text-muted);
   --text-subtle: var(--theme-text-subtle);
@@ -87,18 +88,29 @@ html[data-bg-tone][data-glass='off'] main.page .glass-sticky:is(.bg-bg, .bg-surf
   color: var(--accent-text, var(--accent));
 }
 
-/* ---- Frosted glass --------------------------------------------------------------- */
+/* ---- Glass ---------------------------------------------------------------------- */
 
-/* The panel keeps most of its colour, so text on it stays readable whatever is behind.
-   apply.ts sets --glass-blur and --glass-opacity from Frosted glass > Strength; these
-   are the values for the default strength. */
+/* `glass` is on the few containers that turn to glass (Card, the sidebar, dialogs, menus,
+   the message box). Without data-glass='on' it does nothing.
+
+   Two looks (docs/perf/power.md):
+   - Tinted, the default: a see-through fill and no backdrop-filter at all. A blur over a
+     background that moves makes the browser redo it every frame; without one the panel
+     costs nothing extra to draw. Nothing smooths what is behind, so it stays more opaque
+     (--glass-tint-opacity, 96-82 %).
+   - Frosted: html[data-blur='on'], set only with Blur on and the power mode at Full
+     (features/appearance/power.ts).
+   apply.ts sets the opacities and the blur from Frosted glass > Strength; these are the
+   values for the default strength. */
 :root {
   --glass-opacity: 72%;
+  --glass-tint-opacity: 89%;
   --glass-blur: 18px;
   --glass-blur-used: var(--glass-blur);
 }
 [data-theme='dark'] {
   --glass-opacity: 66%;
+  --glass-tint-opacity: 86%;
 }
 /* Phones: a lighter blur (a little over half) is much cheaper to draw while scrolling. */
 @media (pointer: coarse), (max-width: 767px) {
@@ -107,46 +119,65 @@ html[data-bg-tone][data-glass='off'] main.page .glass-sticky:is(.bg-bg, .bg-surf
   }
 }
 
-/* `glass` is on the few containers that turn to glass (Card, the sidebar, dialogs, menus,
-   the message box). Without data-glass='on' it does nothing. Where backdrop-filter isn't
-   supported the panels stay solid: a translucent panel without blur would be hard to read. */
+html[data-glass='on'] .glass {
+  background-color: color-mix(in srgb, var(--surface) var(--glass-tint-opacity), transparent);
+}
+/* Tinted: a sticky header inside a glass panel (the chat list's day headings) gets the
+   panel's own tint, or what scrolls under it would show through its text. */
+html[data-glass='on'] .glass-sticky.bg-surface {
+  background-color: color-mix(in srgb, var(--surface) var(--glass-tint-opacity), transparent);
+}
+html[data-glass='on'] .glass-sticky.bg-bg {
+  background-color: color-mix(in srgb, var(--bg) var(--glass-tint-opacity), transparent);
+}
+
+/* Frosted. Where backdrop-filter isn't supported the tinted look stays. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  html[data-glass='on'] .glass {
+  html[data-glass='on'][data-blur='on'] .glass {
     background-color: color-mix(in srgb, var(--surface) var(--glass-opacity), transparent);
     -webkit-backdrop-filter: blur(var(--glass-blur-used)) saturate(1.3);
     backdrop-filter: blur(var(--glass-blur-used)) saturate(1.3);
   }
-  /* Glass inside glass (a card in a dialog): blurring twice costs a lot and looks the same. */
-  html[data-glass='on'] .glass .glass {
+  /* Glass inside glass: blurring twice costs a lot and looks the same. */
+  html[data-glass='on'][data-blur='on'] .glass .glass {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-/* The chat panel's pictures in a page transition (app.css): the blur, which the browser can't
-   keep in a picture, goes on the picture itself, so the panel stays frosted while it moves. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  html[data-glass='on']::view-transition-old(chat-panel-old),
-  html[data-glass='on']::view-transition-new(chat-panel) {
+  /* The chat panel's pictures in a page transition (app.css): the blur, which the browser
+     can't keep in a picture, goes on the picture itself, so the panel stays frosted while
+     it moves. */
+  html[data-glass='on'][data-blur='on']::view-transition-old(chat-panel-old),
+  html[data-glass='on'][data-blur='on']::view-transition-new(chat-panel) {
     -webkit-backdrop-filter: blur(var(--glass-blur-used)) saturate(1.3);
     backdrop-filter: blur(var(--glass-blur-used)) saturate(1.3);
   }
   /* From md up the panel has round corners (ConversationPage: md:rounded-panel). */
   @media (min-width: 768px) {
-    html[data-glass='on']::view-transition-old(chat-panel-old),
-    html[data-glass='on']::view-transition-new(chat-panel) {
+    html[data-glass='on'][data-blur='on']::view-transition-old(chat-panel-old),
+    html[data-glass='on'][data-blur='on']::view-transition-new(chat-panel) {
       border-radius: var(--radius-panel);
     }
   }
-}
-/* A sticky header inside a glass panel (the chat list's day headings): any fill of its
-   own would show as a band across the glass, so it has none, only a blur of what scrolls
-   under it. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  html[data-glass='on'] .glass-sticky {
+  /* A sticky header inside a frosted panel: any fill of its own would show as a band
+     across the glass, so it has none, only a blur of what scrolls under it. */
+  html[data-glass='on'][data-blur='on'] .glass-sticky {
     background-color: transparent;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
+}
+
+/* Without blur, nothing anywhere blurs what is behind it: dialog overlays, the command
+   palette, image viewers (their Tailwind backdrop-blur-* classes) fall back to their fill.
+   One cheap rule instead of a condition in every component. */
+html:not([data-blur='on']) * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* The command palette is see-through over a blur; without the blur it is nearly solid. */
+html:not([data-blur='on']) .palette-panel {
+  background-color: color-mix(in srgb, var(--card) 97%, transparent);
 }
 
 /* The system asks for less transparency: solid panels (and the settings' preview pane,
@@ -179,16 +210,16 @@ html[data-bg-tone][data-glass='off'] main.page .glass-sticky:is(.bg-bg, .bg-surf
   overflow: hidden;
   pointer-events: none;
 }
-/* The picture, video or gradient. A blurred edge would show the page through, so a
-   blurred layer is made larger than the window by twice the blur. */
+/* The picture, video or gradient canvas. No CSS filter here, ever: a filter on a
+   full-screen layer that changes is redone every frame. Blur is drawn into a canvas once
+   (BlurredStill.tsx) or inside the gradient's canvas (gradientDraw.ts). */
 .app-background-media {
   position: absolute;
-  inset: calc(var(--bg-blur, 0px) * -2);
-  filter: blur(var(--bg-blur, 0px));
+  inset: 0;
 }
 video.app-background-media {
-  width: calc(100% + var(--bg-blur, 0px) * 4);
-  height: calc(100% + var(--bg-blur, 0px) * 4);
+  width: 100%;
+  height: 100%;
 }
 /* The dim layer: the page colour over the background, so light text on dark and dark
    text on light both stay readable. */
@@ -197,54 +228,6 @@ video.app-background-media {
   inset: 0;
   background: var(--bg);
   opacity: var(--bg-dim, 0);
-}
-
-/* Built-in animated gradients: a large layer of soft colour spots that drifts slowly.
-   Only `transform` changes, which the compositor does without repainting. */
-.app-gradient {
-  position: absolute;
-  inset: -40%;
-  background:
-    radial-gradient(40% 40% at 25% 30%, var(--g1), transparent 70%),
-    radial-gradient(35% 35% at 75% 25%, var(--g2), transparent 70%),
-    radial-gradient(45% 45% at 55% 75%, var(--g3), transparent 70%),
-    var(--bg);
-  animation: app-gradient-drift var(--g-duration, 48s) ease-in-out infinite alternate;
-  will-change: transform;
-}
-/* A custom gradient (gradients.ts): four spots, one near each corner (the colours repeat
-   when there are fewer than four)... */
-.app-gradient[data-style='drift'] {
-  background:
-    radial-gradient(38% 38% at var(--p1), var(--g1), transparent 70%),
-    radial-gradient(38% 38% at var(--p2), var(--g2), transparent 70%),
-    radial-gradient(38% 38% at var(--p3), var(--g3), transparent 70%),
-    radial-gradient(38% 38% at var(--p4), var(--g4), transparent 70%),
-    var(--bg);
-}
-/* ...or bands of colour along the angle that slide slowly. */
-.app-gradient[data-style='linear'] {
-  /* A veil of the page colour over the bands, as the spots fade into it: dark mode stays dark. */
-  background:
-    linear-gradient(color-mix(in srgb, var(--bg) 45%, transparent), color-mix(in srgb, var(--bg) 45%, transparent)),
-    linear-gradient(var(--g-angle, 135deg), var(--g-stops));
-}
-@keyframes app-gradient-drift {
-  from { transform: translate3d(-8%, -5%, 0) rotate(0deg) scale(1); }
-  to { transform: translate3d(8%, 5%, 0) rotate(20deg) scale(1.1); }
-}
-/* A still frame: reduced motion, phones (unless asked), or the settings preview. */
-.app-background[data-still] .app-gradient {
-  animation: none;
-}
-/* The tab is hidden: nothing moves (browsers slow hidden tabs down too, but don't stop them). */
-html[data-page-hidden] .app-gradient {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .app-gradient {
-    animation: none;
-  }
 }
 
 /* ---- Colour pickers (features/appearance/ColorSwatches.tsx) --------------------------- */
