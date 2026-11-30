@@ -49,6 +49,27 @@ describe('scroll memory (spec 30)', () => {
     expect(el.scrollTop).toBe(0)
   })
 
+  it('puts a chat back by its distance from the end, which older messages drawn above do not change', () => {
+    // A chat left 300 px above its end opens with only its last messages (1500 px), then draws
+    // older ones above. From the top, the place was wrong once they came (Artem 30 Nov, G D G M).
+    rememberScroll('chat:3', 300)
+    const { el } = scroller(1500)
+    const restorer = scrollRestorer('chat:3', 2000, true)
+    expect(restorer.restore(el)).toBe(true)
+    expect(el.scrollHeight - el.clientHeight - el.scrollTop).toBe(300)
+    expect(el.scrollTop).toBe(700)
+  })
+
+  it('waits until a chat is tall enough to be that far from its end', () => {
+    rememberScroll('chat:4', 900)
+    const { el, grow } = scroller(1000)
+    const restorer = scrollRestorer('chat:4', 2000, true)
+    expect(restorer.restore(el)).toBe(false)
+    grow(2400)
+    expect(restorer.restore(el)).toBe(true)
+    expect(el.scrollTop).toBe(1000)
+  })
+
   it('has nothing to do for a view without a kept position', () => {
     const restorer = scrollRestorer('chat:2')
     expect(restorer.pending).toBe(false)

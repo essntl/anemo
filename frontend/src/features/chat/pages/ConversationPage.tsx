@@ -1,6 +1,5 @@
 import { startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { afterTransitions } from '@/lib/viewTransitions'
-import { recallScroll } from '@/lib/scrollMemory'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
@@ -499,7 +498,9 @@ function Conversation() {
           )}
           {list.length >= VIRTUAL_FROM ? (
             <VirtualMessages items={list} scroller={scrollRef} render={renderMessage} onResize={follow}
-              initialOffset={recallScroll(`chat:${conversationId}`) ?? Number.MAX_SAFE_INTEGER} />
+              // From the end: a chat left scrolled up is put back from there by useStickToBottom
+              // (the place kept is the distance from the end).
+              initialOffset={Number.MAX_SAFE_INTEGER} />
           ) : (
             (whole ? list : list.slice(-drawn)).map(renderMessage)
           )}
