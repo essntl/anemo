@@ -289,9 +289,12 @@
   --motion-meter: 500ms; /* a meter or bar following a value */
   --motion-in: 180ms; /* something appearing: a menu, a dialog, a toast */
   --motion-out: 130ms; /* the same leaving: a little faster */
-  --motion-page-out: 90ms; /* the page you leave */
-  --motion-page-in: 180ms; /* the page you arrive at */
-  --motion-page-delay: 60ms; /* it starts once the old one is mostly gone */
+  /* A page change is one cross-fade of 300 ms (Artem, 30 Nov: 90/180 ms read as a blink):
+     the page you leave fades out (shorter: an exit), the one you arrive at fades in over it,
+     starting while the old one is still going, so the two read as one motion. */
+  --motion-page-out: 160ms; /* the page you leave */
+  --motion-page-in: 260ms; /* the page you arrive at */
+  --motion-page-delay: 40ms; /* it starts as the old one begins to go */
   --motion-push: 280ms; /* going deeper (list → detail) and back on a phone or upright tablet */
   --motion-morph: 420ms; /* a card growing into its page (Settings > Plugins) */
   --motion-enter: 240ms; /* a bigger surface arriving: a sheet, a drawer, a new message */
@@ -330,6 +333,13 @@
 @keyframes check-in { from { opacity: 0; scale: 0.4; } }
 .check-in { animation: check-in var(--motion-in) var(--ease-out); }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+/* The page you leave: a slight blur as it fades, so the two pages blend into one change
+   rather than one set of text showing through the other. */
+@keyframes page-out { to { opacity: 0; filter: blur(2px); } }
+/* A phone's tab bar leaving (a chat has none) and coming back: it slides off and onto its
+   own edge (its height includes the safe area at the bottom). */
+@keyframes dock-out { to { transform: translateY(100%); } }
+@keyframes dock-in { from { transform: translateY(100%); } }
 /* A list and the item it opens on a stacked screen: the item slides over from the right, the
    list moves a third of the way left and dims; going back does the opposite. */
 @keyframes push-old { to { transform: translateX(-100%); } }
@@ -626,7 +636,7 @@ html[data-vt-nav='new'][data-sliding] .chat-header { view-transition-name: topba
    at fades in and rises a few pixels once the old one is mostly gone. Both ease out: the
    change starts the moment you click. The browser blends two pictures additively; here each
    simply lies on what is under it. */
-::view-transition-old(page-old) { animation: fade-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
+::view-transition-old(page-old) { animation: page-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
 ::view-transition-new(page) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; mix-blend-mode: normal; }
 /* The top bar is part of the shell: it changes at once, like the rail (two pages often share
    its title). When a page slides in on a phone, the bar area cross-fades in place instead. */
@@ -634,10 +644,13 @@ html[data-vt-nav='new'][data-sliding] .chat-header { view-transition-name: topba
 ::view-transition-new(topbar) { animation: none; }
 html[data-sliding]::view-transition-old(topbar-old) { display: block; animation: fade-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
 html[data-sliding]::view-transition-new(topbar) { animation: fade-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; mix-blend-mode: normal; }
-/* The tab bar is in the same place on every page that has one: it fades only when it comes
-   or goes. */
-::view-transition-old(tabbar) { animation: fade-out var(--motion-page-out) var(--ease-out) both; }
-::view-transition-new(tabbar) { animation: fade-in var(--motion-page-in) var(--ease-out) both; }
+/* The tab bar (a phone) is the same on every page that has one: it stays still while the
+   page changes. Where the page you go to has none (a chat) it slides down off the screen,
+   and back up when you return, with the page's push: same moment, length and easing. */
+::view-transition-old(tabbar) { display: none; }
+::view-transition-new(tabbar) { animation: none; }
+::view-transition-old(tabbar):only-child { display: block; animation: dock-out var(--motion-push) var(--ease-in-out) both; }
+::view-transition-new(tabbar):only-child { animation: dock-in var(--motion-push) var(--ease-in-out) both; }
 /* Into an item and back out of it, where the item takes the list's place (a phone or an
    upright tablet; data-nav from app/router.tsx). The page you leave and the one you arrive at
    move together, edge to edge, so neither ever lies over the other: both keep no fill of their
@@ -664,7 +677,7 @@ html[data-vt-nav='new']:not([data-sliding]) .chat-panel { view-transition-name: 
   html[data-vt-nav='old'][data-sliding] .chat-panel { view-transition-name: chat-panel-old; }
   html[data-vt-nav='new'][data-sliding] .chat-panel { view-transition-name: chat-panel; }
 }
-::view-transition-old(chat-panel-old) { animation: fade-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
+::view-transition-old(chat-panel-old) { animation: page-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
 ::view-transition-new(chat-panel) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; mix-blend-mode: normal; }
 ::view-transition-group(chat-panel-old), ::view-transition-group(chat-panel) { --slide: calc(100% + 1.5rem); }
 @media (max-width: 767px) {
@@ -729,6 +742,8 @@ html[data-calendar-motion]::view-transition-group(calendar-title) { animation-du
   /* The page still changes with a fade, never a slide. */
   ::view-transition-group(*) { animation: none !important; }
   html::view-transition-old(page-old) { animation: fade-out var(--motion-page-out) var(--ease-out) both !important; }
+  html::view-transition-old(tabbar):only-child { animation: fade-out var(--motion-page-out) var(--ease-out) both !important; }
+  html::view-transition-new(tabbar):only-child { animation: fade-in var(--motion-page-in) var(--ease-out) both !important; }
   html::view-transition-new(page) { animation: fade-in var(--motion-page-in) var(--ease-out) both !important; }
   html::view-transition-old(chat-panel-old) { animation: fade-out var(--motion-page-out) var(--ease-out) both !important; }
   html::view-transition-new(chat-panel) { animation: fade-in var(--motion-page-in) var(--ease-out) both !important; }
