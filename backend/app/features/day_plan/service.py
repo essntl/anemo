@@ -37,7 +37,7 @@ from app.features.day_plan.schemas import (
     FormOut,
     FormTaskOut,
     HoursIn,
-    PlanIn,
+    DayPlanIn,
     PlanItemOut,
 )
 from app.features.day_plan.timing import Block, day_on, local_day, midpoint
@@ -191,7 +191,7 @@ async def plan_out(db: AsyncSession, day: date | None = None) -> DayPlanOut:
         state=state,
         busy=_busy(plan) if running else None,
         error=error,
-        input=PlanIn.model_validate(plan.input) if plan.input else None,
+        input=DayPlanIn.model_validate(plan.input) if plan.input else None,
         items=items,
         document_id=plan.document_id,
         midpoint=midpoint(day, blocks(found), tz),
@@ -280,7 +280,7 @@ async def _check_idle(db: AsyncSession, plan: DayPlan) -> None:
         raise Conflict("Anemo is still working on today's plan", code="day_plan_busy")
 
 
-async def submit(db: AsyncSession, body: PlanIn) -> DayPlan:
+async def submit(db: AsyncSession, body: DayPlanIn) -> DayPlan:
     """The form was sent: keep what it said and start the planning run. Commits."""
     day = await today(db)
     plan = await get_plan(db, day)

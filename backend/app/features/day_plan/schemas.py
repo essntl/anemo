@@ -17,7 +17,7 @@ class HoursIn(BaseModel):
     busy: bool = False
 
 
-class PlanIn(BaseModel):
+class DayPlanIn(BaseModel):
     """The "Plan your day" form (spec 31 §2b)."""
 
     text: str = Field("", max_length=4000)  # What's on today
@@ -57,7 +57,7 @@ class DayPlanOut(BaseModel):
     # A run for this day is going: planning, re-planning or writing the log.
     busy: Literal["plan", "replan", "log"] | None
     error: str | None  # why the latest run failed
-    input: PlanIn | None
+    input: DayPlanIn | None
     items: list[PlanItemOut]
     document_id: uuid.UUID | None
     midpoint: datetime | None

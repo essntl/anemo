@@ -9,7 +9,7 @@ from app.features.day_plan.schemas import (
     FormOut,
     HistoryOut,
     NoteIn,
-    PlanIn,
+    DayPlanIn,
     ReplanIn,
 )
 
@@ -30,7 +30,7 @@ async def get_form(db: Db) -> FormOut:
 
 
 @router.post("/plan", response_model=DayPlanOut, status_code=202)
-async def plan_today(body: PlanIn, db: Db) -> DayPlanOut:
+async def plan_today(body: DayPlanIn, db: Db) -> DayPlanOut:
     """Send the form: the planning run starts and applies the plan when it's done."""
     await service.submit(db, body)
     return await service.plan_out(db)
