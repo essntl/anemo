@@ -30,6 +30,31 @@ for (const width of WIDTHS) {
   })
 }
 
+test('All chats on a phone: one project chip, one row of filters that fits, actions once chats are selected', async ({ page }) => {
+  await ignoreAppEvents(page)
+  await login(page)
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/chats?all=1')
+    const filters = page.getByRole('main').getByRole('group', { name: 'Filters' }).first()
+    await expect(filters.getByRole('combobox', { name: 'Show' })).toBeVisible()
+    // The shared project chip only: the page's own project picker beside it is gone (30 Nov).
+    await expect(filters.getByRole('button', { name: /^Showing / })).toHaveCount(1)
+    await expect(filters.getByRole('combobox', { name: 'Project' })).toHaveCount(0)
+    // The row fits as it is: it does not need to scroll sideways (the tag and the time are in the ⋯).
+    expect(await filters.evaluate((el) => el.scrollWidth - el.clientWidth), `at ${width} px`).toBeLessThanOrEqual(1)
+    // What to do with selected chats shows once something is selected.
+    const actions = page.getByRole('toolbar', { name: 'Actions for the selected chats' })
+    await expect(actions).toBeHidden()
+    const first = page.getByRole('main').getByRole('checkbox', { name: /^Select / }).first()
+    if (await first.count()) {
+      await first.click()
+      await expect(actions).toBeVisible()
+      await first.click()
+    }
+  }
+})
+
 test('the More sheet fits, its names on one line, without the keyboard', async ({ page }) => {
   await ignoreAppEvents(page)
   await login(page)

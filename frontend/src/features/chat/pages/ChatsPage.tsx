@@ -1,6 +1,8 @@
 /**
  * All chats in one place: search, filter by project, tag, favorites or archive, sort,
- * and change several at once. Filters are kept in the URL (?q=…&project=…&tag=…&show=…&sort=…),
+ * and change several at once. The project is the shared project chip's (the page's own project
+ * picker beside it is gone, 30 Nov; an old ?project= link sets the chip once). The other
+ * filters are kept in the URL (?q=…&tag=…&show=…&sort=…),
  * so a filtered view can be bookmarked.
  *
  * On a phone and a tablet upright (below 1024px, where no Chats panel sits beside the
@@ -9,16 +11,17 @@
  */
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Archive, ArchiveRestore, FolderInput, MessagesSquare, Plus, Star, StarOff, Tags, Trash2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Clock, FolderInput, MessagesSquare, Plus, Star, StarOff, Tags, Trash2, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
-import { ActionMenu } from '@/components/ui/ActionMenu'
+import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
-import { confirmDialog, promptDialog } from '@/components/ui/dialogs'
+import { chooseDialog, confirmDialog, promptDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Select } from '@/components/ui/Select'
 import { type Project, useProjects } from '@/features/tasks/api'
+import { useProjectStore, useScope } from '@/app/projectStore'
 import { cn } from '@/lib/cn'
 import { formatWhen } from '@/lib/format'
 import { msg, plural, rich, t } from '@/lib/i18n'
@@ -103,7 +106,18 @@ function AllChats() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
-  const projectId = params.get('project') ?? ''
+  // The shared project chip (projectStore): a project, Uncategorized (no project) or All.
+  const scope = useScope()
+  // An old link with ?project=<id> (from before the shared chip): it chooses that project once.
+  const legacyProject = params.get('project')
+  useEffect(() => {
+    if (!legacyProject) return
+    useProjectStore.getState().setProjectId(legacyProject)
+    const next = new URLSearchParams(params)
+    next.delete('project')
+    setParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per such link
+  }, [legacyProject])
   const tag = params.get('tag') ?? ''
   const show = params.get('show') ?? ''
   const age = params.get('age') ?? ''
@@ -134,7 +148,8 @@ function AllChats() {
   const range = useMemo(() => ageRange(age), [age])
   const projectMap = useMemo(() => new Map((projects.data ?? []).map((p) => [p.id, p])), [projects.data])
   const chats = useConversations(q, {
-    projectId: projectId || null,
+    projectId: scope.kind === 'project' ? scope.project.id : null,
+    noProject: scope.kind === 'uncategorized',
     tag,
     favorite: show === 'favorites',
     archived: show === 'archived',
@@ -148,6 +163,23 @@ function AllChats() {
   const hasMore = all.length > shown.length
 
   const bulk = useBulkChats()
+  // A phone: one row of chips that fits (the project, the order, active or archived); the tag and
+  // the time are chosen from the ⋯ and show as chips only while set.
+  const phone = useDeviceClass().device === 'phone'
+  const tagOptions = [{ value: '', label: t('All tags') }, ...(tags.data ?? []).map((tg) => ({ value: tg.tag, label: `#${tg.tag} (${tg.count})` }))]
+  const ageOptions = translated(AGES)
+  const choose = async (title: string, key: 'tag' | 'age', options: { value: string; label: string }[]) => {
+    const chosen = await chooseDialog({ title, options: options.map((o) => ({ value: o.value || ' none', label: o.label })) })
+    if (chosen !== null) setParam(key, chosen === ' none' ? '' : chosen)
+  }
+  const menu: MenuAction[] = phone
+    ? [
+        ...((tags.data?.length ?? 0) > 0
+          ? [{ label: tag ? t('Tag: {tag}', { tag: `#${tag}` }) : t('Filter by tag'), icon: <Tags />, onSelect: () => void choose(t('Tag'), 'tag', tagOptions) }]
+          : []),
+        { label: age ? t('Last active: {when}', { when: ageOptions.find((o) => o.value === age)?.label ?? age }) : t('Filter by last active'), icon: <Clock />, onSelect: () => void choose(t('Last active'), 'age', ageOptions) },
+      ]
+    : []
   const askMove = useMoveChats((s) => s.ask)
   const ids = [...selected].filter((id) => shown.some((c) => c.id === id))
   // The two buttons that can be undone do the opposite when every selected chat is
@@ -182,8 +214,8 @@ function AllChats() {
 
   return (
     <PageBody>
-      {/* The filters are the page's chips: one row that scrolls sideways on a phone instead
-          of wrapping onto a second. The search is under them. */}
+      {/* The filters are the page's chips: on a phone one row that fits (the tag and the time
+          are in the ⋯ there, chips only while set). The search is under them. */}
       <PageHeader title={t('All chats')}
         count={chats.isSuccess ? plural(shown.length, '{count} chat', '{count} chats', { count: `${shown.length}${hasMore ? '+' : ''}` }) : undefined}
         primary={
@@ -192,17 +224,17 @@ function AllChats() {
           </Button>
         }
         chipsClassName="no-scrollbar -mx-4 mb-3 flex items-center gap-1.5 overflow-x-auto px-4 max-sm:py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0"
+        menu={menu.length ? menu : undefined}
         chips={
           <>
-            <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setParam('project', v)}
-              options={[{ value: '', label: t('All projects') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
             <Select variant="pill" aria-label={t('Sort by')} value={sort} onValueChange={(v) => setParam('sort', v === 'recent' ? '' : v)} options={translated(SORTS)} />
-            {(tags.data?.length ?? 0) > 0 && (
-              <Select variant="pill" aria-label={t('Tag')} value={tag} onValueChange={(v) => setParam('tag', v)}
-                options={[{ value: '', label: t('All tags') }, ...(tags.data ?? []).map((t) => ({ value: t.tag, label: `#${t.tag} (${t.count})` }))]} />
+            {(tags.data?.length ?? 0) > 0 && (!phone || tag) && (
+              <Select variant="pill" aria-label={t('Tag')} value={tag} onValueChange={(v) => setParam('tag', v)} options={tagOptions} />
             )}
             <Select variant="pill" aria-label={t('Show')} value={show} onValueChange={(v) => setParam('show', v)} options={translated(SHOW)} />
-            <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={translated(AGES)} />
+            {(!phone || age) && (
+              <Select variant="pill" aria-label={t('Last active')} value={age} onValueChange={(v) => setParam('age', v)} options={ageOptions} />
+            )}
           </>
         } />
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search in titles and messages')} aria-label={t('Search chats')}
@@ -210,8 +242,9 @@ function AllChats() {
 
       {(chats.error ?? bulk.error) && <p className="mb-2 text-sm text-error">{errorMessage(chats.error ?? bulk.error)}</p>}
 
-      {/* Select all, and what to do with the selection. The actions are always there
-          (greyed out until something is selected), so the bar never changes size. */}
+      {/* Select all, and what to do with the selection. From `sm` up the actions are always
+          there (greyed out until something is selected), so the bar never changes size; a phone
+          shows them only once something is selected (they filled the row for nothing). */}
       <div className="mb-2 flex h-12 items-center gap-2 rounded-card border border-border bg-card px-2 shadow-soft md:px-3 pointer-coarse:h-14">
         <label className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-muted">
           <Checkbox checked={allSelected} disabled={shown.length === 0} aria-label={t('Select all shown')}
@@ -225,7 +258,7 @@ function AllChats() {
             {rich('{n}<s> selected</s>', { s: (c) => <span className="max-sm:hidden">{c}</span> }, { n: ids.length })} <X className="h-3.5 w-3.5" />
           </button>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5" role="toolbar" aria-label={t('Actions for the selected chats')}>
+        <div className={cn('ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5', ids.length === 0 && 'max-sm:hidden')} role="toolbar" aria-label={t('Actions for the selected chats')}>
           {allArchived
             ? <BulkButton label={t('Unarchive')} icon={<ArchiveRestore />} disabled={!ids.length} onClick={() => run('unarchive')} />
             : <BulkButton label={t('Archive')} icon={<Archive />} disabled={!ids.length} onClick={() => run('archive')} />}
@@ -240,7 +273,7 @@ function AllChats() {
 
       {chats.isSuccess && shown.length === 0 ? (
         <EmptyState icon={<MessagesSquare className="h-5 w-5" />} title={t('No chats here')}
-          description={q || projectId || tag || show || age ? t('Nothing matches these filters.') : t('Start one with “New chat”.')} />
+          description={q || scope.kind !== 'all' || tag || show || age ? t('Nothing matches these filters.') : t('Start one with “New chat”.')} />
       ) : (
         <div className="overflow-hidden rounded-card border border-border bg-card shadow-soft">
           {shown.map((conv) => (

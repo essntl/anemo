@@ -216,5 +216,9 @@ const messages: Messages = {
   "Filter chats": "Фильтр чатов",
   "No chats match “{q}”.": "Нет чатов, подходящих под «{q}».",
   "Select and manage chats": "Выбрать чаты и управлять ими",
+  "Tag: {tag}": "Тег: {tag}",
+  "Filter by tag": "Фильтр по тегу",
+  "Last active: {when}": "Последняя активность: {when}",
+  "Filter by last active": "Фильтр по последней активности",
 }
 export default messages
