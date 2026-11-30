@@ -25,7 +25,7 @@ import { useHistoryTrail } from '@/hooks/historyTrail'
 import { useShortcut } from '@/hooks/useShortcut'
 import { ContextPanel } from './ContextPanel'
 import { TopBar } from './mobileNav'
-import { useRememberPlace } from './lastPlaces'
+import { placeTarget, useLastPlaces, useRememberPlace } from './lastPlaces'
 import { MobileTabBar } from './MobileTabBar'
 import { PersistentLayer } from './PersistentLayer'
 import type { RouteHandle } from './mobileNavStore'
@@ -114,7 +114,7 @@ export function AppLayout() {
       <ShareDialog />
       <ToastHost />
       <CodeQueueRunner />
-      <CommandPalette />
+      <CommandPalette placeOf={(to) => placeTarget(to, window.location.pathname, useLastPlaces.getState().places)} />
       {/* Plugins' chat.block fences, registered for chat answers to draw. */}
       <PluginFences />
       <ShortcutSheet />

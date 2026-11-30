@@ -33,11 +33,11 @@ test('dialogs, dropdowns and the search palette animate when they close', async 
   const count = async (name: string) => (await seen()).filter((n) => n === name).length
   const closings = () => count('pop-out')
   const afterDialog = await closings()
-  // A dropdown: the project filter on All chats (reached within the app, so the record stays).
+  // A dropdown: the order on All chats (reached within the app, so the record stays).
   await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Chats' }).click()
   await expect(page).toHaveURL(/\/chats/)
   let openings = await count('pop-in')
-  await page.getByRole('combobox', { name: 'Project' }).click()
+  await page.getByRole('combobox', { name: 'Sort by' }).click()
   await expect(page.getByRole('listbox')).toBeVisible()
   await expect.poll(() => count('pop-in')).toBe(openings + 1)
   await page.keyboard.press('Escape')

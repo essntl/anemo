@@ -1,35 +1,52 @@
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { type Navigation, PAGE_INFO, type PageId, useNavigation } from '@/features/settings/navigation'
 import { SHORTCUTS, type ShortcutId } from '@/features/shortcuts/registry'
 import { useKeySequences, useShortcut } from '@/hooks/useShortcut'
+import { placeTarget, useLastPlaces } from './lastPlaces'
 
 /** Every G-then-a-letter shortcut of the registry. */
 export const GOTO_IDS = (Object.keys(SHORTCUTS) as ShortcutId[]).filter((id) => id.startsWith('goto.'))
 
-/** Where a G shortcut leads (`goto.<page id>`, or Settings); nowhere for a page that is turned off. */
-export function gotoAddress(id: ShortcutId, navigation: Navigation): string | null {
-  const target = id.slice('goto.'.length)
-  if (target === 'settings') return '/settings'
-  if (!(target in PAGE_INFO)) return null
-  return navigation.off.includes(target as PageId) ? null : PAGE_INFO[target as PageId].to
+/** Where you are: the address shown and the last place in each section (lastPlaces.ts). */
+export interface Here {
+  pathname: string
+  places: Record<string, string>
 }
 
-/** Where Ctrl+<digit> leads: the rail's place at that position (1 is the first), if there is one. */
-export function pinnedAddress(digit: string, navigation: Navigation): string | null {
+/**
+ * Where a G shortcut leads (`goto.<page id>`, or Settings); nowhere for a page that is turned
+ * off. With `here`, by the rail's rule (placeTarget): where you were in that section, its list
+ * while you are in it.
+ */
+export function gotoAddress(id: ShortcutId, navigation: Navigation, here?: Here): string | null {
+  const target = id.slice('goto.'.length)
+  let to: string | null
+  if (target === 'settings') to = '/settings'
+  else if (!(target in PAGE_INFO)) to = null
+  else to = navigation.off.includes(target as PageId) ? null : PAGE_INFO[target as PageId].to
+  return to && here ? placeTarget(to, here.pathname, here.places) : to
+}
+
+/** Where Ctrl+<digit> leads: the rail's place at that position (1 is the first), if there is one; with `here`, as the rail does. */
+export function pinnedAddress(digit: string, navigation: Navigation, here?: Here): string | null {
   const page = navigation.pinned[Number(digit) - 1]
-  return page ? PAGE_INFO[page].to : null
+  if (!page) return null
+  return here ? placeTarget(PAGE_INFO[page].to, here.pathname, here.places) : PAGE_INFO[page].to
 }
 
 /** G then a letter, and Ctrl+1…9 (spec 28 §2). Mounted once, in AppLayout. */
 export function useNavigationKeys() {
   const navigate = useNavigate()
   const navigation = useNavigation()
+  const { pathname } = useLocation()
+  // Read when the keys are pressed, so it is where you are then.
+  const here = (): Here => ({ pathname, places: useLastPlaces.getState().places })
   useKeySequences(GOTO_IDS, (id) => {
-    const to = gotoAddress(id, navigation)
+    const to = gotoAddress(id, navigation, here())
     if (to) void navigate(to)
   })
   useShortcut('app.pinned', (e) => {
-    const to = pinnedAddress(e.key, navigation)
+    const to = pinnedAddress(e.key, navigation, here())
     if (to) void navigate(to)
   })
 }

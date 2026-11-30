@@ -63,6 +63,22 @@ describe('G then a letter', () => {
   })
 })
 
+describe('G then a letter and Ctrl+digit reopen where you were, as the rail does', () => {
+  const places = { chats: '/c/42', documents: '/documents/d1' }
+  it('G M from Docs while a chat was open last: that chat; G M in a chat: the chat list', () => {
+    expect(gotoAddress('goto.chats', DEFAULT_NAVIGATION, { pathname: '/documents/d1', places })).toBe('/c/42')
+    expect(gotoAddress('goto.chats', DEFAULT_NAVIGATION, { pathname: '/c/42', places })).toBe('/chats')
+    expect(gotoAddress('goto.documents', DEFAULT_NAVIGATION, { pathname: '/c/42', places })).toBe('/documents/d1')
+    // Never been there: its list.
+    expect(gotoAddress('goto.tasks', DEFAULT_NAVIGATION, { pathname: '/c/42', places })).toBe('/tasks')
+  })
+
+  it('Ctrl+3 (Chats on the rail) the same', () => {
+    expect(pinnedAddress('3', DEFAULT_NAVIGATION, { pathname: '/documents/d1', places })).toBe('/c/42')
+    expect(pinnedAddress('3', DEFAULT_NAVIGATION, { pathname: '/c/42', places })).toBe('/chats')
+  })
+})
+
 describe('Ctrl and a digit', () => {
   it('matches Ctrl or ⌘ with 1 to 9, and not a digit alone', () => {
     const s = SHORTCUTS['app.pinned']

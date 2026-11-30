@@ -24,7 +24,7 @@ import { Kbd, ShortcutKeys } from '@/features/shortcuts/ShortcutKeys'
 import { useViews } from '@/features/views/api'
 import { viewsOf } from '@/features/views/query'
 import { cn } from '@/lib/cn'
-import { usePlaceHref } from './lastPlaces'
+import { usePlaceTarget } from './lastPlaces'
 import { msg, rich, t } from '@/lib/i18n'
 import { pageEntry } from './pageList'
 import { useScope } from './projectStore'
@@ -120,10 +120,9 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
     e.dataTransfer.effectAllowed = 'copy'
   }
   // A page's tile (and Settings') opens it where you were (lastPlaces.ts).
-  const section = tile.page ?? (tile.to === '/settings' ? 'settings' : undefined)
-  const to = usePlaceHref(section ?? '', tile.to)
+  const to = usePlaceTarget(tile.to)
   return (
-    <Link to={section ? to : tile.to} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
+    <Link to={to} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
       data-page={tile.page} data-pinned={tile.pinned || undefined}
       className={cn('group relative flex min-w-0 flex-col items-center gap-1.5 rounded-card px-1 text-center press-row focus-visible:bg-surface-hover',
         narrow ? 'pb-1.5 pt-2' : 'pb-2 pt-3')}>

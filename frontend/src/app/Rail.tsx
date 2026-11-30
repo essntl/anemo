@@ -21,7 +21,7 @@ import { movePage, PAGE_INFO, type PageId, useNavigation } from '@/features/sett
 import { shortcutText } from '@/features/shortcuts/registry'
 import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { cn } from '@/lib/cn'
-import { placeHref, useLastPlaces } from './lastPlaces'
+import { placeTarget, useLastPlaces } from './lastPlaces'
 import { t } from '@/lib/i18n'
 import { LauncherContent, PAGE_DRAG_TYPE } from './Launcher'
 import { pageEntry } from './pageList'
@@ -165,7 +165,7 @@ export function Rail({ className }: { className?: string }) {
         {navigation.pinned.map((id) => {
           const page = pageEntry(id)
           return (
-            <RailLink key={id} to={placeHref(id, page.to, pathname, places)} label={page.short ?? page.label} title={page.title ?? page.label} icon={page.icon} badge={page.badge}
+            <RailLink key={id} to={placeTarget(page.to, pathname, places)} label={page.short ?? page.label} title={page.title ?? page.label} icon={page.icon} badge={page.badge}
               active={here === id} onActiveClick={showPanel} />
           )
         })}

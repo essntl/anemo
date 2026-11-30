@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { SquareCheckBig } from 'lucide-react'
 import { inScope, useScope } from '@/app/projectStore'
 import { Select } from '@/components/ui/Select'
-import { useCreateTask, useProjects, useTasks } from '@/features/tasks/api'
+import { useCreateTask, useTasks } from '@/features/tasks/api'
 import { addDays, localDay, today as todayKey } from '@/features/tasks/dates'
 import { rich, t } from '@/lib/i18n'
 import type { WidgetLayout } from '../layout'
@@ -14,14 +14,11 @@ type Due = 'all' | 'today' | 'week' | 'none'
 /** Tasks: open tasks with a project and a due filter, "x done · y open", and quick-add. */
 export function TasksWidget({ item }: { item: WidgetLayout }) {
   const scope = useScope()
-  const projects = useProjects()
   const tasks = useTasks()
   const create = useCreateTask()
-  // What the sidebar's switcher shows, unless a project (or everything) is picked here.
-  const [projectPick, setProjectPick] = useState<string | null>(null)
-  const projectId = projectPick ?? (scope.kind === 'project' ? scope.project.id : '')
-  // The first choice: all projects, or in Uncategorized (until something is picked here) only what is in none.
-  const unfiled = scope.kind === 'uncategorized' && projectPick === null
+  // The shared project chip's choice (the widget's own project picker beside it is gone, 30 Nov).
+  const projectId = scope.kind === 'project' ? scope.project.id : ''
+  const unfiled = scope.kind === 'uncategorized'
   const [due, setDue] = useState<Due>('all')
   const today = todayKey()
 
@@ -45,8 +42,6 @@ export function TasksWidget({ item }: { item: WidgetLayout }) {
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
         <div className="mb-1.5 flex flex-wrap gap-1.5 px-2">
-          <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => setProjectPick(v)}
-            options={[{ value: '', label: unfiled ? t('Uncategorized') : t('All projects') }, ...(projects.data ?? []).filter((p) => !p.archived).map((p) => ({ value: p.id, label: p.name }))]} />
           <Select variant="pill" aria-label={t('Due')} value={due} onValueChange={(v) => setDue(v as Due)}
             options={[{ value: 'all', label: t('Any time') }, { value: 'today', label: t('Due today') }, { value: 'week', label: t('Due this week') }, { value: 'none', label: t('No date') }]} />
         </div>
