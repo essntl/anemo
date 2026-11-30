@@ -142,15 +142,38 @@ export interface RunStore {
   subscribe: (listener: () => void) => () => void
 }
 
+/**
+ * When the listeners hear of a change: once per animation frame at most. On connecting, a
+ * running turn's stream replays everything so far (hundreds of events), and tokens keep coming
+ * ~50 times a second; each one a render (and a scroll to the bottom) made the page's
+ * transition stutter when opening a busy chat. The view itself is always the latest; only the
+ * telling is batched. Without requestAnimationFrame (tests) they hear at once.
+ */
+function scheduleNotify(notify: () => void): () => void {
+  if (typeof requestAnimationFrame !== 'function') return notify
+  let pending = false
+  return () => {
+    if (pending) return
+    pending = true
+    requestAnimationFrame(() => {
+      pending = false
+      notify()
+    })
+  }
+}
+
 function createRunStore(): RunStore & { set: (view: RunView) => void } {
   let view = initialRunView
   const listeners = new Set<() => void>()
+  const notify = scheduleNotify(() => {
+    for (const listener of listeners) listener()
+  })
   return {
     get: () => view,
     set: (next) => {
       if (next === view) return
       view = next
-      for (const listener of listeners) listener()
+      notify()
     },
     subscribe: (listener) => {
       listeners.add(listener)
