@@ -637,8 +637,10 @@ html[data-nav='pop']:not(.plugin-vt)::view-transition-new(page),
 html[data-nav='pop']::view-transition-new(topbar) { animation: pop-new var(--motion-push) var(--ease-in-out) both; mix-blend-mode: normal; }
 
 /* The calendar changing view or days (features/calendar/viewMotion.ts): only the calendar and
-   its title (the dates) move, as one; the page, the top bar and the tab bar stay as they are. Month → Week
-   → Day zooms in, back zooms out; ‹ › slide the days in from the side they come from. */
+   its title (the dates) move, as one; the page, the top bar and the tab bar stay as they are. Every view
+   switch is the same cross-fade (Week and Day are one time grid at two widths: a zoom
+   between them showed both at slightly different scales); ‹ › slide the days in from the
+   side they come from. */
 html[data-calendar-motion] .calendar-view { view-transition-name: calendar; }
 html[data-calendar-motion] .calendar-title { view-transition-name: calendar-title; }
 html[data-calendar-motion] .calendar-daylist { view-transition-name: calendar-daylist; }
@@ -654,10 +656,6 @@ html[data-calendar-motion]::view-transition-group(calendar) { animation-duration
 html[data-calendar-motion]::view-transition-image-pair(calendar) { overflow: hidden; border-radius: var(--radius-card); }
 html[data-calendar-motion]::view-transition-old(calendar) { animation: fade-out var(--motion-base) var(--ease-in) both; }
 html[data-calendar-motion]::view-transition-new(calendar) { animation: fade-in var(--motion-push) var(--ease-out) both; }
-html[data-calendar-motion='zoom-in']::view-transition-old(calendar) { animation-name: cal-grow-out; }
-html[data-calendar-motion='zoom-in']::view-transition-new(calendar) { animation-name: cal-grow-in; }
-html[data-calendar-motion='zoom-out']::view-transition-old(calendar) { animation-name: cal-shrink-out; }
-html[data-calendar-motion='zoom-out']::view-transition-new(calendar) { animation-name: cal-shrink-in; }
 html[data-calendar-motion='next']::view-transition-old(calendar) { animation-name: cal-left-out; }
 html[data-calendar-motion='next']::view-transition-new(calendar) { animation-name: cal-right-in; }
 html[data-calendar-motion='prev']::view-transition-old(calendar) { animation-name: cal-right-out; }
@@ -666,10 +664,6 @@ html[data-calendar-motion='prev']::view-transition-new(calendar) { animation-nam
 html[data-calendar-motion]::view-transition-old(calendar-title) { animation: fade-out var(--motion-base) var(--ease-in) both; }
 html[data-calendar-motion]::view-transition-new(calendar-title) { animation: fade-in var(--motion-push) var(--ease-out) both; }
 html[data-calendar-motion]::view-transition-group(calendar-title) { animation-duration: var(--motion-push); }
-@keyframes cal-grow-in { from { opacity: 0; scale: 0.98; } }
-@keyframes cal-grow-out { to { opacity: 0; scale: 1.02; } }
-@keyframes cal-shrink-in { from { opacity: 0; scale: 1.02; } }
-@keyframes cal-shrink-out { to { opacity: 0; scale: 0.98; } }
 @keyframes cal-right-in { from { opacity: 0; translate: 2rem 0; } }
 @keyframes cal-left-in { from { opacity: 0; translate: -2rem 0; } }
 @keyframes cal-left-out { to { opacity: 0; translate: -2rem 0; } }

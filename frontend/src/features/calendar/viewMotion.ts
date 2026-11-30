@@ -1,5 +1,4 @@
 import { flushSync } from 'react-dom'
-import type { CalendarView } from './defaultView'
 
 /*
  * How the calendar moves when what it shows changes (spec 30 §3, Artem's review of #164).
@@ -11,25 +10,19 @@ import type { CalendarView } from './defaultView'
  * animate into each other. Only the calendar and its title (the dates) are named in it; the
  * rest of the page stays as it is. The CSS is in styles/app.css (`html[data-calendar-motion]`).
  *
- *   zoom-in   Month → Week → Day: the new view grows from 0.98, the old one to 1.02 as it fades
- *   zoom-out  back up: the reverse
  *   next      ›: the next days come in from the right, the old ones leave to the left
  *   prev      ‹: the other way
- *   fade      Agenda, Today when it is already shown, a day picked in the mini month
+ *   fade      another view (any of Month, Week, Day, Agenda), Today when it is already
+ *             shown, a day picked in the mini month
+ *
+ * Every view switch is the same cross-fade. Week and Day (and a tablet's 3 days) are the
+ * same time grid at another width: zooming one into the other (as these switches did at
+ * first) showed the two copies of the hour lines and labels at slightly different scales,
+ * sliding against each other.
  *
  * With reduced motion every one of them is a cross-fade (still a fade, never a cut).
  */
-export type CalendarMotion = 'zoom-in' | 'zoom-out' | 'next' | 'prev' | 'fade'
-
-/** How far in each view is: Month shows the most, Day the least. Agenda is a list, not a zoom. */
-const DEPTH: Partial<Record<CalendarView, number>> = { month: 0, week: 1, day: 2 }
-
-export function viewMotion(from: CalendarView, to: CalendarView): CalendarMotion {
-  const a = DEPTH[from]
-  const b = DEPTH[to]
-  if (a === undefined || b === undefined || a === b) return 'fade'
-  return b > a ? 'zoom-in' : 'zoom-out'
-}
+export type CalendarMotion = 'next' | 'prev' | 'fade'
 
 /** Going to a day: from the right when it is later than what is shown, from the left when earlier. */
 export function dateMotion(target: Date, shownStart: Date, shownEnd: Date): CalendarMotion {

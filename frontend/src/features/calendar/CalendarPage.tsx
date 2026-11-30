@@ -43,7 +43,7 @@ import { SyncedEventContent } from './components/SyncedEventContent'
 import { isSynced, onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
 import { type CalendarView, defaultView, PORTRAIT_TABLET_QUERY } from './defaultView'
-import { dateMotion, moveCalendar, viewMotion } from './viewMotion'
+import { dateMotion, moveCalendar } from './viewMotion'
 import { Segmented } from '@/components/ui/Segmented'
 import { useQueryClient } from '@tanstack/react-query'
 import { occurrencesQuery } from './api'
@@ -186,7 +186,8 @@ export function CalendarPage() {
   }
   const changeView = (next: View) => {
     if (next === view) return
-    moveCalendar(viewMotion(view, next), () => { setChosen(next); api()?.changeView(FC_VIEW[next][device]) }, settled)
+    // Every view switch is the same cross-fade (viewMotion.ts).
+    moveCalendar('fade', () => { setChosen(next); api()?.changeView(FC_VIEW[next][device]) }, settled)
   }
   // Turning a tablet or resizing the window: the same choice, in the other layout (or the
   // view that suits it, while none was chosen).

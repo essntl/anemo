@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dateMotion, moveCalendar, viewMotion } from './viewMotion'
+import { dateMotion, moveCalendar } from './viewMotion'
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 
 describe('which way the calendar moves', () => {
-  it('Month → Week → Day zooms in, back zooms out, Agenda cross-fades', () => {
-    expect(viewMotion('month', 'week')).toBe('zoom-in')
-    expect(viewMotion('week', 'day')).toBe('zoom-in')
-    expect(viewMotion('month', 'day')).toBe('zoom-in')
-    expect(viewMotion('day', 'month')).toBe('zoom-out')
-    expect(viewMotion('week', 'month')).toBe('zoom-out')
-    expect(viewMotion('month', 'agenda')).toBe('fade')
-    expect(viewMotion('agenda', 'day')).toBe('fade')
+  it('every view switch is the same cross-fade: no zoom between Month, Week and Day', () => {
+    const page = read('src/features/calendar/CalendarPage.tsx')
+    const css = read('src/styles/app.css')
+    // One path for every view: Day ↔ Week as Week ↔ Agenda.
+    expect(page).toMatch(/moveCalendar\('fade', \(\) => \{ setChosen\(next\); api\(\)\?\.changeView/)
+    // Nothing scales the calendar during a switch (two time grids at slightly different
+    // scales slid against each other).
+    expect(css).not.toMatch(/data-calendar-motion='zoom-(in|out)'/)
+    expect(css).not.toMatch(/@keyframes cal-(grow|shrink)/)
   })
 
   it('a later day comes from the right, an earlier one from the left, a shown one fades', () => {
@@ -46,13 +47,13 @@ describe('moveCalendar: a change of view inside one view transition', () => {
       },
     })
     document.documentElement.dataset.nav = 'push'
-    moveCalendar('zoom-in', () => order.push('change'), async () => {
+    moveCalendar('fade', () => order.push('change'), async () => {
       order.push('settled')
     })
     // Not a navigation: the last one's direction is dropped.
     expect(document.documentElement.dataset.nav).toBeUndefined()
     await done
-    expect(order).toEqual(['start zoom-in', 'change', 'settled', 'finished'])
+    expect(order).toEqual(['start fade', 'change', 'settled', 'finished'])
     await Promise.resolve()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(document.documentElement.dataset.calendarMotion).toBeUndefined()
@@ -92,7 +93,7 @@ describe('the Calendar page switches views only through the transition', () => {
     expect(page).toContain('className="calendar-title')
     expect(css).toMatch(/html\[data-calendar-motion\] \.calendar-view \{ view-transition-name: calendar; \}/)
     expect(css).toMatch(/html\[data-calendar-motion\] \.calendar-title \{ view-transition-name: calendar-title; \}/)
-    for (const kind of ['zoom-in', 'zoom-out', 'next', 'prev']) {
+    for (const kind of ['next', 'prev']) {
       expect(css).toContain(`html[data-calendar-motion='${kind}']::view-transition-new(calendar)`)
     }
     // Reduced motion: still a fade.

@@ -130,8 +130,10 @@ for (const reduced of [false, true]) {
         expect(seen).toEqual(expect.arrayContaining(['::view-transition-new(calendar) fade-in', '::view-transition-old(calendar) fade-out']))
       }
     } else {
-      expect(toWeek).toEqual(expect.arrayContaining(['::view-transition-new(calendar) cal-grow-in', '::view-transition-old(calendar) cal-grow-out']))
-      expect(toMonth).toEqual(expect.arrayContaining(['::view-transition-new(calendar) cal-shrink-in', '::view-transition-old(calendar) cal-shrink-out']))
+      // Every view switch is the same cross-fade (no zoom between Month, Week and Day).
+      for (const seen of [toWeek, toMonth]) {
+        expect(seen).toEqual(expect.arrayContaining(['::view-transition-new(calendar) fade-in', '::view-transition-old(calendar) fade-out']))
+      }
       expect(next).toEqual(expect.arrayContaining(['::view-transition-new(calendar) cal-right-in', '::view-transition-old(calendar) cal-left-out']))
     }
     // The dates in the title change with the calendar.
