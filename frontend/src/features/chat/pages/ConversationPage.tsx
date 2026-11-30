@@ -30,6 +30,7 @@ import { useReportAssistantActivity } from '@/lib/assistantActivity'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { useIslandVisible } from '@/features/island/islandStore'
+import { setIslandAnchor } from '@/features/island/islandAnchor'
 import {
   type ChatMessage,
   type Conversation,
@@ -419,7 +420,10 @@ function Conversation() {
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
     <div className="swap-in flex h-full min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border">
-        <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
+        {/* Beside the title (not stacked) the Dynamic Island sits on this row, centred on it
+            and clear of the buttons (features/island/islandAnchor.ts), not on the page column,
+            which also holds what opens beside the chat. */}
+        <div ref={stacked ? undefined : setIslandAnchor} className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
           {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list
               (spec 28 §3, §4), or to the page of the app it was opened from. */}
           <Link to="/chats" onClick={back} aria-label={t('Back')} title={t('Back')}
@@ -428,7 +432,7 @@ function Conversation() {
           </Link>
           {!stacked && title}
           {/* The chat's buttons keep to the right edge, whatever the title's width. */}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div data-island-end className="ml-auto flex shrink-0 items-center gap-1">
             {!stacked && tools}
             {conversation.data && <ChatMenu conversation={conversation.data} />}
             <NewChatButton />
