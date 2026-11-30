@@ -23,11 +23,12 @@ const CPU_SLOWDOWN = 2
  */
 const PRESS_TO_MOTION_MS = 300
 /**
- * A first visit draws a page whose code has never run (it is compiled as it is drawn): 280-460
- * ms at 2x on the dev VM with its code fetched ahead (warmPages.ts). Waiting for the code to
- * download, or for React Router's effects before the transition starts, adds 100-300 ms.
+ * A first visit also loads the page's code (from the pointer reaching the rail item, warmPages.ts)
+ * and draws code that has never run: 300-555 ms at 2x on the dev VM (main before this: 375-541).
+ * The limit leaves room for a slower runner and catches a first visit that waits for something
+ * more (data, a loader) before anything moves.
  */
-const FIRST_VISIT_MS = 600
+const FIRST_VISIT_MS = 800
 /** The fade is 300 ms: at 60 frames a second, 18; fewer than 10 is a cut or a stalled fade. */
 const MIN_FADE_FRAMES = 10
 
@@ -78,7 +79,7 @@ test('switching rail tabs: the fade starts soon after the press and runs smoothl
   await login(page)
   await page.goto('/home')
   await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
-  // As in use: the app has been open a moment (the rail warms its places' code meanwhile).
+  // As in use: the app has been open a moment.
   await page.waitForTimeout(3000)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })

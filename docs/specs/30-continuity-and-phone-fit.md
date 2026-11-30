@@ -156,12 +156,12 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
     - the fade itself was 90 ms out and 180 ms in, with a dip to the background between them.
   - **Now:**
     - The router starts the transition in the same task and draws the new page in one go inside it: `flushSync` on `RouterProvider`, and on every navigation that animates.
-    - The rail and the phone's tab bar fetch their places' code while the browser is idle, and an item's code as the pointer reaches it (`app/warmPages.ts`).
+    - The rail and the phone's tab bar start loading an item's code as the pointer or finger reaches it (`app/warmPages.ts`). Warming every place while idle was tried and dropped: running page modules and adding their styles under a page in use broke a form's select (`voice.spec`, 2 runs in 9 in the CI container).
     - The cross-fade lasts 300 ms. The old page fades out over 160 ms; the new one fades in and rises over 260 ms, starting at 40 ms. Both ease out, on opacity and transform only: a 2 px blur on the old page was tried and dropped, because without a GPU (the CI container) it made the frames of a switch 50 ms instead of 33.
     - The tab bar stays still between pages that both have it. When a chat opens, it slides down off its edge with the push (280 ms, ease-in-out); on Back it slides up again. Any route without a tab bar does the same.
   - **Left:** a page's own render (30–100 ms at 1×) still happens while the transition is frozen. Keeping visited pages mounted (React `Activity`) would remove it, but it changes every page's lifecycle and is not done here.
   - **Guards:**
-    - `e2e/tests/tab-switch.perf.spec.ts`, at 2× CPU: from press to first moving frame, at most 300 ms for a page visited before and 600 ms for a first visit; the fade must run in at least 10 frames.
+    - `e2e/tests/tab-switch.perf.spec.ts`, at 2× CPU: from press to first moving frame, at most 300 ms for a page visited before and 800 ms for a first visit; the fade must run in at least 10 frames.
     - `mobile-transition.spec.ts`: the tab bar has at least 4 frames on its way out and on its way back, and moves only one way.
   - **Scripts:** `.local-env/tmp/tabfluid/` (`tabs.mjs`, `dock.mjs`, `record.mjs`, `trace-tab.mjs`, `prof-tab.mjs`). Proof: `C:\Users\drift\anemo-shots\tabfluid\`.
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.
