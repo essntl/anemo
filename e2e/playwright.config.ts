@@ -24,7 +24,7 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: [/mobile(-[a-z]+)?\.spec\.ts/, /automations\.spec\.ts/, /pages-and-language\.spec\.ts/],
+      testIgnore: [/mobile(-[a-z]+)?\.spec\.ts/, /automations\.spec\.ts/, /pages-and-language\.spec\.ts/, /\.perf\.spec\.ts/],
     },
     // Phone size with touch (pointer: coarse), Chromium-based so no extra browser is needed.
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile(-[a-z]+)?\.spec\.ts/ },
@@ -44,6 +44,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
       testMatch: /automations\.spec\.ts/,
       dependencies: ['app-wide'],
+    },
+    // Performance guards (*.perf.spec.ts) run at the very end, alone: frame times measured
+    // while other tests share the CPU would say more about them than about the page.
+    {
+      name: 'perf',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      testMatch: /\.perf\.spec\.ts/,
+      dependencies: ['notifications'],
     },
   ],
 })
