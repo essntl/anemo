@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { type Hours, type PlanForm, useAddNote, usePlanForm, usePlanToday, useReplan } from './api'
 import { openPlanBox, useDayPlanBox } from './dayPlanStore'
+import { ScheduleChangeDialog } from './ScheduleChangeDialog'
 
 export function DayPlanBoxes() {
   const { open, opened } = useDayPlanBox()
@@ -30,6 +31,7 @@ export function DayPlanBoxes() {
       <PlanDialog key={`form-${opened}`} open={open === 'form'} onOpenChange={close} />
       <TextDialog key={`replan-${opened}`} open={open === 'replan'} onOpenChange={close} kind="replan" />
       <TextDialog key={`note-${opened}`} open={open === 'note'} onOpenChange={close} kind="note" />
+      <ScheduleChangeDialog key={`change-${opened}`} open={open === 'change'} onOpenChange={close} />
     </>
   )
 }

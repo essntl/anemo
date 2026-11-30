@@ -4,7 +4,10 @@
  * reminder before timed tasks, the model and an optional instructions document. Switching
  * it on also puts the Day plan widget on Home.
  */
-import { Card, CardHeader } from '@/components/ui/Card'
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { SettingRow, SettingRows } from '@/components/ui/SettingRow'
@@ -16,6 +19,7 @@ import { toSaved } from '@/features/home/useHomeLayout'
 import { useModels } from '@/features/providers/api'
 import { useSaveSection, useSettings } from '@/features/settings/api'
 import type { DayPlanSettings } from './api'
+import { OverrideList, ScheduleChangeDialog } from './ScheduleChangeDialog'
 
 /** Monday first, in the app's language. */
 function weekdayNames(): string[] {
@@ -30,6 +34,8 @@ export function DayPlanSettingsPage() {
   const saveHome = useSaveSection('home')
   const models = useModels()
   const documents = useDocuments()
+  const [changing, setChanging] = useState(false)
+  const [changeKey, setChangeKey] = useState(0)
   const s = settings.data?.day_plan
   const home = settings.data?.home
   if (!s || !home) return null
@@ -77,6 +83,16 @@ export function DayPlanSettingsPage() {
               ))}
             </SettingRows>
           </Card>
+          <Card>
+            <CardHeader title={t('Upcoming changes')} description={t('One-off changes for days that break the weekly pattern: another time, or no prompt at all.')} />
+            <CardBody className="flex flex-col gap-2">
+              <OverrideList empty={t('None: the weekly times apply.')} />
+              <Button size="sm" variant="secondary" className="self-start" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setChanging(true)}>
+                {t('Add a change')}
+              </Button>
+            </CardBody>
+          </Card>
+          <ScheduleChangeDialog key={changeKey} open={changing} onOpenChange={(o) => { setChanging(o); if (!o) setChangeKey((k) => k + 1) }} />
           <Card>
             <CardHeader title={t('Evening and week')} />
             <SettingRows>

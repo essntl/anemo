@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ChevronDown, Clock, Code2, History, LayoutTemplate, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Clock, Code2, History, LayoutTemplate, Lock, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
@@ -41,7 +41,12 @@ import { Lingering } from '@/components/ui/Lingering'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 
+/** Made and started by a part of Anemo (Day plan's runs, created_by "dp.…"): it never runs on
+ *  a schedule of its own or by hand, and its tools are fixed; its limits and history are here. */
+const isBuiltin = (a: Pick<Automation, 'created_by'>) => a.created_by.startsWith('dp.')
+
 function AutomationCard({ automation, onEdit, highlight }: { automation: Automation; onEdit: () => void; highlight?: string | null }) {
+  const builtin = isBuiltin(automation)
   const setEnabled = useSetAutomationEnabled()
   const runNow = useRunAutomation()
   const remove = useDeleteAutomation()
@@ -66,8 +71,12 @@ function AutomationCard({ automation, onEdit, highlight }: { automation: Automat
     <div className={cn('rounded-card border border-border bg-card px-(--item-x) py-(--item-y) shadow-soft', !automation.enabled && 'opacity-80')}>
       <div className="flex items-start gap-3">
         <div className="pt-1">
-          <Switch label={t('Run “{name}” on schedule', { name: automation.name })} checked={automation.enabled}
-            onChange={(enabled) => setEnabled.mutate({ id: automation.id, enabled })} />
+          {builtin ? (
+            <span className="flex h-6 w-10 items-center justify-center text-muted" title={t('Started by Day plan')}><Lock className="h-4 w-4" aria-hidden /></span>
+          ) : (
+            <Switch label={t('Run “{name}” on schedule', { name: automation.name })} checked={automation.enabled}
+              onChange={(enabled) => setEnabled.mutate({ id: automation.id, enabled })} />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -76,9 +85,9 @@ function AutomationCard({ automation, onEdit, highlight }: { automation: Automat
             {automation.created_by === 'agent' && <Badge tone="neutral">{t('Set up by the assistant')}</Badge>}
           </div>
           <p className="mt-0.5 text-sm text-muted">
-            {automation.schedule_text}
+            {builtin ? t('Started by Day plan') : automation.schedule_text}
             {automation.enabled && automation.next_run_at && <> <span className="whitespace-nowrap">· {t('next {when}', { when: formatUpcoming(automation.next_run_at) })}</span></>}
-            {!automation.enabled && <> · {t('off')}</>}
+            {!automation.enabled && !builtin && <> · {t('off')}</>}
             {automation.last_run_at && <> · {t('last ran {when}', { when: formatWhen(automation.last_run_at) })}</>}
           </p>
           <p className="mt-(--item-gap) line-clamp-2 whitespace-pre-wrap break-words text-sm text-subtle">{automation.prompt}</p>
@@ -88,17 +97,25 @@ function AutomationCard({ automation, onEdit, highlight }: { automation: Automat
             </p>
           )}
         </div>
-        <ActionMenu actions={[
-          { label: t('Edit'), icon: <Pencil />, onSelect: onEdit },
-          { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => void confirmDelete() },
-        ]} />
+        {builtin ? (
+          <Button size="icon" variant="ghost" aria-label={t('Edit “{name}”', { name: automation.name })} title={t('Limits')} onClick={onEdit}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+        ) : (
+          <ActionMenu actions={[
+            { label: t('Edit'), icon: <Pencil />, onSelect: onEdit },
+            { label: t('Delete'), icon: <Trash2 />, danger: true, onSelect: () => void confirmDelete() },
+          ]} />
+        )}
       </div>
       {/* Under the text on wider screens; from the card's edge on a phone, so the buttons fit one line. */}
       <div className="mt-(--item-gap) flex flex-wrap items-center gap-2 sm:pl-12">
-        <Button size="sm" variant="secondary" icon={<Play className="h-3.5 w-3.5" />} disabled={running}
-          loading={runNow.isPending} onClick={() => runNow.mutate(automation.id)}>
-          {t('Run now')}
-        </Button>
+        {!builtin && (
+          <Button size="sm" variant="secondary" icon={<Play className="h-3.5 w-3.5" />} disabled={running}
+            loading={runNow.isPending} onClick={() => runNow.mutate(automation.id)}>
+            {t('Run now')}
+          </Button>
+        )}
         <Button size="sm" variant="ghost" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}
           icon={<History className="h-3.5 w-3.5" />}>
           {t('History')}
@@ -187,7 +204,9 @@ export function AutomationsPage() {
   const linkedKind = all.find((a) => a.id === linked)?.kind
   const tab: 'agent' | 'script' = params.get('tab') === 'scripts' || linkedKind === 'script' ? 'script' : 'agent'
   const setTab = (next: 'agent' | 'script') => setParams(next === 'script' ? { tab: 'scripts' } : {}, { replace: true })
-  const items = all.filter((a) => a.kind !== 'script')
+  // The user's own automations; the built-in ones (Day plan's) get a section of their own below.
+  const items = all.filter((a) => a.kind !== 'script' && !isBuiltin(a))
+  const builtins = all.filter((a) => a.kind !== 'script' && isBuiltin(a))
   const scripts = all.filter((a) => a.kind === 'script')
   const templates = TEMPLATES.filter((tpl) => !items.some((a) => a.name === tpl.name || a.name === t(tpl.name)))
   // A template fills the dialog in the user's language.
@@ -275,6 +294,18 @@ export function AutomationsPage() {
                 highlight={a.id === linked ? params.get('run') : undefined} />
             ))}
           </div>
+          {builtins.length > 0 && (
+            <section aria-labelledby="automations-builtin" className="mt-(--card-gap) flex flex-col gap-(--stack-gap)">
+              <div>
+                <h2 id="automations-builtin" className="text-base font-semibold">{t('Built-in')}</h2>
+                <p className="text-sm text-muted">{t('Runs Anemo starts for Day plan. Their tools are fixed; their history, cost and limits are here.')}</p>
+              </div>
+              {builtins.map((a) => (
+                <AutomationCard key={a.id} automation={a} onEdit={() => setEditing({ automation: a })}
+                  highlight={a.id === linked ? params.get('run') : undefined} />
+              ))}
+            </section>
+          )}
           <WaitingChats />
         </div>
       )}

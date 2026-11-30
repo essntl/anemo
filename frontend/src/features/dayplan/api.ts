@@ -70,3 +70,33 @@ export function useAddNote() {
     onSuccess: set,
   })
 }
+
+export type Override = Schemas['OverrideOut']
+export type OverrideIn = Schemas['OverrideIn']
+
+/** The one-off changes of the planning times going on now or still to come. */
+export function useOverrides(enabled = true) {
+  return useQuery({
+    queryKey: [...dayPlanKey, 'overrides'],
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/day-plan/overrides')),
+  })
+}
+
+export function useAddOverride() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: OverrideIn) => unwrap(await api.POST('/api/day-plan/overrides', { body })),
+    // The next prompt (on today's plan) follows.
+    onSuccess: () => void qc.invalidateQueries({ queryKey: dayPlanKey }),
+  })
+}
+
+export function useRemoveOverride() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(await api.DELETE('/api/day-plan/overrides/{override_id}', { params: { path: { override_id: id } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: dayPlanKey }),
+  })
+}

@@ -13,6 +13,7 @@ import { CalendarCheck, Check, FileText, Loader2, NotebookPen, Play, RefreshCw, 
 import { Button } from '@/components/ui/Button'
 import { useNow } from '@/hooks/useNow'
 import { cn } from '@/lib/cn'
+import { formatUpcoming } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { useFocusOnTask } from '@/features/focus/focusOnTask'
 import { type Task, useTasks } from '@/features/tasks/api'
@@ -40,8 +41,26 @@ export function DayPlanWidget({ item, phone }: { item: WidgetLayout; phone?: boo
         ) : (
           <NotPlanned plan={data} />
         )}
+        {data && <NextPrompt plan={data} />}
       </div>
     </>
+  )
+}
+
+/** "Next prompt: Tomorrow 07:30 · Change": when "Plan your day" comes next, one-off changes
+ *  included. Hidden while the feature is off. */
+function NextPrompt({ plan }: { plan: DayPlan }) {
+  if (!plan.enabled) return null
+  return (
+    <p className="mt-auto flex min-w-0 items-center gap-1 px-2 pt-2 text-xs text-muted">
+      <span className="min-w-0 truncate">
+        {plan.next_prompt ? t('Next prompt: {when}', { when: formatUpcoming(plan.next_prompt) }) : t('No prompt coming up')}
+      </span>
+      <span aria-hidden>·</span>
+      <button type="button" className="relative touch-target shrink-0 font-medium text-accent hover:underline" onClick={() => openPlanBox('change')}>
+        {t('Change')}
+      </button>
+    </p>
   )
 }
 

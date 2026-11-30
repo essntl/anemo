@@ -17,7 +17,7 @@ const item = (title: string, start: string | null, end: string | null, done = fa
 })
 const plan = (over: Partial<DayPlan> = {}): DayPlan => ({
   day: '2026-11-30', enabled: true, day_on: true, state: 'none', busy: null, error: null, input: null, items: [],
-  document_id: null, midpoint: null, checkin_sent_at: null, log_at: null, note_at: null, leftovers: 0, ...over,
+  document_id: null, midpoint: null, checkin_sent_at: null, log_at: null, note_at: null, leftovers: 0, next_prompt: null, ...over,
 })
 const show = () => renderWithProviders(<div className="flex flex-col"><DayPlanWidget item={{ id: 'plan', w: 1, h: 3 }} /></div>)
 

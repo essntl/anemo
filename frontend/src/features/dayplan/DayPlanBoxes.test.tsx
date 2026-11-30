@@ -16,6 +16,9 @@ vi.mock('./api', () => ({
   usePlanToday: () => mutation(state.sent),
   useReplan: () => mutation(state.texts),
   useAddNote: () => mutation(state.texts),
+  useOverrides: () => ({ data: [], isSuccess: true }),
+  useAddOverride: () => mutation([]),
+  useRemoveOverride: () => mutation([]),
 }))
 
 const { DayPlanBoxes } = await import('./DayPlanBoxes')
