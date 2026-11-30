@@ -129,7 +129,7 @@ export function CustomGradientEditor({ value, onChange, accent }: {
   return (
     <div className="flex flex-col gap-3" data-testid="custom-gradient-editor">
       <div className="relative h-20 overflow-hidden rounded-control border border-border" aria-hidden>
-        <GradientCanvas scene={scene} moving={moving} testId="gradient-preview" />
+        <GradientCanvas scene={scene} moving={moving} still={!moving} testId="gradient-preview" />
       </div>
       <FieldRow label={t('Colors')} className="sm:items-start sm:[&>span]:pt-1.5">
         <div role="group" aria-label={t('Colors')} className="flex flex-wrap items-start gap-x-4 gap-y-2">

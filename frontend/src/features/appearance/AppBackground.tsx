@@ -56,7 +56,7 @@ export function AppBackground() {
   return (
     <div className="app-background" aria-hidden data-still={still || undefined} data-testid="app-background" style={style}>
       {background.kind === 'gradient' ? (
-        <Gradient background={background} accent={accent} moving={moving} />
+        <Gradient background={background} accent={accent} moving={moving} still={still} />
       ) : (
         <Media asset={asset!} background={background} still={still} playing={moving} />
       )}
@@ -76,11 +76,11 @@ function usePageColor(): string {
   return color
 }
 
-function Gradient({ background, accent, moving }: { background: Background; accent: string; moving: boolean }) {
+function Gradient({ background, accent, moving, still }: { background: Background; accent: string; moving: boolean; still: boolean }) {
   const bg = usePageColor()
   const { gradient, custom_gradient } = background
   const scene = useMemo(() => sceneFor({ gradient, custom_gradient }, accent, bg), [gradient, custom_gradient, accent, bg])
-  return <GradientCanvas scene={scene} moving={moving} blur={background.blur} className="app-background-media" testId="app-gradient" />
+  return <GradientCanvas scene={scene} moving={moving} still={still} blur={background.blur} className="app-background-media" testId="app-gradient" />
 }
 
 const FIT: Record<Background['fit'], Pick<CSSProperties, 'backgroundSize' | 'backgroundRepeat'>> = {

@@ -10,9 +10,12 @@ import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/cn'
 import { drawScene, driftAt, framesPerSecond, canvasSize, type Scene } from './gradientDraw'
 
-export function GradientCanvas({ scene, moving, blur = 0, className, testId }: {
+export function GradientCanvas({ scene, moving, still = false, blur = 0, className, testId }: {
   scene: Scene
+  /** Redrawn from the timer now. Not moving and not still: paused at the last frame. */
   moving: boolean
+  /** The still picture (reduced motion, a phone, power Saver): the layer not moved. */
+  still?: boolean
   /** The background's Blur in window pixels (drawn inside the canvas). */
   blur?: number
   className?: string
@@ -21,10 +24,10 @@ export function GradientCanvas({ scene, moving, blur = 0, className, testId }: {
   const ref = useRef<HTMLCanvasElement>(null)
   // Seconds of drift so far; survives pauses and re-renders.
   const clock = useRef(0)
-  const latest = useRef({ scene, blur })
+  const latest = useRef({ scene, blur, still })
   useEffect(() => {
-    latest.current = { scene, blur }
-  }, [scene, blur])
+    latest.current = { scene, blur, still }
+  }, [scene, blur, still])
 
   // Size the canvas to its box's proportions, and draw.
   useEffect(() => {
@@ -33,8 +36,8 @@ export function GradientCanvas({ scene, moving, blur = 0, className, testId }: {
     const draw = () => {
       const ctx = canvas.getContext('2d')
       if (!ctx) return // jsdom, or a browser without canvas: the page colour shows
-      const { scene, blur } = latest.current
-      drawScene(ctx, scene, driftAt(clock.current, scene.duration), blur, canvas.clientWidth)
+      const { scene, blur, still } = latest.current
+      drawScene(ctx, scene, still ? null : driftAt(clock.current, scene.duration), blur, canvas.clientWidth)
     }
     const resize = () => {
       const size = canvasSize(canvas.clientWidth, canvas.clientHeight)
@@ -70,13 +73,13 @@ export function GradientCanvas({ scene, moving, blur = 0, className, testId }: {
     // scene and blur are read through `latest`; a change redraws through the effect below.
   }, [moving])
 
-  // A new look (colours, theme, blur) while standing still: one draw.
+  // A new look (colours, theme, blur) or standing still: one draw.
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    drawScene(ctx, scene, driftAt(clock.current, scene.duration), blur, canvas.clientWidth)
-  }, [scene, blur])
+    drawScene(ctx, scene, still ? null : driftAt(clock.current, scene.duration), blur, canvas.clientWidth)
+  }, [scene, blur, still])
 
-  return <canvas ref={ref} aria-hidden className={cn('block h-full w-full', className)} data-testid={testId} data-moving={moving || undefined} />
+  return <canvas ref={ref} aria-hidden className={cn('block h-full w-full', className)} data-testid={testId} data-moving={moving || undefined} data-still={still || undefined} />
 }

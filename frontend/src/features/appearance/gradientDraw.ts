@@ -135,9 +135,11 @@ function drawLayer(ctx: CanvasRenderingContext2D, scene: Scene, w: number, h: nu
 
 /**
  * Draw the scene at drift position `p` (0..1) on a canvas of the window's proportions,
- * with `blur` (window pixels, the background's Blur setting) `windowWidth` wide.
+ * with `blur` (window pixels, the background's Blur setting) `windowWidth` wide. `p` null
+ * is the still picture: the layer as it is, not moved (as the CSS layer was with its
+ * animation off).
  */
-export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, p: number, blur = 0, windowWidth = 0) {
+export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, p: number | null, blur = 0, windowWidth = 0) {
   const { width: cw, height: ch } = ctx.canvas
   const lw = cw * LAYER
   const lh = ch * LAYER
@@ -146,10 +148,12 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, p: number
   ctx.fillStyle = scene.bg
   ctx.fillRect(0, 0, cw, ch)
   // translate3d(-8%, -5%) → (8%, 5%) of the layer, rotate 0 → 20°, scale 1 → 1.1, about the centre.
-  ctx.translate(cw / 2 + lw * (-0.08 + 0.16 * p), ch / 2 + lh * (-0.05 + 0.1 * p))
-  ctx.rotate(((20 * p) * Math.PI) / 180)
-  const s = 1 + 0.1 * p
-  ctx.scale(s, s)
+  ctx.translate(cw / 2, ch / 2)
+  if (p !== null) {
+    ctx.translate(lw * (-0.08 + 0.16 * p), lh * (-0.05 + 0.1 * p))
+    ctx.rotate((20 * p * Math.PI) / 180)
+    ctx.scale(1 + 0.1 * p, 1 + 0.1 * p)
+  }
   ctx.translate(-lw / 2, -lh / 2)
   // Blur in the canvas, never as a CSS filter on the full-screen layer. At this size it is
   // a pixel or two; the spots are soft already, so it changes little.

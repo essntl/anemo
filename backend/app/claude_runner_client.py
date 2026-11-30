@@ -106,7 +106,6 @@ async def publish_status() -> None:
     """Called by the worker every few seconds: the app cannot reach the runner, so it
     shows what the worker saw last (Settings > Providers & Models)."""
     from app.core.redis import get_redis
-
     from app.events import bus
 
     redis = get_redis()

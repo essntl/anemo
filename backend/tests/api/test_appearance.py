@@ -224,7 +224,9 @@ async def test_glass_blur_and_power_mode(authed):
     """Blur is off by default (it costs power); the power mode is saved as chosen."""
     saved = (await authed.get("/api/settings")).json()["appearance"]
     assert saved["glass_blur"] is False and saved["power_mode"] == "auto"
-    r = await authed.put("/api/settings/appearance", json={"glass_blur": True, "power_mode": "saver"})
+    r = await authed.put(
+        "/api/settings/appearance", json={"glass_blur": True, "power_mode": "saver"}
+    )
     assert r.status_code == 200, r.text
     saved = (await authed.get("/api/settings")).json()["appearance"]
     assert saved["glass_blur"] is True and saved["power_mode"] == "saver"
