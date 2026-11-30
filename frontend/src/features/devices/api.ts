@@ -3,6 +3,7 @@ import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
 import { tokensKey } from '@/features/auth/api'
 import { withReauth } from '@/features/auth/reauthStore'
+import { slower } from '@/features/appearance/power'
 
 export type Device = components['schemas']['DeviceOut']
 export type DeviceKind = Device['kind']
@@ -10,12 +11,16 @@ export type DeviceTrust = Device['trust']
 
 export const devicesKey = ['devices'] as const
 
-/** Every device, with whether it is connected now (refreshed while the page is open). */
+/**
+ * Every device, with whether it is connected now. A device connecting or leaving sends
+ * `devices.changed` on the app's event stream (useAppEvents), which refreshes this; the
+ * slow refresh only catches a connection that ended without a word (a crashed server).
+ */
 export function useDevices() {
   return useQuery({
     queryKey: devicesKey,
     queryFn: async () => unwrap(await api.GET('/api/devices')),
-    refetchInterval: 15_000,
+    refetchInterval: () => slower(5 * 60_000),
   })
 }
 

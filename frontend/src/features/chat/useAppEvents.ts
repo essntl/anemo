@@ -7,8 +7,10 @@ import { approvalsKey } from '@/features/agents/api'
 import { automationsKey } from '@/features/automations/api'
 import { codeKey, codeUsageKey } from '@/features/code/api'
 import { dayPlanKey } from '@/features/dayplan/api'
+import { devicesKey } from '@/features/devices/api'
 import { type CodeJobNotice, noticeCodeJob } from '@/features/code/codeJobNotices'
 import { mcpKey } from '@/features/mcp/api'
+import { claudeCodeStatusKey } from '@/features/providers/api'
 import { notificationsKey } from '@/features/notifications/api'
 import { type NotificationEvent, notificationToast } from '@/features/notifications/banner'
 import { isQuiet } from '@/features/island/alerts'
@@ -117,6 +119,9 @@ export function useAppEvents() {
     source.addEventListener('calendar.changed', () => void qc.invalidateQueries({ queryKey: ['calendar'] }))
     // An MCP server was checked, or its tools changed.
     source.addEventListener('mcp.changed', () => void qc.invalidateQueries({ queryKey: mcpKey }))
+    // Instead of asking every 15 s (docs/perf/power.md).
+    source.addEventListener('devices.changed', () => void qc.invalidateQueries({ queryKey: devicesKey }))
+    source.addEventListener('claude_code.status', () => void qc.invalidateQueries({ queryKey: claudeCodeStatusKey }))
     source.addEventListener('automations.changed', () => void qc.invalidateQueries({ queryKey: automationsKey }))
     // A Claude Code job changed (throttled), or a computer that shares jobs went offline:
     // the lists and threads load again. A running job's events come by its own stream.
