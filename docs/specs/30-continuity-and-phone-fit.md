@@ -126,7 +126,7 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
     - The run store notifies once per animation frame.
     - A streaming answer is parsed block by block (`components/ui/markdownBlocks.ts`).
     - Timers wait out the entrance (`lib/viewTransitions.ts`).
-    - On a wide screen, a chat entered from another page makes its own entrance (`.page-enter`, the same page-in) instead of a view transition (`entersOnItsOwn`). Phones keep the push/pop slide.
+    - A chat keeps the page transition, as in #164 (a first version skipped it for chats: a hard cut that only looked fast, Artem 30 Nov). The chat route has a loader (`prepareChat`): its conversation, messages, the Chats panel's list and its running turn's steps are in the cache before the page changes (300 ms at most), and a running answer starts from the text the server keeps, so the transition's new picture is the finished chat; nothing arrives in pieces after it. Beside the Chats panel, another chat is a page transition too (cross-fade and rise), not the item fade.
     - The page group no longer morphs between two page boxes; that stretched the new page over the Chats panel.
   - **Guard:** `e2e/tests/running-chat.perf.spec.ts`, in the `perf` project, which runs last and alone.
   - **Scripts:** `.local-env/tmp/mperf/` (`seed-running.mjs`, `measure.mjs`, `bench.sh`, `ab.sh`, `profile.mjs`, `trace.mjs`).

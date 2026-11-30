@@ -16,8 +16,8 @@ export function trackTransition(transition: ViewTransition) {
 }
 
 /**
- * Notes another entrance animating until `done` (a page that makes its own entrance, a chat:
- * app/pageTransition.ts entersOnItsOwn), so heavy work waits for it the same way.
+ * Notes another entrance animating until `done` (another chat fading in where one was), so
+ * heavy work waits for it the same way.
  */
 export function holdFor(done: Promise<unknown>) {
   const settled = done.catch(() => undefined)

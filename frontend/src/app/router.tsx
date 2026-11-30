@@ -6,7 +6,12 @@ import { ConversationPage } from '@/features/chat/pages/ConversationPage'
 import { SettingsIndex, SettingsLayout } from '@/features/settings/pages/SettingsLayout'
 import { AppLayout } from './AppLayout'
 import type { RouteHandle } from './mobileNavStore'
-import { entersOnItsOwn, navMotion, STACKED } from './pageTransition'
+import { navMotion, STACKED } from './pageTransition'
+import { prepareChat } from '@/features/chat/api'
+import { timelineQuery } from '@/features/agents/api'
+import { runQuery } from '@/features/runs/api'
+import { queryClient } from '@/lib/queryClient'
+import { scopeChatFilters } from './projectStore'
 import { trackTransition } from '@/lib/viewTransitions'
 import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
@@ -41,6 +46,16 @@ export const router = createBrowserRouter([
           { path: 'setup', ...page(() => import('@/features/setup/SetupPage'), 'SetupPage') },
           {
             path: 'c/:conversationId',
+            // Its conversation, messages and the Chats panel's list are in the cache before the
+            // page changes (300 ms at most): the transition's new picture is the finished chat,
+            // with nothing arriving in pieces after it (spec 30 §3, running-chat performance).
+            loader: async ({ params }) => {
+              await prepareChat(queryClient, params.conversationId!, scopeChatFilters(), (conversation) =>
+                conversation.active_run_id
+                  ? Promise.all([queryClient.ensureQueryData(timelineQuery(conversation.active_run_id)), queryClient.ensureQueryData(runQuery(conversation.active_run_id))])
+                  : Promise.resolve())
+              return null
+            },
             element: <ConversationPage />,
             handle: { ownMobileHeader: true } satisfies RouteHandle,
           },
@@ -134,7 +149,7 @@ router.navigate = ((to: To | number | null, options?: Parameters<typeof navigate
   if (typeof to === 'number') return navigate(to)
   const target = targetPath(to)
   const motion = target === null ? 'none' : navMotion(window.location.pathname, target, isStacked())
-  const still = motion === 'none' || (motion === 'fade' && entersOnItsOwn(target!)) || document.querySelector('[role="dialog"]') !== null
+  const still = motion === 'none' || document.querySelector('[role="dialog"]') !== null
   // Links pass `viewTransition: undefined`, so it has to be filled in after their options.
   return navigate(to, still ? options : { ...options, viewTransition: options?.viewTransition ?? true })
 }) as typeof router.navigate

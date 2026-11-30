@@ -1,16 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient } from '@tanstack/react-query'
 import { App } from '@/app/App'
+import { queryClient } from '@/lib/queryClient'
 import { registerLanguages, setLanguage, storedChoice } from '@/lib/i18n'
 import { applyAppearance, currentAppearance, watchSystemTheme } from '@/features/settings/theme'
 import '@/styles/app.css'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-  },
-})
 
 applyAppearance(currentAppearance())
 watchSystemTheme()

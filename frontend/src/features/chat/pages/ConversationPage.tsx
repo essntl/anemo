@@ -1,5 +1,5 @@
 import { startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
-import { afterTransitions, holdFor } from '@/lib/viewTransitions'
+import { afterTransitions } from '@/lib/viewTransitions'
 import { recallScroll } from '@/lib/scrollMemory'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -83,8 +83,12 @@ const liveReasoning = (view: RunView) => view.reasoning
 const liveTextLength = (view: RunView) => view.text.length
 
 /** The answer being written: the one part of the chat that re-renders for each delta. */
-function LiveAnswer({ stream, onGrow, ...props }: Omit<ComponentProps<typeof AssistantMessage>, 'text' | 'reasoning'> & { stream: RunStore; onGrow: () => void }) {
-  const text = useRunSelector(stream, liveText)
+function LiveAnswer({ stream, onGrow, savedText, ...props }: Omit<ComponentProps<typeof AssistantMessage>, 'text' | 'reasoning'> & { stream: RunStore; onGrow: () => void; savedText: string }) {
+  // Until the stream has replayed the run (it connects after the first draw), the text the server
+  // keeps for the answer: the chat opens with its answer as far as it got, not empty and then
+  // filling in (spec 30 §3, running-chat performance).
+  const streamed = useRunSelector(stream, liveText)
+  const text = streamed || savedText
   const reasoning = useRunSelector(stream, liveReasoning)
   useLayoutEffect(onGrow, [text, reasoning, onGrow])
   return <AssistantMessage {...props} text={text} reasoning={reasoning} />
@@ -241,12 +245,6 @@ function Conversation() {
   // highlighted code) are drawn once the page's transition is over, a few at a time, in
   // transitions React can interrupt. Drawing a long history in the frame the page animation
   // starts made every switch to a busy chat stutter (spec 30 §3, running-chat performance).
-  // The chat's own entrance (.page-enter, when it is not a view transition) counts as one too.
-  const column = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const entrance = column.current?.getAnimations?.() ?? []
-    if (entrance.length) holdFor(Promise.all(entrance.map((a) => a.finished)))
-  }, [])
   const [drawn, setDrawn] = useState(FIRST_DRAWN)
   const total = history?.length ?? 0
   const whole = drawn >= total
@@ -391,6 +389,7 @@ function Conversation() {
         {isLive ? (
           <LiveAnswer
             stream={stream}
+            savedText={m.text}
             onGrow={follow}
             status={live.status === 'queued' || live.status === 'running' ? 'streaming' : live.status}
             error={live.error}
@@ -452,7 +451,7 @@ function Conversation() {
     // chat-panel, glass: the background of Settings > Appearance shows through (styles/appearance.css).
     <div className="chat-panel glass flex h-full md:mx-3 md:my-3 md:h-[calc(100%-1.5rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
-    <div ref={column} className="page-enter flex h-full min-w-0 flex-1 flex-col">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border">
         <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
           {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list

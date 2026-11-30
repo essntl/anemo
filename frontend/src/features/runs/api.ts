@@ -43,14 +43,19 @@ export function useRuns(filters: { status: RunStatusFilter; kind: RunKindFilter;
 
 const FINISHED = ['completed', 'failed', 'cancelled']
 
+/** A run (also loaded ahead, by the chat route's loader). */
+export const runQuery = (id: string) => ({
+  queryKey: runKey(id),
+  queryFn: async () => unwrap(await api.GET('/api/runs/{run_id}', { params: { path: { run_id: id } } })),
+})
+
 /** `pollWhileActive`: fetch again every 2 s until the run has finished. */
 export function useRun(id: string | null, options: { pollWhileActive?: boolean } = {}) {
   return useQuery({
-    queryKey: runKey(id ?? 'none'),
+    ...runQuery(id ?? 'none'),
     enabled: Boolean(id),
     refetchInterval: (query) =>
       options.pollWhileActive && !FINISHED.includes(query.state.data?.status ?? '') ? 2000 : false,
-    queryFn: async () => unwrap(await api.GET('/api/runs/{run_id}', { params: { path: { run_id: id! } } })),
   })
 }
 

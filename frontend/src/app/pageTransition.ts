@@ -24,17 +24,7 @@ export function staysOnPage(to: To | null, current: string): boolean {
   return sectionOf(target) === sectionOf(current) && sectionOf(target) !== ''
 }
 
-/**
- * Pages that make their own entrance instead of the view transition when another page cross-fades
- * to them (`fade`): a chat. Its snapshot cost more than it showed: while the transition waited
- * for the new page, the browser drew no frame at all (React rendered the chat, the browser
- * pictured both pages), so opening a busy chat froze for a moment and then stuttered (spec 30
- * §3, running-chat performance). The chat rises in on its own instead (`.page-enter`, the same
- * page-in as the transition's), and React renders it between frames.
- */
-export function entersOnItsOwn(path: string): boolean {
-  return /^\/c\//.test(path)
-}
+const isChat = (path: string) => /^\/c\/[^/?#]+/.test(path)
 
 /** Below this width a list and the item it opens take turns on the screen (spec 30 §3). */
 export const STACKED = '(max-width: 1023px)'
@@ -64,6 +54,9 @@ function place(path: string): { section: string; depth: number } {
  */
 export function navMotion(from: string, to: string, stacked: boolean): NavMotion {
   if (from.split(/[?#]/)[0] === to.split(/[?#]/)[0]) return 'none'
+  // Another chat beside the Chats panel moves as another page does (cross-fade and rise), not
+  // as an item of the page (Artem, 30 Nov: chat -> chat the same as Chats <-> Inbox).
+  if (!stacked && isChat(from) && isChat(to)) return 'fade'
   if (!stacked) return sectionOf(from) === sectionOf(to) ? 'none' : 'fade'
   const a = place(from)
   const b = place(to)

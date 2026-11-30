@@ -73,6 +73,13 @@ if (typeof window !== 'undefined') {
   })
 }
 
+/** The Chats panel's list filters for the choice now (read outside React, by the chat route's loader). */
+export function scopeChatFilters(): { projectId?: string; noProject?: boolean } {
+  const { projectId, view } = useProjectStore.getState().scope
+  if (projectId) return { projectId }
+  return view === 'uncategorized' ? { noProject: true } : {}
+}
+
 /** The choice (the same on every page; `page` is ignored). */
 export function useScopeChoice(_page?: string): ScopeChoice {
   return useProjectStore((s) => s.scope)

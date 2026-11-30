@@ -31,6 +31,8 @@ describe('which way the page moves (spec 30 §3)', () => {
     expect(navMotion('/tasks', '/code', false)).toBe('fade')
     expect(navMotion('/tasks', '/code', true)).toBe('fade')
     expect(navMotion('/chats', '/c/1', false)).toBe('fade')
+    // Another chat beside the Chats panel: the same, a page of its own.
+    expect(navMotion('/c/1', '/c/2', false)).toBe('fade')
   })
 
   it('on a stacked screen, into an item is a push and back out a pop', () => {

@@ -95,6 +95,29 @@ export function usePrefetchChat(): (id: string) => void {
 }
 
 /**
+ * Loads what a chat shows when it opens: the conversation, its messages and the Chats panel's
+ * list (`listFilters`: the project chip's), from the cache when they are there. Resolves when
+ * they are, or after `limitMs` at the most (the chat route's loader: the page changes with
+ * the chat complete, not filling in after its transition).
+ */
+export async function prepareChat(
+  qc: QueryClient,
+  id: string,
+  listFilters: ChatFilters,
+  // What else to load once the conversation is known (its running turn's steps: the loader's).
+  more: (conversation: Conversation) => Promise<unknown> = async () => undefined,
+  limitMs = 300,
+): Promise<void> {
+  const query = listQuery('', listFilters)
+  const loads = Promise.all([
+    qc.ensureQueryData(conversationQuery(id)).then(more),
+    qc.ensureQueryData(messagesQuery(id)),
+    qc.ensureQueryData({ queryKey: [...conversationsKey, query], queryFn: async () => unwrap(await api.GET('/api/conversations', { params: { query } })) }),
+  ]).catch(() => undefined)
+  await Promise.race([loads, new Promise((resolve) => setTimeout(resolve, limitMs))])
+}
+
+/**
  * A new chat; in a project it starts with the project's default model and agent profile.
  * A temporary one is deleted five minutes after its last message unless it is kept.
  */

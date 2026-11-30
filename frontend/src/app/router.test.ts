@@ -66,25 +66,33 @@ describe('the shared page transition', () => {
     }
   })
 
-  it('a chat makes its own entrance from another page; on a phone it is still pushed in', async () => {
-    // Running-chat performance (spec 30 §3): no snapshot for a chat on a wide screen; the chat
-    // column rises in itself (.page-enter, with html[data-nav="fade"]).
-    expect(read('src/features/chat/pages/ConversationPage.tsx')).toMatch(/className="page-enter /)
-    expect(appCss).toMatch(/html\[data-nav='fade'\] \.page-enter \{ animation: page-in /)
+  it('a chat from another page has the page transition (its data loaded first); on a phone it is pushed in', async () => {
+    // Artem (30 Nov): skipping the transition for chats was a cut, not a fix. The chat route loads
+    // its data before the page changes, so the transition's new picture is the finished chat.
+    const chatRoute = (function find(routes: RouteObject[]): RouteObject | undefined {
+      for (const r of routes) {
+        if (r.path === 'c/:conversationId') return r
+        const inner = r.children && find(r.children)
+        if (inner) return inner
+      }
+    })(router.routes)
+    expect(chatRoute?.loader).toBeTypeOf('function')
     const seen: { transition: boolean; nav?: string }[] = []
     const stop = router.subscribe((_state, opts) => {
       seen.push({ transition: Boolean(opts.viewTransitionOpts), nav: document.documentElement.dataset.nav })
     })
     try {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 404 }))
       await router.navigate('/stats')
       await router.navigate('/c/abc')
-      expect(seen.at(-1)).toEqual({ transition: false, nav: 'fade' })
+      expect(seen.at(-1)).toEqual({ transition: true, nav: 'fade' })
       vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1023px') }))
       await router.navigate('/chats')
       await router.navigate('/c/abc')
       expect(seen.at(-1)).toEqual({ transition: true, nav: 'push' })
     } finally {
       stop()
+      vi.restoreAllMocks()
     }
   })
 

@@ -25,14 +25,18 @@ export async function refreshTimeline(qc: QueryClient, runId: string): Promise<v
 }
 export const permissionSummaryKey = ['permissions', 'summary'] as const
 
+/** A run's timeline: the steps of its activity list (also loaded ahead, by the chat route's loader). */
+export const timelineQuery = (runId: string) => ({
+  queryKey: timelineKey(runId),
+  queryFn: async () => unwrap(await api.GET('/api/runs/{run_id}/timeline', { params: { path: { run_id: runId } } })),
+})
+
 /** `poll`: fetch again every 2 s (for a run nothing else keeps up to date, i.e. a sub-agent). */
 export function useTimeline(runId: string | null, poll = false) {
   return useQuery({
-    queryKey: timelineKey(runId ?? 'none'),
+    ...timelineQuery(runId ?? 'none'),
     enabled: Boolean(runId),
     refetchInterval: poll ? 2000 : false,
-    queryFn: async () =>
-      unwrap(await api.GET('/api/runs/{run_id}/timeline', { params: { path: { run_id: runId! } } })),
   })
 }
 
