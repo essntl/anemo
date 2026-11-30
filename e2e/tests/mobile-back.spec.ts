@@ -110,9 +110,12 @@ test('back from a chat opened from search goes to the chat list', async ({ page 
     await page.goto('/home')
     await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
     await page.getByRole('dialog', { name: 'More' }).getByRole('textbox', { name: 'Search' }).fill(chat.title)
-    // The search page (a phone) or the palette: the chat's result.
-    const result = page.getByRole('main').locator(`a[href^="/c/${chat.id}"]:visible`).or(page.getByRole('option').filter({ hasText: chat.title }))
-    await result.first().click()
+    // The search palette, or the Search page: the chat's result there (not a link to it that
+    // Home has under them).
+    const option = page.getByRole('option').filter({ hasText: chat.title })
+    await expect.poll(async () => (await option.count()) > 0 || new URL(page.url()).pathname === '/search').toBe(true)
+    if (await option.count()) await option.first().click()
+    else await page.getByRole('main').getByRole('link', { name: new RegExp(chat.title) }).first().click()
     await backToListAndOn(page, chat, other)
   } finally {
     await removeChats(page, [chat, other])
