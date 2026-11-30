@@ -297,7 +297,7 @@ export function PluginFrame(props: PluginFrameProps) {
           onLoad={onLoad}
           style={showFallback ? { height } : box}
           className={cn(
-            'block w-full border-0 bg-transparent transition-opacity duration-200 motion-reduce:transition-none',
+            'block w-full border-0 bg-transparent transition-opacity duration-(--motion-base) motion-reduce:transition-none',
             waiting ? 'opacity-0' : 'opacity-100',
             // Started out of sight while the fallback is shown.
             showFallback && 'pointer-events-none invisible absolute inset-x-0 top-0',

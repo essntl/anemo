@@ -47,7 +47,7 @@ function SetupCard() {
               : t('A few steps: a model provider, helper models, your time zone, optional parts and notifications.')}
           </p>
         </div>
-        <Link to="/setup" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
+        <Link to="/setup" className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-surface-2 px-3 text-sm font-medium press-row pointer-coarse:h-10">
           <Rocket className="h-3.5 w-3.5" aria-hidden />
           {done ? t('Open setup') : setup.step ? t('Continue setup') : t('Start setup')}
         </Link>

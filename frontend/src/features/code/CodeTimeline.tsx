@@ -143,7 +143,7 @@ function OpenAgent({ id }: { id: string }) {
   if (!nav || !agent) return null
   return (
     <button type="button" onClick={() => nav.select(id)}
-      className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-left text-sm hover:border-accent/60 hover:bg-surface-hover">
+      className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-left text-sm hover:border-accent/60 press-row">
       <AgentStatusIcon status={agent.status} />
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{t('Open this sub-agent')}</span>
@@ -240,7 +240,7 @@ function ToolRow({ call, depth }: { call: ToolCall; depth: number }) {
   return (
     <div className="py-0.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-surface-hover pointer-coarse:py-2">
+        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm press-row pointer-coarse:py-2">
         <Icon aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', isError ? 'text-error' : 'text-muted')} />
         <span className="shrink-0 font-medium">{name}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{subject}</span>
@@ -271,7 +271,7 @@ function Thinking({ text }: { text: string }) {
   return (
     <div className="py-0.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} disabled={!text}
-        className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-muted hover:bg-surface-hover disabled:hover:bg-transparent">
+        className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-muted press-row disabled:hover:bg-transparent">
         <Brain aria-hidden="true" className="h-3.5 w-3.5" />
         {t('Thinking')}
         {text && <ChevronRight aria-hidden="true" className={cn('h-3.5 w-3.5 text-subtle transition-transform', open && 'rotate-90')} />}
@@ -349,7 +349,7 @@ function OtherEvent({ type, event }: { type: string; event: Record<string, unkno
   return (
     <div className="py-0.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="flex items-center gap-2 rounded-lg px-2 py-0.5 text-xs text-subtle hover:bg-surface-hover">
+        className="flex items-center gap-2 rounded-lg px-2 py-0.5 text-xs text-subtle press-row">
         {t('Event: {type}', { type })}
         <ChevronRight aria-hidden="true" className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
       </button>

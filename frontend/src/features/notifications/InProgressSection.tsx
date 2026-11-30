@@ -27,7 +27,7 @@ const KIND_LABEL: Record<InProgressItem['kind'], string> = {
 export function InProgressSection({ items }: { items: InProgressItem[] }) {
   return (
     <InboxSection id="in-progress" title={t('In progress')} count={items.length} tone="accent"
-      actions={items.some((i) => i.kind === 'job') ? <Link to="/code" className="relative touch-target rounded-control px-2 py-1 text-sm font-medium text-accent hover:bg-surface-hover">{t('All jobs')}</Link> : undefined}>
+      actions={items.some((i) => i.kind === 'job') ? <Link to="/code" className="relative touch-target rounded-control px-2 py-1 text-sm font-medium text-accent press-row">{t('All jobs')}</Link> : undefined}>
       {items.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted">{t('Nothing is running. Claude Code jobs, automations and chats waiting for an event show up here.')}</p>
       ) : (
@@ -39,7 +39,7 @@ export function InProgressSection({ items }: { items: InProgressItem[] }) {
             return (
               <li key={item.key} className="min-w-0">
                 <Link to={item.to}
-                  className="flex h-full items-start gap-2.5 rounded-control border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-surface-hover">
+                  className="flex h-full items-start gap-2.5 rounded-control border border-border bg-surface px-3 py-2.5 hover:border-border-strong press-row">
                   <span aria-hidden className={cn('mt-0.5 shrink-0 [&>svg]:h-4 [&>svg]:w-4', item.kind === 'wake' ? 'text-warning' : 'text-accent')}>{ICON[item.kind]}</span>
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 wrap-break-word text-sm font-medium" title={item.title}>{item.title}</span>

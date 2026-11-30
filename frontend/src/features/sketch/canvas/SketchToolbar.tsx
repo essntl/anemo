@@ -74,7 +74,7 @@ const BACKGROUNDS: { value: SketchBackground; label: string; icon: ReactNode }[]
 ]
 
 const BUTTON =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target [&_svg]:h-[18px] [&_svg]:w-[18px]'
+  'press flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-35 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target [&_svg]:h-[18px] [&_svg]:w-[18px]'
 const ON = 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent'
 
 const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />

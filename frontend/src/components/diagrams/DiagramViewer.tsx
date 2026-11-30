@@ -12,7 +12,7 @@ const MIN = 0.25
 const MAX = 8
 
 const button =
-  'flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-muted shadow-soft hover:bg-surface-hover hover:text-text [&_svg]:h-4 [&_svg]:w-4'
+  'press flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-muted shadow-soft hover:bg-surface-hover hover:text-text [&_svg]:h-4 [&_svg]:w-4'
 
 export function DiagramViewer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 })
@@ -48,9 +48,9 @@ export function DiagramViewer({ title, onClose, children }: { title: string; onC
   return (
     <RadixDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-bg/95 backdrop-blur-sm" />
+        <RadixDialog.Overlay className="fade fixed inset-0 z-50 bg-bg/95 backdrop-blur-sm" />
         <RadixDialog.Content aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col focus:outline-none"
+          className="fade fixed inset-0 z-50 flex flex-col focus:outline-none"
           onKeyDown={(e) => {
             if (matchesShortcut(SHORTCUTS['diagram.zoomIn'], e)) zoom(1.25)
             else if (matchesShortcut(SHORTCUTS['diagram.zoomOut'], e)) zoom(1 / 1.25)

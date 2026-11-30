@@ -39,7 +39,7 @@ export function CapabilityInfo({ name, capabilities }: { name: string; capabilit
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={t('What {name} can do', { name })}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text"
+        className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text"
       >
         <Info className="h-4 w-4" />
       </Popover.Trigger>

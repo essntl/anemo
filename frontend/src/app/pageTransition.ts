@@ -23,3 +23,39 @@ export function staysOnPage(to: To | null, current: string): boolean {
   if (!target.startsWith('/')) return true
   return sectionOf(target) === sectionOf(current) && sectionOf(target) !== ''
 }
+
+/** Below this width a list and the item it opens take turns on the screen (spec 30 §3). */
+export const STACKED = '(max-width: 1023px)'
+
+/** How the page area moves for a navigation (styles/app.css, `html[data-nav]`). */
+export type NavMotion = 'none' | 'fade' | 'push' | 'pop'
+
+/* Pages whose items live under another address: a conversation (`/c/…`) opens from Chats. */
+const LIST_OF: Record<string, string> = { c: 'chats' }
+
+/** The page a path belongs to and how deep into it it is: `/chats` 1, `/c/abc` 2. */
+function place(path: string): { section: string; depth: number } {
+  const parts = path.split(/[?#]/)[0].split('/').filter(Boolean)
+  const section = parts[0] ?? ''
+  if (section in LIST_OF) return { section: LIST_OF[section], depth: parts.length + 1 }
+  return { section, depth: parts.length }
+}
+
+/**
+ * How the page moves going from `from` to `to` (pathnames):
+ *  - another page: the page area cross-fades (`fade`), at every size;
+ *  - deeper into the same page on a stacked screen (a phone or upright tablet, where the
+ *    item replaces its list): the item slides in from the right (`push`), and back out
+ *    (`pop`) when you go back up;
+ *  - another item at the same depth, a tab or a filter, or on a wide screen where the list
+ *    stays beside the item: the page stays (`none`); the item's own area fades (`.swap-in`).
+ */
+export function navMotion(from: string, to: string, stacked: boolean): NavMotion {
+  if (from.split(/[?#]/)[0] === to.split(/[?#]/)[0]) return 'none'
+  if (!stacked) return sectionOf(from) === sectionOf(to) ? 'none' : 'fade'
+  const a = place(from)
+  const b = place(to)
+  if (a.section !== b.section || a.section === '') return 'fade'
+  if (a.depth === b.depth) return 'none'
+  return b.depth > a.depth ? 'push' : 'pop'
+}

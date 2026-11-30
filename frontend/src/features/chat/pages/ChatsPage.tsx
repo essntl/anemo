@@ -49,7 +49,7 @@ const SHOW = [
 function BulkButton({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="relative flex h-8 items-center justify-center gap-1.5 rounded-control border border-border text-sm touch-target font-medium text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted max-sm:w-9 sm:px-2.5 pointer-coarse:h-9 [&>svg]:h-3.5 [&>svg]:w-3.5">
+      className="relative flex h-8 items-center justify-center gap-1.5 rounded-control border border-border text-sm touch-target font-medium text-muted press-row hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted max-sm:w-9 sm:px-2.5 pointer-coarse:h-9 [&>svg]:h-3.5 [&>svg]:w-3.5">
       {icon}
       <span className="max-sm:hidden">{label}</span>
     </button>
@@ -61,7 +61,7 @@ function Row({ conv, project, selected, onToggle }: { conv: Conversation; projec
   return (
     <div className={cn('flex items-center gap-2 border-b border-border px-2 py-1.5 last:border-0 md:px-3', selected && 'bg-accent-soft/50')}>
       <Checkbox checked={selected} onChange={onToggle} aria-label={t('Select {title}', { title: conv.title })} />
-      <Link to={`/c/${conv.id}`} className="min-w-0 flex-1 rounded-control px-1 py-1 hover:bg-surface-hover">
+      <Link to={`/c/${conv.id}`} className="min-w-0 flex-1 rounded-control px-1 py-1 press-row">
         <span className="flex items-center gap-1.5">
           {conv.pinned && <Star className="h-3.5 w-3.5 shrink-0 fill-current text-warning" aria-label={t('Favorite')} />}
           <span className="truncate text-base font-medium">{conv.title}</span>

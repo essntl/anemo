@@ -63,7 +63,7 @@ export function UpcomingWidget({ item, afterToday = false }: { item: WidgetLayou
               <ul>
                 {shown.filter((i) => i.day === day).map((i) => (
                   <li key={i.key}>
-                    <Link to={i.to} className="flex items-center gap-2.5 rounded-control px-2 py-1 hover:bg-surface-hover">
+                    <Link to={i.to} className="flex items-center gap-2.5 rounded-control px-2 py-1 press-row">
                       <span className={cn('h-4 w-1 shrink-0 rounded-full', i.task && 'border border-dashed border-border-strong')}
                         style={i.task ? undefined : { background: i.color ?? 'var(--accent)' }} />
                       <span className="min-w-0 flex-1 truncate text-sm">{i.title}</span>

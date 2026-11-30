@@ -12,7 +12,7 @@ import type { WidgetLayout } from '../layout'
 import { ROWS } from './rows'
 import { WidgetHeader } from './parts'
 
-const icon = 'flex h-9 w-9 items-center justify-center rounded-full text-text hover:bg-surface-hover pointer-coarse:h-11 pointer-coarse:w-11 [&>svg]:h-4 [&>svg]:w-4'
+const icon = 'press flex h-9 w-9 items-center justify-center rounded-full text-text hover:bg-surface-hover pointer-coarse:h-11 pointer-coarse:w-11 [&>svg]:h-4 [&>svg]:w-4'
 
 /** Music: what plays, the controls and progress, what's next; bigger, part of the queue. */
 export function MusicWidget({ item }: { item: WidgetLayout }) {
@@ -55,7 +55,7 @@ export function MusicWidget({ item }: { item: WidgetLayout }) {
                   return (
                     <li key={t.id}>
                       <button type="button" onClick={() => (current ? player.toggle() : player.playIndex(i))}
-                        className={cn('flex w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-left', current ? 'bg-accent-soft' : 'hover:bg-surface-hover')}>
+                        className={cn('flex w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-left', current ? 'bg-accent-soft' : 'press-row')}>
                         <Artwork track={t} className="h-7 w-7 rounded-md" />
                         <span className={cn('min-w-0 flex-1 truncate text-sm', current && 'font-medium text-accent')}>{t.title}</span>
                         {current && p.loaded && <Equalizer playing={p.status === 'playing'} className="text-accent" />}
@@ -66,7 +66,7 @@ export function MusicWidget({ item }: { item: WidgetLayout }) {
               </ul>
             ) : next && (
               <button type="button" onClick={() => player.playIndex(next.index)}
-                className="flex items-center gap-2.5 rounded-control bg-surface-2 px-2.5 py-1.5 text-left hover:bg-surface-hover">
+                className="flex items-center gap-2.5 rounded-control bg-surface-2 px-2.5 py-1.5 text-left press-row">
                 <Artwork track={next.track} className="h-7 w-7 rounded-md" />
                 <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-muted">{t('Up next')}</span>
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{next.track.title}</span>

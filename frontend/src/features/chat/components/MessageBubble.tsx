@@ -94,7 +94,7 @@ export function UserBubble({ text, attachments = [], references = [], skill, pag
       )}
       {onEdit && (
         <button type="button" onClick={() => setDraft(text)}
-          className="relative -mr-1.5 -mt-1 flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle opacity-70 touch-target transition-opacity hover:bg-surface-hover hover:text-text group-hover:opacity-100">
+          className="relative -mr-1.5 -mt-1 flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle opacity-70 touch-target transition-opacity press-row hover:text-text group-hover:opacity-100">
           <Pencil className="h-3.5 w-3.5" /> {t('Edit')}
         </button>
       )}
@@ -133,7 +133,7 @@ function ReasoningPanel({ text, active }: { text: string; active: boolean }) {
 const ANSWER_INSET = 'px-1'
 
 const FOOTER_BUTTON =
-  'relative flex shrink-0 items-center justify-center gap-1 rounded-md px-1.5 py-1 touch-target hover:bg-surface-hover hover:text-text max-md:h-9 max-md:w-9 max-md:px-0'
+  'relative flex shrink-0 items-center justify-center gap-1 rounded-md px-1.5 py-1 touch-target press-row hover:text-text max-md:h-9 max-md:w-9 max-md:px-0'
 
 /** Where the agent stopped to ask you something: a quiet line between the text it
  *  wrote before and after your answer. */

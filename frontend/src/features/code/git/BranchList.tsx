@@ -16,7 +16,7 @@ function Item({ branch, color, loaded, onJump }: { branch: Branch; color: number
   const Icon = branch.remote ? Cloud : GitBranch
   return (
     <li>
-      <div className={cn('group flex min-w-0 items-center gap-1.5 rounded-control px-2 py-(--list-row-y) text-sm hover:bg-surface-hover',
+      <div className={cn('group flex min-w-0 items-center gap-1.5 rounded-control px-2 py-(--list-row-y) text-sm press-row',
         branch.current && 'bg-accent-soft hover:bg-accent-soft')}
         title={branch.current ? t('The current branch') : undefined}>
         <button type="button" onClick={() => onJump(branch)} disabled={!loaded}

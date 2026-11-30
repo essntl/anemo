@@ -18,7 +18,7 @@ function SectionLink({ to, children, sensitive }: { to: string; children: ReactN
           'flex h-9 items-center gap-2 rounded-control px-3 text-sm font-medium',
           // A list of its own (below 1024px): rows as tall as a phone's, with a chevron.
           'max-lg:h-12 max-lg:text-lg',
-          isActive ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text',
+          isActive ? 'bg-accent-soft text-accent' : 'text-muted press-row hover:text-text',
         )
       }
     >

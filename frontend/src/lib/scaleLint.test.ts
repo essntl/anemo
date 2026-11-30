@@ -22,4 +22,14 @@ describe('the type scale lint', () => {
   it('rejects px font sizes in CSS unless marked', () => {
     expect(found('.a { font-size: 13.5px; }\n.b { font-size: 16px; } /* scale-ok */\n.c { font-size: var(--t-sm); }')).toEqual(['font-size: 13.5px'])
   })
+
+  it('rejects one-off durations and easings (spec 30 §3: motion from the tokens)', () => {
+    expect(found('<div className="duration-300 ease-[cubic-bezier(1,0,0,1)] duration-(--motion-fast) ease-out" />')).toEqual([
+      'duration-300',
+      'ease-[cubic-bezier(1,0,0,1)]',
+    ])
+    expect(found('.a { transition: opacity 200ms ease; }\n.b { transition: opacity var(--motion-fast); }\n.c { animation: shimmer 2s infinite; }')).toEqual([
+      'transition: opacity 200ms',
+    ])
+  })
 })

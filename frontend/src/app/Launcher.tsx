@@ -125,7 +125,7 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
   return (
     <Link to={section ? to : tile.to} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
       data-page={tile.page} data-pinned={tile.pinned || undefined}
-      className={cn('group relative flex min-w-0 flex-col items-center gap-1.5 rounded-card px-1 text-center hover:bg-surface-hover focus-visible:bg-surface-hover',
+      className={cn('group relative flex min-w-0 flex-col items-center gap-1.5 rounded-card px-1 text-center press-row focus-visible:bg-surface-hover',
         narrow ? 'pb-1.5 pt-2' : 'pb-2 pt-3')}>
       <span className={cn('relative flex items-center justify-center rounded-card border border-border bg-surface-2 text-text',
         narrow ? 'h-12 w-12 [&>svg]:h-5.5 [&>svg]:w-5.5' : 'h-11 w-11 [&>svg]:h-5 [&>svg]:w-5')}>
@@ -149,7 +149,7 @@ function RecentCard({ item, onNavigate }: { item: RecentItem; onNavigate?: () =>
   const kind = RECENT_KINDS[item.kind]
   return (
     <Link to={item.to} onClick={onNavigate} title={item.title}
-      className="flex min-w-0 flex-col gap-1 rounded-card border border-border bg-surface-2 px-3 py-2.5 hover:border-border-strong hover:bg-surface-hover">
+      className="flex min-w-0 flex-col gap-1 rounded-card border border-border bg-surface-2 px-3 py-2.5 hover:border-border-strong press-row">
       <span className="flex items-center gap-1.5 text-xs text-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{kind.icon}{t(kind.label)}</span>
       <span className="truncate text-base font-medium">{item.title}</span>
     </Link>

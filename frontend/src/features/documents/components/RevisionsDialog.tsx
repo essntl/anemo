@@ -40,7 +40,7 @@ export function RevisionsDialog({ documentId, unsaved, onClose, preview }: {
         <div className="flex max-h-48 flex-col gap-1 overflow-y-auto md:max-h-[60vh]">
           {revisions.data?.map((r) => (
             <button key={r.id} type="button" onClick={() => setSelected(r.id)}
-              className={cn('rounded-control px-3 py-2 text-left text-sm hover:bg-surface-hover',
+              className={cn('rounded-control px-3 py-2 text-left text-sm press-row',
                 selected === r.id && 'bg-accent-soft text-accent')}>
               <div className="font-medium">{formatWhen(r.updated_at)}</div>
               <div className="text-xs text-muted">

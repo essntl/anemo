@@ -65,7 +65,7 @@ function ListLayout({ rows, definitions }: { rows: ViewRow[]; definitions: Map<s
     <ul className="overflow-hidden rounded-card border border-border bg-card shadow-soft">
       {rows.map((row) => (
         <li key={row.id} className="border-t border-border first:border-t-0">
-          <Link to={row.url} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted">
+          <Link to={row.url} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 press-row [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted">
             {TYPE_ICONS[row.type]}
             <span className="min-w-0 flex-1 truncate text-base font-medium">{row.title}</span>
             <Chips row={row} definitions={definitions} />
@@ -127,7 +127,7 @@ export function TableLayout({ view, rows, definitions, onChange }: { view: Saved
               </tr>
             )}
             {items.map((row) => (
-            <tr key={row.id} className="border-t border-border hover:bg-surface-hover">
+            <tr key={row.id} className="border-t border-border press-row">
               <td className="px-3 py-1.5"><Link to={row.url} className="font-medium hover:underline">{row.title}</Link></td>
               {columns.map((key) => (
                 <td key={key} className="px-1.5 py-1">
@@ -252,7 +252,7 @@ export function ViewPage() {
             onValueChange={(key) => update.mutate({ id: v.id, body: { query: { ...v.query, group_by: key || null } } }, { onError: fail, onSuccess: () => void view.refetch() })}
             options={[{ value: '', label: t('Not grouped') }, ...[...definitions.values()].filter((d) => d.type === 'select' || d.type === 'multi_select').map((d) => ({ value: d.key, label: t('Grouped by {property}', { property: d.label }) }))]} />
         )}
-        <button type="button" onClick={() => void editFilters()} className={cn('min-w-0 flex-1 truncate rounded-control px-2 py-1 text-left text-sm text-muted hover:bg-surface-hover')}>
+        <button type="button" onClick={() => void editFilters()} className={cn('min-w-0 flex-1 truncate rounded-control px-2 py-1 text-left text-sm text-muted press-row')}>
           {text ? <code>{text}</code> : t('Every document')}
         </button>
       </div>

@@ -52,7 +52,7 @@ export function RunningWidget({ item }: { item: WidgetLayout }) {
             const title = jobTitle(job) || t('(no title)')
             return (
               <li key={job.id}>
-                <Link to={`/code/${job.id}`} className="flex flex-col gap-1.5 rounded-control px-2 py-2 hover:bg-surface-hover">
+                <Link to={`/code/${job.id}`} className="flex flex-col gap-1.5 rounded-control px-2 py-2 press-row">
                   <span className="flex items-center gap-2.5">
                     <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-accent motion-reduce:animate-none" />
                     <span className="min-w-0 flex-1 truncate text-base">{title}</span>

@@ -50,7 +50,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
                 </RadixDialog.Description>
               )}
             </div>
-            <RadixDialog.Close className="rounded-lg p-1 text-muted hover:bg-surface-hover hover:text-text pointer-coarse:p-2.5">
+            <RadixDialog.Close className="rounded-lg p-1 text-muted press-row hover:text-text pointer-coarse:p-2.5">
               <X className="h-4 w-4" />
               <span className="sr-only">{t('Close')}</span>
             </RadixDialog.Close>

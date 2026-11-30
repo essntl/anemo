@@ -167,12 +167,12 @@ export function AutomationDialog({ automation, template, onClose }: { automation
         {notify !== 'never' && channels.length > 0 && (
           <fieldset className="mt-3">
             <legend className="mb-1 text-sm font-medium">{t('Besides the app, send to')}</legend>
-            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
+            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm press-row">
               <input type="radio" name="destinations" className="accent-[var(--accent)]" checked={destinationIds === null}
                 onChange={() => setDestinationIds(null)} />
               {t('The channels and devices set to receive automation results')}
             </label>
-            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
+            <label className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm press-row">
               <input type="radio" name="destinations" className="accent-[var(--accent)]" checked={destinationIds !== null}
                 onChange={() => setDestinationIds([])} />
               {t('Only these:')}
@@ -180,7 +180,7 @@ export function AutomationDialog({ automation, template, onClose }: { automation
             {destinationIds !== null && (
               <div className="ml-6 flex flex-col">
                 {channels.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
+                  <label key={c.id} className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm press-row">
                     <input type="checkbox" className="accent-[var(--accent)]" checked={destinationIds.includes(c.id)}
                       onChange={(e) => setDestinationIds(e.target.checked ? [...destinationIds, c.id] : destinationIds.filter((id) => id !== c.id))} />
                     {c.name}

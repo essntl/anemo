@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { timelineKey } from '@/features/agents/api'
 
@@ -20,6 +20,8 @@ const PAGE = 30
 export function useRuns(filters: { status: RunStatusFilter; kind: RunKindFilter; q: string }) {
   return useInfiniteQuery({
     queryKey: [...runsKey, filters],
+    // The last list stays while another one loads: no blank frame (spec 30 §3).
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) =>
       unwrap(

@@ -83,7 +83,7 @@ function Toast({ item, paused, onDismiss, onRemove }: {
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onKeyDown={onKeyDown}
       style={offset ? { transform: `translateX(${offset}px)`, opacity: Math.max(0.2, 1 - Math.abs(offset) / 200) } : undefined}
       className={cn('toast pointer-events-auto relative w-full touch-pan-y overflow-hidden rounded-card border border-border bg-card text-sm shadow-float',
-        !drag && 'transition-[transform,opacity] duration-150 motion-reduce:transition-none')}>
+        !drag && 'transition-[transform,opacity] duration-(--motion-fast) motion-reduce:transition-none')}>
       {level && <span aria-hidden className={cn('absolute inset-y-0 left-0 w-[3px]', LEVEL_EDGE[level])} />}
       <div className={cn('flex gap-3 pr-2', rich ? 'items-start py-3 pl-3.5' : 'items-center py-2 pl-4')}>
         {icon && (
@@ -97,20 +97,20 @@ function Toast({ item, paused, onDismiss, onRemove }: {
             <p className={cn('break-words', item.title ? 'mt-0.5 line-clamp-2 text-muted' : 'leading-snug')}>{item.message}</p>
           )}
           {rich && item.action && (
-            <button type="button" className="mt-2 inline-flex h-7 items-center rounded-control bg-surface-2 px-2.5 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9"
+            <button type="button" className="mt-2 inline-flex h-7 items-center rounded-control bg-surface-2 px-2.5 text-sm font-medium press-row pointer-coarse:h-9"
               onClick={() => { item.action?.onClick(); onDismiss() }}>
               {item.action.label}
             </button>
           )}
         </div>
         {!rich && item.action && (
-          <button type="button" className="shrink-0 rounded-lg px-2 py-1 font-medium text-accent hover:bg-surface-hover"
+          <button type="button" className="shrink-0 rounded-lg px-2 py-1 font-medium text-accent press-row"
             onClick={() => { item.action?.onClick(); onDismiss() }}>
             {item.action.label}
           </button>
         )}
         <button type="button" aria-label={t('Dismiss##close')} onClick={onDismiss}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
+          className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
           <X className="h-3.5 w-3.5" />
         </button>
       </div>

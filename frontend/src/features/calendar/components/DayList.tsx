@@ -37,7 +37,7 @@ export function DayList({ day, entries, onOpen }: { day: string; entries: EventI
               // A synced event's badge sits beside the button, not in it: it is a link of its own.
               <li key={String(e.id)} className="relative">
                 <button type="button" onClick={() => onOpen(e)}
-                  className={cn('flex min-h-12 w-full items-center gap-3 rounded-card border border-border bg-card px-3 py-2 text-left hover:bg-surface-hover', synced && 'pr-28')}>
+                  className={cn('flex min-h-12 w-full items-center gap-3 rounded-card border border-border bg-card px-3 py-2 text-left press-row', synced && 'pr-28')}>
                   <span aria-hidden className={cn('h-8 w-1 shrink-0 rounded-full', !color && 'border border-dashed border-border-strong')}
                     style={color ? { backgroundColor: color } : undefined} />
                   <span className="w-12 shrink-0 text-sm tabular-nums text-muted">

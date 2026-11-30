@@ -72,7 +72,7 @@ export function LinkRow({ link, showTarget = false }: { link: ShareLink; showTar
               {!link.expired && (
                 <>
                   <a href={url} target="_blank" rel="noreferrer" aria-label={t('Open the link')}
-                    className="flex h-8 w-8 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+                    className="press flex h-8 w-8 items-center justify-center rounded-control hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                   <Button size="sm" variant="ghost" loading={refresh.isPending} icon={<RefreshCw className="h-3.5 w-3.5" />}

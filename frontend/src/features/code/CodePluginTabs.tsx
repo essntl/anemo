@@ -29,7 +29,7 @@ export function CodeTabs({ tabs, tab, onTab, backTo }: { tabs: readonly PluginCo
     <div className="flex shrink-0 items-center gap-2 border-b border-border px-2.5 py-1.5 md:px-4">
       {tab !== JOB_TAB && (
         <Link to={backTo} state={location.state} onClick={back} aria-label={t('All jobs')} title={t('All jobs')}
-          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-11 pointer-coarse:min-w-11 lg:hidden">
+          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-control text-muted press-row hover:text-text pointer-coarse:h-11 pointer-coarse:min-w-11 lg:hidden">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         </Link>
       )}

@@ -310,7 +310,7 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
         className="flex h-full w-[27rem] shrink-0 flex-col overflow-y-auto rounded-panel border border-border bg-card px-5 pt-4 shadow-soft">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{task ? t('Task') : t('New task')}</h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-surface-hover hover:text-text">
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-muted press-row hover:text-text">
             <X className="h-4 w-4" />
             <span className="sr-only">{t('Close')}</span>
           </button>

@@ -149,7 +149,7 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
           ) : (
             <button type="button" aria-label={searching ? t('Close the search') : t('Search chats')} aria-pressed={searching}
               onClick={() => (searching ? closeSearch() : setSearching(true))}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
+              className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
               {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
           )}

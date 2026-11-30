@@ -52,7 +52,7 @@ function useMermaid(source: string, palette: Palette, enabled: boolean): Drawing
 }
 
 const barButton =
-  'flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-3 [&_svg]:w-3'
+  'flex items-center gap-1 rounded px-1.5 py-0.5 press-row hover:text-text disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-3 [&_svg]:w-3'
 
 export function DiagramBlock({ lang, source, editAction }: {
   lang: DiagramLanguage
@@ -144,7 +144,7 @@ export function DiagramBlock({ lang, source, editAction }: {
           </p>
           {fix && (
             <button type="button" onClick={() => fix({ kind: lang, source, error: drawing.error })}
-              className="flex shrink-0 items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-xs font-medium hover:bg-surface-hover [&_svg]:h-3.5 [&_svg]:w-3.5">
+              className="flex shrink-0 items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-xs font-medium press-row [&_svg]:h-3.5 [&_svg]:w-3.5">
               <Wand2 />{t('Fix diagram')}
             </button>
           )}

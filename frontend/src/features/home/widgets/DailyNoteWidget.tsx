@@ -66,7 +66,7 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
       <WidgetHeader title={t('Daily note')} icon={<NotebookPen />} to={doc ? `/documents/${doc.id}` : '/documents'}>
         {phone && (
           <button type="button" aria-expanded={daysOpen} onClick={() => setDaysOpen((x) => !x)} title={t('Other days')}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text">
+            className="press flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text">
             {/* The date is in the page's title already. */}
             {isToday ? t('Today') : dayLabel}
             <ChevronDown className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', daysOpen && 'rotate-180')} aria-hidden />
@@ -81,7 +81,7 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
           </span>
           {!isToday && (
             <button type="button" onClick={() => setDay('today')}
-              className="h-7 rounded-full px-2.5 text-xs font-medium text-accent hover:bg-surface-hover pointer-coarse:h-9">
+              className="h-7 rounded-full px-2.5 text-xs font-medium text-accent press-row pointer-coarse:h-9">
               {t('Today')}
             </button>
           )}
@@ -107,7 +107,7 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
 function NavButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
+      className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
       {children}
     </button>
   )
@@ -265,7 +265,7 @@ function NoteRow({ note, position, count, apply, onDragEnd, phone = false }: {
         e.stopPropagation()
       }}
       data-testid="daily-note" data-lifted={lifted || undefined}
-      className={cn('group flex items-center gap-2 rounded-control bg-surface px-1 py-1 hover:bg-surface-hover',
+      className={cn('group flex items-center gap-2 rounded-control bg-surface px-1 py-1 press-row',
         phone && 'select-none bg-transparent [-webkit-touch-callout:none]', lifted && 'relative z-10 bg-surface-hover shadow-float')}>
       {!phone && (
         <button type="button" aria-label={t('Move “{text}”', { text: note.text })} title={t('Drag, or use the arrow keys, to move')}

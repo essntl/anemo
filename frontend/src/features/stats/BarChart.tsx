@@ -47,7 +47,7 @@ export function BarChart({ data, height = 180, goal, format = formatMinutes, cla
           <div className="absolute inset-0 flex items-end gap-[3px]" onMouseLeave={() => setHover(null)}>
             {data.map((d, i) => (
               <div key={d.key} className="relative flex h-full flex-1 items-end justify-center" onMouseEnter={() => setHover(i)}>
-                <div className={cn('w-full max-w-7 rounded-t-[4px] transition-[height,opacity] duration-500 motion-reduce:transition-none', hover !== null && hover !== i && 'opacity-45')}
+                <div className={cn('w-full max-w-7 rounded-t-[4px] transition-[height,opacity] duration-(--motion-meter) motion-reduce:transition-none', hover !== null && hover !== i && 'opacity-45')}
                   style={{
                     height: `${(d.value / top) * 100}%`,
                     minHeight: d.value > 0 ? 3 : 0,

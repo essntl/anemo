@@ -31,7 +31,7 @@ function LinkRow({ link, onRemove, onOpen }: { link: LinkOut; onRemove?: () => v
       {link.state === 'live' ? (
         <Link to={link.ref} title={link.detail || undefined}
           onClick={(e) => { if (onOpen) { e.preventDefault(); onOpen(link.ref) } }}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-surface-hover">
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1.5 py-1 text-sm press-row">
           {label}
         </Link>
       ) : (
@@ -39,7 +39,7 @@ function LinkRow({ link, onRemove, onOpen }: { link: LinkOut; onRemove?: () => v
       )}
       {onRemove && link.origin === 'explicit' && (
         <button type="button" onClick={onRemove} title={t('Remove the link')}
-          className="rounded-control p-1 text-muted opacity-70 hover:bg-surface-hover hover:text-text group-hover:opacity-100">
+          className="rounded-control p-1 text-muted opacity-70 press-row hover:text-text group-hover:opacity-100">
           <X className="h-3.5 w-3.5" />
           <span className="sr-only">{t('Remove the link to {title}', { title })}</span>
         </button>
@@ -91,7 +91,7 @@ export function LinksPanel({ type, id, editable, onOpen }: { type: LinkType; id:
           <Groups links={out} onOpen={onOpen} onRemove={canEdit ? (l) => remove.mutate(l.ref, { onError: fail }) : undefined} />
           {canEdit && (
             <button type="button" onClick={() => setPicking(true)}
-              className="mt-0.5 flex items-center gap-1 rounded-control px-1.5 py-1 text-sm text-muted hover:bg-surface-hover hover:text-text">
+              className="mt-0.5 flex items-center gap-1 rounded-control px-1.5 py-1 text-sm text-muted press-row hover:text-text">
               <Plus className="h-3.5 w-3.5" /> {t('Add a link')}
             </button>
           )}

@@ -50,7 +50,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
   useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), [setOpen]))
   const trigger = (
     <button type="button" aria-label={label}
-      className={cn('relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target hover:bg-surface-hover hover:text-text', className)}>
+      className={cn('relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target press hover:bg-surface-hover hover:text-text', className)}>
       {icon ?? <MoreHorizontal className="h-4.5 w-4.5" />}
     </button>
   )
@@ -92,7 +92,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
 
 function ActionList({ actions, large, onDone }: { actions: MenuAction[]; large: boolean; onDone: () => void }) {
   const item = (danger?: boolean) =>
-    cn('flex w-full items-center gap-3 rounded-control px-3 text-left hover:bg-surface-hover [&>svg]:h-4 [&>svg]:w-4',
+    cn('press-row flex w-full items-center gap-3 rounded-control px-3 text-left [&>svg]:h-4 [&>svg]:w-4',
       large ? 'h-12 text-lg [&>svg]:h-5 [&>svg]:w-5' : 'h-11 text-lg',
       danger ? 'text-error' : 'text-text')
   return actions.map((a) =>

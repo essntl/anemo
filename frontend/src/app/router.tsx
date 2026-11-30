@@ -6,7 +6,7 @@ import { ConversationPage } from '@/features/chat/pages/ConversationPage'
 import { SettingsIndex, SettingsLayout } from '@/features/settings/pages/SettingsLayout'
 import { AppLayout } from './AppLayout'
 import type { RouteHandle } from './mobileNavStore'
-import { staysOnPage } from './pageTransition'
+import { navMotion, STACKED } from './pageTransition'
 import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
 
@@ -110,21 +110,62 @@ export const router = createBrowserRouter([
 
 
 /*
- * Page changes cross-fade (the .page rules in styles/app.css). React Router does this
- * per navigation (`viewTransition: true`), so it is switched on here for all of them,
- * except where it would get in the way:
- *  - it stays on the same page (staysOnPage: a tab, a filter, another item of the page);
- *  - a dialog, menu or drawer is open: it has its own closing animation, and
- *    the page area would be drawn on top of it during a transition;
- *  - the user asked the system for less motion.
+ * Every page change goes through one transition (spec 30 §3, styles/app.css `.page`): only
+ * the page area moves, the rail, header and tab bar stay. React Router starts it per
+ * navigation (`viewTransition: true`), so it is switched on here for all of them;
+ * navMotion() says how the page moves (a cross-fade to another page, a push or pop between
+ * a list and its item on a stacked screen) and nothing when it stays on the page (a tab, a
+ * filter, another item beside the list). Also nothing while a dialog, menu or drawer is
+ * open: it has its own closing animation, and the page area would be drawn over it.
+ * With reduced motion the transition is still there, as a plain fade (app.css).
  */
+const isStacked = () => window.matchMedia?.(STACKED)?.matches ?? false
+
+/** The pathname `to` goes to, or null when it stays where it is (`?tab=…`, `#…`, relative). */
+function targetPath(to: To | null): string | null {
+  const path = to === null ? undefined : typeof to === 'string' ? to : to.pathname
+  return path?.startsWith('/') ? path : null
+}
+
 const navigate = router.navigate.bind(router)
 router.navigate = ((to: To | number | null, options?: Parameters<typeof navigate>[1]) => {
   if (typeof to === 'number') return navigate(to)
-  const still =
-    staysOnPage(to, window.location.pathname) ||
-    document.querySelector('[role="dialog"]') !== null ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const target = targetPath(to)
+  const motion = target === null ? 'none' : navMotion(window.location.pathname, target, isStacked())
+  const still = motion === 'none' || document.querySelector('[role="dialog"]') !== null
   // Links pass `viewTransition: undefined`, so it has to be filled in after their options.
   return navigate(to, still ? options : { ...options, viewTransition: options?.viewTransition ?? true })
 }) as typeof router.navigate
+
+/*
+ * Which way the page moves, for the CSS: `html[data-nav="push|pop|fade|none"]`. Set on every
+ * change of address, so going back with the browser (a POP, which React Router animates when
+ * the way there was animated) slides the right way too.
+ */
+let shown = window.location.pathname
+router.subscribe((state) => {
+  const path = state.location.pathname
+  if (path === shown) return
+  document.documentElement.dataset.nav = navMotion(shown, path, isStacked())
+  shown = path
+})
+
+/*
+ * While a push or pop runs, html[data-sliding] fills the page and the top bar with the
+ * background (app.css): they have none of their own, so the picture underneath would show
+ * through the one sliding over it. It is set before the old picture is taken (the call) and
+ * cleared once the transition has finished.
+ */
+const startViewTransition = document.startViewTransition?.bind(document)
+if (startViewTransition) {
+  document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
+    const root = document.documentElement
+    const nav = root.dataset.nav
+    if (nav === 'push' || nav === 'pop') root.dataset.sliding = nav
+    const transition = startViewTransition(update)
+    void transition.finished.finally(() => {
+      if (root.dataset.sliding === nav) delete root.dataset.sliding
+    })
+    return transition
+  }) as typeof document.startViewTransition
+}

@@ -135,7 +135,7 @@ export function ProfileDialog({ profile, onClose }: { profile: Profile | null; o
           <div className="mt-2 flex flex-col gap-1">
             {/* Only skills agents may load by themselves (the others are /commands only). */}
             {(skills.data ?? []).filter((s) => s.model_invocable).map((s) => (
-              <label key={s.id} className="flex items-start gap-2 rounded-control px-2 py-1.5 text-sm hover:bg-surface-hover">
+              <label key={s.id} className="flex items-start gap-2 rounded-control px-2 py-1.5 text-sm press-row">
                 <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={form.skill_ids.includes(s.id)}
                   onChange={(e) => set({ skill_ids: e.target.checked ? [...form.skill_ids, s.id] : form.skill_ids.filter((id) => id !== s.id) })} />
                 <span>

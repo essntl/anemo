@@ -68,7 +68,7 @@ export function DiscoverDialog({
         {visible.map((m) => (
           // The tags sit outside the label, so pressing the phone's info button
           // does not also tick the model.
-          <div key={m.model_key} className="flex items-center gap-1 border-b border-border pr-1 last:border-0 hover:bg-surface-hover md:pr-3">
+          <div key={m.model_key} className="flex items-center gap-1 border-b border-border pr-1 last:border-0 press-row md:pr-3">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-3">
               <Checkbox
                 disabled={m.already_added}

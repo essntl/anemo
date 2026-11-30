@@ -28,7 +28,7 @@ import { pageEntry } from './pageList'
 import { hasPanel, placeAt } from './placePanels'
 import { useSidebar } from './sidebarStore'
 
-const ITEM = 'group relative flex w-16 shrink-0 flex-col items-center gap-1 rounded-control py-1.5 text-xs font-medium leading-tight transition-colors'
+const ITEM = 'group relative flex w-16 shrink-0 flex-col items-center gap-1 rounded-control py-1.5 text-xs font-medium leading-tight press'
 const ICON = 'relative flex h-8 w-11 items-center justify-center rounded-control transition-colors [&>svg]:h-5 [&>svg]:w-5'
 
 function iconClass(active: boolean) {
@@ -87,12 +87,12 @@ function AllButton() {
 function AccountMenu() {
   const [open, setOpen] = useState(false)
   const logout = useLogout()
-  const item = 'flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-base hover:bg-surface-hover pointer-coarse:h-11 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-muted'
+  const item = 'press-row flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-base pointer-coarse:h-11 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-muted'
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button type="button" aria-label={t('Account')} title={t('Account')}
-          className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-hover">
+          className="press flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-hover">
           <Avatar size={32} />
         </button>
       </Popover.Trigger>

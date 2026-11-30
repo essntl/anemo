@@ -188,7 +188,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
               <GripVertical className="h-4 w-4" />
             </span>
             <button type="button" data-no-drag aria-label={t('Hide {name}', { name })} title={t('Hide')} onClick={() => actions.setHidden(item.id, true)}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+              className="press flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <EyeOff className="h-4 w-4" />
             </button>
           </div>
@@ -219,7 +219,7 @@ function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: stri
   const line = 'flex min-h-11 items-center gap-2 px-4 md:hidden'
   if (isPluginWidget(id)) return <div className={line} data-testid="folded-widget">{body}</div>
   return (
-    <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-card hover:bg-surface-hover')}>
+    <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-card press-row')}>
       {body}
       <ChevronRight className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
     </Link>
@@ -276,7 +276,7 @@ export function AddWidgets({ hidden, onShow, nameOf = (id) => widgetName(id) }: 
       ) : (
         hidden.map((w) => (
           <button key={w.id} type="button" onClick={() => onShow(w.id)}
-            className="flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
+            className="press flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
             <Plus className="h-3.5 w-3.5" /> {nameOf(w.id)}
           </button>
         ))

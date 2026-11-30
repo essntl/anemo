@@ -98,7 +98,7 @@ function NonText({ path, note }: { path: string; note?: string }) {
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
       <FileQuestion className="h-8 w-8 text-subtle" />
       <div className="text-sm text-muted">{note ?? t('No preview for this file type.')}</div>
-      <a href={downloadUrl(path)} className="inline-flex h-8 items-center gap-1.5 rounded-control bg-surface-2 px-3 text-sm hover:bg-surface-hover">
+      <a href={downloadUrl(path)} className="inline-flex h-8 items-center gap-1.5 rounded-control bg-surface-2 px-3 text-sm press-row">
         <Download className="h-3.5 w-3.5" /> {t('Download')}
       </a>
     </div>
@@ -111,7 +111,7 @@ export function FilePreview({ entry, onClose }: { entry: Entry; onClose: () => v
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 border-b border-border px-3 py-2 md:px-4">
           <span className="min-w-0 flex-1 truncate font-mono text-sm">{entry.path}</span>
-          <a href={downloadUrl(entry.path)} download className="rounded-lg p-2 text-muted hover:bg-surface-hover" aria-label={t('Download')}>
+          <a href={downloadUrl(entry.path)} download className="rounded-lg p-2 text-muted press-row" aria-label={t('Download')}>
             <Download className="h-4 w-4" />
           </a>
           <CloseButton onClose={onClose} />

@@ -62,7 +62,7 @@ class CodeBlockView implements NodeView {
       <DiagramBlock lang={lang} source={source}
         editAction={
           <button type="button" onClick={this.toggle} aria-pressed={editing}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-surface-hover hover:text-text [&_svg]:h-3 [&_svg]:w-3">
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 press-row hover:text-text [&_svg]:h-3 [&_svg]:w-3">
             {editing ? <ImageIcon /> : <Code2 />}
             {editing ? t('Done') : t('Edit')}
           </button>

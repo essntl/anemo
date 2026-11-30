@@ -12,7 +12,7 @@ function Command({ text }: { text: string }) {
         type="button"
         aria-label={t('Copy command')}
         title={t('Copy')}
-        className="rounded-control p-1 text-muted hover:bg-surface-hover"
+        className="rounded-control p-1 text-muted press-row"
         onClick={() => void navigator.clipboard?.writeText(text)}
       >
         <Copy className="h-3.5 w-3.5" />

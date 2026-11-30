@@ -316,7 +316,7 @@ function Header({ thread }: { thread: CodeJob[] }) {
             <span className="inline-flex max-w-full items-center gap-1">
               <span className="min-w-0 truncate font-mono text-xs">{session}</span>
               <button type="button" onClick={() => void copy(session)} aria-label={t('Copy session id')} title={t('Copy session id')}
-                className="shrink-0 rounded p-1 text-muted hover:bg-surface-hover hover:text-text">
+                className="shrink-0 rounded p-1 text-muted press-row hover:text-text">
                 <Copy className="h-3.5 w-3.5" />
               </button>
             </span>
@@ -364,7 +364,7 @@ function TopBar({ thread, backTo, views = [] }: { thread: CodeJob[]; backTo: str
     <div className="shrink-0 border-b border-border">
       <div className="flex min-h-11 items-center gap-2 px-2.5 py-1 md:px-4 md:py-1.5">
         <Link to={backTo} state={location.state} onClick={back} aria-label={t('All jobs')} title={t('All jobs')}
-          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-control px-1.5 text-sm pointer-coarse:h-11 pointer-coarse:min-w-11 text-muted hover:bg-surface-hover hover:text-text lg:hidden">
+          className="-ml-1 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-control px-1.5 text-sm pointer-coarse:h-11 pointer-coarse:min-w-11 text-muted press-row hover:text-text lg:hidden">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /><span className="max-sm:hidden">{t('All jobs')}</span>
         </Link>
         {!stacked && about}

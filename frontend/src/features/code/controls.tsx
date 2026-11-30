@@ -66,7 +66,7 @@ export function FromChat({ job }: { job: CodeJob }) {
   if (!job.conversation_id) return null
   return (
     <Link to={chatLink(job.conversation_id)}
-      className="inline-flex min-w-0 max-w-full items-center gap-1.5 self-start rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-surface-hover hover:text-text">
+      className="press inline-flex min-w-0 max-w-full items-center gap-1.5 self-start rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-surface-hover hover:text-text">
       <MessageSquare aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span className="min-w-0 truncate">{t('From chat: {title}', { title: job.conversation_title || t('Untitled') })}</span>
     </Link>
@@ -255,7 +255,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
           {running && job.device.cancel && (
             <button type="button" onClick={() => submit(true)} disabled={blank || pending || images.uploading}
               aria-label={t('Send now')} title={t('Send now: stop Claude Code’s current step and send this at once')}
-              className="mb-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-10">
+              className="press mb-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-10">
               <Zap aria-hidden="true" className="h-3.5 w-3.5" /><span className="max-sm:hidden">{t('Send now')}</span>
             </button>
           )}

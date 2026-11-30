@@ -74,7 +74,7 @@ export function GradientPicker({ background, accent, onChange }: PickerProps) {
                 className="group flex w-14 flex-col items-center gap-1.5 rounded-control focus-visible:outline-none">
                 <span
                   className={cn(
-                    'relative flex h-10 w-14 items-center justify-center rounded-[10px] shadow-soft transition-[transform,box-shadow] duration-150',
+                    'relative flex h-10 w-14 items-center justify-center rounded-[10px] shadow-soft transition-[transform,box-shadow] duration-(--motion-fast)',
                     'group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card',
                     chosen
                       ? 'ring-2 ring-accent ring-offset-2 ring-offset-card'
@@ -135,7 +135,7 @@ export function CustomGradientEditor({ value, onChange, background, accent }: {
               <ColorField label={t('Color {n}', { n: i + 1 })} value={c} onChange={(hex) => setStop(i, hex)} />
               {value.colors.length > MIN_STOPS && (
                 <button type="button" aria-label={t('Remove color {n}', { n: i + 1 })} onClick={() => removeStop(i)}
-                  className="flex h-8 w-7 items-center justify-center rounded-md text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+                  className="flex h-8 w-7 items-center justify-center rounded-md text-subtle press-row hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}

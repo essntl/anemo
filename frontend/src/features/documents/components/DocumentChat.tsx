@@ -65,7 +65,7 @@ export function DocumentChat({ documentId, title, path, projectId, save }: {
           <div className="flex flex-col gap-1.5">
             {STARTERS.map(([label, message]) => (
               <button key={label} type="button" onClick={() => ask(t(message))}
-                className="flex min-h-9 items-center rounded-control border border-border bg-surface px-3 py-1.5 text-left text-sm font-medium hover:bg-surface-hover pointer-coarse:min-h-11">
+                className="flex min-h-9 items-center rounded-control border border-border bg-surface px-3 py-1.5 text-left text-sm font-medium press-row pointer-coarse:min-h-11">
                 {t(label)}
               </button>
             ))}

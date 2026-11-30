@@ -6,6 +6,7 @@ import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
 import { confirmDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { MotionList, MotionLi } from '@/components/ui/MotionList'
 import { Markdown } from '@/components/ui/Markdown'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
@@ -60,7 +61,7 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
   }
 
   return (
-    <li data-note tabIndex={first ? 0 : -1} onKeyDown={onKeyDown} aria-label={note.title}
+    <MotionLi data-note tabIndex={first ? 0 : -1} onKeyDown={onKeyDown} aria-label={note.title}
       className={cn('group relative flex gap-3 border-b border-border px-4 py-3 last:border-b-0 focus-visible:bg-surface-hover focus-visible:outline-none',
         unread && 'bg-accent-soft/35')}>
       {unread && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" />}
@@ -82,25 +83,25 @@ function NotificationRow({ note, first }: { note: Notification; first: boolean }
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
           {note.link && (
-            <button type="button" onClick={open} className="relative touch-target rounded-control px-1.5 py-0.5 font-medium text-accent hover:bg-surface-hover">{t('Open')}</button>
+            <button type="button" onClick={open} className="relative touch-target rounded-control px-1.5 py-0.5 font-medium text-accent press-row">{t('Open')}</button>
           )}
           {unread && (
-            <button type="button" onClick={() => markRead.mutate([note.id])} className="relative inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-muted touch-target hover:bg-surface-hover hover:text-text">
+            <button type="button" onClick={() => markRead.mutate([note.id])} className="relative inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-muted touch-target press-row hover:text-text">
               <Check aria-hidden className="h-3.5 w-3.5" />{t('Mark as read')}
             </button>
           )}
           {long && (
-            <button type="button" className="rounded-control px-1.5 py-0.5 text-muted hover:bg-surface-hover hover:text-text" onClick={() => setExpanded(!expanded)}>
+            <button type="button" className="rounded-control px-1.5 py-0.5 text-muted press-row hover:text-text" onClick={() => setExpanded(!expanded)}>
               {expanded ? t('Show less') : t('Show all')}
             </button>
           )}
         </div>
       </div>
       <button type="button" aria-label={t('Delete notification')} title={t('Delete notification')} onClick={() => remove.mutate(note.id, { onError: fail })}
-        className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+        className="press -mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
         <X className="h-4 w-4" />
       </button>
-    </li>
+    </MotionLi>
   )
 }
 
@@ -205,8 +206,10 @@ export function NotificationList({ unread }: { unread: number }) {
               {t(DAY_LABELS[day])}
               <span className="rounded-full bg-surface-hover px-1.5 text-xs leading-4 tracking-normal tabular-nums">{notes.length}</span>
             </h3>
-            <ul aria-label={t(DAY_LABELS[day])}>
-              {notes.map((note) => <NotificationRow key={note.id} note={note} first={note.id === shown[0].id} />)}
+            <ul aria-label={t(DAY_LABELS[day])} className="relative">
+              <MotionList>
+                {notes.map((note) => <NotificationRow key={note.id} note={note} first={note.id === shown[0].id} />)}
+              </MotionList>
             </ul>
           </div>
         ))}

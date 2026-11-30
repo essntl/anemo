@@ -146,7 +146,7 @@ function FileDiff({ file }: { file: PluginDiffFile }) {
   return (
     <li className="py-1">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 rounded-control px-1 py-1 text-left hover:bg-surface-hover">
+        className="flex w-full items-center gap-2 rounded-control px-1 py-1 text-left press-row">
         <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted transition-transform motion-reduce:transition-none', !open && '-rotate-90')} />
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>
         <Badge tone={FILE_STATUS[file.status].tone}>{t(FILE_STATUS[file.status].label)}</Badge>

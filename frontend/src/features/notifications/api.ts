@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { withReauth } from '@/features/auth/reauthStore'
 import { msg } from '@/lib/i18n'
@@ -26,6 +26,8 @@ const PAGE = 30
 export function useNotifications(unreadOnly: boolean) {
   return useInfiniteQuery({
     queryKey: [...notificationsKey, 'list', unreadOnly],
+    // The last list stays while another one loads: no blank frame (spec 30 §3).
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) =>
       unwrap(

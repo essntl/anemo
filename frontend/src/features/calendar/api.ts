@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import type { Scope } from '@/app/projectStore'
 
@@ -22,18 +22,25 @@ export function useOccurrencesIn(range: { start: string; end: string } | null, s
   return { ...query, data }
 }
 
-export function useOccurrences(range: { start: string; end: string } | null, projectId: string | null = null) {
-  return useQuery({
+/** The query of the occurrences in a range: the page's, and what a view switch loads ahead (viewMotion.ts). */
+export function occurrencesQuery(range: { start: string; end: string } | null, projectId: string | null = null) {
+  return queryOptions({
     queryKey: [...calendarKey, 'range', range?.start, range?.end, projectId],
     enabled: range !== null,
-    // Keep showing the previous range while the next one loads (no flicker when paging).
-    placeholderData: (previous) => previous,
     queryFn: async () =>
       unwrap(
         await api.GET('/api/calendar/events', {
           params: { query: { start: range!.start, end: range!.end, ...(projectId ? { project_id: projectId } : {}) } },
         }),
       ),
+  })
+}
+
+export function useOccurrences(range: { start: string; end: string } | null, projectId: string | null = null) {
+  return useQuery({
+    ...occurrencesQuery(range, projectId),
+    // Keep showing the previous range while the next one loads (no flicker when paging).
+    placeholderData: (previous) => previous,
   })
 }
 

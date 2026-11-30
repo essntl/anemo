@@ -32,7 +32,7 @@ export function PluginCard({ plugin, hero, mode, onOpen }: { plugin: PluginOut; 
       aria-labelledby={`plugin-${plugin.id}-name`}
       className={cn(
         'glass group relative flex min-w-0 flex-col gap-2.5 rounded-card border border-border bg-card px-(--card-x) py-(--card-y) shadow-soft',
-        'transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-float motion-reduce:transition-none',
+        'transition-[border-color,box-shadow] duration-(--motion-fast) hover:border-border-strong hover:shadow-float motion-reduce:transition-none',
         // Keeps a change inside one card from making the browser lay out the whole grid.
         '[contain:layout]',
       )}

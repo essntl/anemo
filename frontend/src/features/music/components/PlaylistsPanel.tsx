@@ -67,7 +67,7 @@ function PlaylistTrack({ pl, track, index }: { pl: Playlist; track: LibraryTrack
       initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}
       transition={spring.smooth} whileDrag={{ scale: 1.02, boxShadow: 'var(--shadow-float)', zIndex: 10 }}
       className="relative list-none rounded-control bg-card">
-      <div className="group flex items-center gap-2.5 rounded-control px-1.5 py-1.5 hover:bg-surface-hover">
+      <div className="group flex items-center gap-2.5 rounded-control px-1.5 py-1.5 press-row">
         <span onPointerDown={(e) => controls.start(e)} aria-hidden title={t('Drag to reorder')}
           className="flex h-9 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100">
           <GripVertical className="h-4 w-4" />
@@ -187,7 +187,7 @@ export function PlaylistsPanel() {
       ) : (
         <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {(playlists.data ?? []).map((pl) => (
-            <li key={pl.id} className="group flex items-center gap-3 rounded-card p-2 hover:bg-surface-hover">
+            <li key={pl.id} className="group flex items-center gap-3 rounded-card p-2 press-row">
               <button type="button" onClick={() => setOpenId(pl.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <Mosaic tracks={pl.tracks} className="h-14 w-14" />
                 <span className="min-w-0">

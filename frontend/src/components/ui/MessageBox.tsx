@@ -33,7 +33,7 @@ export function SendButton({ label, icon, quiet, className, type = 'button', ...
       aria-label={label}
       className={cn(
         ROUND, 'transition-all disabled:cursor-not-allowed disabled:opacity-40',
-        quiet ? 'bg-surface-2 text-text hover:bg-surface-hover' : 'bg-accent text-accent-contrast hover:bg-accent-hover',
+        quiet ? 'bg-surface-2 text-text press-row' : 'bg-accent text-accent-contrast hover:bg-accent-hover',
         className,
       )}
       {...rest}

@@ -27,7 +27,7 @@ function Stepper({ value, onChange, min, max, label, unit }: {
     if (Number.isFinite(n) && raw.trim() !== '') onChange(Math.min(max, Math.max(min, n)))
     setDraft(null)
   }
-  const step = 'flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
+  const step = 'press flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target'
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-control bg-surface-2 p-0.5">
       <button type="button" className={step} aria-label={t('Less: {label}', { label })} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
@@ -75,7 +75,7 @@ export function TimerSettingsForm() {
           <button key={p.name} type="button" aria-pressed={preset === p.name}
             onClick={() => set({ focus_minutes: p.focus, short_break_minutes: p.short, long_break_minutes: p.long })}
             className={cn('rounded-control border px-2.5 py-1.5 text-left transition-colors',
-              preset === p.name ? 'border-accent bg-accent-soft' : 'border-border bg-surface-2 hover:bg-surface-hover')}>
+              preset === p.name ? 'border-accent bg-accent-soft' : 'border-border bg-surface-2 press-row')}>
             <div className={cn('text-sm font-semibold', preset === p.name && 'text-accent')}>{t(p.name)}</div>
             <div className="text-xs text-muted tabular-nums">{p.focus} / {p.short} / {p.long}</div>
           </button>

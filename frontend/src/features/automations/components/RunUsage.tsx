@@ -51,7 +51,7 @@ export function UsageTotals({ automationId }: { automationId: string }) {
       <div role="group" aria-label={t('Period')} className="flex gap-0.5">
         {PERIODS.map((d) => (
           <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}
-            className={cn('rounded-control px-1.5 py-0.5', days === d ? 'bg-surface-2 text-text' : 'hover:bg-surface-hover')}>
+            className={cn('rounded-control px-1.5 py-0.5', days === d ? 'bg-surface-2 text-text' : 'press-row')}>
             {plural(d, 'Last {n} day', 'Last {n} days')}
           </button>
         ))}

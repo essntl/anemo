@@ -87,7 +87,7 @@ export function Reveal({ open, children }: { open: boolean; children: ReactNode 
       // The negative margin is out here, not inside the clipping box, so the divider
       // reaches both edges of the card.
       className={cn(
-        '-mx-(--card-x) grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+        '-mx-(--card-x) grid transition-[grid-template-rows,opacity] duration-(--motion-base) ease-out motion-reduce:transition-none',
         open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
       )}
     >

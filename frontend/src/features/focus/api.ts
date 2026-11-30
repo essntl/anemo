@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { t } from '@/lib/i18n'
 import { useOutbox } from './outbox'
@@ -16,6 +16,8 @@ export function useFocusSessions(range: { start: Date; end: Date; projectId?: st
   const end = range.end.toISOString()
   return useQuery({
     queryKey: [...focusKey, 'sessions', start, end, range.projectId ?? null],
+    // The last list stays while another one loads: no blank frame (spec 30 §3).
+    placeholderData: keepPreviousData,
     // The server narrows to a project; the sessions of none are picked out here.
     select: range.noProject && !range.projectId ? unfiled : undefined,
     queryFn: async () =>

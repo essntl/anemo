@@ -40,11 +40,11 @@ export function TaskAttachments({ taskId, projectId }: { taskId: string | null; 
         {taskId && (
           <>
             <button type="button" aria-label={t('Upload files')} title={t('Upload files')} onClick={() => input.current?.click()}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+              className="press flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <Upload className="h-4 w-4" />
             </button>
             <button type="button" aria-label={t('Attach a file from Files')} title={t('Attach a file from Files')} onClick={() => setPicking(true)}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+              className="press flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
               <Plus className="h-4 w-4" />
             </button>
             <input ref={input} type="file" multiple hidden data-testid="task-upload"
@@ -84,12 +84,12 @@ export function TaskAttachments({ taskId, projectId }: { taskId: string | null; 
                 </a>
                 <Link to={`/files?path=${encodeURIComponent(parentOf(f.path) || '.')}&file=${encodeURIComponent(f.path)}`}
                   aria-label={t('Show {name} in Files', { name: f.name })} title={t('Show in Files')}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+                  className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                   <FolderOpen className="h-3.5 w-3.5" />
                 </Link>
                 <button type="button" aria-label={t('Remove {name} from the task', { name: f.name })} title={t('Remove from the task (the file stays)')}
                   onClick={() => detach.mutate(f.path)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
+                  className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </li>

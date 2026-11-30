@@ -42,7 +42,7 @@ export function AddImagesButton({ onFiles, count, disabled, className }: {
     <>
       <button type="button" aria-label={t('Add images')} title={label} disabled={disabled || full}
         onClick={() => input.current?.click()}
-        className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', className)}>
+        className={cn('press flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target', className)}>
         <ImagePlus className="h-4.5 w-4.5" />
       </button>
       <input ref={input} type="file" accept={IMAGE_ACCEPT} multiple hidden data-testid="code-image-input"

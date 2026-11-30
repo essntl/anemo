@@ -23,7 +23,7 @@ function QueueItem({ track, index, count, current, playing, playlistActions }: {
       transition={spring.smooth} whileDrag={{ scale: 1.02, boxShadow: 'var(--shadow-float)', zIndex: 10 }}
       className="relative list-none rounded-control bg-card" data-testid="queue-item">
       <div onDoubleClick={() => player.playIndex(index)}
-        className={cn('group flex items-center gap-2.5 rounded-control px-1.5 py-1.5 transition-colors', current ? 'bg-accent-soft' : 'hover:bg-surface-hover')}>
+        className={cn('group flex items-center gap-2.5 rounded-control px-1.5 py-1.5 transition-colors', current ? 'bg-accent-soft' : 'press-row')}>
         <span onPointerDown={(e) => controls.start(e)} aria-hidden title={t('Drag to reorder')}
           className="flex h-10 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-subtle opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing pointer-coarse:opacity-100">
           <GripVertical className="h-4 w-4" />

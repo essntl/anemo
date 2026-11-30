@@ -35,7 +35,7 @@ export function Ring({
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (1 - p)}
-        className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
+        className="transition-[stroke-dashoffset,stroke] duration-(--motion-slow) ease-linear motion-reduce:transition-none"
       />
     </svg>
   )

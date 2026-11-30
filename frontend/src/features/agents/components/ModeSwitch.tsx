@@ -99,7 +99,7 @@ export function PermissionChip({ profileId = null }: { profileId?: string | null
     <Popover.Root>
       <Popover.Trigger asChild>
         <button type="button" aria-label={t('Permissions')}
-          className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:min-w-10">
+          className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs text-muted press-row hover:text-text pointer-coarse:h-10 pointer-coarse:min-w-10">
           <ShieldCheck className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{t('Permissions')}</span>
         </button>
       </Popover.Trigger>
@@ -158,7 +158,7 @@ export function PermissionOverview({ profileId = null, heading = true }: { profi
                 onMouseEnter={() => setFocused(i.capability)} onFocus={() => setFocused(i.capability)}
                 onClick={() => setFocused(i.capability)}
                 className={cn('relative flex h-full w-full items-center gap-2 rounded-lg border py-1.5 pl-2 pr-3.5 text-left transition-colors',
-                  focused === i.capability ? 'border-border-strong bg-surface-hover' : 'border-border hover:bg-surface-hover')}>
+                  focused === i.capability ? 'border-border-strong bg-surface-hover' : 'border-border press-row')}>
                 <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md', g.tint, g.tone)}>
                   <Icon className="h-3.5 w-3.5" />
                 </span>

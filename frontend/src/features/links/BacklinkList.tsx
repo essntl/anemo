@@ -17,14 +17,14 @@ export function BacklinkList({ title, links, empty }: { title: string; links: Ba
         <ul className="flex flex-col">
           {links.documents.map((d) => (
             <li key={d.id}>
-              <Link to={`/documents/${d.id}`} className="flex items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-surface-hover">
+              <Link to={`/documents/${d.id}`} className="flex items-center gap-2 rounded-control px-1.5 py-1 text-sm press-row">
                 <FileText className="h-3.5 w-3.5 shrink-0 text-accent" /> <span className="truncate">{d.title}</span>
               </Link>
             </li>
           ))}
           {links.tasks.map((t) => (
             <li key={t.id}>
-              <Link to={`/tasks?task=${t.id}`} className="flex items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-surface-hover">
+              <Link to={`/tasks?task=${t.id}`} className="flex items-center gap-2 rounded-control px-1.5 py-1 text-sm press-row">
                 <SquareCheckBig className="h-3.5 w-3.5 shrink-0 text-accent" />
                 <span className={t.status === 'done' ? 'truncate text-muted line-through' : 'truncate'}>{t.title}</span>
               </Link>

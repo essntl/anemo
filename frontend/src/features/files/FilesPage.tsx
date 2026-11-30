@@ -30,6 +30,7 @@ import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
 import { chooseDialog, confirmDialog, promptDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { MotionItem, MotionList } from '@/components/ui/MotionList'
 import { toast } from '@/components/ui/toast'
 import { useProjects } from '@/features/tasks/api'
 import { BacklinkList } from '@/features/links/BacklinkList'
@@ -63,14 +64,14 @@ function Breadcrumbs({ path, onOpen }: { path: string; onOpen: (path: string) =>
   const parts = path ? path.split('/') : []
   return (
     <div className="flex min-w-0 items-center gap-1 text-sm">
-      <button type="button" onClick={() => onOpen('')} className="flex shrink-0 items-center gap-1.5 rounded px-1.5 py-1 font-medium hover:bg-surface-hover">
+      <button type="button" onClick={() => onOpen('')} className="flex shrink-0 items-center gap-1.5 rounded px-1.5 py-1 font-medium press-row">
         <HardDrive className="h-4 w-4 text-muted" /> {t('Workspace')}
       </button>
       {parts.map((part, i) => (
         <span key={i} className="flex min-w-0 items-center gap-1">
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-subtle" />
           <button type="button" onClick={() => onOpen(parts.slice(0, i + 1).join('/'))}
-            className="truncate rounded px-1.5 py-1 hover:bg-surface-hover">
+            className="truncate rounded px-1.5 py-1 press-row">
             {part}
           </button>
         </span>
@@ -156,10 +157,10 @@ function Row({ entry, selected, onOpen, showPath, onShowFolder }: {
   const icon = 'rounded p-1.5 text-muted hover:bg-surface-2 hover:text-text'
 
   return (
-    <div
+    <MotionItem
       onDoubleClick={onOpen}
       className={cn('group flex items-center gap-3 border-b border-border px-4 py-2 text-sm last:border-0 max-md:py-1 max-md:pr-1 max-md:text-lg',
-        selected ? 'bg-accent-soft' : 'hover:bg-surface-hover', isCut && 'opacity-50')}
+        selected ? 'bg-accent-soft' : 'press-row', isCut && 'opacity-50')}
     >
       {entry.is_dir ? <Folder className="h-4 w-4 shrink-0 fill-accent/20 text-accent" /> : <File className="h-4 w-4 shrink-0 text-muted" />}
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 truncate py-1.5 text-left">
@@ -196,7 +197,7 @@ function Row({ entry, selected, onOpen, showPath, onShowFolder }: {
           { label: t('Move to trash'), icon: <Trash2 />, onSelect: () => void remove(), danger: true },
         ]}
       />
-    </div>
+    </MotionItem>
   )
 }
 
@@ -382,6 +383,11 @@ export function FilesPage() {
   const shown = insideProject ? listed : listed.filter((e) => !projectFolders.some((f) => under(e.path, f)))
   // scratch/ (agents' throwaway files) goes last, out of the way.
   const entries = [...shown.filter((e) => e.path !== SCRATCH_DIR), ...shown.filter((e) => e.path === SCRATCH_DIR)]
+  // What the rows show: the folder (or the search) once its list has arrived. Another one is
+  // a cross-fade of the whole list (.swap-in); within one, a row arriving or going animates.
+  const [listKey, setListKey] = useState(path)
+  const nextKey = searching ? 'search' : path
+  if (listKey !== nextKey && (searching || !folder.isPlaceholderData)) setListKey(nextKey)
   const selectedEntry = openFile ? entries.find((e) => e.path === openFile) ?? {
     name: openFile.split('/').pop() ?? openFile, path: openFile, is_dir: false, size: 0, modified: '', mime: null,
   } : null
@@ -433,14 +439,18 @@ export function FilesPage() {
         >
           {!searching && path && (
             <button type="button" onClick={() => go({ path: parentOf(path), file: null })}
-              className="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-sm text-muted hover:bg-surface-hover max-md:py-3.5 max-md:text-lg">
+              className="flex w-full items-center gap-3 border-b border-border px-4 py-2 text-left text-sm text-muted press-row max-md:py-3.5 max-md:text-lg">
               <Folder className="h-4 w-4" /> ..
             </button>
           )}
-          {entries.map((e) => (
-            <Row key={e.path} entry={e} selected={e.path === openFile} onOpen={() => open(e)} showPath={searching}
-              onShowFolder={(p) => { setQuery(''); go({ path: p, file: null }) }} />
-          ))}
+          <div key={listKey} className="swap-in relative">
+            <MotionList>
+              {entries.map((e) => (
+                <Row key={e.path} entry={e} selected={e.path === openFile} onOpen={() => open(e)} showPath={searching}
+                  onShowFolder={(p) => { setQuery(''); go({ path: p, file: null }) }} />
+              ))}
+            </MotionList>
+          </div>
           {!folder.isPending && entries.length === 0 && (
             <EmptyState
               icon={<Folder className="h-5 w-5" />}

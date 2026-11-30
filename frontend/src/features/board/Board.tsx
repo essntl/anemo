@@ -212,7 +212,7 @@ export function Board<T>({ label, columns, itemId, itemLabel, renderCard, onOpen
                 <span>{column.label} <span className="font-normal text-subtle tabular-nums">{column.items.length}</span></span>
                 {column.add && (
                   <button type="button" aria-label={column.add.label} title={column.add.label} onClick={column.add.onAdd}
-                    className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
+                    className="press flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-hover hover:text-text pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target">
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 )}

@@ -6,8 +6,8 @@ type Size = 'sm' | 'md' | 'icon'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-accent text-accent-contrast hover:bg-accent-hover shadow-soft',
-  secondary: 'bg-surface-2 text-text hover:bg-surface-hover',
-  ghost: 'text-muted hover:bg-surface-hover hover:text-text',
+  secondary: 'bg-surface-2 text-text press-row',
+  ghost: 'text-muted press-row hover:text-text',
   danger: 'bg-error text-white hover:opacity-90',
 }
 
@@ -42,7 +42,7 @@ export function Button({
       disabled={disabled || loading}
       className={cn(
         // relative + touch-target: at least 44px to tap on a touch screen, whatever the size.
-        'relative inline-flex items-center rounded-control font-medium transition-colors touch-target',
+        'press relative inline-flex items-center rounded-control font-medium touch-target',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         sizes[size],

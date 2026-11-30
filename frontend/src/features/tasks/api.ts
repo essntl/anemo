@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { msg } from '@/lib/i18n'
 
@@ -33,13 +33,19 @@ export function useTasks() {
 }
 
 /** Tasks due in a range of days (for the calendar). */
-export function useTasksDue(from: string | null, to: string | null) {
-  return useQuery({
+/** The query of the tasks due between two days (the calendar's, also loaded ahead of a view switch). */
+export function tasksDueQuery(from: string | null, to: string | null) {
+  return queryOptions({
     queryKey: [...tasksKey, 'due', from, to],
     enabled: Boolean(from && to),
     queryFn: async () =>
       unwrap(await api.GET('/api/tasks', { params: { query: { status: 'all', due_from: from!, due_to: to! } } })),
   })
+}
+
+export function useTasksDue(from: string | null, to: string | null) {
+  // The last days' tasks stay while the next ones load: no blank frame (spec 30 §3).
+  return useQuery({ ...tasksDueQuery(from, to), placeholderData: keepPreviousData })
 }
 
 export function useProjects() {
