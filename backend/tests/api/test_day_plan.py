@@ -173,6 +173,8 @@ async def test_planning_schedules_the_tasks_and_writes_the_day_document(authed):
         ("Call the bank", "10:00", "11:00"),
         ("Water the plants", None, None),
     ]
+    # Each item carries its task's reminder (the Island shows "Next" from then on).
+    assert [i["remind_minutes"] for i in plan["items"]] == [5, 5, None]
     report = await get_task(authed, a["id"])
     assert (report["due_date"], report["due_time"], report["remind_minutes"]) == (
         day,

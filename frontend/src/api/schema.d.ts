@@ -11439,6 +11439,8 @@ export interface components {
             focus_minutes: number;
             /** Created For Plan */
             created_for_plan: boolean;
+            /** Remind Minutes */
+            remind_minutes?: number | null;
         };
         /** PlanStepIn */
         PlanStepIn: {

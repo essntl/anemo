@@ -41,7 +41,9 @@ describe('PageHeader', () => {
     )
     const start = screen.getByTestId('start')
     const end = screen.getByTestId('end')
-    expect(within(start).getByRole('heading', { level: 1, name: 'Tasks' })).toHaveClass('line-clamp-2', 'break-words')
+    // Two lines at most, and a word is never broken in the middle ("Task / s" beside the
+    // Island): it is cut instead, which the Island measures and makes room for.
+    expect(within(start).getByRole('heading', { level: 1, name: 'Tasks' })).toHaveClass('line-clamp-2', 'wrap-normal')
     expect(within(start).getByText('13 open')).toHaveClass('text-muted')
     expect(within(end).getByRole('button', { name: 'New task' })).toBeInTheDocument()
     // Everything else is one ⋯ button, after the primary one.

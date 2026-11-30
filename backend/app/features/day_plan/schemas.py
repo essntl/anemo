@@ -44,6 +44,8 @@ class PlanItemOut(BaseModel):
     project_id: uuid.UUID | None
     focus_minutes: int
     created_for_plan: bool
+    # The task's reminder (minutes before its start); None: none of its own.
+    remind_minutes: int | None = None
 
 
 PlanState = Literal["none", "planning", "planned", "failed"]

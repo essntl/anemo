@@ -196,6 +196,7 @@ async def plan_out(db: AsyncSession, day: date | None = None) -> DayPlanOut:
             project_id=e.task.project_id,
             focus_minutes=focus.get(e.task.id, 0),
             created_for_plan=e.item.created_for_plan,
+            remind_minutes=e.task.remind_minutes,
         )
         for e in found
     ]
