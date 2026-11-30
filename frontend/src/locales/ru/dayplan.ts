@@ -102,6 +102,7 @@ const messages: Messages = {
   "{days}: at {time}": "{days}: в {time}",
   "{days}: skipped": "{days}: пропущено",
   "Remove “{change}”": "Убрать «{change}»",
+  "Limits of “{name}”": "Ограничения «{name}»",
 }
 
 export default messages

@@ -98,7 +98,7 @@ function AutomationCard({ automation, onEdit, highlight }: { automation: Automat
           )}
         </div>
         {builtin ? (
-          <Button size="icon" variant="ghost" aria-label={t('Edit “{name}”', { name: automation.name })} title={t('Limits')} onClick={onEdit}>
+          <Button size="icon" variant="ghost" aria-label={t('Limits of “{name}”', { name: automation.name })} title={t('Limits')} onClick={onEdit}>
             <Pencil className="h-4 w-4" />
           </Button>
         ) : (
