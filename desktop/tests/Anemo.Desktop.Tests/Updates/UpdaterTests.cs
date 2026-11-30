@@ -35,6 +35,24 @@ public sealed class UpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task Between_checks_it_sleeps_until_the_next_one_not_every_five_seconds()
+    {
+        Release("desktop-v1.8.0");
+        var updater = Create();
+        // A minute to the first check.
+        Assert.Equal(TimeSpan.FromMinutes(1), updater.NextWait());
+
+        _time.Now += TimeSpan.FromMinutes(1);
+        await updater.TickAsync(default);
+        // Six hours to the next: sleeps the longest it may (10 minutes), not 5 s.
+        Assert.Equal(TimeSpan.FromMinutes(10), updater.NextWait());
+
+        _time.Now += TimeSpan.FromHours(6) - TimeSpan.FromSeconds(1);
+        // Almost due: never less than the tick.
+        Assert.Equal(TimeSpan.FromSeconds(5), updater.NextWait());
+    }
+
+    [Fact]
     public async Task The_first_check_comes_a_minute_after_start_then_every_six_hours()
     {
         Release("desktop-v1.8.0");
