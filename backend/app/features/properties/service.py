@@ -82,6 +82,9 @@ BUILTINS: tuple[Builtin, ...] = (
             ("reference", "Reference"),
             ("ledger", "Ledger"),
             ("daily", "Daily"),
+            # Written by Day plan & review (docs/specs/31-day-plan.md).
+            ("day-plan", "Day plan"),
+            ("week-review", "Week review"),
         ),
     ),
     Builtin(

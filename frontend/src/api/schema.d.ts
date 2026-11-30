@@ -698,6 +698,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/day_plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Day Plan Settings */
+        put: operations["put_day_plan_settings_api_settings_day_plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audit": {
         parameters: {
             query?: never;
@@ -2938,6 +2955,128 @@ export interface paths {
         get: operations["get_daily_note_api_daily_notes__day__get"];
         /** Save Daily Note */
         put: operations["save_daily_note_api_daily_notes__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Today
+         * @description Today's plan, as the Home widget shows it (state "none" before it is planned).
+         */
+        get: operations["get_today_api_day_plan_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Form
+         * @description What the "Plan your day" form offers: today's events (and their busy hours) and
+         *     the open tasks, those left from yesterday and the overdue ones first.
+         */
+        get: operations["get_form_api_day_plan_form_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Today
+         * @description Send the form: the planning run starts and applies the plan when it's done.
+         */
+        post: operations["plan_today_api_day_plan_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replan Today
+         * @description "What changed?": a run updates the rest of today's plan.
+         */
+        post: operations["replan_today_api_day_plan_replan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Note
+         * @description Add the user's note about today to the day document's Note section.
+         */
+        post: operations["add_note_api_day_plan_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description The "Days" view: each day of the month with planned vs. done and focus minutes,
+         *     the weeks with their summaries, and the planning streaks.
+         */
+        get: operations["get_history_api_day_plan_history_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -6212,6 +6351,7 @@ export interface components {
             plugins: components["schemas"]["PluginSettings"];
             island: components["schemas"]["IslandSettings"];
             devices: components["schemas"]["DeviceSettings"];
+            day_plan: components["schemas"]["DayPlanSettings"];
         };
         /** AppearanceAssetOut */
         AppearanceAssetOut: {
@@ -8102,6 +8242,80 @@ export interface components {
             path: string;
             document: components["schemas"]["DocumentContent"] | null;
         };
+        /** DayPlanOut */
+        DayPlanOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Day On */
+            day_on: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "planning" | "planned" | "failed";
+            /** Busy */
+            busy: ("plan" | "replan" | "log") | null;
+            /** Error */
+            error: string | null;
+            input: components["schemas"]["PlanIn-Output"] | null;
+            /** Items */
+            items: components["schemas"]["PlanItemOut"][];
+            /** Document Id */
+            document_id: string | null;
+            /** Midpoint */
+            midpoint: string | null;
+            /** Checkin Sent At */
+            checkin_sent_at: string | null;
+            /** Log At */
+            log_at: string | null;
+            /** Note At */
+            note_at: string | null;
+            /** Leftovers */
+            leftovers: number;
+        };
+        /**
+         * DayPlanSettings
+         * @description Settings > Day plan (docs/specs/31-day-plan.md §1). The whole feature is off on a
+         *     new install; switching it on gives the defaults below.
+         */
+        DayPlanSettings: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Days */
+            days?: components["schemas"]["PlanningDay"][];
+            /**
+             * Log Time
+             * @default 22:00
+             */
+            log_time: string;
+            /**
+             * Weekly
+             * @default true
+             */
+            weekly: boolean;
+            /**
+             * Weekly Time
+             * @default 20:00
+             */
+            weekly_time: string;
+            /**
+             * Remind Minutes
+             * @default 5
+             */
+            remind_minutes: number;
+            /** Model Id */
+            model_id?: string | null;
+            /** Instructions Document Id */
+            instructions_document_id?: string | null;
+        };
         /** DayValue */
         DayValue: {
             /**
@@ -8129,7 +8343,7 @@ export interface components {
             folder?: string | null;
             /** Reason */
             reason?: string | null;
-            plan?: components["schemas"]["PlanIn"] | null;
+            plan?: components["schemas"]["app__features__runs__router__PlanIn"] | null;
             /** Answer */
             answer?: string | null;
         };
@@ -9171,6 +9385,53 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** FormEventOut */
+        FormEventOut: {
+            /** Title */
+            title: string;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /** All Day */
+            all_day: boolean;
+        };
+        /** FormOut */
+        FormOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Events */
+            events: components["schemas"]["FormEventOut"][];
+            /** Hours */
+            hours: components["schemas"]["HoursIn"][];
+            /** Tasks */
+            tasks: components["schemas"]["FormTaskOut"][];
+        };
+        /** FormTaskOut */
+        FormTaskOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Due Time */
+            due_time: string | null;
+            /** Priority */
+            priority: number;
+            /** Overdue */
+            overdue: boolean;
+            /** Leftover */
+            leftover: boolean;
+        };
         /** FrameFileOut */
         FrameFileOut: {
             /** Path */
@@ -9438,6 +9699,57 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoryDayOut */
+        HistoryDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** On */
+            on: boolean;
+            /** Planned */
+            planned: number;
+            /** Done */
+            done: number;
+            /** Focus Minutes */
+            focus_minutes: number;
+            /** Document Id */
+            document_id: string | null;
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /** Month */
+            month: string;
+            /** Days */
+            days: components["schemas"]["HistoryDayOut"][];
+            /** Weeks */
+            weeks: components["schemas"]["HistoryWeekOut"][];
+            /** Current Streak */
+            current_streak: number;
+            /** Longest Streak */
+            longest_streak: number;
+        };
+        /** HistoryWeekOut */
+        HistoryWeekOut: {
+            /** Week */
+            week: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Days Planned */
+            days_planned: number;
+            /** Planned */
+            planned: number;
+            /** Done */
+            done: number;
+            /** Focus Minutes */
+            focus_minutes: number;
+            /** Review Document Id */
+            review_document_id: string | null;
+        };
         /**
          * HomeSettings
          * @description The Home page layouts: one for wider screens, one for phones (one column).
@@ -9458,6 +9770,21 @@ export interface components {
              * @default true
              */
             accepted: boolean;
+        };
+        /**
+         * HoursIn
+         * @description A stretch of the day: busy (taken) or free (for the plan's tasks).
+         */
+        HoursIn: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /**
+             * Busy
+             * @default false
+             */
+            busy: boolean;
         };
         /** HubSection */
         HubSection: {
@@ -10526,6 +10853,11 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** NoteIn */
+        NoteIn: {
+            /** Text */
+            text: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -10982,10 +11314,46 @@ export interface components {
             /** Document Ids */
             document_ids: string[];
         };
-        /** PlanIn */
-        PlanIn: {
-            /** Steps */
-            steps: components["schemas"]["PlanStepIn"][];
+        /**
+         * PlanIn
+         * @description The "Plan your day" form (spec 31 §2b).
+         */
+        "PlanIn-Output": {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Priorities */
+            priorities?: string[];
+            /** Hours */
+            hours?: components["schemas"]["HoursIn"][];
+            /** Task Ids */
+            task_ids?: string[];
+        };
+        /** PlanItemOut */
+        PlanItemOut: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Done */
+            done: boolean;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Focus Minutes */
+            focus_minutes: number;
+            /** Created For Plan */
+            created_for_plan: boolean;
         };
         /** PlanStepIn */
         PlanStepIn: {
@@ -10997,6 +11365,19 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "in_progress" | "done" | "skipped";
+        };
+        /**
+         * PlanningDay
+         * @description One weekday of Day plan: whether the morning "Plan your day" goes, and when.
+         */
+        PlanningDay: {
+            /** On */
+            on: boolean;
+            /**
+             * Time
+             * @default 08:00
+             */
+            time: string;
         };
         /** PlayerAnswer */
         PlayerAnswer: {
@@ -11976,6 +12357,11 @@ export interface components {
         ReorderPlaylistsIn: {
             /** Ordered Ids */
             ordered_ids: string[];
+        };
+        /** ReplanIn */
+        ReplanIn: {
+            /** Text */
+            text: string;
         };
         /** ResearchOrderIn */
         ResearchOrderIn: {
@@ -15062,6 +15448,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * PlanIn
+         * @description The "Plan your day" form (spec 31 §2b).
+         */
+        app__features__day_plan__schemas__PlanIn: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Priorities */
+            priorities?: string[];
+            /** Hours */
+            hours?: components["schemas"]["HoursIn"][];
+            /** Task Ids */
+            task_ids?: string[];
+        };
         /** MoveIn */
         app__features__documents__router__MoveIn: {
             /** Name */
@@ -15126,6 +15529,11 @@ export interface components {
         app__features__properties__schemas__ReindexOut: {
             /** Documents */
             documents: number;
+        };
+        /** PlanIn */
+        app__features__runs__router__PlanIn: {
+            /** Steps */
+            steps: components["schemas"]["PlanStepIn"][];
         };
     };
     responses: never;
@@ -16489,6 +16897,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_day_plan_settings_api_settings_day_plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayPlanSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanSettings"];
                 };
             };
             /** @description Validation Error */
@@ -17970,7 +18413,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanIn"];
+                "application/json": components["schemas"]["app__features__runs__router__PlanIn"];
             };
         };
         responses: {
@@ -21431,6 +21874,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyNoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_today_api_day_plan_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_form_api_day_plan_form_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_today_api_day_plan_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__features__day_plan__schemas__PlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replan_today_api_day_plan_replan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_api_day_plan_note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_api_day_plan_history_get: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM */
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryOut"];
                 };
             };
             /** @description Validation Error */

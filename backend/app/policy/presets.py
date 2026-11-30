@@ -235,6 +235,9 @@ INTERNAL_RULES = [
     Rule(cap="automation.state", decision="allow"),  # an automation's own notes
     Rule(cap="automation.read", decision="allow"),  # looking at the schedules
     Rule(cap="plugins.read", decision="allow"),  # the plugins, their files and the guide
+    # Day plan's own tools (tools/builtin/day_plan.py): only its runs get them, and they
+    # change only today's plan and the day's document; switching Day plan on is the OK.
+    Rule(cap="dayplan.write", decision="allow"),
 ]
 
 
