@@ -1,0 +1,221 @@
+import { expect, type Page, test } from '@playwright/test'
+import { fakeModels, login, signOutAfterEach } from './helpers'
+import { pageMotionProblems, readPageMotion, recordPageMotion } from './pageMotion'
+
+/*
+ * A phone (390x844, DPR 3), after Artem's report of 30 Nov:
+ *  - a frame in the middle of Chats list -> chat showed the list shifted up, the top bar as a flat
+ *    opaque band, and the chat's header and panel without their frosted glass;
+ *  - the Tasks search was squeezed to "Se" beside the project chip and the tag filter.
+ *
+ * Checked on pixels, the way background.spec.ts does: the background is red and blue stripes, 6 px
+ * each (a test-only style). Where the background shows plainly the stripes are sharp; through
+ * frosted glass they blur to purple; an opaque fill shows neither.
+ */
+
+signOutAfterEach()
+test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+
+async function useStripedGlass(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('anemo.appearance.thisDevice', '1')
+    localStorage.setItem('aiw.appearance', JSON.stringify({
+      mode: 'dark',
+      glass: true,
+      background: { kind: 'gradient', gradient: 'custom', dim: 0, blur: 0, custom_gradient: { colors: ['#ff0000', '#0000ff'], style: 'linear', angle: 90, speed: 'slow' } },
+    }))
+    addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = '.app-background > * { display: none !important } .app-background { background: repeating-linear-gradient(90deg, #ff0000 0 6px, #0000ff 6px 12px) !important }'
+      document.head.append(style)
+    })
+  })
+}
+
+/** A row of 24 pixels on screen: how much red varies along it (sharp stripes: a lot), and how purple it is on average. */
+async function row(page: Page, at: { x: number; y: number }): Promise<{ contrast: number; purple: number; rgb: number[] }> {
+  const png = await page.screenshot({ clip: { x: at.x, y: at.y, width: 24, height: 1 }, scale: 'css', animations: 'allow' })
+  return page.evaluate(async (src) => {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 24
+    canvas.height = 1
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const d = ctx.getImageData(0, 0, 24, 1).data
+    const reds: number[] = []
+    let r = 0
+    let g = 0
+    let b = 0
+    for (let i = 0; i < 24; i++) {
+      reds.push(d[i * 4])
+      r += d[i * 4] / 24
+      g += d[i * 4 + 1] / 24
+      b += d[i * 4 + 2] / 24
+    }
+    return { contrast: Math.max(...reds) - Math.min(...reds), purple: Math.round((r + b) / 2 - g), rgb: [Math.round(r), Math.round(g), Math.round(b)] }
+  }, `data:image/png;base64,${png.toString('base64')}`)
+}
+
+/** A row of 24 px in the chat panel with nothing on it (no text, no fill of its own), in the settled chat. */
+async function emptyPanelRow(page: Page): Promise<{ x: number; y: number }> {
+  const spot = await page.locator('.chat-panel').first().evaluate((panel) => {
+    const box = panel.getBoundingClientRect()
+    const clear = (x: number, y: number) => {
+      let el = document.elementFromPoint(x, y)
+      if (!el || !panel.contains(el)) return false
+      // Over a glyph the point hits the element holding the text.
+      if ([...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) return false
+      for (; el && el !== panel; el = el.parentElement) {
+        const cs = getComputedStyle(el)
+        if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || el.matches('svg, svg *, img, canvas, video')) return false
+      }
+      return true
+    }
+    for (let y = box.top + 70; y < box.bottom - 120; y += 6) {
+      for (let x = box.left + 4; x < box.left + 120; x += 4) {
+        let ok = true
+        for (let dx = 0; dx < 24 && ok; dx += 2) ok = clear(x + dx, y)
+        if (ok) return { x: Math.round(x), y: Math.round(y) }
+      }
+    }
+    return null
+  })
+  expect(spot, 'an empty row in the chat panel').not.toBeNull()
+  return spot!
+}
+
+async function waitIdle(page: Page, id: string) {
+  await expect.poll(async () => {
+    const c = (await (await page.request.get(`/api/conversations/${id}`)).json()) as { running?: boolean; active_run_id?: string | null }
+    return Boolean(c.running || c.active_run_id)
+  }, { timeout: 30_000 }).toBe(false)
+}
+
+/** Pauses the next view transition at `at` of its length. */
+async function pauseNextTransition(page: Page, at: number) {
+  await page.evaluate((at) => {
+    const w = window as unknown as { pauseAt?: number; paused?: boolean }
+    w.pauseAt = at
+    w.paused = false
+  }, at)
+}
+
+test('Chats list -> chat on a phone: nothing jumps, the bar area keeps the background, the chat its frosted glass', async ({ page }) => {
+  await useStripedGlass(page)
+  // Pauses a transition when asked (pauseNextTransition), for a frame like Artem's.
+  await page.addInitScript(() => {
+    const start = document.startViewTransition?.bind(document)
+    if (!start) return
+    document.startViewTransition = ((arg?: ViewTransitionUpdateCallback) => {
+      const transition = start(arg)
+      const w = window as unknown as { pauseAt?: number; paused?: boolean }
+      if (w.pauseAt !== undefined) {
+        const at = w.pauseAt
+        w.pauseAt = undefined
+        void transition.ready.then(() => {
+          for (const a of document.getAnimations()) {
+            if (!((a.effect as KeyframeEffect | null)?.pseudoElement ?? '').startsWith('::view-transition')) continue
+            a.pause()
+            a.currentTime = Number(a.effect!.getComputedTiming().endTime) * at
+          }
+          w.paused = true
+        }, () => {})
+      }
+      return transition
+    }) as typeof document.startViewTransition
+  })
+  await login(page)
+  const models = await fakeModels(page.request)
+  const chat = (await (await page.request.post('/api/conversations', { data: { model_id: models.echo } })).json()) as { id: string }
+  try {
+    for (const text of ['How do the pages move on a phone?', 'And the top bar?']) {
+      await page.request.post(`/api/conversations/${chat.id}/turns`, { data: { text, model_id: models.echo, mode: 'chat' } })
+      await waitIdle(page, chat.id)
+    }
+    await page.goto(`/c/${chat.id}`)
+    await expect(page.getByRole('main').getByText('And the top bar?').first()).toBeVisible({ timeout: 15_000 })
+    // Glass works when still: the background blurs behind the chat panel (it didn't while the
+    // page always had a view-transition-name, a backdrop root).
+    const spot = await emptyPanelRow(page)
+    const still = await row(page, spot)
+    expect(still.contrast, `the chat panel, still: rgb ${still.rgb} (sharp stripes: no blur)`).toBeLessThan(40)
+
+    // The slide in: where the pages are, frame by frame.
+    await page.goto('/chats')
+    const link = page.getByRole('main').locator(`a[href="/c/${chat.id}"]`).first()
+    await expect(link).toBeVisible()
+    await page.waitForTimeout(500)
+    await recordPageMotion(page)
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`/c/${chat.id}`))
+    const motion = await readPageMotion(page)
+    expect(motion.nav).toBe('push')
+    expect(pageMotionProblems(motion)).toEqual([])
+
+    // A frame from the middle of it, like Artem's.
+    await page.goto('/chats')
+    await expect(link).toBeVisible()
+    await page.waitForTimeout(500)
+    await pauseNextTransition(page, 0.5)
+    await link.click()
+    await page.waitForFunction(() => (window as unknown as { paused?: boolean }).paused === true, undefined, { timeout: 5_000 })
+    const shift = await page.evaluate(() => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(document.documentElement, '::view-transition-new(page)').transform)
+      return m.m41
+    })
+    expect(shift, 'the chat is half way in').toBeGreaterThan(100)
+    expect(shift).toBeLessThan(300)
+    // The bar area on the left, where the list was: the background, sharp (no opaque band).
+    const bar = await row(page, { x: 40, y: 3 })
+    expect(bar.contrast, `the top bar area mid-slide: rgb ${bar.rgb} (an opaque fill hides the stripes)`).toBeGreaterThan(80)
+    // The arriving chat's panel: frosted (blurred, and the background's colour through it).
+    const glass = await row(page, { x: spot.x + Math.round(shift), y: spot.y })
+    expect(glass.contrast, `the chat panel mid-slide: rgb ${glass.rgb} (sharp stripes: no blur)`).toBeLessThan(40)
+    expect(glass.purple, `the chat panel mid-slide: rgb ${glass.rgb} (no background through it: an opaque fill)`).toBeGreaterThan(20)
+    await page.evaluate(() => { for (const a of document.getAnimations()) a.finish() })
+  } finally {
+    await page.request.delete(`/api/conversations/${chat.id}`).catch(() => undefined)
+  }
+})
+
+test('a filter row on a phone never squeezes its search field (Tasks with a project and tags)', async ({ page }) => {
+  await login(page)
+  const project = await (await page.request.post('/api/projects', { data: { name: `Squeeze ${Date.now()}` } })).json() as { id: string }
+  const task = await (await page.request.post('/api/tasks', { data: { title: 'A tagged task', project_id: project.id, tags: ['day-plan'] } })).json() as { id: string }
+  try {
+    // As on Artem's phone: a project chosen, so its chip leads the row, then All tags and List/Board.
+    await page.evaluate((id) => localStorage.setItem('anemo-project', JSON.stringify({ state: { scope: { projectId: id, view: 'all' } }, version: 2 })), project.id)
+    // How much room is left depends on the project chip's width: a short name (Artem's "Anemo"
+    // left the search 59 px), and longer ones that wrap the row elsewhere.
+    const visits: [string, string][] = [
+      ...['Qa', 'Anemq', 'Mid name', 'A longer project'].flatMap((name) => [[name, '/tasks'], [name, '/tasks?view=board']] as [string, string][]),
+      ...['/documents', '/files', '/memory', '/runs'].map((path) => ['Anemq', path] as [string, string]),
+    ]
+    let named = ''
+    for (const [name, path] of visits) {
+      if (name !== named) {
+        expect((await page.request.put(`/api/projects/${project.id}`, { data: { name } })).ok(), `renamed to ${name}`).toBe(true)
+        named = name
+      }
+      await page.goto(path)
+      const main = page.getByRole('main')
+      await expect(main.locator('input').first()).toBeVisible({ timeout: 15_000 })
+      if (path.startsWith('/tasks')) await expect(main.getByRole('group', { name: 'Filters' }).getByText('All tags')).toBeVisible()
+      const fields = await main.evaluate((el) => [...el.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden])')]
+        .map((input) => ({ input, box: input.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && box.top < 280)
+        .map(({ input, box }) => ({ name: input.getAttribute('aria-label') ?? input.getAttribute('placeholder'), width: Math.round(box.width), right: Math.round(box.right) })))
+      expect(fields.length, `${path}: a field near the top`).toBeGreaterThan(0)
+      for (const f of fields) {
+        expect(f.width, `${path} (project ${name}): ${f.name} is ${f.width} px wide`).toBeGreaterThanOrEqual(120)
+        expect(f.right, `${path}: ${f.name} runs past the screen's edge`).toBeLessThanOrEqual(390)
+      }
+    }
+  } finally {
+    await page.request.delete(`/api/tasks/${task.id}`).catch(() => undefined)
+    await page.request.delete(`/api/projects/${project.id}`).catch(() => undefined)
+  }
+})

@@ -1,6 +1,5 @@
 import { startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { afterTransitions } from '@/lib/viewTransitions'
-import { recallScroll } from '@/lib/scrollMemory'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
@@ -457,7 +456,7 @@ function Conversation() {
     <div className="chat-panel glass flex h-full md:mx-3 md:my-3 md:h-[calc(100%-1.5rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
     <div className="flex h-full min-w-0 flex-1 flex-col">
-      <header className="shrink-0 border-b border-border">
+      <header className="chat-header shrink-0 border-b border-border">
         {/* Beside the title (not stacked) the Dynamic Island sits on this row, centred on it
             and clear of the buttons (features/island/islandAnchor.ts), not on the page column,
             which also holds what opens beside the chat. */}
@@ -499,7 +498,9 @@ function Conversation() {
           )}
           {list.length >= VIRTUAL_FROM ? (
             <VirtualMessages items={list} scroller={scrollRef} render={renderMessage} onResize={follow}
-              initialOffset={recallScroll(`chat:${conversationId}`) ?? Number.MAX_SAFE_INTEGER} />
+              // From the end: a chat left scrolled up is put back from there by useStickToBottom
+              // (the place kept is the distance from the end).
+              initialOffset={Number.MAX_SAFE_INTEGER} />
           ) : (
             (whole ? list : list.slice(-drawn)).map(renderMessage)
           )}

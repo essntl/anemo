@@ -184,8 +184,11 @@ export function TasksPage() {
                 </button>
               ))}
             </div>
+            {/* At least 10rem, so it moves to a row of its own rather than being squeezed (Artem, 30 Nov:
+                "Se" beside a project chip and the tag filter); on a phone it always has that row, full
+                width, like the other pages' search. */}
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} aria-label={t('Search tasks')}
-              className="h-8 min-w-0 flex-1 rounded-full border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft sm:ml-auto sm:max-w-56 pointer-coarse:h-9" />
+              className="h-8 min-w-40 flex-1 rounded-full border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft max-sm:basis-full sm:ml-auto sm:max-w-56 pointer-coarse:h-9" />
           </>
         } />
 

@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { type Navigation, PAGE_INFO, type PageId, useNavigation } from '@/features/settings/navigation'
 import { SHORTCUTS, type ShortcutId } from '@/features/shortcuts/registry'
 import { useKeySequences, useShortcut } from '@/hooks/useShortcut'
@@ -34,19 +34,26 @@ export function pinnedAddress(digit: string, navigation: Navigation, here?: Here
   return here ? placeTarget(PAGE_INFO[page].to, here.pathname, here.places) : PAGE_INFO[page].to
 }
 
+/**
+ * Where you are when a key is pressed: the address the app is at, not the one last drawn. Right
+ * after a change of page the two differ (the new page is drawn inside its view transition, a
+ * lazy page once its code has loaded): G D then G M at once read the chat as still open, so it
+ * led to the chat list instead of back to the chat.
+ */
+export function hereNow(): Here {
+  return { pathname: window.location.pathname, places: useLastPlaces.getState().places }
+}
+
 /** G then a letter, and Ctrl+1…9 (spec 28 §2). Mounted once, in AppLayout. */
 export function useNavigationKeys() {
   const navigate = useNavigate()
   const navigation = useNavigation()
-  const { pathname } = useLocation()
-  // Read when the keys are pressed, so it is where you are then.
-  const here = (): Here => ({ pathname, places: useLastPlaces.getState().places })
   useKeySequences(GOTO_IDS, (id) => {
-    const to = gotoAddress(id, navigation, here())
+    const to = gotoAddress(id, navigation, hereNow())
     if (to) void navigate(to)
   })
   useShortcut('app.pinned', (e) => {
-    const to = pinnedAddress(e.key, navigation, here())
+    const to = pinnedAddress(e.key, navigation, hereNow())
     if (to) void navigate(to)
   })
 }

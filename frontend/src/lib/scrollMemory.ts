@@ -51,8 +51,11 @@ export function resetScrollMemory(): void {
  * Puts a view back where it was once its content is tall enough: call `restore(el)` as the
  * content grows; it returns true once done (or given up: content that never gets that tall
  * after `patience` ms stays where it is).
+ *
+ * `fromEnd`: the position kept is the distance from the end (a chat, which is drawn from its
+ * end, older messages added above it later), else from the top.
  */
-export function scrollRestorer(key: string | undefined, patience = 2000) {
+export function scrollRestorer(key: string | undefined, patience = 2000, fromEnd = false) {
   let pending = key ? recallScroll(key) : undefined
   const started = Date.now()
   return {
@@ -61,8 +64,9 @@ export function scrollRestorer(key: string | undefined, patience = 2000) {
     },
     restore(el: HTMLElement): boolean {
       if (pending === undefined) return true
-      if (el.scrollHeight - el.clientHeight >= pending) {
-        el.scrollTop = pending
+      const room = el.scrollHeight - el.clientHeight
+      if (room >= pending) {
+        el.scrollTop = fromEnd ? room - pending : pending
         pending = undefined
         return true
       }

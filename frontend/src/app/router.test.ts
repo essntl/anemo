@@ -37,7 +37,7 @@ describe('the shared page transition', () => {
 
   it('every page is drawn in the page column, which has the transition', () => {
     expect(layoutSource).toMatch(/<main className="page[ "]/)
-    expect(appCss).toMatch(/\.page\s*\{\s*view-transition-name:\s*page;/)
+    expect(appCss).toMatch(/html\[data-vt-nav='new'\] \.page \{ view-transition-name: page; \}/)
     const routes = walk(router.routes)
     expect(routes.length).toBeGreaterThan(40)
     const outside = routes.filter((r) => !r.inShell && !(r.path in STANDALONE)).map((r) => r.path)
@@ -108,5 +108,46 @@ describe('the shared page transition', () => {
     } finally {
       stop()
     }
+  })
+
+  it('names the page only while a navigation runs: the page you leave by a name of its own', async () => {
+    // Artem (30 Nov): the old page jumped sideways (it was drawn in the new page's box), and
+    // frosted glass in the page area blurred nothing (a name makes its element a backdrop root).
+    // The wrapper (router.tsx) is installed when the module loads, so load it again with a
+    // browser that has view transitions.
+    const seen: (string | undefined)[] = []
+    let finish!: () => void
+    const finished = new Promise<void>((resolve) => (finish = resolve))
+    const fake = vi.fn((update: () => unknown) => {
+      seen.push(document.documentElement.dataset.vtNav) // when the old pictures are taken
+      void Promise.resolve(update()).then(() => seen.push(document.documentElement.dataset.vtNav))
+      return { finished, ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} }
+    })
+    const before = document.startViewTransition
+    document.startViewTransition = fake as unknown as typeof document.startViewTransition
+    try {
+      vi.resetModules()
+      await import('./router')
+      document.documentElement.dataset.nav = 'fade'
+      document.startViewTransition(() => undefined)
+      await Promise.resolve()
+      expect(seen).toEqual(['old', 'new'])
+      finish()
+      await finished
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(document.documentElement.dataset.vtNav).toBeUndefined()
+      // The calendar's switch is not a navigation: no names, the page changes at once.
+      delete document.documentElement.dataset.nav
+      seen.length = 0
+      document.startViewTransition(() => undefined)
+      await Promise.resolve()
+      expect(seen).toEqual([undefined, undefined])
+    } finally {
+      document.startViewTransition = before
+      delete document.documentElement.dataset.nav
+    }
+    // What the CSS does with it: each picture in its own box, and no name otherwise.
+    expect(appCss).toMatch(/html\[data-vt-nav='old'\] \.page \{ view-transition-name: page-old; \}/)
+    expect(appCss).not.toMatch(/^\.page \{ view-transition-name/m)
   })
 })
