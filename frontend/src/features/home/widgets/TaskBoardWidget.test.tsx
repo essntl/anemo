@@ -89,9 +89,11 @@ describe('the task board widget', () => {
     expect(screen.getByRole('group', { name: 'House: tasks by status' })).toBeInTheDocument()
   })
 
-  it('follows a project chosen here', async () => {
-    show({ project: 'p2' })
+  it('follows the shared project chip, with no project picker of its own (an old saved one is ignored)', async () => {
+    useProjectStore.setState({ scope: { projectId: 'p2', view: 'all' } })
+    show({ project: 'p1' })
     expect(await screen.findByText('Task soon')).toBeInTheDocument()
     expect(screen.queryByText('Task late')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Project' })).toBeNull()
   })
 })

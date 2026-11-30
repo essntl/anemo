@@ -35,7 +35,7 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
   const [editing, setEditing] = useState<Editing>(null)
   const filters = readFilters(item.options)
   const set = (change: Partial<BoardFilters>) => onOptions(writeFilters({ ...filters, ...change }))
-  const { projectId, unfiled } = projectShown(filters, scope)
+  const { projectId } = projectShown(scope)
 
   const all = useMemo(() => tasks.data ?? [], [tasks.data])
   const info = useMemo<TaskInfo>(() => ({ all, byId: byId(all) }), [all])
@@ -57,8 +57,6 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
         {tasks.isSuccess && <span className="shrink-0 text-xs text-muted tabular-nums">{plural(open, '{n} open', '{n} open')}</span>}
       </WidgetHeader>
       <div className="mb-2 flex flex-wrap gap-1.5 px-4">
-        <Select variant="pill" aria-label={t('Project')} value={projectId} onValueChange={(v) => set({ project: v })}
-          options={[{ value: '', label: unfiled ? t('Uncategorized') : t('All projects') }, ...projectList.map((p) => ({ value: p.id, label: p.name }))]} />
         {tags.length > 0 && (
           <Select variant="pill" aria-label={t('Tag')} value={filters.tag} onValueChange={(v) => set({ tag: v })}
             options={[{ value: '', label: t('All tags') }, ...tags.map((tag) => ({ value: tag, label: `#${tag}` }))]} />

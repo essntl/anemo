@@ -11,9 +11,12 @@ import { isOpen } from '@/features/tasks/relations'
 export type BoardDue = 'all' | 'overdue' | 'week'
 const DUES: BoardDue[] = ['all', 'overdue', 'week']
 
+/**
+ * The board's own filters. The project is the shared project chip's (the board had a project
+ * picker of its own beside it, a second one on Home: gone, 30 Nov); a project saved by it
+ * before is no longer read, and dropped when the filters are saved next.
+ */
 export interface BoardFilters {
-  /** null: follow the project switcher; '': every project; else a project's id. */
-  project: string | null
   /** '' for every tag. */
   tag: string
   due: BoardDue
@@ -24,7 +27,6 @@ export interface BoardFilters {
 export function readFilters(options: Record<string, string | null> | undefined): BoardFilters {
   const due = options?.due as BoardDue | undefined
   return {
-    project: options?.project ?? null,
     tag: options?.tag ?? '',
     due: due && DUES.includes(due) ? due : 'all',
     lanes: options?.lanes === 'project',
@@ -32,20 +34,20 @@ export function readFilters(options: Record<string, string | null> | undefined):
 }
 
 export function writeFilters(f: BoardFilters): Record<string, string | null> {
-  return { project: f.project, tag: f.tag || null, due: f.due === 'all' ? null : f.due, lanes: f.lanes ? 'project' : null }
+  return { project: null, tag: f.tag || null, due: f.due === 'all' ? null : f.due, lanes: f.lanes ? 'project' : null }
 }
 
-/** The project the board shows ('' for all), and whether it shows only tasks without one. */
-export function projectShown(f: BoardFilters, scope: Scope): { projectId: string; unfiled: boolean } {
+/** The project the board shows ('' for all), and whether it shows only tasks without one: the shared chip's. */
+export function projectShown(scope: Scope): { projectId: string; unfiled: boolean } {
   return {
-    projectId: f.project ?? (scope.kind === 'project' ? scope.project.id : ''),
-    unfiled: f.project === null && scope.kind === 'uncategorized',
+    projectId: scope.kind === 'project' ? scope.project.id : '',
+    unfiled: scope.kind === 'uncategorized',
   }
 }
 
 /** The tasks the filters let through. "Overdue": open and due before today; "this week": due in the next seven days, or before. */
 export function filterTasks(tasks: Task[], f: BoardFilters, scope: Scope, today: string): Task[] {
-  const { projectId, unfiled } = projectShown(f, scope)
+  const { projectId, unfiled } = projectShown(scope)
   const weekEnd = addDays(today, 7)
   return tasks.filter((t) =>
     (projectId ? t.project_id === projectId : !unfiled || inScope(scope, t.project_id)) &&

@@ -10,9 +10,12 @@ const ids = (tasks: Task[]) => tasks.map((t) => t.id)
 
 describe('the Home board filters', () => {
   it('are kept in the widget options and read back, unknown values falling back', () => {
-    const f = { project: '', tag: 'errands', due: 'week', lanes: true } as const
+    const f = { tag: 'errands', due: 'week', lanes: true } as const
     expect(readFilters(writeFilters(f))).toEqual(f)
-    expect(readFilters(undefined)).toEqual({ project: null, tag: '', due: 'all', lanes: false })
+    expect(readFilters(undefined)).toEqual({ tag: '', due: 'all', lanes: false })
+    // A project chosen on the board before (it had a picker of its own) is no longer read.
+    expect(readFilters({ project: 'p1' })).toEqual({ tag: '', due: 'all', lanes: false })
+    expect(writeFilters(f).project).toBeNull()
     expect(readFilters({ due: 'someday' }).due).toBe('all')
   })
 
@@ -30,11 +33,11 @@ describe('the Home board filters', () => {
     expect(filterTasks(tasks, f, all, TODAY)).toHaveLength(5)
   })
 
-  it('follow the project switcher until a project is chosen here, and filter by tag', () => {
+  it('follow the shared project chip, and filter by tag', () => {
     const tasks = [task('a', { project_id: 'p1', tags: ['x'] }), task('b'), task('c', { project_id: 'p1' })]
-    const f = readFilters({})
+    const f = readFilters({ project: '' })
     expect(ids(filterTasks(tasks, f, { kind: 'uncategorized' }, TODAY))).toEqual(['b'])
-    expect(ids(filterTasks(tasks, { ...f, project: '' }, { kind: 'uncategorized' }, TODAY))).toEqual(['a', 'b', 'c'])
+    expect(ids(filterTasks(tasks, f, all, TODAY))).toEqual(['a', 'b', 'c'])
     expect(ids(filterTasks(tasks, f, { kind: 'project', project: project }, TODAY))).toEqual(['a', 'c'])
     expect(ids(filterTasks(tasks, { ...f, tag: 'x' }, all, TODAY))).toEqual(['a'])
   })
