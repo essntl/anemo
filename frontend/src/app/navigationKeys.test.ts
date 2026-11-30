@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_NAVIGATION, movePage } from '@/features/settings/navigation'
 import { matchesShortcut, type Shortcut, SHORTCUTS, type ShortcutId } from '@/features/shortcuts/registry'
 import { sequenceDetector, SEQUENCE_MS } from '@/hooks/useShortcut'
-import { GOTO_IDS, gotoAddress, pinnedAddress } from './navigationKeys'
+import { useLastPlaces } from './lastPlaces'
+import { GOTO_IDS, gotoAddress, hereNow, pinnedAddress } from './navigationKeys'
 
 const press = (key: string, timeStamp: number, mods: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey', boolean>> = {}) =>
   ({ key, timeStamp, ctrlKey: false, metaKey: false, altKey: false, ...mods })
@@ -71,6 +72,20 @@ describe('G then a letter and Ctrl+digit reopen where you were, as the rail does
     expect(gotoAddress('goto.documents', DEFAULT_NAVIGATION, { pathname: '/c/42', places })).toBe('/documents/d1')
     // Never been there: its list.
     expect(gotoAddress('goto.tasks', DEFAULT_NAVIGATION, { pathname: '/c/42', places })).toBe('/tasks')
+  })
+
+  it('reads where you are from the address, which is ahead of the page drawn right after G D', () => {
+    // G D then G M at once (e2e goto-keys): the address is /documents while the chat is still
+    // drawn; G M must lead back to the chat, not to the list.
+    useLastPlaces.setState({ places })
+    window.history.pushState(null, '', '/documents')
+    try {
+      expect(hereNow()).toEqual({ pathname: '/documents', places })
+      expect(gotoAddress('goto.chats', DEFAULT_NAVIGATION, hereNow())).toBe('/c/42')
+    } finally {
+      window.history.pushState(null, '', '/')
+      useLastPlaces.setState({ places: {} })
+    }
   })
 
   it('Ctrl+3 (Chats on the rail) the same', () => {
