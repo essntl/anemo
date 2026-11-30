@@ -53,7 +53,11 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced
 }
 
-export function CommandPalette() {
+/**
+ * `placeOf`: where a page of the menus leads from here (the app's lastPlaces rule: where you
+ * were in it, its list while you are in it), so "Go to" works as the rail does.
+ */
+export function CommandPalette({ placeOf = (to) => to }: { placeOf?: (to: string) => string }) {
   const { open, setOpen } = usePalette()
 
   // Ctrl+K / ⌘K toggles it from anywhere.
@@ -79,14 +83,14 @@ export function CommandPalette() {
           <RadixDialog.Title className="sr-only">{t('Search')}</RadixDialog.Title>
           {/* Remounted each time it opens, so it starts empty (but not while it closes,
               or the results would vanish before the closing animation). */}
-          <PaletteBody key={session} onDone={() => setOpen(false)} />
+          <PaletteBody key={session} onDone={() => setOpen(false)} placeOf={placeOf} />
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   )
 }
 
-function PaletteBody({ onDone }: { onDone: () => void }) {
+function PaletteBody({ onDone, placeOf }: { onDone: () => void; placeOf: (to: string) => string }) {
   const navigate = useNavigate()
   // It may open with text already typed (the launcher's search field hands it over).
   const [query, setQuery] = useState(() => usePalette.getState().query)
@@ -137,7 +141,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   const go = (item: Item) => {
     onDone()
     if (item.run) item.run((to) => void navigate(to))
-    else if (item.to) void navigate(item.to)
+    // A page of the menus opens where you were in it, as the rail does.
+    else if (item.to) void navigate(item.key.startsWith('page:') ? placeOf(item.to) : item.to)
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
