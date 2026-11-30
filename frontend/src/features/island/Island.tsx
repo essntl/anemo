@@ -222,6 +222,7 @@ export function Island() {
     // carries it from one place to the other).
     <div ref={wrap} className={cn('pointer-events-none absolute z-30 flex px-3', !anchor && 'inset-x-0 top-1.5 md:top-2',
       side === 'end' ? 'justify-end' : 'justify-center', mode === 'compact' && side === 'center' && !anchor && 'max-md:px-12')}
+      data-anchored={anchor ? 'true' : undefined}
       style={anchor ? { top: anchor.top + Math.max(0, (anchor.height - PILL_H) / 2), left: anchor.left, right: anchor.right } : undefined}>
       {/* Alerts are read out; the timer's phase changes are announced by the timer itself. */}
       <div className="sr-only" role="status" aria-live="polite">{alert ? `${alert.title}. ${alert.body ?? ''}` : ''}</div>
@@ -234,7 +235,9 @@ export function Island() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.6, y: -10 }}
             transition={spring.island}
-            style={{ borderRadius: mode === 'expanded' ? 28 : 22 }}
+            // Between a title and buttons, closed, it is never wider than the room: what it
+            // shows is cut short (the plan's text ends in "…") rather than the title squeezed.
+            style={{ borderRadius: mode === 'expanded' ? 28 : 22, maxWidth: place === 'between' && mode === 'compact' && Number.isFinite(room) ? Math.max(room, PILL_H) : undefined }}
             className="pointer-events-auto max-w-full select-none overflow-hidden bg-island text-island-fg shadow-float ring-1 ring-island-ring">
             <AnimatePresence mode="popLayout" initial={false}>
               {mode === 'alert' && alert && (
@@ -258,7 +261,7 @@ export function Island() {
                   aria-label={showPlan && !plugins.length ? t('{summary}. Open Home', { summary }) : t('{summary}. Show controls', { summary })}
                   // The plan alone has no controls: it opens Home, where its widget is.
                   onClick={() => (showPlan && !plugins.length ? open('/home') : setExpanded(true))}
-                  className={cn('flex h-9 items-center md:h-10', dropped ? 'gap-2 px-2.5' : 'gap-2.5 px-3')}>
+                  className={cn('flex h-9 max-w-full min-w-0 items-center md:h-10', dropped ? 'gap-2 px-2.5' : 'gap-2.5 px-3')}>
                   {showTimer && (
                     <span className="flex items-center gap-2">
                       <Ring progress={timer.progress} size={20} stroke={3} color={phaseColor} track="var(--island-track)" />

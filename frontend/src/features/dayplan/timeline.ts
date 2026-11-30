@@ -44,6 +44,22 @@ export function nowIn(items: readonly PlanItem[], minutes: number): Now {
   return next ? { kind: 'next', item: next, at: next.start! } : null
 }
 
+/** The Day plan setting's reminder when neither the task nor the settings say (minutes). */
+export const DEFAULT_REMIND_MIN = 5
+
+/**
+ * What the Dynamic Island shows of the plan: "Next" only from the task's reminder (its own
+ * `remind_minutes`, else the Day plan setting) until it starts; nothing the rest of the
+ * time, nor while a task is going on (its start is a short alert of its own, see
+ * useDayPlanNow). Home, Upcoming and Tasks show what is next all day.
+ */
+export function islandPlan(now: Now, minutes: number, remindDefault: number = DEFAULT_REMIND_MIN): Now {
+  if (!now || now.kind !== 'next') return null
+  const before = now.item.remind_minutes ?? remindDefault
+  const left = minutesOf(now.at) - minutes
+  return left > 0 && left <= before ? now : null
+}
+
 /** Where the now-line goes among the timed tasks: before the first one that starts later
  *  (its index), or after the last (the length); -1 inside a task (that row shows it). */
 export function nowLineAt(items: readonly PlanItem[], minutes: number): number {
