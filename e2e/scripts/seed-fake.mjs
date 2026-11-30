@@ -24,7 +24,7 @@ async function call(method, path, body) {
 
 await call('POST', '/api/auth/login', { username: process.env.E2E_USERNAME ?? 'admin', password })
 const provider = await call('POST', '/api/providers', { name: 'Fake models', type: 'fake' })
-await call('POST', `/api/providers/${provider.id}/models/import`, { model_keys: ['echo', 'slow', 'agent'] })
+await call('POST', `/api/providers/${provider.id}/models/import`, { model_keys: ['echo', 'slow', 'agent', 'busy'] })
 const models = await call('GET', '/api/models')
 const echo = models.find((m) => m.provider_id === provider.id && m.model_key === 'echo')
 await call('PUT', '/api/settings/models', { chat: echo.id })

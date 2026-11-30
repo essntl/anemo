@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noteServerTime } from '@/lib/serverClock'
+import { trackTransition } from '@/lib/viewTransitions'
 import { Elapsed } from './Elapsed'
 
 const SERVER_NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
@@ -27,6 +28,23 @@ describe('Elapsed', () => {
     expect(screen.getByText('1 m 16 s')).toBeInTheDocument()
     act(() => void vi.advanceTimersByTime(3000))
     expect(screen.getByText('1 m 19 s')).toBeInTheDocument()
+  })
+
+  it('holds its tick while a page transition animates, and catches up after it', async () => {
+    render(<Elapsed since={serverAgo(75)} />)
+    let end = () => {}
+    const finished = new Promise<undefined>((resolve) => {
+      end = () => resolve(undefined)
+    })
+    trackTransition({ finished } as unknown as ViewTransition)
+    act(() => void vi.advanceTimersByTime(1000))
+    // No new count while it animates.
+    expect(screen.getByText('1 m 15 s')).toBeInTheDocument()
+    await act(async () => {
+      end()
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(screen.getByText(/^1 m 1[67] s$/)).toBeInTheDocument()
   })
 
   it('ticks only for the eye: screen readers get a text that stays the same', () => {

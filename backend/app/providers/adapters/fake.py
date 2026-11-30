@@ -14,6 +14,10 @@ Enabled only when ENABLE_FAKE_PROVIDER=true (or ENV=test). Behaviour by model:
              one when it wakes the chat, for the triggers' e2e test; Day plan's runs:
              plans the picked tasks an hour each from 09:00, re-plans keeping the open
              ones, writes the log and the week's summary, for the day plan's e2e test)
+  busy       a long-running agent (performance checks of a running chat): each model call
+             streams a sentence word by word, then lists the workspace, BUSY_STEPS times
+             (about 3 s a step; a run stops at the agent step limit first), then
+             answers; without Agent mode it echoes
   no-tools   refuses any request that carries tools (like a server without tool
              calling), otherwise echoes
   scripted   replays FakeAdapter.scripts[<first user text>] (tests only). A script is a
@@ -233,6 +237,10 @@ class FakeAdapter:
             async for event in self._agent_demo(req):
                 yield event
             return
+        if req.model == "busy" and req.tools:
+            async for event in self._busy_demo(req):
+                yield event
+            return
         if "fail" in prompt.lower() and "provider" in prompt.lower():
             raise ProviderError("Simulated provider failure", retryable=False)
         if prompt.startswith("<transcript>"):
@@ -261,6 +269,24 @@ class FakeAdapter:
             await asyncio.sleep(delay)
         yield Usage(input_tokens=len(prompt.split()) + 5, output_tokens=len(words))
         yield Done("end")
+
+    BUSY_STEPS: ClassVar[int] = 60
+
+    async def _busy_demo(self, req: ChatRequest) -> AsyncIterator[ProviderEvent]:
+        """Many tool steps with text streaming between them, for a chat that keeps running."""
+        turn = sum(1 for m in req.messages if m.role == "assistant")
+        if turn >= self.BUSY_STEPS:
+            yield TextDelta(f"Done after {turn} steps.")
+            yield Usage(input_tokens=100, output_tokens=5)
+            yield Done("end")
+            return
+        for word in f"Step {turn + 1}: checking the next part of the workspace.".split():
+            yield TextDelta(word + " ")
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(2.5)
+        yield ToolCall(f"busy{turn}", "list_files", {"path": "."})
+        yield Usage(input_tokens=100, output_tokens=12)
+        yield Done("tool_use")
 
     async def _agent_demo(self, req: ChatRequest) -> AsyncIterator[ProviderEvent]:
         turn = sum(1 for m in req.messages if m.role == "assistant")
@@ -421,5 +447,6 @@ class FakeAdapter:
             DiscoveredModel("reasoning", "Echo with reasoning", {**base, "reasoning": True}),
             DiscoveredModel("slow", "Slow echo", {**base}),
             DiscoveredModel("agent", "Demo agent", {**base}),
+            DiscoveredModel("busy", "Busy agent (long run)", {**base}),
             DiscoveredModel("embed", "Fake embeddings", {"embeddings": True, "chat": False}),
         ]

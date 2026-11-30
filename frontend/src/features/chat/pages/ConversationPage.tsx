@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { afterTransitions } from '@/lib/viewTransitions'
+import { recallScroll } from '@/lib/scrollMemory'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
@@ -83,8 +85,12 @@ const liveReasoning = (view: RunView) => view.reasoning
 const liveTextLength = (view: RunView) => view.text.length
 
 /** The answer being written: the one part of the chat that re-renders for each delta. */
-function LiveAnswer({ stream, onGrow, ...props }: Omit<ComponentProps<typeof AssistantMessage>, 'text' | 'reasoning'> & { stream: RunStore; onGrow: () => void }) {
-  const text = useRunSelector(stream, liveText)
+function LiveAnswer({ stream, onGrow, savedText, ...props }: Omit<ComponentProps<typeof AssistantMessage>, 'text' | 'reasoning'> & { stream: RunStore; onGrow: () => void; savedText: string }) {
+  // Until the stream has replayed the run (it connects after the first draw), the text the server
+  // keeps for the answer: the chat opens with its answer as far as it got, not empty and then
+  // filling in (spec 30 §3, running-chat performance).
+  const streamed = useRunSelector(stream, liveText)
+  const text = streamed || savedText
   const reasoning = useRunSelector(stream, liveReasoning)
   useLayoutEffect(onGrow, [text, reasoning, onGrow])
   return <AssistantMessage {...props} text={text} reasoning={reasoning} />
@@ -113,6 +119,11 @@ function ChatMenu({ conversation }: { conversation: Conversation }) {
 /** Browser storage: whether the run panel is shown beside a chat. */
 const RUN_PANEL = "anemo.runPanel"
 
+/** How many of a chat's last messages are drawn with the page; the rest follow (see `whole`). */
+const FIRST_DRAWN = 6
+/** How many more are drawn at each step after that. */
+const DRAWN_STEP = 8
+
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
   return <Conversation key={conversationId} />
@@ -139,6 +150,9 @@ function Conversation() {
   // The launcher's Recent.
   useRecordRecent(conversation.data && { kind: 'chat', id: conversation.data.id, title: conversation.data.title, to: `/c/${conversation.data.id}` })
   const messages = useMessages(conversationId)
+  // A new list (refetched while a run goes on) is drawn at low priority: React can pause it
+  // for a frame of the page's transition instead of drawing it in one long task.
+  const history = useDeferredValue(messages.data)
   const settings = useSettings()
   const send = useSendTurn()
   const compact = useCompact()
@@ -229,14 +243,33 @@ function Conversation() {
     }
     previousRun.current = activeRunId
   }, [activeRunId, conversationId, qc])
-  // A chat left scrolled up opens there again (spec 30).
-  const { ref: scrollRef, follow } = useStickToBottom(messages.data?.length, `chat:${conversationId}`)
+  // A chat opens with its last few messages; the earlier ones (each with its markdown and
+  // highlighted code) are drawn once the page's transition is over, a few at a time, in
+  // transitions React can interrupt. Drawing a long history in the frame the page animation
+  // starts made every switch to a busy chat stutter (spec 30 §3, running-chat performance).
+  const [drawn, setDrawn] = useState(FIRST_DRAWN)
+  const total = history?.length ?? 0
+  const whole = drawn >= total
+  useEffect(() => {
+    if (whole) return
+    let current = true
+    void afterTransitions().then(() => {
+      if (current) startTransition(() => setDrawn((n) => n + DRAWN_STEP))
+    })
+    return () => {
+      current = false
+    }
+  }, [whole, drawn])
 
-  const list = messages.data ?? []
+  // A chat left scrolled up opens there again (spec 30); it is put back once the whole
+  // history is there (until then the chat is not tall enough).
+  const { ref: scrollRef, follow } = useStickToBottom(`${total}:${Math.min(drawn, total)}`, `chat:${conversationId}`)
+
+  const list = history ?? []
   // Messages already there when the chat opened stay still; new ones rise into place.
   const [seen, setSeen] = useState<{ chat: string; ids: Set<string> } | null>(null)
-  if (messages.data && seen?.chat !== conversationId) {
-    setSeen({ chat: conversationId, ids: new Set(messages.data.map((m) => m.id)) })
+  if (history && seen?.chat !== conversationId) {
+    setSeen({ chat: conversationId, ids: new Set(history.map((m) => m.id)) })
   }
   const enter = (id: string) => (seen?.ids.has(id) ? undefined : 'msg-in')
   const lastAssistant = [...list].reverse().find((m) => m.role === 'assistant')
@@ -361,6 +394,7 @@ function Conversation() {
         {isLive ? (
           <LiveAnswer
             stream={stream}
+            savedText={m.text}
             onGrow={follow}
             status={live.status === 'queued' || live.status === 'running' ? 'streaming' : live.status}
             error={live.error}
@@ -422,7 +456,7 @@ function Conversation() {
     // chat-panel, glass: the background of Settings > Appearance shows through (styles/appearance.css).
     <div className="chat-panel glass flex h-full md:mx-3 md:my-3 md:h-[calc(100%-1.5rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
-    <div className="swap-in flex h-full min-w-0 flex-1 flex-col">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border">
         {/* Beside the title (not stacked) the Dynamic Island sits on this row, centred on it
             and clear of the buttons (features/island/islandAnchor.ts), not on the page column,
@@ -464,9 +498,10 @@ function Conversation() {
             </Link>
           )}
           {list.length >= VIRTUAL_FROM ? (
-            <VirtualMessages items={list} scroller={scrollRef} render={renderMessage} onResize={follow} />
+            <VirtualMessages items={list} scroller={scrollRef} render={renderMessage} onResize={follow}
+              initialOffset={recallScroll(`chat:${conversationId}`) ?? Number.MAX_SAFE_INTEGER} />
           ) : (
-            list.map(renderMessage)
+            (whole ? list : list.slice(-drawn)).map(renderMessage)
           )}
         </div>
       </div>

@@ -37,3 +37,25 @@ describe('code highlighting', () => {
     expect(container.querySelector('.hljs-keyword')?.textContent).toBe('def')
   })
 })
+
+describe('a streaming answer drawn block by block (spec 30 §3, running-chat performance)', () => {
+  const text = '# Plan\n\nFirst we **read**.\n\n- one\n- two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nDone, see [the doc](https://example.com).'
+  const html = (streaming: boolean) =>
+    render(<MemoryRouter><Markdown text={text} streaming={streaming} /></MemoryRouter>).container.querySelector('.markdown')!.innerHTML
+
+  it('looks the same as the whole text drawn at once', () => {
+    // (Only the line breaks between top-level elements differ, which show as nothing.)
+    const tags = (h: string) => h.replace(/>\s+</g, '><')
+    expect(tags(html(true))).toBe(tags(html(false)))
+  })
+
+  it('a block already written is not drawn again when text is added after it', () => {
+    const first = 'First paragraph.\n\nSecond'
+    const { container, rerender } = render(<MemoryRouter><Markdown text={first} streaming /></MemoryRouter>)
+    const paragraph = container.querySelector('p')!
+    rerender(<MemoryRouter><Markdown text={`${first} paragraph, still coming`} streaming /></MemoryRouter>)
+    // The same element: React kept the first block as it was.
+    expect(container.querySelector('p')).toBe(paragraph)
+    expect(container.querySelectorAll('p')[1].textContent).toBe('Second paragraph, still coming')
+  })
+})

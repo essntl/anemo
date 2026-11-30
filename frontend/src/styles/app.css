@@ -606,6 +606,13 @@
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(page) { animation: fade-out var(--motion-page-out) var(--ease-in) both; }
 ::view-transition-new(page) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; }
+/* The page area doesn't morph from the old page's box to the new one's: a chat sits beside its
+   Chats panel, the Inbox has none, and the browser's default morph stretched the new page
+   across the panel for the whole transition (it looked like the chat lay on top of it). Each
+   picture keeps its own size, cut to the new page area. */
+::view-transition-group(page) { animation: none; }
+::view-transition-image-pair(page) { overflow: clip; }
+::view-transition-old(page), ::view-transition-new(page) { inline-size: auto; block-size: auto; }
 /* Into an item and back out of it, where the item takes the list's place (a phone or an
    upright tablet; data-nav from app/router.tsx). The moving pictures are cut to the page
    area, so they never cross the rail or the tab bar.

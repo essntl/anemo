@@ -1,5 +1,5 @@
 import { createContext, createElement, memo, useContext, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
-import ReactMarkdown, { type ExtraProps } from 'react-markdown'
+import ReactMarkdown, { type ExtraProps, type Options } from 'react-markdown'
 import { Link } from 'react-router'
 import remarkGfm from 'remark-gfm'
 import { Check, Copy, Image as ImageIcon, PenLine } from 'lucide-react'
@@ -14,6 +14,7 @@ import { useFenceRenderer } from '@/lib/fenceRenderers'
 import { stripCitationMarkup } from '@/lib/citations'
 import { t } from '@/lib/i18n'
 import { imageHost, loadsWithoutAsking } from '@/lib/remoteImages'
+import { splitBlocks } from './markdownBlocks'
 
 /**
  * The Markdown being shown, for code blocks that need their own source. `fences`: blocks
@@ -144,17 +145,36 @@ export const Markdown = memo(function Markdown({ text, streaming = false, fences
   const cleaned = stripCitationMarkup(text)
   const math = useMath(cleaned.includes('$'))
   const source = useMemo(() => (math ? protectDollars(cleaned) : cleaned), [math, cleaned])
-  const context = useMemo(() => ({ text: source, streaming, fences }), [source, streaming, fences])
   const remarkPlugins = useMemo(() => [remarkGfm, ...(math?.remarkPlugins ?? [])], [math])
   const highlight = useHighlight(FENCE.test(cleaned))
   const rehypePlugins = useMemo(() => [...(math?.rehypePlugins ?? []), ...(highlight ? [highlight.HIGHLIGHT] : [])], [math, highlight])
+  // While it is being written: one part per top-level block, so only the last one is parsed
+  // again as text comes in (markdownBlocks.ts). Once written, the whole text at once.
+  const blocks = useMemo(() => (streaming ? splitBlocks(source) : [source]), [streaming, source])
   return (
     <div className="markdown">
-      <SourceContext.Provider value={context}>
-        <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={COMPONENTS}>
-          {source}
-        </ReactMarkdown>
-      </SourceContext.Provider>
+      {blocks.map((block, i) => (
+        <MarkdownPart key={i} source={block} streaming={streaming} fences={fences} remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} />
+      ))}
     </div>
+  )
+})
+
+/** One part of a Markdown text (the whole text, or one block of a streaming one): parsed and
+ *  drawn again only when its own text (or the plugins) change. */
+const MarkdownPart = memo(function MarkdownPart({ source, streaming, fences, remarkPlugins, rehypePlugins }: {
+  source: string
+  streaming: boolean
+  fences: boolean
+  remarkPlugins: Options['remarkPlugins']
+  rehypePlugins: Options['rehypePlugins']
+}) {
+  const context = useMemo(() => ({ text: source, streaming, fences }), [source, streaming, fences])
+  return (
+    <SourceContext.Provider value={context}>
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={COMPONENTS}>
+        {source}
+      </ReactMarkdown>
+    </SourceContext.Provider>
   )
 })
