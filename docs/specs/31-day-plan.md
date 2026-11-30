@@ -118,15 +118,51 @@ the widget case in `HomePage`, the Island, `Stats → Days`.
   front matter as plain text, which the properties index leaves alone.
 - **The weekly summary is skipped for a week without a planned day** (nothing to sum up,
   and runs stay quiet).
-- **Streaks use today's weekday switches** (their history isn't kept). A day planned by
-  hand on an off weekday neither counts nor breaks.
+- **Streaks use today's weekday switches** (their history isn't kept), plus the date
+  overrides of §11 (kept for this reason, past ones included).
 - **The Days view is a view of Stats** (`/stats?view=days`), next to the focus stats.
 - **The Island** shows the plan below focus and music and above plugin activity; tapping it
   opens Home (it has no controls of its own).
 
-### Open questions
-- Hide the three Day plan automations from the Automations list (they are shown, so their
-  run log, cost and caps are reachable)?
-- When the evening log's run fails (no model, a cap), the Log is not written; write the
-  facts without the model instead?
-- Should a day planned on an off weekday count toward the streak?
+### Decisions (Artem's review, 30 Nov 2026; these were the open questions)
+- **Built-in automations** stay visible on the Automations page, in a section of their own,
+  "Built-in", under the user's automations. Their run log, cost and caps stay reachable
+  (Edit); they have no on/off switch, no Run now and no Delete, and stay locked as before
+  (their fixed parts are set again before every run; the API refuses Run now).
+- **No gaps in the history.** When the evening log's run fails, is cancelled, or ends without
+  writing (no model, a cap, an error), the server writes the Log from the facts anyway, with
+  a line "_No comment from the assistant: <why>._". The same for the weekly summary (the
+  facts, and "_No observation from the assistant: <why>._" instead of the observation, and
+  its notification). While automations are paused no run starts, and the facts are written
+  straight away ("automations are paused"). The worker's tick looks for such runs of the
+  last three days (`firings.fill_gaps`).
+- **Streaks**: a day planned on an off weekday counts (a bonus day). Days that are off (their
+  weekday, or skipped by an override) and weren't planned never break a streak.
+
+## 11. One-off schedule changes (date overrides)
+
+For days that break the weekly pattern (school starts later, a holiday, a sick day, an extra
+working Saturday), without touching the weekly times.
+
+- An override covers one date or a range of dates (both ends included) and either sets
+  another planning time or skips. A skipped day gets no morning prompt and counts as an off
+  day (it never breaks the streak). Another time on an off weekday turns that date on.
+- After its dates the weekly times apply again by themselves. Past overrides are kept (not
+  cleaned up): the history and the streak still need to know which days were skipped. The
+  lists show only the current and upcoming ones; the timing ignores past ones.
+- **Overlaps are refused** by the API (409 `override_overlap`): remove the old change first.
+  (Should two ever overlap, the newest wins in `timing.change_for`.) A change can't end before
+  it starts, lie wholly in the past, or last more than 366 days.
+- The midday check-in and the evening log follow whether the day was actually planned, as
+  before: an override changes only the morning prompt and whether the day counts as on.
+- API: `GET/POST /api/day-plan/overrides`, `DELETE /api/day-plan/overrides/{id}`; `next_prompt`
+  on `GET /api/day-plan/today` is the next morning prompt with the overrides applied (today's
+  while its time is ahead and the day isn't planned; None while the feature is off).
+- UI: the widget's "Next prompt: Tomorrow 07:30 · Change" line (hidden while the feature is
+  off) opens the change sheet (a bottom sheet on a phone, a dialog from `md` up): a date or a
+  range, then "Different time" or "Skip", and the current and upcoming changes with a remove
+  button. Settings → Day plan has the same list under "Upcoming changes", with an add button.
+- Stored in `day_plan_overrides` (part of migration 0094, which wasn't merged yet).
+- **No agent tool** ("skip planning Thursday" in chat) in this round: every tool offered to
+  chats goes into each request's tool list, whose size budget is nearly used up, and it would
+  need a permission category of its own. The API is there for one later.

@@ -597,8 +597,11 @@ changed, and the agent re-plans the rest of the day; the same box is in the widg
 the evening a log of what was done, what wasn't and your focus time goes into the
 document, then you can add a note. On Sundays a summary of the week goes into
 `documents/plans/weekly/`. **Stats → Days** shows each month's plans, your planning
-streak and the weeks. Every run has a short fixed list of tools and is logged with its
-cost under Automations. See `docs/specs/31-day-plan.md`.
+streak and the weeks. For a day that breaks the weekly pattern (a holiday, a later start)
+**Change** on the widget's "Next prompt" line, or **Settings → Day plan → Upcoming
+changes**, sets another time or skips it. Every run has a short fixed list of tools and is
+logged with its cost under Automations (in their "Built-in" section); when a run fails, the
+log and the summary are still written from the facts. See `docs/specs/31-day-plan.md`.
 
 ## Music
 
