@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, type To } from 'react-router'
+import { createBrowserRouter, type RouteObject, type To } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { ConversationPage } from '@/features/chat/pages/ConversationPage'
@@ -15,6 +15,7 @@ import { scopeChatFilters } from './projectStore'
 import { trackTransition } from '@/lib/viewTransitions'
 import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
+import { setPageWarmer } from './warmPages'
 
 /**
  * Loads a page's code only when it is first opened. Chat is in the main bundle;
@@ -27,7 +28,7 @@ function page<Module, Name extends keyof Module>(load: () => Promise<Module>, na
   return { lazy: async () => ({ Component: (await load())[name] as ComponentType }) }
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   // A share link: a read-only copy for anyone who has the address. No login.
   { path: '/s/:token', errorElement: <RouteError />, ...page(() => import('@/features/shares/SharedPage'), 'SharedPage') },
@@ -123,7 +124,29 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)
+
+/*
+ * Warming a page's code before it is opened (warmPages.ts): the lazy loader of each address,
+ * from the routes as written (before React Router turns them into its own).
+ */
+const lazyByPath = new Map<string, () => Promise<unknown>>()
+;(function collect(list: RouteObject[], prefix: string) {
+  for (const route of list) {
+    const path = route.path === undefined ? prefix : route.path.startsWith('/') ? route.path : `${prefix.replace(/\/$/, '')}/${route.path}`
+    if (typeof route.lazy === 'function' && route.path !== undefined) lazyByPath.set(path, route.lazy as () => Promise<unknown>)
+    if (route.children) collect(route.children, path)
+  }
+})(routes, '/')
+const warmed = new Set<string>()
+setPageWarmer((path) => {
+  const load = lazyByPath.get(path)
+  if (!load || warmed.has(path)) return
+  warmed.add(path)
+  void load().catch(() => warmed.delete(path))
+})
 
 
 /*
@@ -151,7 +174,10 @@ router.navigate = ((to: To | number | null, options?: Parameters<typeof navigate
   const motion = target === null ? 'none' : navMotion(window.location.pathname, target, isStacked())
   const still = motion === 'none' || document.querySelector('[role="dialog"]') !== null
   // Links pass `viewTransition: undefined`, so it has to be filled in after their options.
-  return navigate(to, still ? options : { ...options, viewTransition: options?.viewTransition ?? true })
+  // flushSync with it: the transition starts in this task and the new page is drawn in one go
+  // inside it. React Router's default waits for two passes of effects before starting it and
+  // then draws the page in 5 ms slices, while the screen is frozen (55-60 ms more at 1x).
+  return navigate(to, still ? options : { ...options, viewTransition: options?.viewTransition ?? true, flushSync: options?.flushSync ?? true })
 }) as typeof router.navigate
 
 /*

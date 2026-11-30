@@ -96,6 +96,26 @@ describe('the shared page transition', () => {
     }
   })
 
+  it('starts the transition at once and draws the new page in one go inside it (flushSync)', async () => {
+    // Artem (30 Nov): tab switches felt jittery. React Router's default waits for two passes of
+    // effects before starting the transition, then draws the page in 5 ms slices while the
+    // screen is frozen; with flushSync it does both at once (App.tsx passes ReactDOM.flushSync).
+    const seen: { transition: boolean; flushSync: boolean }[] = []
+    const stop = router.subscribe((_state, opts) => {
+      seen.push({ transition: Boolean(opts.viewTransitionOpts), flushSync: Boolean(opts.flushSync) })
+    })
+    try {
+      await router.navigate('/projects')
+      await router.navigate('/stats')
+      expect(seen.at(-1)).toEqual({ transition: true, flushSync: true })
+      // Staying on the page: no transition, and React's usual (interruptible) update.
+      await router.navigate('/stats?range=week')
+      expect(seen.at(-1)).toEqual({ transition: false, flushSync: false })
+    } finally {
+      stop()
+    }
+  })
+
   it('a tab or a filter of the same page stays still', async () => {
     await router.navigate('/stats')
     let transition: boolean | undefined

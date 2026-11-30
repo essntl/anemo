@@ -7,6 +7,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { Link, useLocation } from 'react-router'
+import { useWarmPages } from './warmPages'
 import { LayoutGrid, Plus } from 'lucide-react'
 import { useToastLift } from '@/components/ui/useToastLift'
 import { pageAt, type PhoneTab, useNavigation } from '@/features/settings/navigation'
@@ -74,6 +75,8 @@ export function MobileTabBar() {
   const active = activeTab(pathname, tabs)
   // Each tab opens its section where you were, its list when you are in it (lastPlaces.ts).
   const places = useLastPlaces((s) => s.places)
+  // The tabs' pages' code, while the phone is idle: the first visit doesn't wait for it (warmPages.ts).
+  useWarmPages(tabs.filter((id) => id !== 'more').map((id) => pageEntry(id as Exclude<PhoneTab, 'more'>).to))
 
   const tab = (id: PhoneTab) => {
     const on = active === id
