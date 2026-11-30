@@ -17,6 +17,7 @@ import { useFullWidth } from '@/features/appearance/useFullWidth'
 import { useBrowserStatus } from '@/features/browser/api'
 import { BrowserView } from '@/features/browser/BrowserView'
 import { useBackLink } from '@/hooks/historyTrail'
+import { isChatList } from '../chatList'
 import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { ApprovalDock } from '@/features/agents/components/ApprovalCard'
 import { RunActivity, RunPanel } from '@/features/agents/components/RunActivity'
@@ -276,8 +277,11 @@ function Conversation() {
 
   // Phones while the Dynamic Island shows: the header takes two rows (see below).
   const stacked = island && !desktop
-  // Back: to the page of the app the chat was opened from (not a new chat's empty page), else to Chats.
-  const back = useBackLink((address) => address !== '/')
+  // Back is up, not history: always to the chat list, whatever the way in (Home, the Inbox,
+  // search, More's Recent, a link). Through history only when the page before was that list,
+  // so it comes back as it was. Going back to where the chat was opened from led to Home, and
+  // Chats from there reopened this chat: a loop with no way to another chat (Artem, 30 Nov).
+  const back = useBackLink(isChatList)
   const title = (
     // Beside the Island (desktop) the title stops short of it, in the middle of the header.
     <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold',
@@ -421,7 +425,7 @@ function Conversation() {
       <header className="shrink-0 border-b border-border">
         <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
           {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list
-              (spec 28 §3, §4), or to the page of the app it was opened from. */}
+              (spec 28 §3, §4). */}
           <Link to="/chats" onClick={back} aria-label={t('Back')} title={t('Back')}
             className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-hover hover:text-text md:h-10 md:w-10 lg:hidden pointer-coarse:h-11 pointer-coarse:w-11">
             <ChevronLeft className="h-5 w-5" />
