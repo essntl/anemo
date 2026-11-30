@@ -27,6 +27,7 @@ from app.features.capture.router import router as capture_router
 from app.features.code_sessions.router import router as code_router
 from app.features.conversations.router import router as conversations_router
 from app.features.daily_notes.router import router as daily_notes_router
+from app.features.day_plan.router import router as day_plan_router
 from app.features.devices.router import router as devices_router
 from app.features.devices.ws import router as devices_ws_router
 from app.features.dictation.router import router as dictation_router
@@ -104,6 +105,7 @@ protected.include_router(memory_router)
 protected.include_router(documents_router)
 protected.include_router(sketch_router)
 protected.include_router(daily_notes_router)
+protected.include_router(day_plan_router)
 protected.include_router(tasks_router)
 protected.include_router(trash_router)
 protected.include_router(projects_router)

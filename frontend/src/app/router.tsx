@@ -84,6 +84,7 @@ export const router = createBrowserRouter([
               { path: 'pages', ...page(() => import('@/features/settings/pages/PagesPage'), 'PagesPage') },
               { path: 'focus', ...page(() => import('@/features/focus/FocusSettingsPage'), 'FocusSettingsPage') },
               { path: 'island', ...page(() => import('@/features/island/IslandSettingsPage'), 'IslandSettingsPage') },
+              { path: 'dayplan', ...page(() => import('@/features/dayplan/DayPlanSettingsPage'), 'DayPlanSettingsPage') },
               { path: 'skills', ...page(() => import('@/features/skills/SkillsSettingsPage'), 'SkillsSettingsPage') },
               { path: 'dictation', ...page(() => import('@/features/dictation/DictationSettingsPage'), 'DictationSettingsPage') },
               { path: 'devices', ...page(() => import('@/features/devices/DevicesSettingsPage'), 'DevicesSettingsPage') },

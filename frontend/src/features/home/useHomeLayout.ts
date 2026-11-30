@@ -7,7 +7,8 @@ import { layoutFor, type PluginWidget, type WidgetLayout } from './layout'
 
 const NO_PLUGINS: readonly PluginWidget[] = []
 
-const toSaved = (layout: WidgetLayout[]) =>
+/** A layout as the server keeps it (Settings section `home`). */
+export const toSaved = (layout: WidgetLayout[]) =>
   layout.map((w) => ({ id: w.id, w: w.w, h: w.h, hidden: !!w.hidden, pinned: !!w.pinned, options: w.options ?? {}, grid: w.grid ?? null }))
 
 /**

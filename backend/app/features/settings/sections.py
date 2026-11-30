@@ -450,6 +450,40 @@ class IslandSettings(BaseModel):
     muted_plugins: list[str] = Field(default_factory=list, max_length=200)
 
 
+HHMM = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class PlanningDay(BaseModel):
+    """One weekday of Day plan: whether the morning "Plan your day" goes, and when."""
+
+    on: bool
+    time: HHMM = "08:00"
+
+
+def _planning_days() -> list[PlanningDay]:
+    # Monday first; weekdays at 08:00, the weekend off (spec 31 §1).
+    return [PlanningDay(on=i < 5, time="08:00") for i in range(7)]
+
+
+class DayPlanSettings(BaseModel):
+    """Settings > Day plan (docs/specs/31-day-plan.md §1). The whole feature is off on a
+    new install; switching it on gives the defaults below."""
+
+    enabled: bool = False
+    # Monday .. Sunday. A day that is off can still be planned by hand from the widget.
+    days: list[PlanningDay] = Field(default_factory=_planning_days, min_length=7, max_length=7)
+    log_time: HHMM = "22:00"
+    # The weekly summary, on Sundays.
+    weekly: bool = True
+    weekly_time: HHMM = "20:00"
+    # The reminder the plan sets on each timed task, in minutes before it starts.
+    remind_minutes: int = Field(5, ge=0, le=240)
+    # The model of the plan's runs; None: the automation model (Settings > Models).
+    model_id: uuid.UUID | None = None
+    # A document the planning agent reads first (a timetable, preferences).
+    instructions_document_id: uuid.UUID | None = None
+
+
 class DeviceSettings(BaseModel):
     """Settings › Devices (docs/specs/25-device-permission-profiles.md §7)."""
 
@@ -490,4 +524,5 @@ SECTIONS: dict[str, SectionSpec] = {
     "plugins": SectionSpec(PluginSettings),
     "island": SectionSpec(IslandSettings),
     "devices": SectionSpec(DeviceSettings),
+    "day_plan": SectionSpec(DayPlanSettings),
 }

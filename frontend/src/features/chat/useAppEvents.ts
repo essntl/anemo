@@ -6,6 +6,7 @@ import { toast } from '@/components/ui/toast'
 import { approvalsKey } from '@/features/agents/api'
 import { automationsKey } from '@/features/automations/api'
 import { codeKey, codeUsageKey } from '@/features/code/api'
+import { dayPlanKey } from '@/features/dayplan/api'
 import { type CodeJobNotice, noticeCodeJob } from '@/features/code/codeJobNotices'
 import { mcpKey } from '@/features/mcp/api'
 import { notificationsKey } from '@/features/notifications/api'
@@ -99,7 +100,11 @@ export function useAppEvents() {
     source.addEventListener('tasks.changed', () => {
       void qc.invalidateQueries({ queryKey: ['tasks'] })
       void qc.invalidateQueries({ queryKey: ['projects'] })
+      // A plan's tasks (ticked off, moved) show in the Day plan widget.
+      void qc.invalidateQueries({ queryKey: dayPlanKey })
     })
+    // Day plan: a run planned or logged the day, a check-in went out (features/dayplan).
+    source.addEventListener('day_plan.changed', () => void qc.invalidateQueries({ queryKey: dayPlanKey }))
     // Focus sessions were recorded (this or another device).
     source.addEventListener('focus.changed', () => {
       void qc.invalidateQueries({ queryKey: ['focus'] })
