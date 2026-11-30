@@ -106,8 +106,16 @@
       env(safe-area-inset-left);
   }
 
+  /* The page colour is on <html> only (index.html sets it too, for the first paint). The
+     canvas takes it and paints it under everything, the background layer included
+     (.app-background, z-index -1). A colour on <body> as well would be painted over that
+     layer and hide the chosen background. */
+  html {
+    @apply bg-bg;
+  }
+
   body {
-    @apply bg-bg text-text font-sans antialiased;
+    @apply text-text font-sans antialiased;
     font-size: var(--t-base);
     line-height: 1.5;
   }
