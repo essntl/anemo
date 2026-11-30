@@ -13,6 +13,72 @@ html[data-background='on'] .chat-panel {
   background-color: transparent;
 }
 
+/* ---- Text right on the background ------------------------------------------------- */
+
+/* html[data-bg-tone] is the background's tone, dim layer included (features/appearance/
+   tone.ts). Where the background shows (the page area, the phone's top bar), text, secondary
+   text and outlines take the colour that reads on it: near-black on a light background,
+   white on a dark one, muted at about 70 %. Anything with a fill of its own (a card, a glass
+   panel, a field, a menu, the tab bar) gets the theme's colours back, so text on it is as
+   before. Accent, buttons and status colours don't change. */
+html[data-bg-tone] {
+  --theme-text: var(--text);
+  --theme-text-muted: var(--text-muted);
+  --theme-text-subtle: var(--text-subtle);
+  --theme-border: var(--border);
+  --theme-border-strong: var(--border-strong);
+}
+html[data-bg-tone='light'] {
+  --tone-text: #0b0d12;
+  --tone-text-muted: rgb(11 13 18 / 0.76);
+  --tone-text-subtle: rgb(11 13 18 / 0.66);
+  --tone-border: rgb(11 13 18 / 0.2);
+  --tone-border-strong: rgb(11 13 18 / 0.34);
+  --tone-shadow: none;
+}
+html[data-bg-tone='dark'] {
+  --tone-text: #ffffff;
+  --tone-text-muted: rgb(255 255 255 / 0.8);
+  --tone-text-subtle: rgb(255 255 255 / 0.7);
+  --tone-border: rgb(255 255 255 / 0.24);
+  --tone-border-strong: rgb(255 255 255 / 0.4);
+  /* A soft shadow keeps white text apart from bright spots of a busy picture. */
+  --tone-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+/* The areas on the background, and the panels that are see-through over it: the chat
+   panel without frosted glass, a sticky day heading on the page with it. */
+html[data-bg-tone] :is(main.page, .topbar),
+html[data-bg-tone][data-glass='off'] main.page .chat-panel,
+html[data-bg-tone][data-glass='on'] main.page .glass-sticky.bg-bg {
+  --text: var(--tone-text);
+  --text-muted: var(--tone-text-muted);
+  --text-subtle: var(--tone-text-subtle);
+  --border: var(--tone-border);
+  --border-strong: var(--tone-border-strong);
+  text-shadow: var(--tone-shadow);
+}
+/* Anything with a fill of its own: the theme's colours. */
+html[data-bg-tone] :is(main.page, .topbar)
+  :is(.bg-bg, .bg-surface, .bg-surface-2, .bg-surface-hover, .bg-card, .bg-overlay, .glass, .tabbar,
+    input, textarea, select, [role='dialog'], [role='menu'], [role='listbox']):not(.chat-panel, .glass-sticky) {
+  --text: var(--theme-text);
+  --text-muted: var(--theme-text-muted);
+  --text-subtle: var(--theme-text-subtle);
+  --border: var(--theme-border);
+  --border-strong: var(--theme-border-strong);
+  text-shadow: none;
+}
+/* The chat panel with frosted glass, and a sticky heading without it, have a fill too. */
+html[data-bg-tone][data-glass='on'] main.page .chat-panel,
+html[data-bg-tone][data-glass='off'] main.page .glass-sticky:is(.bg-bg, .bg-surface) {
+  --text: var(--theme-text);
+  --text-muted: var(--theme-text-muted);
+  --text-subtle: var(--theme-text-subtle);
+  --border: var(--theme-border);
+  --border-strong: var(--theme-border-strong);
+  text-shadow: none;
+}
+
 /* ---- Text in the accent colour ------------------------------------------------------ */
 
 /* Links, the chosen item in a list, accent labels: --accent-text is the accent made
