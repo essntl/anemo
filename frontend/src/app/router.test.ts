@@ -66,6 +66,28 @@ describe('the shared page transition', () => {
     }
   })
 
+  it('a chat makes its own entrance from another page; on a phone it is still pushed in', async () => {
+    // Running-chat performance (spec 30 §3): no snapshot for a chat on a wide screen; the chat
+    // column rises in itself (.page-enter, with html[data-nav="fade"]).
+    expect(read('src/features/chat/pages/ConversationPage.tsx')).toMatch(/className="page-enter /)
+    expect(appCss).toMatch(/html\[data-nav='fade'\] \.page-enter \{ animation: page-in /)
+    const seen: { transition: boolean; nav?: string }[] = []
+    const stop = router.subscribe((_state, opts) => {
+      seen.push({ transition: Boolean(opts.viewTransitionOpts), nav: document.documentElement.dataset.nav })
+    })
+    try {
+      await router.navigate('/stats')
+      await router.navigate('/c/abc')
+      expect(seen.at(-1)).toEqual({ transition: false, nav: 'fade' })
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1023px') }))
+      await router.navigate('/chats')
+      await router.navigate('/c/abc')
+      expect(seen.at(-1)).toEqual({ transition: true, nav: 'push' })
+    } finally {
+      stop()
+    }
+  })
+
   it('a tab or a filter of the same page stays still', async () => {
     await router.navigate('/stats')
     let transition: boolean | undefined

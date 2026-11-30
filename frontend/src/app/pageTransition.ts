@@ -24,6 +24,18 @@ export function staysOnPage(to: To | null, current: string): boolean {
   return sectionOf(target) === sectionOf(current) && sectionOf(target) !== ''
 }
 
+/**
+ * Pages that make their own entrance instead of the view transition when another page cross-fades
+ * to them (`fade`): a chat. Its snapshot cost more than it showed: while the transition waited
+ * for the new page, the browser drew no frame at all (React rendered the chat, the browser
+ * pictured both pages), so opening a busy chat froze for a moment and then stuttered (spec 30
+ * §3, running-chat performance). The chat rises in on its own instead (`.page-enter`, the same
+ * page-in as the transition's), and React renders it between frames.
+ */
+export function entersOnItsOwn(path: string): boolean {
+  return /^\/c\//.test(path)
+}
+
 /** Below this width a list and the item it opens take turns on the screen (spec 30 §3). */
 export const STACKED = '(max-width: 1023px)'
 

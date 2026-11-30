@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { AlertCircle, Brain, Check, ChevronLeft, ChevronRight, Copy, Download, FolderOpen, GitBranch, MessageCircleReply, Pencil, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Schemas } from '@/api/client'
@@ -254,6 +254,8 @@ export function AssistantMessage({
   timing,
 }: AssistantProps) {
   const [copied, setCopied] = useState(false)
+  // Worked out again only when the text or the questions change, not on every draw.
+  const parts = useMemo(() => splitAtQuestions(text, questions), [text, questions])
   const live = ['streaming', 'queued', 'running', 'waiting_approval', 'waiting_subagent', 'paused'].includes(status)
   const suspended = status === 'waiting_approval' || status === 'paused'
   // An agent run says so in its own bar ("Working…"); a plain answer gets this line.
@@ -284,7 +286,7 @@ export function AssistantMessage({
       {(text || Boolean(questions?.length)) && (
         <DiagramFixContext.Provider value={live ? null : (onFixDiagram ?? null)}>
           <div className={ANSWER_INSET}>
-            {splitAtQuestions(text, questions).map((part, i) =>
+            {parts.map((part, i) =>
               part.kind === 'question'
                 ? <QuestionDivider key={i} mark={part.mark} />
                 : part.text && <Markdown key={i} text={part.text} streaming={live} fences />,

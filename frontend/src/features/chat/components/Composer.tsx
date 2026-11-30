@@ -300,6 +300,13 @@ export function Composer({
   useEffect(() => {
     const el = textRef.current
     if (!el) return
+    // Empty: one row (rows={1}) with nothing to measure. Reading scrollHeight here laid out the
+    // whole chat in the frame it opened (spec 30 §3, running-chat performance).
+    if (!text) {
+      el.style.height = ''
+      el.style.overflowY = 'hidden'
+      return
+    }
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`
     el.style.overflowY = el.scrollHeight > MAX_HEIGHT ? 'auto' : 'hidden'

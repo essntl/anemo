@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn'
 import { formatDuration } from '@/lib/format'
 import { dateLocale, t } from '@/lib/i18n'
 import { serverNow } from '@/lib/serverClock'
+import { afterTransitions, transitionRunning } from '@/lib/viewTransitions'
 
 interface ElapsedProps {
   /** When it started, as the server recorded it (ISO time). */
@@ -28,17 +29,28 @@ export function Elapsed({ since, minusMs = 0, className }: ElapsedProps) {
   const [now, setNow] = useState(serverNow)
   useEffect(() => {
     let timer = 0
+    let alive = true
     // Wait for the next whole second of the count, so the shown seconds change on time.
     const schedule = (current: number) => {
       timer = window.setTimeout(tick, 1000 - (elapsedMs(since, minusMs, current) % 1000))
     }
     const tick = () => {
+      if (!alive) return
+      // Not while a page transition animates (a running chat has many of these): the count
+      // catches up once it is over (spec 30 §3, running-chat performance).
+      if (transitionRunning()) {
+        void afterTransitions().then(tick)
+        return
+      }
       const current = serverNow()
       setNow(current)
       schedule(current)
     }
     schedule(serverNow())
-    return () => window.clearTimeout(timer)
+    return () => {
+      alive = false
+      window.clearTimeout(timer)
+    }
   }, [since, minusMs])
   const started = new Date(since).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   return (

@@ -6,7 +6,8 @@ import { ConversationPage } from '@/features/chat/pages/ConversationPage'
 import { SettingsIndex, SettingsLayout } from '@/features/settings/pages/SettingsLayout'
 import { AppLayout } from './AppLayout'
 import type { RouteHandle } from './mobileNavStore'
-import { navMotion, STACKED } from './pageTransition'
+import { entersOnItsOwn, navMotion, STACKED } from './pageTransition'
+import { trackTransition } from '@/lib/viewTransitions'
 import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
 
@@ -132,7 +133,7 @@ router.navigate = ((to: To | number | null, options?: Parameters<typeof navigate
   if (typeof to === 'number') return navigate(to)
   const target = targetPath(to)
   const motion = target === null ? 'none' : navMotion(window.location.pathname, target, isStacked())
-  const still = motion === 'none' || document.querySelector('[role="dialog"]') !== null
+  const still = motion === 'none' || (motion === 'fade' && entersOnItsOwn(target!)) || document.querySelector('[role="dialog"]') !== null
   // Links pass `viewTransition: undefined`, so it has to be filled in after their options.
   return navigate(to, still ? options : { ...options, viewTransition: options?.viewTransition ?? true })
 }) as typeof router.navigate
@@ -163,6 +164,8 @@ if (startViewTransition) {
     const nav = root.dataset.nav
     if (nav === 'push' || nav === 'pop') root.dataset.sliding = nav
     const transition = startViewTransition(update)
+    // Heavy work (a long chat's history) waits for it to end (lib/viewTransitions.ts).
+    trackTransition(transition)
     void transition.finished.finally(() => {
       if (root.dataset.sliding === nav) delete root.dataset.sliding
     })

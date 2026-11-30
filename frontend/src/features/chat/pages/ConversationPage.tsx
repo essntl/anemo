@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { afterTransitions, holdFor } from '@/lib/viewTransitions'
+import { recallScroll } from '@/lib/scrollMemory'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppWindow, ChevronLeft, ExternalLink, GitBranch, Star, X, PanelRight } from 'lucide-react'
@@ -111,6 +113,11 @@ function ChatMenu({ conversation }: { conversation: Conversation }) {
 /** Browser storage: whether the run panel is shown beside a chat. */
 const RUN_PANEL = "anemo.runPanel"
 
+/** How many of a chat's last messages are drawn with the page; the rest follow (see `whole`). */
+const FIRST_DRAWN = 6
+/** How many more are drawn at each step after that. */
+const DRAWN_STEP = 8
+
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
   return <Conversation key={conversationId} />
@@ -137,6 +144,9 @@ function Conversation() {
   // The launcher's Recent.
   useRecordRecent(conversation.data && { kind: 'chat', id: conversation.data.id, title: conversation.data.title, to: `/c/${conversation.data.id}` })
   const messages = useMessages(conversationId)
+  // A new list (refetched while a run goes on) is drawn at low priority: React can pause it
+  // for a frame of the page's transition instead of drawing it in one long task.
+  const history = useDeferredValue(messages.data)
   const settings = useSettings()
   const send = useSendTurn()
   const compact = useCompact()
@@ -227,14 +237,39 @@ function Conversation() {
     }
     previousRun.current = activeRunId
   }, [activeRunId, conversationId, qc])
-  // A chat left scrolled up opens there again (spec 30).
-  const { ref: scrollRef, follow } = useStickToBottom(messages.data?.length, `chat:${conversationId}`)
+  // A chat opens with its last few messages; the earlier ones (each with its markdown and
+  // highlighted code) are drawn once the page's transition is over, a few at a time, in
+  // transitions React can interrupt. Drawing a long history in the frame the page animation
+  // starts made every switch to a busy chat stutter (spec 30 §3, running-chat performance).
+  // The chat's own entrance (.page-enter, when it is not a view transition) counts as one too.
+  const column = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const entrance = column.current?.getAnimations?.() ?? []
+    if (entrance.length) holdFor(Promise.all(entrance.map((a) => a.finished)))
+  }, [])
+  const [drawn, setDrawn] = useState(FIRST_DRAWN)
+  const total = history?.length ?? 0
+  const whole = drawn >= total
+  useEffect(() => {
+    if (whole) return
+    let current = true
+    void afterTransitions().then(() => {
+      if (current) startTransition(() => setDrawn((n) => n + DRAWN_STEP))
+    })
+    return () => {
+      current = false
+    }
+  }, [whole, drawn])
 
-  const list = messages.data ?? []
+  // A chat left scrolled up opens there again (spec 30); it is put back once the whole
+  // history is there (until then the chat is not tall enough).
+  const { ref: scrollRef, follow } = useStickToBottom(`${total}:${Math.min(drawn, total)}`, `chat:${conversationId}`)
+
+  const list = history ?? []
   // Messages already there when the chat opened stay still; new ones rise into place.
   const [seen, setSeen] = useState<{ chat: string; ids: Set<string> } | null>(null)
-  if (messages.data && seen?.chat !== conversationId) {
-    setSeen({ chat: conversationId, ids: new Set(messages.data.map((m) => m.id)) })
+  if (history && seen?.chat !== conversationId) {
+    setSeen({ chat: conversationId, ids: new Set(history.map((m) => m.id)) })
   }
   const enter = (id: string) => (seen?.ids.has(id) ? undefined : 'msg-in')
   const lastAssistant = [...list].reverse().find((m) => m.role === 'assistant')
@@ -417,7 +452,7 @@ function Conversation() {
     // chat-panel, glass: the background of Settings > Appearance shows through (styles/appearance.css).
     <div className="chat-panel glass flex h-full md:mx-3 md:my-3 md:h-[calc(100%-1.5rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
-    <div className="swap-in flex h-full min-w-0 flex-1 flex-col">
+    <div ref={column} className="page-enter flex h-full min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border">
         <div className="flex h-12 items-center gap-1 px-1.5 md:h-14 md:px-6">
           {/* A phone or a tablet upright has no Chats panel beside the chat: back to the list
@@ -456,9 +491,10 @@ function Conversation() {
             </Link>
           )}
           {list.length >= VIRTUAL_FROM ? (
-            <VirtualMessages items={list} scroller={scrollRef} render={renderMessage} onResize={follow} />
+            <VirtualMessages items={list} scroller={scrollRef} render={renderMessage} onResize={follow}
+              initialOffset={recallScroll(`chat:${conversationId}`) ?? Number.MAX_SAFE_INTEGER} />
           ) : (
-            list.map(renderMessage)
+            (whole ? list : list.slice(-drawn)).map(renderMessage)
           )}
         </div>
       </div>

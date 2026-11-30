@@ -398,6 +398,11 @@
    area fades in where it is, without moving (so nothing shifts), the page around it
    staying still (app/pageTransition.ts). One transition for all of them. */
 .swap-in { animation: fade-in var(--motion-fast) var(--ease-out); }
+/* A page that makes its own entrance (app/pageTransition.ts entersOnItsOwn: a chat): coming from
+   another page it rises in like the page transition's new page; another item of the same page
+   fades in where it is, as .swap-in. Transform and opacity only, on its own layer. */
+.page-enter { animation: fade-in var(--motion-fast) var(--ease-out); }
+html[data-nav='fade'] .page-enter { animation: page-in var(--motion-page-in) var(--ease-out) both; }
 .shimmer {
   background: linear-gradient(90deg, var(--text-muted) 0%, var(--text-muted) 40%, var(--text) 50%, var(--text-muted) 60%, var(--text-muted) 100%);
   background-size: 200% 100%;
@@ -598,6 +603,13 @@
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(page) { animation: fade-out var(--motion-page-out) var(--ease-in) both; }
 ::view-transition-new(page) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; }
+/* The page area doesn't morph from the old page's box to the new one's: a chat sits beside its
+   Chats panel, the Inbox has none, and the browser's default morph stretched the new page
+   across the panel for the whole transition (it looked like the chat lay on top of it). Each
+   picture keeps its own size, cut to the new page area. */
+::view-transition-group(page) { animation: none; }
+::view-transition-image-pair(page) { overflow: clip; }
+::view-transition-old(page), ::view-transition-new(page) { inline-size: auto; block-size: auto; }
 /* Into an item and back out of it, where the item takes the list's place (a phone or an
    upright tablet; data-nav from app/router.tsx). The moving pictures are cut to the page
    area, so they never cross the rail or the tab bar.
@@ -670,7 +682,7 @@ html[data-calendar-motion]::view-transition-group(calendar-title) { animation-du
 @media (prefers-reduced-motion: reduce) {
   /* Reduced motion means fades only (spec 30 §3): what slides or grows elsewhere fades here. */
   .drawer[data-state='open'], .drawer-right[data-state='open'], .sheet[data-state='open'], .sheet-detents[data-state='open'],
-  .pop[data-state='open'], .toast, .msg-in { animation: fade-in var(--motion-in) var(--ease-out) !important; }
+  .pop[data-state='open'], .toast, .msg-in, html[data-nav='fade'] .page-enter { animation: fade-in var(--motion-in) var(--ease-out) !important; }
   .drawer[data-state='closed'], .drawer-right[data-state='closed'], .sheet[data-state='closed'], .sheet-detents[data-state='closed'],
   .pop[data-state='closed'], .toast[data-leaving] { animation: fade-out var(--motion-out) var(--ease-in) forwards !important; }
   .shimmer, .wave > span, .eq-bar, .progress-sweep { animation: none !important; }

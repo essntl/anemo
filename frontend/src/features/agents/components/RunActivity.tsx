@@ -6,7 +6,7 @@
  * the run's live stream reports a tool/approval/plan event. The database is the
  * source of truth, so this renders correctly after a reload or days later.
  */
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useDeferredValue, useState } from 'react'
 import {
   Ban,
   CheckCircle2,
@@ -373,7 +373,9 @@ interface RunActivityProps {
 export function RunActivity({ runId, live, poll, docked, timer }: RunActivityProps) {
   const timeline = useTimeline(runId, poll)
   const [expanded, setExpanded] = useState<boolean | null>(null)
-  const data = timeline.data
+  // Each step of a running run refetches the timeline; drawn at low priority, so a long step
+  // list never holds up a frame (of a page transition, or of streaming text).
+  const data = useDeferredValue(timeline.data)
   const active = Boolean(data && ['queued', 'running', 'paused', 'waiting_subagent'].includes(data.status))
   if (!data || (data.tool_calls.length === 0 && !data.plan && data.file_changes.length === 0 && !active)) return null
 
