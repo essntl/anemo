@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, useMatch, useNavigate } from 'react-router'
 import { Loader2, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
@@ -10,9 +10,14 @@ import { type Conversation, useDeleteConversation, usePrefetchChat } from '../ap
 import { useChatActions } from '../chatActions'
 import { formatRemaining, useNow } from '../remaining'
 
-/** How long a temporary chat has left, at a glance ("4m"). */
-function TimeLeft({ expiresAt }: { expiresAt: string }) {
-  const now = useNow(15_000)
+/** How long a temporary chat has left, at a glance ("4m"). Its clock ticks every 15 s; when the
+ *  chat's five minutes start again (a new expiry), it counts from now, not from the last tick:
+ *  a chat just answered showed "6m" until the clock caught up. */
+export function TimeLeft({ expiresAt }: { expiresAt: string }) {
+  const tick = useNow(15_000)
+  const [since, setSince] = useState(() => ({ expiresAt, at: Date.now() }))
+  if (since.expiresAt !== expiresAt) setSince({ expiresAt, at: Date.now() })
+  const now = Math.max(tick, since.at)
   return (
     <span className="shrink-0 text-xs tabular-nums text-subtle group-hover:invisible" title={t('Deleted unless you keep it')}>
       {formatRemaining(new Date(expiresAt).getTime() - now, 'short')}
