@@ -19,7 +19,7 @@ async function makeChats(page: Page): Promise<[Chat, Chat]> {
   const models = await fakeModels(page.request)
   const mark = Math.random().toString(36).slice(2, 7)
   const chats: Chat[] = []
-  for (const name of ['Back first', 'Back second']) {
+  for (const name of ['Loop test one', 'Loop test two']) {
     const conv = (await (await page.request.post('/api/conversations', { data: { model_id: models.echo } })).json()) as { id: string }
     await page.request.post(`/api/conversations/${conv.id}/turns`, { data: { text: `hello ${name}`, model_id: models.echo, mode: 'chat' } })
     await expect.poll(async () => ((await (await page.request.get(`/api/conversations/${conv.id}`)).json()) as { active_run_id: string | null }).active_run_id).toBeNull()
@@ -37,7 +37,7 @@ async function removeChats(page: Page, chats: Chat[]) {
 /** In the chat: back lands on the chat list, moving back, and the other chat opens from it. */
 async function backToListAndOn(page: Page, chat: Chat, other: Chat) {
   await expect(page).toHaveURL(new RegExp(`/c/${chat.id}`))
-  await page.getByRole('main').getByRole('link', { name: 'Back' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL(/\/chats(\?|$)/)
   expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBe('pop')
   const otherRow = page.getByRole('main').locator(`a[href="/c/${other.id}"]`).first()
@@ -45,7 +45,7 @@ async function backToListAndOn(page: Page, chat: Chat, other: Chat) {
   await otherRow.click()
   await expect(page).toHaveURL(new RegExp(`/c/${other.id}`))
   // And from that one too, back is the list.
-  await page.getByRole('main').getByRole('link', { name: 'Back' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL(/\/chats(\?|$)/)
 }
 
