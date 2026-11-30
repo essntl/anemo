@@ -333,9 +333,6 @@
 @keyframes check-in { from { opacity: 0; scale: 0.4; } }
 .check-in { animation: check-in var(--motion-in) var(--ease-out); }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
-/* The page you leave: a slight blur as it fades, so the two pages blend into one change
-   rather than one set of text showing through the other. */
-@keyframes page-out { to { opacity: 0; filter: blur(2px); } }
 /* A phone's tab bar leaving (a chat has none) and coming back: it slides off and onto its
    own edge (its height includes the safe area at the bottom). */
 @keyframes dock-out { to { transform: translateY(100%); } }
@@ -636,7 +633,7 @@ html[data-vt-nav='new'][data-sliding] .chat-header { view-transition-name: topba
    at fades in and rises a few pixels once the old one is mostly gone. Both ease out: the
    change starts the moment you click. The browser blends two pictures additively; here each
    simply lies on what is under it. */
-::view-transition-old(page-old) { animation: page-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
+::view-transition-old(page-old) { animation: fade-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
 ::view-transition-new(page) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; mix-blend-mode: normal; }
 /* The top bar is part of the shell: it changes at once, like the rail (two pages often share
    its title). When a page slides in on a phone, the bar area cross-fades in place instead. */
@@ -677,7 +674,7 @@ html[data-vt-nav='new']:not([data-sliding]) .chat-panel { view-transition-name: 
   html[data-vt-nav='old'][data-sliding] .chat-panel { view-transition-name: chat-panel-old; }
   html[data-vt-nav='new'][data-sliding] .chat-panel { view-transition-name: chat-panel; }
 }
-::view-transition-old(chat-panel-old) { animation: page-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
+::view-transition-old(chat-panel-old) { animation: fade-out var(--motion-page-out) var(--ease-out) both; mix-blend-mode: normal; }
 ::view-transition-new(chat-panel) { animation: page-in var(--motion-page-in) var(--ease-out) var(--motion-page-delay) both; mix-blend-mode: normal; }
 ::view-transition-group(chat-panel-old), ::view-transition-group(chat-panel) { --slide: calc(100% + 1.5rem); }
 @media (max-width: 767px) {
