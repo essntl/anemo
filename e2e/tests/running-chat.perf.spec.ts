@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { fakeModels, login, signOutAfterEach } from './helpers'
+import { type PageMotion, pageMotionProblems, readPageMotion, recordPageMotion } from './pageMotion'
 
 /*
  * A performance guard (spec 30 §3, running-chat performance). Opening a chat whose agent is
@@ -13,6 +14,11 @@ import { fakeModels, login, signOutAfterEach } from './helpers'
  * It runs on its own after everything else (the `perf` project), so other tests don't share
  * the CPU with it. A shared runner can still stall once in a while: of three switches, the
  * smoothest counts. A real regression makes all three slow.
+ *
+ * It also holds the page still sideways (Artem, 30 Nov: "it jumps around left to right"): in
+ * every frame the Inbox's picture stays where the Inbox was and the chat's where the chat
+ * settles, neither moving back and forth (tests/pageMotion.ts). That is geometry, not timing,
+ * read in a fourth switch of its own.
  */
 
 signOutAfterEach()
@@ -38,7 +44,7 @@ async function waitIdle(page: Page, id: string) {
   }, { timeout: 30_000 }).toBe(false)
 }
 
-type Entrance = { ran: boolean; first: number; longest: number; animated: number; called: number; ready: number }
+type Entrance = { ran: boolean; first: number; longest: number; animated: number; called: number; ready: number; motion?: PageMotion }
 
 /**
  * From the Inbox, Chats on the rail (it reopens the chat that was open: the running one), in the
@@ -46,7 +52,7 @@ type Entrance = { ran: boolean; first: number; longest: number; animated: number
  * → its first picture); `longest`: the longest frame of the animation, to its end (ms);
  * `animated`: frames in which it was animating.
  */
-async function entranceFrames(page: Page, chatId: string): Promise<Entrance> {
+async function entranceFrames(page: Page, chatId: string, watchMotion = false): Promise<Entrance> {
   const rail = page.getByRole('navigation', { name: 'Places' })
   await rail.locator('a[href="/notifications"]').first().click()
   await expect(page).toHaveURL(/\/notifications/)
@@ -64,12 +70,14 @@ async function entranceFrames(page: Page, chatId: string): Promise<Entrance> {
     }
     requestAnimationFrame(loop)
   })
+  if (watchMotion) await recordPageMotion(page)
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/c/${chatId}`))
   // The transition's end, or long enough to be sure there was none.
   await page.waitForFunction(() => (window as unknown as { perf: { end: number | null } }).perf.end !== null, undefined, { timeout: 4_000 }).catch(() => undefined)
   await page.waitForTimeout(100)
-  return page.evaluate(() => {
+  const motion = watchMotion ? await readPageMotion(page) : undefined
+  const frames: Entrance = await page.evaluate(() => {
     const { stamps, animating, start, end, clicked, called } = (window as unknown as { perf: { stamps: number[]; animating: boolean[]; start: number | null; end: number | null; clicked: number; called?: number } }).perf
     if (start === null || end === null) return { ran: false, first: 0, longest: 0, animated: 0, called: 0, ready: 0 }
     // The first frame drawn once the transition started: its first picture.
@@ -80,6 +88,7 @@ async function entranceFrames(page: Page, chatId: string): Promise<Entrance> {
     const animated = animating.filter((a) => a).length
     return { ran: true, first: Math.round(first), longest: Math.round(longest), animated, called: Math.round((called ?? 0) - clicked), ready: Math.round(start - clicked) }
   })
+  return { ...frames, motion }
 }
 
 test('switching to a running chat: no frame of its entrance takes longer than 50 ms (CPU 2x slower)', async ({ page, browserName }) => {
@@ -133,6 +142,9 @@ test('switching to a running chat: no frame of its entrance takes longer than 50
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
     const runs: Entrance[] = []
     for (let i = 0; i < 3; i++) runs.push(await entranceFrames(page, chat.id))
+    // Once more, reading where the pages are in every frame (style work of its own, so not in
+    // a timed switch).
+    const watched = await entranceFrames(page, chat.id, true)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     const told = runs.map((r) => (r.ran ? `first ${r.first} / longest ${r.longest} / ${r.animated} animated frames (called ${r.called}, ready ${r.ready})` : 'NO transition')).join(', ')
     test.info().annotations.push({ type: 'frames (ms)', description: told })
@@ -142,6 +154,8 @@ test('switching to a running chat: no frame of its entrance takes longer than 50
       expect(r.ran, `the chat appeared without its page transition: ${told}`).toBe(true)
       expect(r.animated, `frames in which the transition was animating: ${told}`).toBeGreaterThanOrEqual(MIN_ANIMATED_FRAMES)
     }
+    // Nothing jumps sideways or moves back and forth, in any of the switches.
+    expect(watched.motion ? pageMotionProblems(watched.motion) : ['not recorded'], 'where the pages are in the transition').toEqual([])
     expect(Math.min(...runs.map((r) => r.longest)), `longest frame of each entrance: ${told}`).toBeLessThanOrEqual(LONGEST_FRAME_MS)
     expect(Math.min(...runs.map((r) => r.first)), `the frame that draws the chat: ${told}`).toBeLessThanOrEqual(FIRST_FRAME_MS)
   } finally {
