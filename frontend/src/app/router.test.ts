@@ -37,7 +37,7 @@ describe('the shared page transition', () => {
 
   it('every page is drawn in the page column, which has the transition', () => {
     expect(layoutSource).toMatch(/<main className="page[ "]/)
-    expect(appCss).toMatch(/html\[data-vt-nav='new'\] \.page \{ view-transition-name: page; \}/)
+    expect(appCss).toMatch(/html\[data-vt-nav\] \.page \{ view-transition-name: page; \}/)
     const routes = walk(router.routes)
     expect(routes.length).toBeGreaterThan(40)
     const outside = routes.filter((r) => !r.inShell && !(r.path in STANDALONE)).map((r) => r.path)
@@ -130,7 +130,7 @@ describe('the shared page transition', () => {
     }
   })
 
-  it('names the page only while a navigation runs: the page you leave by a name of its own', async () => {
+  it('names the page only while a navigation runs: one name in a cross-fade, the page you leave its own in a slide', async () => {
     // Artem (30 Nov): the old page jumped sideways (it was drawn in the new page's box), and
     // frosted glass in the page area blurred nothing (a name makes its element a backdrop root).
     // The wrapper (router.tsx) is installed when the module loads, so load it again with a
@@ -150,7 +150,7 @@ describe('the shared page transition', () => {
       await import('./router')
       document.documentElement.dataset.nav = 'fade'
       document.startViewTransition(() => undefined)
-      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       expect(seen).toEqual(['old', 'new'])
       finish()
       await finished
@@ -160,14 +160,18 @@ describe('the shared page transition', () => {
       delete document.documentElement.dataset.nav
       seen.length = 0
       document.startViewTransition(() => undefined)
-      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       expect(seen).toEqual([undefined, undefined])
     } finally {
       document.startViewTransition = before
       delete document.documentElement.dataset.nav
     }
-    // What the CSS does with it: each picture in its own box, and no name otherwise.
-    expect(appCss).toMatch(/html\[data-vt-nav='old'\] \.page \{ view-transition-name: page-old; \}/)
+    // What the CSS does with it (Artem, 30 Nov, second pass): a fade keeps one name, so the two
+    // pictures cross-fade in one pair (no flash of the background); a slide gives the page you
+    // leave a name of its own; and no name at all outside a navigation.
+    expect(appCss).toMatch(/html\[data-vt-nav\] \.page \{ view-transition-name: page; \}/)
+    expect(appCss).toMatch(/html\[data-vt-nav='old'\]\[data-sliding\] \.page \{ view-transition-name: page-old; \}/)
+    expect(appCss).toMatch(/::view-transition-old\(page\),[\s\S]*?mix-blend-mode: plus-lighter/)
     expect(appCss).not.toMatch(/^\.page \{ view-transition-name/m)
   })
 })

@@ -157,11 +157,25 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
   - **Now:**
     - The router starts the transition in the same task and draws the new page in one go inside it: `flushSync` on `RouterProvider`, and on every navigation that animates.
     - The rail and the phone's tab bar start loading an item's code as the pointer or finger reaches it (`app/warmPages.ts`). Warming every place while idle was tried and dropped: running page modules and adding their styles under a page in use broke a form's select (`voice.spec`, 2 runs in 9 in the CI container).
-    - The cross-fade lasts 300 ms. The old page fades out over 160 ms; the new one fades in and rises over 260 ms, starting at 40 ms. Both ease out, on opacity and transform only: a 2 px blur on the old page was tried and dropped, because without a GPU (the CI container) it made the frames of a switch 50 ms instead of 33.
+    - A first version made the old page fade out over 160 ms and the new one fade in over 260 ms from 40 ms, on a strong ease-out. Artem measured its frames: progress jumped 0 → 0.44 in one frame, and the background flashed through both half-transparent pages (+30 % brightness for about 3 frames).
+    - Now a fade is one cross-fade. Both pages keep one view-transition-name (`page`; and `chat-panel`), so their two pictures are added (`plus-lighter`) in one isolated pair, with opacities summing to 1. Both run 300 ms from the same moment on sine in-out (`--ease-fade`), with no rise.
+    - The group doesn't morph. The router measures both pages' boxes and moves the old picture back to where the old page was, with a `translate` written to one `<style>` per transition (`app/pagePictures.ts`). That keeps #172's fix of the sideways jump.
+    - The page pair is drawn over the chat panel's pictures, so the panel's frosted glass blurs only the background: it used to blur the list you left from the first frame, and Home until the end, which then sprang sharp.
+    - When both pages have the panel, the blur goes on the pair; when only one has it, on that picture. `html[data-vt-panels]` / `html[data-vt-dock]` say which, because `:only-child` on these pseudo-elements made Chrome's renderer crash when a script read the style of one that wasn't there.
+    - Measured on the screencast at 1×:
+      - the largest change between frames 16–20 ms apart is 0.08–0.11;
+      - the middle half of the change takes 100–188 ms;
+      - luminance stays within 2.8 levels of the two pages' (was +12 to +15).
+    - A 2 px blur on the old page was tried and dropped: without a GPU (the CI container) it made the frames of a switch 50 ms instead of 33.
     - The tab bar stays still between pages that both have it. When a chat opens, it slides down off its edge with the push (280 ms, ease-in-out); on Back it slides up again. Any route without a tab bar does the same.
   - **Left:** a page's own render (30–100 ms at 1×) still happens while the transition is frozen. Keeping visited pages mounted (React `Activity`) would remove it, but it changes every page's lifecycle and is not done here.
   - **Guards:**
     - `e2e/tests/tab-switch.perf.spec.ts`, at 2× CPU: from press to first moving frame, at most 300 ms for a page visited before and 800 ms for a first visit; the fade must run in at least 10 frames.
+    - The same spec at 1×, with the pictures' opacities and blending sampled per frame:
+      - the two pages together cover the page on every frame (1 ± 0.03);
+      - the change is at most 0.15 per 16.7 ms;
+      - its middle half takes 90 ms or more, and it is visible for at least 200 ms (12 frames at 60 Hz).
+      - It fails on main and on the first version.
     - `mobile-transition.spec.ts`: the tab bar has at least 4 frames on its way out and on its way back, and moves only one way.
   - **Scripts:** `.local-env/tmp/tabfluid/` (`tabs.mjs`, `dock.mjs`, `record.mjs`, `trace-tab.mjs`, `prof-tab.mjs`). Proof: `C:\Users\drift\anemo-shots\tabfluid\`.
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.

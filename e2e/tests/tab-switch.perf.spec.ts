@@ -108,3 +108,107 @@ test('switching rail tabs: the fade starts soon after the press and runs smoothl
     if (href !== '/home') expect(rs[0].wait, `${href}, first visit: press → first moving frame: ${told}`).toBeLessThanOrEqual(FIRST_VISIT_MS)
   }
 })
+
+/*
+ * The fade itself (Artem's second pass, 30 Nov): the pages' pictures sampled every frame. A
+ * leaving page that fades out quickly on a strong ease-out, with the new one starting later,
+ * left both half-transparent: the background flashed through (+30% brightness) and the change
+ * read as a snap. Now both pictures are in one pair, added (plus-lighter) with opacities that
+ * sum to 1, over the same 300 ms on one gentle curve.
+ *  - coverage: how much of the page the two pictures cover together; 1 on every frame means no
+ *    background flashing through (added in one pair: old + new; one over the other:
+ *    new + old x (1 - new)).
+ *  - the change per 16.7 ms frame at most 0.15; its middle half (25% to 75%) over 90 ms or
+ *    more; the change visible (2% to 98%) for at least 12 frames at 60 Hz, 200 ms (counted in
+ *    time: a runner drawing fewer frames a second would otherwise fail a fade that is fine).
+ */
+const MAX_STEP = 0.15
+const MIN_MIDDLE_MS = 90
+const MIN_VISIBLE_MS = 12 * 16.7
+
+type Fade = { ran: boolean; coverage: [number, number]; maxStep: number; middleMs: number; visibleMs: number; frames: number; pair: boolean }
+
+async function fadeOf(page: Page, href: string): Promise<Fade> {
+  await page.evaluate(() => {
+    const html = document.documentElement
+    const w = window as unknown as { fade: { t: number; o: number | null; n: number | null; pair: boolean; plus: boolean }[]; fadeRun: number }
+    w.fade = []
+    // One sampling at a time: an earlier one still looping stops.
+    const run = (w.fadeRun = (w.fadeRun ?? 0) + 1)
+    const t0 = performance.now()
+    const opacity = (p: string) => Number(getComputedStyle(html, p).opacity)
+    const tick = (t: number) => {
+      if (w.fadeRun !== run) return
+      const pseudos = new Set(document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? ''))
+      const n = pseudos.has('::view-transition-new(page)') ? opacity('::view-transition-new(page)') : null
+      const pair = pseudos.has('::view-transition-old(page)')
+      const oldName = pair ? '::view-transition-old(page)' : pseudos.has('::view-transition-old(page-old)') ? '::view-transition-old(page-old)' : null
+      const o = oldName ? opacity(oldName) : null
+      const plus = pair && n !== null && getComputedStyle(html, '::view-transition-new(page)').mixBlendMode === 'plus-lighter' && getComputedStyle(html, '::view-transition-old(page)').mixBlendMode === 'plus-lighter'
+      if (n !== null || o !== null) w.fade.push({ t: t - t0, o, n, pair, plus })
+      if (t - t0 < 3000) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.getByRole('navigation', { name: 'Places' }).locator(`a[href^="${href}"]`).first().click()
+  await expect(page).toHaveURL(new RegExp(href))
+  await page.waitForTimeout(1500)
+  return page.evaluate(() => {
+    const f = (window as unknown as { fade: { t: number; o: number | null; n: number | null; pair: boolean; plus: boolean }[] }).fade
+    if (f.length < 2) return { ran: false, coverage: [0, 0], maxStep: 0, middleMs: 0, visibleMs: 0, frames: 0, pair: false } as Fade
+    const covers = f.map((x) => {
+      const o = x.o ?? 0
+      const n = x.n ?? 0
+      return x.plus ? o + n : n + o * (1 - n)
+    })
+    // The change: the new picture's opacity, or (with no old picture in the pair) 1 - the old one's.
+    const p = f.map((x) => (x.n !== null ? x.n : 1 - (x.o ?? 0)))
+    let maxStep = 0
+    for (let i = 1; i < f.length; i++) maxStep = Math.max(maxStep, (Math.abs(p[i] - p[i - 1]) * 16.7) / Math.max(1, f[i].t - f[i - 1].t))
+    const at = (v: number) => {
+      for (let i = 1; i < f.length; i++) if (p[i] >= v) return f[i - 1].t + ((f[i].t - f[i - 1].t) * (v - p[i - 1])) / Math.max(1e-6, p[i] - p[i - 1])
+      return f[f.length - 1].t
+    }
+    return {
+      ran: true,
+      coverage: [Math.min(...covers), Math.max(...covers)] as [number, number],
+      maxStep: Math.round(maxStep * 1000) / 1000,
+      middleMs: Math.round(at(0.75) - at(0.25)),
+      visibleMs: Math.round(at(0.98) - at(0.02)),
+      frames: p.filter((v) => v > 0.02 && v < 0.98).length,
+      pair: f.some((x) => x.pair),
+    }
+  })
+}
+
+test('a tab switch is one cross-fade: no flash of the background, no snap (CPU 1x)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the pseudo-elements are read in Chromium')
+  test.setTimeout(120_000)
+  await login(page)
+  await page.goto('/home')
+  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  const tour = ['/notifications', '/tasks', '/calendar', '/home']
+  const runs: Record<string, Fade[]> = {}
+  for (let round = 0; round < 3; round++) {
+    for (const href of tour) {
+      await page.waitForTimeout(400)
+      ;(runs[href] ??= []).push(await fadeOf(page, href))
+    }
+  }
+  const told = Object.entries(runs).map(([href, rs]) => `${href}: ${rs.map((r) => (r.ran ? `cover ${r.coverage.map((c) => c.toFixed(2)).join('-')}, step ${r.maxStep}, middle ${r.middleMs} ms, visible ${r.visibleMs} ms in ${r.frames}f` : 'none')).join('; ')}`).join(' | ')
+  test.info().annotations.push({ type: 'cross-fade', description: told })
+  console.log(`tab cross-fades: ${told}`)
+  for (const [href, rs] of Object.entries(runs)) {
+    for (const r of rs) {
+      expect(r.ran, `${href}: no page transition: ${told}`).toBe(true)
+      // Every frame: the two pictures cover the page together (no background flashing through).
+      expect(r.coverage[0], `${href}: the pages' pictures left the background showing: ${told}`).toBeGreaterThanOrEqual(0.97)
+      expect(r.coverage[1], `${href}: the pages' pictures covered more than once: ${told}`).toBeLessThanOrEqual(1.03)
+    }
+    // Timing: the best of the rounds (a shared runner can stall once in a while).
+    expect(Math.min(...rs.map((r) => r.maxStep)), `${href}: the change in one frame: ${told}`).toBeLessThanOrEqual(MAX_STEP)
+    expect(Math.max(...rs.map((r) => r.middleMs)), `${href}: 25% to 75% of the change: ${told}`).toBeGreaterThanOrEqual(MIN_MIDDLE_MS)
+    expect(Math.max(...rs.map((r) => r.visibleMs)), `${href}: how long the change shows: ${told}`).toBeGreaterThanOrEqual(MIN_VISIBLE_MS)
+  }
+})
