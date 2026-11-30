@@ -10,11 +10,6 @@ import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/cn'
 import { drawScene, driftAt, framesPerSecond, canvasSize, type Scene } from './gradientDraw'
 
-/** The page colour the spots fade into: read from <html>, which the theme sets. */
-export function pageColor(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#eceef2'
-}
-
 export function GradientCanvas({ scene, moving, blur = 0, className, testId }: {
   scene: Scene
   moving: boolean
@@ -27,7 +22,9 @@ export function GradientCanvas({ scene, moving, blur = 0, className, testId }: {
   // Seconds of drift so far; survives pauses and re-renders.
   const clock = useRef(0)
   const latest = useRef({ scene, blur })
-  latest.current = { scene, blur }
+  useEffect(() => {
+    latest.current = { scene, blur }
+  }, [scene, blur])
 
   // Size the canvas to its box's proportions, and draw.
   useEffect(() => {

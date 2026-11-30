@@ -15,8 +15,8 @@ import { t } from '@/lib/i18n'
 import type { Background, CustomGradient } from './apply'
 import { ColorField } from './ColorSwatches'
 import { colorsOf, distinctColor, GRADIENTS, type GradientId, gradientColors, swatchBackground } from './gradients'
-import { GradientCanvas, pageColor } from './GradientCanvas'
-import { sceneFor } from './gradientDraw'
+import { GradientCanvas } from './GradientCanvas'
+import { pageColor, sceneFor } from './gradientDraw'
 import { useDecorationMoves } from './power'
 
 export const MIN_STOPS = 2
