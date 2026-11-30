@@ -168,21 +168,40 @@ router.subscribe((state) => {
 })
 
 /*
- * While a push or pop runs, html[data-sliding] fills the page and the top bar with the
- * background (app.css): they have none of their own, so the picture underneath would show
- * through the one sliding over it. It is set before the old picture is taken (the call) and
- * cleared once the transition has finished.
+ * A navigation's view transition (app.css):
+ *  - html[data-vt-nav] is 'old' while the pictures of the page you leave are taken (from the
+ *    call to the start of the update), then 'new'. The page, top bar and tab bar have their
+ *    view-transition-names only while it is set: a name makes its element a backdrop root, and
+ *    frosted glass inside the page would blur nothing the rest of the time. The page and top
+ *    bar you leave get names of their own, so each picture stays in its own box: under one
+ *    name the browser drew the old page in the new page's box, and it jumped sideways when the
+ *    Chats panel came or went, and up or down with the top bar.
+ *  - html[data-sliding] marks a push or pop (a phone or an upright tablet): a chat's header then
+ *    takes the top bar's place, so the bar area cross-fades while the page slides.
+ * Both are cleared once the transition has finished. The calendar's transitions are not
+ * navigations (they clear data-nav): the page has no name in them and changes at once.
  */
 const startViewTransition = document.startViewTransition?.bind(document)
 if (startViewTransition) {
   document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
     const root = document.documentElement
     const nav = root.dataset.nav
+    const navigation = (nav === 'fade' || nav === 'push' || nav === 'pop') && typeof update === 'function'
     if (nav === 'push' || nav === 'pop') root.dataset.sliding = nav
-    const transition = startViewTransition(update)
+    if (navigation) root.dataset.vtNav = 'old'
+    const transition = startViewTransition(
+      navigation
+        ? () => {
+            // The old pictures are taken: the new page has the usual names.
+            root.dataset.vtNav = 'new'
+            return update()
+          }
+        : update,
+    )
     // Heavy work (a long chat's history) waits for it to end (lib/viewTransitions.ts).
     trackTransition(transition)
     void transition.finished.finally(() => {
+      if (navigation) delete root.dataset.vtNav
       if (root.dataset.sliding === nav) delete root.dataset.sliding
     })
     return transition

@@ -53,7 +53,7 @@
    both (the list of sections), and the usual entrance moves up by a few pixels, which
    would pull against the morph. The page has no background of its own, so the old cards
    show through where the new page is empty. */
-html.plugin-vt::view-transition-old(page) {
+html.plugin-vt::view-transition-old(page-old) {
   animation: fade-out var(--motion-in) var(--ease-in) both;
   mix-blend-mode: normal;
 }

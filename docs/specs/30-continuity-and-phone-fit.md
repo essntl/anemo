@@ -127,7 +127,24 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
     - A streaming answer is parsed block by block (`components/ui/markdownBlocks.ts`).
     - Timers wait out the entrance (`lib/viewTransitions.ts`).
     - A chat keeps the page transition, as in #164 (a first version skipped it for chats: a hard cut that only looked fast, Artem 30 Nov). The chat route has a loader (`prepareChat`): its conversation, messages, the Chats panel's list and its running turn's steps are in the cache before the page changes (300 ms at most), and a running answer starts from the text the server keeps, so the transition's new picture is the finished chat; nothing arrives in pieces after it. Beside the Chats panel, another chat is a page transition too (cross-fade and rise), not the item fade.
-    - The page group no longer morphs between two page boxes; that stretched the new page over the Chats panel.
+    - The page group no longer morphs between two page boxes; that stretched the new page over the Chats panel. (Replaced below: the old page then sat in the new page's box and jumped.)
+- **Page transitions hold still (Artem, 30 Nov, after #166; branch fix/transition-jump).** "It jumps around left to right"; on a phone, "on the wrong height and loses its glass"; the Tasks search "completely squished".
+  - **Causes:**
+    - `page` was one view-transition group for both pages, with #166's morph turned off. So the old page's picture was drawn in the new page's box: Inbox → chat leapt 280 px right (the Chats panel's width) and 56 px up. On a phone, the Chats list jumped 48 px up (the top bar's height).
+    - A push or pop filled the page and the top bar with an opaque `--bg` (`html[data-sliding]`), so the background and the glass were gone for the slide.
+    - `.page` always had a `view-transition-name`. That makes it a backdrop root, so frosted glass inside the page area (the chat panel, cards) blurred nothing, transition or not.
+  - **Now:**
+    - `html[data-vt-nav]` is set by the startViewTransition wrapper in `app/router.tsx`: `old` while the old pictures are taken, then `new`. The names exist only then.
+    - The page and top bar you leave are named `page-old` and `topbar-old`, so each picture stays in its own box. A fade moves nothing sideways.
+    - A push or pop moves both pages edge to edge (old to −100%, new from 100%), with no overlap, so no fill is needed. The bar area (top bar ↔ a chat's header) cross-fades in place, and the tab bar fades.
+    - The chat panel has pictures of its own (`chat-panel-old` and `chat-panel`). The glass blur is put back on them, and they move with their page on the group's `translate`.
+    - Easing: exits ease out (they eased in).
+    - Tasks: the search field is at least 10rem and has a row of its own on a phone, like the other pages' search.
+  - **Guards:**
+    - `e2e/tests/pageMotion.ts` reads the pictures' positions in every frame.
+    - `running-chat.perf.spec.ts` fails if the page you leave jumps or anything moves back and forth.
+    - `mobile-transition.spec.ts`, on a striped background, fails if the bar area is filled, if the chat panel is not frosted mid-slide or when still, or if a filter row's field is under 120 px at 390 px.
+  - **Scripts:** `.local-env/tmp/jump/` (`probe.mjs`, `midframe.mjs`, `squish.mjs`, `sheet.py`).
   - **Guard:** `e2e/tests/running-chat.perf.spec.ts`, in the `perf` project, which runs last and alone.
   - **Scripts:** `.local-env/tmp/mperf/` (`seed-running.mjs`, `measure.mjs`, `bench.sh`, `ab.sh`, `profile.mjs`, `trace.mjs`).
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.

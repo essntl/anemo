@@ -457,7 +457,7 @@ function Conversation() {
     <div className="chat-panel glass flex h-full md:mx-3 md:my-3 md:h-[calc(100%-1.5rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
     <div className="flex h-full min-w-0 flex-1 flex-col">
-      <header className="shrink-0 border-b border-border">
+      <header className="chat-header shrink-0 border-b border-border">
         {/* Beside the title (not stacked) the Dynamic Island sits on this row, centred on it
             and clear of the buttons (features/island/islandAnchor.ts), not on the page column,
             which also holds what opens beside the chat. */}
