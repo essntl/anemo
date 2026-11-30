@@ -77,3 +77,19 @@ class DayPlanItem(Base, IdMixin, TimestampMixin):
     # Its due date, time and reminder before the plan set them: a task dropped in a
     # re-plan gets them back.
     before: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class DayPlanOverride(Base, IdMixin, TimestampMixin):
+    """A one-off change of the weekly planning times (docs/specs/31-day-plan.md §11) for a
+    day or a range of days, both ends included: another planning time (which also turns an
+    off weekday on, for those dates), or a skip (no morning prompt; the days count as off).
+    Overrides never overlap (the API refuses one that would). Past ones are kept: the
+    streak of those days still treats a skipped day as off."""
+
+    __tablename__ = "day_plan_overrides"
+    __table_args__ = (Index("ix_day_plan_overrides_dates", "start_day", "end_day"),)
+
+    start_day: Mapped[date] = mapped_column(Date)
+    end_day: Mapped[date] = mapped_column(Date)
+    # None: skip those days.
+    planning_time: Mapped[time | None] = mapped_column(Time)

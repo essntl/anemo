@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, Conflict
 from app.events import bus
 from app.features.calendar import service as calendar
-from app.features.day_plan import document, history, runs
+from app.features.day_plan import document, history, overrides, runs
 from app.features.day_plan.models import DayPlan, DayPlanItem
 from app.features.day_plan.schemas import (
     DayPlanIn,
@@ -40,7 +40,14 @@ from app.features.day_plan.schemas import (
     HoursIn,
     PlanItemOut,
 )
-from app.features.day_plan.timing import Block, day_on, local_day, midpoint
+from app.features.day_plan.timing import (
+    NEXT_PROMPT_DAYS,
+    Block,
+    day_on,
+    local_day,
+    midpoint,
+    next_prompt,
+)
 from app.features.documents import service as documents
 from app.features.documents.models import Document
 from app.features.focus.models import FocusSession
@@ -138,11 +145,20 @@ async def plan_out(db: AsyncSession, day: date | None = None) -> DayPlanOut:
     day = day or local_day(datetime.now(UTC), tz)
     plan = await get_plan(db, day)
     left = len(await leftovers(db, day))
+    now = datetime.now(UTC)
+    changes = await overrides.changes(db, day, day + timedelta(days=NEXT_PROMPT_DAYS))
     base: dict[str, Any] = {
         "day": day,
         "enabled": settings.enabled,
-        "day_on": day_on(settings, day),
+        "day_on": day_on(settings, day, changes),
         "leftovers": left,
+        "next_prompt": next_prompt(
+            settings,
+            changes,
+            now,
+            tz,
+            today_planned=plan is not None and plan.planned_at is not None,
+        ),
     }
     if plan is None:
         return DayPlanOut(
@@ -673,7 +689,9 @@ def _with_focus(task: Task, minutes: int) -> str:
     return f"- {document.task_link(task)}" + (f" · {minutes} min focus" if minutes else "")
 
 
-def render_log(facts: DayFacts, comment: str | None = None) -> str:
+def render_log(facts: DayFacts, comment: str | None = None, missing: str | None = None) -> str:
+    """The Log section. `missing`: why the model's comment isn't there (its run failed);
+    the facts are written all the same, so the history has no gaps."""
     lines = [f"**Done** ({len(facts.done)})", ""]
     lines += [_with_focus(t, m) for t, m in facts.done] or ["- (none)"]
     lines += ["", f"**Not done** ({len(facts.open)})", ""]
@@ -688,14 +706,22 @@ def render_log(facts: DayFacts, comment: str | None = None) -> str:
     ]
     if comment and comment.strip():
         lines += ["", comment.strip()]
+    elif missing:
+        lines += ["", f"_No comment from the assistant: {missing}._"]
     return "\n".join(lines)
 
 
 async def write_log(
-    db: AsyncSession, plan: DayPlan, comment: str | None, *, run_id: uuid.UUID
+    db: AsyncSession,
+    plan: DayPlan,
+    comment: str | None,
+    *,
+    run_id: uuid.UUID | None,
+    missing: str | None = None,
 ) -> None:
-    """The Log section (replacing an earlier one of the day). Commits."""
-    text = render_log(await day_facts(db, plan), comment)
+    """The Log section (replacing an earlier one of the day). `missing`: written without
+    the model, and why (firings.py). Commits."""
+    text = render_log(await day_facts(db, plan), comment, missing)
     plan_id = plan.id
     await edit_document(
         db, plan, lambda c: document.set_section(c, "Log", text), author="agent", run_id=run_id
@@ -745,12 +771,18 @@ async def start_week(db: AsyncSession, day: date) -> Run | None:
 
 
 async def write_week(
-    db: AsyncSession, day: date, observation: str | None, *, run_id: uuid.UUID
+    db: AsyncSession,
+    day: date,
+    observation: str | None,
+    *,
+    run_id: uuid.UUID | None,
+    missing: str | None = None,
 ) -> Document:
     """documents/plans/weekly/YYYY-Www.md (replaced if the week has one), and the
-    notification that links to it. Commits."""
+    notification that links to it. `missing`: written without the model (no observation),
+    and why. Commits."""
     facts = await history.week_facts(db, day)
-    body = history.render_week(facts, observation)
+    body = history.render_week(facts, observation, missing)
     path = document.week_path(day)
     content = document.new_week(day, body)
     doc = await documents.by_path(db, path)

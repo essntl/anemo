@@ -15,15 +15,18 @@ notifications still go.
 
 import logging
 import uuid
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import exists, literal, select
+from sqlalchemy import update as sql_update
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_sessionmaker
 from app.features.automations import service as automations
+from app.features.automations.models import Automation
 from app.features.calendar.models import Reminder
-from app.features.day_plan import service
+from app.features.day_plan import history, overrides, runs, service
 from app.features.day_plan.models import DayPlan
 from app.features.day_plan.timing import (
     due,
@@ -34,6 +37,7 @@ from app.features.day_plan.timing import (
     weekly_time,
 )
 from app.features.notifications import service as notifications
+from app.features.runs.models import Run, ToolCall
 from app.features.settings import service as settings_service
 from app.features.tasks.schemas import OPEN_STATUSES
 
@@ -72,7 +76,11 @@ async def fire_due(now: datetime | None = None) -> list[str]:
         day = local_day(now, tz)
         plan = await service.get_plan(db, day)
         paused = (await automations.protections(db)).paused
-        if due(planning_time(settings, day, tz), now) and (plan is None or plan.planned_at is None):
+        # Today's planning time: a one-off change of this date first, then the weekly time.
+        changes = await overrides.changes(db, day, day)
+        if due(planning_time(settings, day, tz, changes), now) and (
+            plan is None or plan.planned_at is None
+        ):
             if await claim(db, "dp.morning", day):
                 await morning(db, day)
                 done.append("morning")
@@ -82,8 +90,7 @@ async def fire_due(now: datetime | None = None) -> list[str]:
                 await checkin(db, plan.id)
                 done.append("checkin")
         if (
-            not paused
-            and plan is not None
+            plan is not None
             and plan.planned_at is not None
             and plan.log_at is None
             and due(log_time(settings, day, tz), now)
@@ -91,16 +98,119 @@ async def fire_due(now: datetime | None = None) -> list[str]:
         ):
             fresh = await db.get(DayPlan, plan.id)
             if fresh is not None:
-                await service.start_log(db, fresh)
-                done.append("log")
-        if (
-            not paused
-            and due(weekly_time(settings, day, tz), now)
-            and await claim(db, "dp.week", day)
-        ):
-            if await service.start_week(db, day) is not None:
-                done.append("week")
+                done.append(await _log(db, fresh, paused))
+        if due(weekly_time(settings, day, tz), now) and await claim(db, "dp.week", day):
+            if await history.has_plans(db, day):
+                done.append(await _week(db, day, paused))
+        # A log or summary whose run failed: the facts all the same (no gaps in the history).
+        done += await fill_gaps(db)
     return done
+
+
+async def _log(db: AsyncSession, plan: DayPlan, paused: bool) -> str:
+    """The evening log's run; without the model while automations are paused, or when the
+    run can't be started."""
+    if paused:
+        await service.write_log(db, plan, None, run_id=None, missing=PAUSED)
+        return "log-facts"
+    plan_id = plan.id
+    try:
+        await service.start_log(db, plan)
+    except Exception:  # noqa: BLE001 - the facts still go in
+        log.warning("day plan log run not started", exc_info=True)
+        await db.rollback()
+        fresh = await db.get(DayPlan, plan_id)
+        if fresh is not None:
+            await service.write_log(db, fresh, None, run_id=None, missing=NOT_STARTED)
+        return "log-facts"
+    return "log"
+
+
+async def _week(db: AsyncSession, day: date, paused: bool) -> str:
+    if paused:
+        await service.write_week(db, day, None, run_id=None, missing=PAUSED)
+        return "week-facts"
+    try:
+        await service.start_week(db, day)
+    except Exception:  # noqa: BLE001 - the facts still go in
+        log.warning("day plan week run not started", exc_info=True)
+        await db.rollback()
+        await service.write_week(db, day, None, run_id=None, missing=NOT_STARTED)
+        return "week-facts"
+    return "week"
+
+
+PAUSED = "automations are paused"
+NOT_STARTED = "the run could not be started"
+ENDED_WITHOUT = "the run ended without writing it"
+GAP_DAYS = 3  # how far back a failed run's log or summary is still filled in
+
+
+def why(run: Run) -> str:
+    """Why a run left no comment: its error, in a line."""
+    if run.status == "cancelled":
+        return "the run was cancelled"
+    if run.status == "failed":
+        message = " ".join(str((run.error or {}).get("message") or "").split())
+        return f"the run failed ({message[:160]})" if message else "the run failed"
+    return ENDED_WITHOUT
+
+
+async def fill_gaps(db: AsyncSession) -> list[str]:
+    """Logs and weekly summaries whose run ended (failed, cancelled, or done without
+    calling its tool): written now from the facts, with why the model's part is missing."""
+    done: list[str] = []
+    since = datetime.now(UTC) - timedelta(days=GAP_DAYS)
+    ended = list(
+        await db.scalars(
+            select(Run).where(
+                Run.created_at >= since,
+                Run.automation_id.in_(
+                    select(Automation.id).where(Automation.created_by.in_(("dp.log", "dp.week")))
+                ),
+                Run.status.in_(("completed", "failed", "cancelled")),
+                Run.options["day_plan"]["kind"].astext.in_(("log", "week")),
+            )
+        )
+    )
+    for run in ended:
+        found = runs.run_day(run)
+        if found is None:
+            continue
+        kind, day = found
+        if kind == "log":
+            plan = await service.get_plan(db, day)
+            if plan is None or plan.log_at is not None or plan.run_id != run.id:
+                continue
+            await service.write_log(db, plan, None, run_id=None, missing=why(run))
+            done.append("log-facts")
+        elif not await _wrote_week(db, run):
+            await service.write_week(db, day, None, run_id=None, missing=why(run))
+            await db.execute(
+                sql_update(Run)
+                .where(Run.id == run.id)
+                .values(options=Run.options.op("||")(literal({"day_plan_filled": True}, JSONB)))
+            )
+            await db.commit()
+            done.append("week-facts")
+    return done
+
+
+async def _wrote_week(db: AsyncSession, run: Run) -> bool:
+    """The weekly run wrote its summary, or the summary was written for it already."""
+    if (run.options or {}).get("day_plan_filled"):
+        return True
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    ToolCall.run_id == run.id,
+                    ToolCall.tool_name == "write_week_review",
+                    ToolCall.status == "succeeded",
+                )
+            )
+        )
+    )
 
 
 async def checkin_time(db: AsyncSession, plan: DayPlan, tz: str) -> datetime | None:

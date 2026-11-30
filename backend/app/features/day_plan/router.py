@@ -1,15 +1,20 @@
 """Day plan API (docs/specs/31-day-plan.md). Ticking a plan's task off is the tasks API."""
 
-from fastapi import APIRouter, Query
+import uuid
+from datetime import time
+
+from fastapi import APIRouter, Query, Response
 
 from app.api.deps import Db
-from app.features.day_plan import history, service
+from app.features.day_plan import history, overrides, service
 from app.features.day_plan.schemas import (
     DayPlanIn,
     DayPlanOut,
     FormOut,
     HistoryOut,
     NoteIn,
+    OverrideIn,
+    OverrideOut,
     ReplanIn,
 )
 
@@ -57,3 +62,24 @@ async def get_history(
     """The "Days" view: each day of the month with planned vs. done and focus minutes,
     the weeks with their summaries, and the planning streaks."""
     return await history.month(db, month)
+
+
+@router.get("/overrides", response_model=list[OverrideOut])
+async def list_overrides(db: Db) -> list[OverrideOut]:
+    """The one-off changes of the planning times going on now or still to come."""
+    return [overrides.out(r) for r in await overrides.upcoming(db, await service.today(db))]
+
+
+@router.post("/overrides", response_model=OverrideOut, status_code=201)
+async def add_override(body: OverrideIn, db: Db) -> OverrideOut:
+    """Another planning time, or a skip, for a day or a range of days. Overlapping an
+    existing change is refused (409 override_overlap)."""
+    moment = time.fromisoformat(body.time) if body.time else None
+    row = await overrides.add(db, body.start, body.end, moment, today=await service.today(db))
+    return overrides.out(row)
+
+
+@router.delete("/overrides/{override_id}", status_code=204)
+async def remove_override(override_id: uuid.UUID, db: Db) -> Response:
+    await overrides.remove(db, override_id)
+    return Response(status_code=204)

@@ -66,6 +66,24 @@ class DayPlanOut(BaseModel):
     note_at: datetime | None
     # Yesterday's plan tasks that are still open.
     leftovers: int
+    # The next morning prompt, one-off changes included; None while the feature is off.
+    next_prompt: datetime | None
+
+
+class OverrideIn(BaseModel):
+    """A one-off change of the planning times: `start` to `end` (both included; no end: one
+    day), at `time` or, without one, skipped."""
+
+    start: date
+    end: date | None = None
+    time: HHMM | None = None  # None: skip those days
+
+
+class OverrideOut(BaseModel):
+    id: uuid.UUID
+    start: date
+    end: date
+    time: str | None  # HH:MM; None: skipped
 
 
 class FormTaskOut(BaseModel):

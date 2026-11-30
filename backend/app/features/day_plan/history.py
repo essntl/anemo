@@ -12,10 +12,10 @@ from sqlalchemy import Date, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.features.day_plan import document
+from app.features.day_plan import document, overrides
 from app.features.day_plan.models import DayPlan, DayPlanItem
 from app.features.day_plan.schemas import HistoryDayOut, HistoryOut, HistoryWeekOut
-from app.features.day_plan.timing import local_day, streaks
+from app.features.day_plan.timing import day_on, local_day, streaks
 from app.features.documents.models import Document
 from app.features.focus.models import FocusSession
 from app.features.settings import service as settings_service
@@ -110,7 +110,15 @@ async def month(db: AsyncSession, value: str) -> HistoryOut:
             )
         )
     }
-    on = {i for i, d in enumerate(settings.days) if d.on}
+    today = local_day(datetime.now(UTC), tz)
+    every = await planned_days(db)
+    since = min(every, default=None)
+    # Whether each day was on: its weekday, or a one-off change (a skip turns it off).
+    changes = await overrides.changes(db, min(since or monday, monday), max(today, sunday))
+
+    def is_on(d: date) -> bool:
+        return day_on(settings, d, changes)
+
     days = []
     day = first
     while day <= last:
@@ -119,7 +127,7 @@ async def month(db: AsyncSession, value: str) -> HistoryOut:
         days.append(
             HistoryDayOut(
                 day=day,
-                on=settings.enabled and day.weekday() in on,
+                on=is_on(day),
                 planned=count.planned,
                 done=count.done,
                 focus_minutes=focus.get(day, 0),
@@ -151,11 +159,7 @@ async def month(db: AsyncSession, value: str) -> HistoryOut:
             )
         )
         start += timedelta(days=7)
-    today = local_day(datetime.now(UTC), tz)
-    every = await planned_days(db)
-    current, longest = streaks(
-        every, on if settings.enabled else set(), today, min(every, default=None)
-    )
+    current, longest = streaks(every, is_on, today, since)
     return HistoryOut(
         month=value,
         days=days,
@@ -166,6 +170,22 @@ async def month(db: AsyncSession, value: str) -> HistoryOut:
 
 
 # -- the weekly summary ---------------------------------------------------------------------
+
+
+async def has_plans(db: AsyncSession, day: date) -> bool:
+    """Whether a day of the week of `day` was planned (else there is no weekly summary)."""
+    monday = day - timedelta(days=day.weekday())
+    return bool(
+        await db.scalar(
+            select(func.count())
+            .select_from(DayPlan)
+            .where(
+                DayPlan.day >= monday,
+                DayPlan.day <= monday + timedelta(days=6),
+                DayPlan.planned_at.is_not(None),
+            )
+        )
+    )
 
 
 @dataclass
@@ -220,7 +240,9 @@ def _minutes(m: int) -> str:
     return f"{hours} h {rest} min" if hours else f"{rest} min"
 
 
-def render_week(facts: WeekFacts, observation: str | None = None) -> str:
+def render_week(
+    facts: WeekFacts, observation: str | None = None, missing: str | None = None
+) -> str:
     lines = [
         f"- Days planned: {facts.days_planned} of 7",
         f"- Done vs. planned: {facts.done} of {facts.planned} tasks",
@@ -240,4 +262,6 @@ def render_week(facts: WeekFacts, observation: str | None = None) -> str:
     ]
     if observation and observation.strip():
         lines += ["", "## Observation", "", observation.strip()]
+    elif missing:
+        lines += ["", "## Observation", "", f"_No observation from the assistant: {missing}._"]
     return "\n".join(lines)

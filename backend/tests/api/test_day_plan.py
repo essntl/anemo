@@ -435,14 +435,46 @@ async def test_the_evening_log_and_the_note(authed):
     del c
 
 
-async def test_no_log_for_a_day_without_a_plan_or_while_automations_are_paused(authed):
+async def test_no_log_without_a_plan_and_the_facts_without_a_model_while_paused(authed):
     await setup(authed)
     day = await today()
     assert await firings.fire_due(datetime.combine(day, time(22, 0), UTC)) == []
     await plan_two_again(authed)
     await drive(authed)
     await authed.put("/api/settings/automations", json={"paused": True})
-    assert await firings.fire_due(datetime.combine(day, time(22, 0), UTC)) == []
+    assert await firings.fire_due(datetime.combine(day, time(22, 0), UTC)) == ["log-facts"]
+    plan = (await authed.get("/api/day-plan/today")).json()
+    assert plan["log_at"] is not None
+    async with get_sessionmaker()() as db:
+        doc = await db.get(Document, uuid.UUID(plan["document_id"]))
+        # No model ran for it.
+        log_runs = await db.scalars(select(Run).where(Run.request.like("Write the evening log%")))
+        assert list(log_runs) == []
+    text = read_doc(doc.path).split("## Log", 1)[1]
+    assert "**Totals**: 0 of 1 planned tasks done" in text
+    assert "_No comment from the assistant: automations are paused._" in text
+
+
+async def test_a_log_run_that_writes_nothing_still_leaves_the_facts(authed):
+    await plan_two(authed)
+    await drive(authed)
+    day = await today()
+    # The log's run uses a model that answers without calling its tool.
+    mid = await setup(authed, model="scripted")
+    assert mid
+    assert await firings.fire_due(datetime.combine(day, time(22, 0), UTC)) == ["log"]
+    plan = await drive(authed)
+    assert plan["log_at"] is None  # the run wrote nothing...
+    assert "log-facts" in await firings.fire_due(datetime.combine(day, time(22, 1), UTC))
+    plan = (await authed.get("/api/day-plan/today")).json()
+    assert plan["log_at"] is not None  # ...so the facts went in after it
+    async with get_sessionmaker()() as db:
+        doc = await db.get(Document, uuid.UUID(plan["document_id"]))
+    log = read_doc(doc.path).split("## Log", 1)[1]
+    assert "**Done** (0)" in log and "**Totals**: 0 of 3 planned tasks done" in log
+    assert "_No comment from the assistant: the run ended without writing it._" in log
+    # Once only.
+    assert "log-facts" not in await firings.fire_due(datetime.combine(day, time(22, 2), UTC))
 
 
 # -- looking back ----------------------------------------------------------------------------
@@ -521,3 +553,89 @@ async def test_the_weekly_summary_on_sunday(authed):
     [note] = await notes(authed)
     assert note["title"] == f"Your week {year}-W{week:02d}"
     assert note["link"].startswith("/documents/")
+
+
+async def test_a_weekly_summary_without_a_model_while_paused(authed):
+    await setup(authed)
+    sunday = await today() - timedelta(days=(await today()).weekday() + 1)
+    await _past_plan(sunday - timedelta(days=6), done=1, open_=1, titles=["Gym", "Taxes"])
+    await authed.put("/api/settings/automations", json={"paused": True})
+    assert await firings.fire_due(datetime.combine(sunday, time(20, 0), UTC)) == ["week-facts"]
+    year, week, _ = sunday.isocalendar()
+    text = read_doc(f"documents/plans/weekly/{year}-W{week:02d}.md")
+    assert "- Done vs. planned: 1 of 2 tasks" in text
+    assert "## Observation\n\n_No observation from the assistant: automations are paused._" in text
+    [note] = await notes(authed)
+    assert note["title"] == f"Your week {year}-W{week:02d}"
+
+
+# -- one-off changes (date overrides) ----------------------------------------------------------
+
+
+async def test_overrides_are_added_listed_refused_when_they_overlap_and_removed(authed):
+    await setup(authed)
+    day = await today()
+    later = (day + timedelta(days=2)).isoformat()
+    r = await authed.post("/api/day-plan/overrides", json={"start": later, "time": "09:30"})
+    assert r.status_code == 201, r.text
+    one = r.json()
+    assert (one["start"], one["end"], one["time"]) == (later, later, "09:30")
+    skip = {
+        "start": (day + timedelta(days=5)).isoformat(),
+        "end": (day + timedelta(days=8)).isoformat(),
+    }
+    r = await authed.post("/api/day-plan/overrides", json=skip)
+    assert r.status_code == 201 and r.json()["time"] is None
+    # Overlaps are refused; so are past days and a range that ends before it starts.
+    overlap = {"start": (day + timedelta(days=7)).isoformat()}
+    r = await authed.post("/api/day-plan/overrides", json=overlap)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "override_overlap"
+    past = {
+        "start": (day - timedelta(days=3)).isoformat(),
+        "end": (day - timedelta(days=1)).isoformat(),
+    }
+    assert (await authed.post("/api/day-plan/overrides", json=past)).json()["error"][
+        "code"
+    ] == "override_past"
+    back = {"start": later, "end": day.isoformat()}
+    assert (await authed.post("/api/day-plan/overrides", json=back)).json()["error"][
+        "code"
+    ] == "override_range"
+    bad = await authed.post("/api/day-plan/overrides", json={"start": later, "time": "9h"})
+    assert bad.status_code == 422
+    listed = (await authed.get("/api/day-plan/overrides")).json()
+    assert [o["start"] for o in listed] == [later, skip["start"]]
+    assert (await authed.delete(f"/api/day-plan/overrides/{one['id']}")).status_code == 204
+    assert len((await authed.get("/api/day-plan/overrides")).json()) == 1
+    assert (await authed.delete(f"/api/day-plan/overrides/{one['id']}")).status_code == 404
+
+
+async def test_the_morning_prompt_follows_the_changes(authed):
+    day = await today()
+    # Today's weekday is off in the weekly times...
+    await setup(authed, days=[{"on": i != day.weekday(), "time": "07:30"} for i in range(7)])
+    assert (await authed.get("/api/day-plan/today")).json()["day_on"] is False
+    # ...but this date gets a prompt at 10:15.
+    r = await authed.post(
+        "/api/day-plan/overrides", json={"start": day.isoformat(), "time": "10:15"}
+    )
+    assert r.status_code == 201
+    plan = (await authed.get("/api/day-plan/today")).json()
+    assert plan["day_on"] is True
+    assert await firings.fire_due(datetime.combine(day, time(7, 30), UTC)) == []
+    assert await firings.fire_due(datetime.combine(day, time(10, 15), UTC)) == ["morning"]
+
+
+async def test_a_skipped_day_gets_no_prompt_and_the_next_prompt_says_when(authed):
+    day = await today()
+    await setup(authed, days=[{"on": True, "time": "07:30"}] * 7)
+    r = await authed.post("/api/day-plan/overrides", json={"start": day.isoformat()})
+    assert r.status_code == 201
+    assert await firings.fire_due(datetime.combine(day, time(7, 30), UTC)) == []
+    plan = (await authed.get("/api/day-plan/today")).json()
+    assert plan["day_on"] is False
+    tomorrow = (day + timedelta(days=1)).isoformat()
+    assert plan["next_prompt"].startswith(f"{tomorrow}T07:30")
+    # Off: no next prompt at all.
+    await authed.put("/api/settings/day_plan", json={"enabled": False})
+    assert (await authed.get("/api/day-plan/today")).json()["next_prompt"] is None

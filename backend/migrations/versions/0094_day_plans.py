@@ -1,4 +1,5 @@
-"""day plans (docs/specs/31-day-plan.md): each day's plan and the tasks in it
+"""day plans (docs/specs/31-day-plan.md): each day's plan, the tasks in it, and the
+one-off changes of the planning times (date overrides)
 
 Revision ID: 0094
 Revises: 0093
@@ -82,6 +83,27 @@ def upgrade() -> None:
         sa.UniqueConstraint("plan_id", "task_id"),
     )
     op.create_index("ix_day_plan_items_task", "day_plan_items", ["task_id"])
+    op.create_table(
+        "day_plan_overrides",
+        sa.Column("start_day", sa.Date(), nullable=False),
+        sa.Column("end_day", sa.Date(), nullable=False),
+        sa.Column("planning_time", sa.Time(), nullable=True),
+        sa.Column("id", sa.UUID(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_day_plan_overrides_dates", "day_plan_overrides", ["start_day", "end_day"])
     for i, (slug, label) in enumerate(TYPES):
         op.execute(
             sa.text(
@@ -97,6 +119,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # The document types stay: documents may use them by now.
+    op.drop_index("ix_day_plan_overrides_dates", table_name="day_plan_overrides")
+    op.drop_table("day_plan_overrides")
     op.drop_index("ix_day_plan_items_task", table_name="day_plan_items")
     op.drop_table("day_plan_items")
     op.drop_table("day_plans")

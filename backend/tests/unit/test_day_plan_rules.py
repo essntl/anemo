@@ -8,9 +8,13 @@ from app.features.day_plan.runs import READ_TOOLS, WRITE_TOOL, tools_for
 from app.features.day_plan.timing import (
     GRACE,
     Block,
+    Change,
+    change_for,
+    day_on,
     due,
     log_time,
     midpoint,
+    next_prompt,
     planning_time,
     streaks,
     weekly_time,
@@ -113,28 +117,125 @@ def test_midpoint_follows_the_plan_when_it_changes():
 # -- streaks ---------------------------------------------------------------------------------
 
 
-def test_off_days_neither_count_nor_break_a_streak():
-    weekdays = {0, 1, 2, 3, 4}
+def weekdays_on(day: date) -> bool:
+    return day.weekday() < 5
+
+
+def test_off_days_never_break_a_streak():
     # Thu, Fri, (weekend off), Mon, Tue planned; today Wednesday not planned yet.
     planned = {date(2026, 11, d) for d in (26, 27)} | {date(2026, 12, 1), MONDAY}
     today = date(2026, 12, 2)
-    assert streaks(planned, weekdays, today, min(planned)) == (4, 4)
+    assert streaks(planned, weekdays_on, today, min(planned)) == (4, 4)
 
 
 def test_a_missed_on_day_breaks_the_streak_and_the_longest_is_kept():
-    weekdays = {0, 1, 2, 3, 4}
     planned = {date(2026, 11, d) for d in (16, 17, 18, 19, 20, 24, 25)}  # Mon 23 missed
     today = date(2026, 11, 26)
-    assert streaks(planned, weekdays, today, min(planned)) == (2, 5)
+    assert streaks(planned, weekdays_on, today, min(planned)) == (2, 5)
     # Today not planned is no break; yesterday not planned is.
-    assert streaks(planned, weekdays, date(2026, 11, 27), min(planned)) == (0, 5)
-    assert streaks(set(), weekdays, today, None) == (0, 0)
+    assert streaks(planned, weekdays_on, date(2026, 11, 27), min(planned)) == (0, 5)
+    assert streaks(set(), weekdays_on, today, None) == (0, 0)
 
 
-def test_a_day_planned_by_hand_on_an_off_day_is_neutral():
-    weekdays = {0, 1, 2, 3, 4}
+def test_a_day_planned_on_an_off_day_counts_as_a_bonus_day():
     planned = {date(2026, 11, 27), date(2026, 11, 28), MONDAY}  # Fri, Sat (off), Mon
-    assert streaks(planned, weekdays, MONDAY, min(planned)) == (2, 2)
+    assert streaks(planned, weekdays_on, MONDAY, min(planned)) == (3, 3)
+
+
+def test_skipped_days_count_as_off_days_for_the_streak():
+    settings = artem()
+    # Mon 30 Nov to Wed 2 Dec skipped (a sick spell), Thu 3 planned again.
+    skip = [Change(MONDAY, MONDAY + timedelta(days=2), None)]
+    planned = {date(2026, 11, 27), date(2026, 12, 3)}  # Fri, Thu
+
+    def on(d: date) -> bool:
+        return day_on(settings, d, skip)
+
+    assert streaks(planned, on, date(2026, 12, 3), min(planned)) == (2, 2)
+    # Without the skip the missed days break it.
+    assert streaks(planned, weekdays_on, date(2026, 12, 3), min(planned)) == (1, 1)
+
+
+# -- one-off changes (date overrides) ----------------------------------------------------------
+
+
+def test_a_change_sets_another_time_for_its_days_only():
+    settings = artem()  # Monday 07:30
+    later = [Change(MONDAY, MONDAY, time(9, 15))]
+    assert planning_time(settings, MONDAY, "UTC", later) == datetime(
+        2026, 11, 30, 9, 15, tzinfo=UTC
+    )
+    # The next Monday is back to the weekly time.
+    next_monday = MONDAY + timedelta(days=7)
+    assert planning_time(settings, next_monday, "UTC", later) == datetime(
+        2026, 12, 7, 7, 30, tzinfo=UTC
+    )
+
+
+def test_a_range_is_skipped_both_ends_included():
+    settings = artem()
+    skip = [Change(MONDAY, MONDAY + timedelta(days=2), None)]
+    assert [planning_time(settings, MONDAY + timedelta(days=i), "UTC", skip) for i in range(3)] == [
+        None
+    ] * 3
+    assert planning_time(settings, MONDAY + timedelta(days=3), "UTC", skip) is not None
+    assert not day_on(settings, MONDAY + timedelta(days=1), skip)
+
+
+def test_a_time_on_an_off_weekday_turns_that_date_on():
+    settings = artem()
+    saturday = MONDAY + timedelta(days=5)
+    extra = [Change(saturday, saturday, time(10, 0))]
+    assert planning_time(settings, saturday, "UTC") is None
+    assert planning_time(settings, saturday, "UTC", extra) == datetime(
+        2026, 12, 5, 10, 0, tzinfo=UTC
+    )
+    assert day_on(settings, saturday, extra)
+    assert not day_on(settings, saturday + timedelta(days=7), extra)  # just that date
+    # The feature switched off wins over any change.
+    off = settings.model_copy(update={"enabled": False})
+    assert planning_time(off, saturday, "UTC", extra) is None
+
+
+def test_overlapping_changes_the_newest_wins():
+    settings = artem()
+    changes = [
+        Change(MONDAY, MONDAY + timedelta(days=4), None),
+        Change(MONDAY, MONDAY, time(11, 0)),
+    ]
+    assert change_for(MONDAY, changes) == changes[1]
+    assert planning_time(settings, MONDAY, "UTC", changes) == datetime(
+        2026, 11, 30, 11, 0, tzinfo=UTC
+    )
+    assert planning_time(settings, MONDAY + timedelta(days=1), "UTC", changes) is None
+
+
+def test_past_changes_are_ignored_for_the_days_ahead():
+    settings = artem()
+    last_week = [Change(MONDAY - timedelta(days=7), MONDAY - timedelta(days=1), None)]
+    assert planning_time(settings, MONDAY, "UTC", last_week) == datetime(
+        2026, 11, 30, 7, 30, tzinfo=UTC
+    )
+
+
+def test_the_next_prompt_is_today_until_it_fired_then_the_next_day_that_has_one():
+    settings = artem()  # Mon/Tue/Thu 07:30, Wed/Fri 08:00, weekend off
+    early = datetime(2026, 11, 30, 6, 0, tzinfo=UTC)
+    assert next_prompt(settings, [], early, "UTC") == datetime(2026, 11, 30, 7, 30, tzinfo=UTC)
+    assert next_prompt(settings, [], early, "UTC", today_planned=True) == datetime(
+        2026, 12, 1, 7, 30, tzinfo=UTC
+    )
+    after = datetime(2026, 11, 30, 7, 31, tzinfo=UTC)
+    assert next_prompt(settings, [], after, "UTC") == datetime(2026, 12, 1, 7, 30, tzinfo=UTC)
+    # Friday evening: over the weekend to Monday; a skip of Monday moves it to Tuesday.
+    friday = datetime(2026, 12, 4, 20, 0, tzinfo=UTC)
+    assert next_prompt(settings, [], friday, "UTC") == datetime(2026, 12, 7, 7, 30, tzinfo=UTC)
+    skip = [Change(date(2026, 12, 7), date(2026, 12, 7), None)]
+    assert next_prompt(settings, skip, friday, "UTC") == datetime(2026, 12, 8, 7, 30, tzinfo=UTC)
+    # An extra Saturday comes first.
+    saturday = [Change(date(2026, 12, 5), date(2026, 12, 5), time(9, 0))]
+    assert next_prompt(settings, saturday, friday, "UTC") == datetime(2026, 12, 5, 9, 0, tzinfo=UTC)
+    assert next_prompt(settings.model_copy(update={"enabled": False}), [], friday, "UTC") is None
 
 
 # -- the day document ------------------------------------------------------------------------
