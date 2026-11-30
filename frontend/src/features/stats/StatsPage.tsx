@@ -3,8 +3,8 @@
  * does the counting, by day in the time zone of Settings → General; this page only
  * draws. Follows the project switcher.
  */
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { type ReactNode, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Bot, ChartColumn, Clock, FolderKanban, Grid3x3, SquareCheckBig, Target } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { useScope } from '@/app/projectStore'
@@ -24,11 +24,36 @@ import { HBars, Section, SplitBar, StatTile } from './parts'
 import { type RangeKind, rangeFor, toBars } from './ranges'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { DaysView } from '@/features/dayplan/DaysView'
 
 const count = (v: number) => String(Math.round(v))
 const days = (n: number) => plural(n, '{n} day', '{n} days')
 
+type View = 'overview' | 'days'
+
+/** Stats has two views: the overview (focus, tasks, projects, agents) and Days, the day
+ *  plans month by month (docs/specs/31-day-plan.md §7; /stats?view=days). */
 export function StatsPage() {
+  const [params, setParams] = useSearchParams()
+  const view: View = params.get('view') === 'days' ? 'days' : 'overview'
+  const viewSwitch = (
+    <Segmented<View> label={t('View')} value={view} size="sm"
+      onChange={(v) => setParams(v === 'days' ? { view: 'days' } : {}, { replace: true })}
+      options={[{ value: 'overview', label: t('Overview') }, { value: 'days', label: t('Days') }]} />
+  )
+  if (view === 'days') {
+    return (
+      <PageBody>
+        <PageHeader title={t('Stats')} chips={viewSwitch} />
+        <p className="mb-4 max-w-2xl text-sm text-muted">{t('Your day plans: how much of each was done, your planning streak and each week’s summary.')}</p>
+        <DaysView />
+      </PageBody>
+    )
+  }
+  return <Overview viewSwitch={viewSwitch} />
+}
+
+function Overview({ viewSwitch }: { viewSwitch: ReactNode }) {
   const today = dayOf(new Date(useToday()))
   const scope = useScope()
   const project = scope.kind === 'project' ? scope.project : null
@@ -50,7 +75,7 @@ export function StatsPage() {
   return (
     <PageBody>
       {/* The range is a chip, after the project's. */}
-      <PageHeader title={t('Stats')} chips={rangeSwitch} />
+      <PageHeader title={t('Stats')} chips={<>{viewSwitch}{rangeSwitch}</>} />
       <p className="mb-4 max-w-2xl text-sm text-muted">{project ? t('Your focus, tasks and projects over time in {project}.', { project: project.name }) : scope.kind === 'uncategorized' ? t('Your focus, tasks and projects over time, for what is in no project.') : t('Your focus, tasks and projects over time.')}</p>
       {kind === 'custom' && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">

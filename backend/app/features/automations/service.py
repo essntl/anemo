@@ -74,6 +74,8 @@ from app.workspace import files
 
 log = logging.getLogger(__name__)
 
+# created_by of the automations a part of the app keeps for its own runs ("dp.plan").
+BUILTIN_PREFIX = "dp."
 GRACE = timedelta(hours=1)  # a run that is later than this (e.g. after downtime) is skipped
 RETRY_DELAY = timedelta(minutes=2)  # doubled for every further retry
 # Statuses of a run that is doing something (or is about to): another run of the same
@@ -681,6 +683,8 @@ async def start_run(
     change: dict[str, Any] | None = None,
     script_input: Any = None,
     event: dict[str, Any] | None = None,
+    prompt: str | None = None,
+    options: dict[str, Any] | None = None,
 ) -> Run:
     """A new conversation holding the prompt, and a queued agent run to answer it.
     `change`: what the change check found (its old and new results), for the run's
@@ -695,6 +699,7 @@ async def start_run(
         # A plugin's script or automation: not while plugins or that plugin are off.
         raise Conflict(reason, code="plugin_unavailable")
     now = now or _now()
+    text = prompt if prompt is not None else automation.prompt
     schedule = stored(automation.schedule)
     local = now.astimezone(ZoneInfo(schedule.tz))
     conversation = Conversation(
@@ -712,8 +717,8 @@ async def start_run(
         conversation_id=conversation.id,
         seq=1,
         role="user",
-        content=[{"type": "text", "text": automation.prompt}],
-        text_plain=automation.prompt,
+        content=[{"type": "text", "text": text}],
+        text_plain=text,
     )
     assistant = ChatMessage(
         conversation_id=conversation.id,
@@ -735,8 +740,9 @@ async def start_run(
         user_message_id=user.id,
         assistant_message_id=assistant.id,
         requested_model_id=automation.model_id,
-        request=automation.prompt[:2000],
+        request=text[:2000],
         options={
+            **(options or {}),
             "automation": {
                 "trigger": trigger,
                 "retry": retry,
@@ -759,7 +765,17 @@ async def start_run(
     return run
 
 
+def is_builtin(automation: Automation) -> bool:
+    """Made and started by a part of the app (Day plan's runs), not by the user: its
+    runs get their message from that part, so it is not run by hand."""
+    return automation.created_by.startswith(BUILTIN_PREFIX)
+
+
 async def run_now(db: AsyncSession, automation: Automation) -> Run:
+    if is_builtin(automation):
+        raise Conflict(
+            "This automation is started by Day plan, not by hand", code="automation_builtin"
+        )
     if await busy_run(db, automation.id) is not None:
         raise Conflict("This automation is already running", code="automation_running")
     run = await start_run(db, automation, trigger="manual")

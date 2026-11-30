@@ -24,6 +24,7 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.code_sessions import titles as code_titles
     from app.features.conversations import recall as chat_recall
     from app.features.conversations import service as conversations
+    from app.features.day_plan import firings as day_plan
     from app.features.documents import properties as documents
     from app.features.files import scratch_clean
     from app.features.notifications import service as notifications
@@ -35,6 +36,8 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     return [
         ("reminders", reminders.fire_due),
         ("automations", automations.fire_due),
+        # Day plan's morning notification, check-in, evening log and weekly summary.
+        ("day_plan", day_plan.fire_due),
         # Events whose dispatch job was lost, and firings whose debounce window closed or
         # whose run ended.
         ("triggers", triggers.dispatch),

@@ -49,6 +49,9 @@ import { TasksWidget } from './widgets/TasksWidget'
 import { TodayWidget } from './widgets/TodayWidget'
 import { UpcomingWidget } from './widgets/UpcomingWidget'
 import { WeekWidget } from './widgets/WeekWidget'
+import { DayPlanBoxes } from '@/features/dayplan/DayPlanBoxes'
+import { DayPlanWidget } from '@/features/dayplan/DayPlanWidget'
+import { isPlanBox, openPlanBox } from '@/features/dayplan/dayPlanStore'
 
 /** A phone's Home header buttons: the bell (the Inbox and its count) and your avatar's menu. */
 function PhoneHeaderButtons({ onEdit }: { onEdit: () => void }) {
@@ -90,9 +93,12 @@ export function HomePage() {
   const [params, setParams] = useSearchParams()
   const editParam = params.get('edit') === '1'
   if (editParam && !editing) setEditing(true)
+  // Day plan's notifications open /home?plan=form (or replan, note): that box opens.
+  const planParam = params.get('plan')
   useEffect(() => {
-    if (editParam) setParams({}, { replace: true })
-  }, [editParam, setParams])
+    if (isPlanBox(planParam)) openPlanBox(planParam)
+    if (editParam || planParam) setParams({}, { replace: true })
+  }, [editParam, planParam, setParams])
   useShortcut('home.edit', () => setEditing((x) => !x))
   useShortcut('home.stopEditing', () => setEditing(false), editing)
   const now = new Date(useNow())
@@ -138,6 +144,7 @@ export function HomePage() {
       case 'focus': return <FocusWidget item={item} phone={phone} />
       case 'running': return <RunningWidget item={item} />
       case 'continue': return <ContinueWidget item={item} />
+      case 'plan': return <DayPlanWidget item={item} phone={phone} />
       case 'music': return <MusicWidget item={item} />
       case 'today': return <TodayWidget item={item} />
       case 'daily': return <DailyNoteWidget item={item} phone={phone} />
@@ -210,6 +217,8 @@ export function HomePage() {
         <WidgetGrid layout={layout} editing={editing} actions={actions} render={render}
           available={available} nameOf={nameOf} shown={showsNow} />
       )}
+      {/* Day plan's form, re-plan box and note (also opened from its notifications). */}
+      <DayPlanBoxes />
     </PageBody>
   )
 }

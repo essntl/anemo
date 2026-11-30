@@ -11,7 +11,9 @@ Enabled only when ENABLE_FAKE_PROVIDER=true (or ENV=test). Behaviour by model:
              the answer; asked to "rename task <id> to <title>": renames that task
              with update_task, for the activity log's e2e test; asked to "watch for
              tasks titled <word>": sets a wake-me for such a task, and sets the next
-             one when it wakes the chat, for the triggers' e2e test)
+             one when it wakes the chat, for the triggers' e2e test; Day plan's runs:
+             plans the picked tasks an hour each from 09:00, re-plans keeping the open
+             ones, writes the log and the week's summary, for the day plan's e2e test)
   no-tools   refuses any request that carries tools (like a server without tool
              calling), otherwise echoes
   scripted   replays FakeAdapter.scripts[<first user text>] (tests only). A script is a
@@ -50,6 +52,8 @@ TURN_CONTEXT_OPEN = "<turn_context>"  # see runtime/turn_context.py
 _SHELL_ON = re.compile(r"on (.+?) run: (.+)", re.I | re.S)
 _RENAME_TASK = re.compile(r"rename task ([0-9a-f-]{36}) to (.+)", re.IGNORECASE)
 _WATCH_TASKS = re.compile(r"watch for tasks titled ([\w-]+)", re.IGNORECASE)
+_TASK_ID = re.compile(r"^- \[([0-9a-f-]{36})\]", re.M)
+_DAY_PLAN_RUNS = ("Plan the day:", "Re-plan the rest of the day:")
 _STOPWORDS = {"the", "a", "an", "is", "are", "to", "of", "and", "i", "my", "in", "do", "what"}
 
 
@@ -124,6 +128,39 @@ def _first_user_typed(req: ChatRequest) -> str:
             if texts:
                 return texts[-1]
     return ""
+
+
+def _day_plan_call(prompt: str) -> tuple[str, dict[str, Any]] | None:
+    """The one tool call of a Day plan run (features/day_plan/runs.py prompts)."""
+    if prompt.startswith(_DAY_PLAN_RUNS[0]):
+        picked = prompt.split("Picked tasks:", 1)[-1].split("\n\n", 1)[0]
+        ids = _TASK_ID.findall(picked)
+        items = [
+            {"task_id": task_id, "start": f"{9 + i:02d}:00", "end": f"{10 + i:02d}:00"}
+            if i < 2
+            else {"task_id": task_id}
+            for i, task_id in enumerate(ids)
+        ]
+        return "set_day_plan", {"items": items}
+    if prompt.startswith(_DAY_PLAN_RUNS[1]):
+        changed = prompt.split("What changed (from the user):", 1)[-1].strip().splitlines()[0]
+        now = prompt.split("The plan now:", 1)[-1]
+        said = {w for w in re.findall(r"\w+", changed.lower()) if len(w) > 3}
+        ids = []
+        for line in now.splitlines():
+            found = _TASK_ID.findall(line)
+            if not found or not line.endswith("· open"):
+                continue
+            title = line.split("] ", 1)[1].split(" (", 1)[0].split(" · ", 1)[0]
+            # An open task named in what changed is dropped; the others stay.
+            if not said & {w for w in re.findall(r"\w+", title.lower()) if len(w) > 3}:
+                ids.append(found[0])
+        return "set_day_plan", {"items": [{"task_id": i} for i in ids], "update_note": changed}
+    if prompt.startswith("Write the evening log"):
+        return "write_day_log", {"comment": "A fake day."}
+    if prompt.startswith("Write the weekly summary"):
+        return "write_week_review", {"observation": "A fake observation."}
+    return None
 
 
 class FakeAdapter:
@@ -250,8 +287,15 @@ class FakeAdapter:
         postpone = re.match(r"postpone my tasks: (.+)", _last_user_text(req).strip(), re.I)
         # Found in the user's message, and later in the woken turn's trigger note.
         watch = _WATCH_TASKS.search(_last_user_text(req))
+        day_plan = _day_plan_call(_last_user_text(req)) if req.tools else None
         if not req.tools:
             yield TextDelta("(The agent model needs Agent mode to use tools.)")
+        elif day_plan and not answers:
+            yield ToolCall("dayplan1", day_plan[0], day_plan[1])
+            yield Done("tool_use")
+            return
+        elif day_plan:
+            yield TextDelta(f"Done. {answers[-1]}")
         elif watch and not answers:
             wake = {"event": "task.created", "filter": {"title": watch[1]}, "note": watch[0]}
             yield ToolCall("watch1", "create_trigger", wake)

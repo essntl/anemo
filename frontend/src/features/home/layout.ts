@@ -17,7 +17,7 @@
  */
 import { msg, t } from '@/lib/i18n'
 
-export const WIDGET_IDS = ['focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board', 'running', 'continue'] as const
+export const WIDGET_IDS = ['focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board', 'running', 'continue', 'plan'] as const
 export type BuiltinWidgetId = (typeof WIDGET_IDS)[number]
 /** A plugin's Home widget: `plugin:<plugin id>/<ui id>`. */
 export type PluginWidgetId = `plugin:${string}`
@@ -82,6 +82,7 @@ export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = 
   board: { name: msg('Task board'), path: '/tasks?view=board' },
   running: { name: msg('Running'), path: '/code' },
   continue: { name: msg('Continue'), path: '/chats' },
+  plan: { name: msg('Day plan'), path: '/stats?view=days' },
 }
 
 /** The pages a widget shows something of: it leaves Home once all of them are turned off (Settings > Pages). */
@@ -97,6 +98,7 @@ const WIDGET_PAGES: Partial<Record<BuiltinWidgetId, string[]>> = {
   daily: ['documents'],
   briefing: ['automations'],
   running: ['code'],
+  plan: ['tasks'],
 }
 
 /** Whether a widget has a page left to show, given the pages that are off. */
@@ -119,6 +121,9 @@ export const DEFAULT_LAYOUT: WidgetLayout[] = [
   { id: 'documents', w: 1, h: 1 },
   { id: 'board', w: 3, h: 2 },
   { id: 'briefing', w: 1, h: 1, hidden: true },
+  // Day plan (docs/specs/31-day-plan.md) is off until it is set up: switching it on in
+  // Settings > Day plan puts the widget on Home, before Today (showPlanWidget).
+  { id: 'plan', w: 1, h: 2, hidden: true },
   { id: 'running', w: 1, h: 1 },
   { id: 'continue', w: 1, h: 1 },
 ]
@@ -219,6 +224,16 @@ export function resizeWidget(layout: WidgetLayout[], id: WidgetId, w: number, h:
 
 export function patchWidget(layout: WidgetLayout[], id: WidgetId, patch: Partial<Omit<WidgetLayout, 'id'>>): WidgetLayout[] {
   return layout.map((x) => (x.id === id ? { ...x, ...patch } : x))
+}
+
+/** The Day plan widget shown, and moved up to just before Today (where the day's things are). */
+export function showPlanWidget(layout: WidgetLayout[]): WidgetLayout[] {
+  const plan = layout.find((w) => w.id === 'plan')
+  if (!plan) return layout
+  const rest = layout.filter((w) => w.id !== 'plan')
+  const at = rest.findIndex((w) => w.id === 'today')
+  const shown = { ...plan, hidden: false }
+  return at < 0 ? [...rest, shown] : [...rest.slice(0, at), shown, ...rest.slice(at)]
 }
 
 /** The default layout (a phone's in the phone's order). */
