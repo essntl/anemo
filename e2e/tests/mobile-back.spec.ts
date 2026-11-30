@@ -116,6 +116,10 @@ test('back from a chat opened from search goes to the chat list', async ({ page 
     const chatResult = page.getByRole('option', { name: new RegExp(`^${chat.title}`) })
     const anyResult = page.getByRole('option').filter({ hasText: chat.title })
     await expect.poll(async () => (await anyResult.count()) > 0 || new URL(page.url()).pathname === '/search').toBe(true)
+    // The chat's own result comes with the search's answer (after its 200 ms debounce), which can
+    // be after an option naming the text is there: deciding at once took the other way, then
+    // clicked the chat's result, which had arrived meanwhile, and waited for /search in vain.
+    await chatResult.first().waitFor({ timeout: 5_000 }).catch(() => undefined)
     if (await chatResult.count()) await chatResult.first().click()
     else {
       if (await anyResult.count()) await anyResult.first().click()
