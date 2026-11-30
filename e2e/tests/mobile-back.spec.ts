@@ -111,7 +111,7 @@ test('back from a chat opened from search goes to the chat list', async ({ page 
     await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).tap()
     await page.getByRole('dialog', { name: 'More' }).getByRole('textbox', { name: 'Search' }).fill(chat.title)
     // The search page (a phone) or the palette: the chat's result.
-    const result = page.getByRole('main').locator(`a[href^="/c/${chat.id}"]`).or(page.getByRole('option').filter({ hasText: chat.title }))
+    const result = page.getByRole('main').locator(`a[href^="/c/${chat.id}"]:visible`).or(page.getByRole('option').filter({ hasText: chat.title }))
     await result.first().click()
     await backToListAndOn(page, chat, other)
   } finally {
