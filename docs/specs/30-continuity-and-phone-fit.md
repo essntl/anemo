@@ -147,6 +147,23 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
   - **Scripts:** `.local-env/tmp/jump/` (`probe.mjs`, `midframe.mjs`, `squish.mjs`, `sheet.py`).
   - **Guard:** `e2e/tests/running-chat.perf.spec.ts`, in the `perf` project, which runs last and alone.
   - **Scripts:** `.local-env/tmp/mperf/` (`seed-running.mjs`, `measure.mjs`, `bench.sh`, `ab.sh`, `profile.mjs`, `trace.mjs`).
+- **Tab switches read as one motion, and the phone's tab bar slides (Artem, 30 Nov, after #172; branch ui/tab-fluid).** Artem: desktop tab switches were "still too fast … jittery and not fluid", and the phone's tab bar "just disappears" when a chat opens.
+  - **Measured** (1440×900, Edge, from pointerdown to the first moving frame):
+    - main took 73–180 ms at 1× before anything moved;
+    - 12–24 ms of that was React Router waiting two passes of effects before starting the transition;
+    - a first visit also waited for the page's code (54–182 ms);
+    - then the new page was drawn in 5 ms slices while the screen was frozen;
+    - the fade itself was 90 ms out and 180 ms in, with a dip to the background between them.
+  - **Now:**
+    - The router starts the transition in the same task and draws the new page in one go inside it: `flushSync` on `RouterProvider`, and on every navigation that animates.
+    - The rail and the phone's tab bar fetch their places' code while the browser is idle, and an item's code as the pointer reaches it (`app/warmPages.ts`).
+    - The cross-fade lasts 300 ms. The old page fades out over 160 ms with a 2 px blur; the new one fades in and rises over 260 ms, starting at 40 ms. Both ease out.
+    - The tab bar stays still between pages that both have it. When a chat opens, it slides down off its edge with the push (280 ms, ease-in-out); on Back it slides up again. Any route without a tab bar does the same.
+  - **Left:** a page's own render (30–100 ms at 1×) still happens while the transition is frozen. Keeping visited pages mounted (React `Activity`) would remove it, but it changes every page's lifecycle and is not done here.
+  - **Guards:**
+    - `e2e/tests/tab-switch.perf.spec.ts`, at 2× CPU: from press to first moving frame, at most 300 ms for a page visited before and 600 ms for a first visit; the fade must run in at least 10 frames.
+    - `mobile-transition.spec.ts`: the tab bar has at least 4 frames on its way out and on its way back, and moves only one way.
+  - **Scripts:** `.local-env/tmp/tabfluid/` (`tabs.mjs`, `dock.mjs`, `record.mjs`, `trace-tab.mjs`, `prof-tab.mjs`). Proof: `C:\Users\drift\anemo-shots\tabfluid\`.
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.
 - **Not done:** edge swipe-back on touch (a nice-to-have); a shared-element morph for list → detail beyond Plugins; skeleton screens (the existing `DelayedLoading` shows text after a delay); a 4× CPU throttling measurement. Chat messages keep `.msg-in`, music keeps its own `Reorder`.
 
