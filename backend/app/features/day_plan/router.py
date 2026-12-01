@@ -6,7 +6,7 @@ from datetime import time
 from fastapi import APIRouter, Query, Response
 
 from app.api.deps import Db
-from app.features.day_plan import history, overrides, service
+from app.features.day_plan import history, overrides, review, service
 from app.features.day_plan.schemas import (
     DayPlanIn,
     DayPlanOut,
@@ -51,7 +51,7 @@ async def replan_today(body: ReplanIn, db: Db) -> DayPlanOut:
 @router.post("/note", response_model=DayPlanOut)
 async def add_note(body: NoteIn, db: Db) -> DayPlanOut:
     """Add the user's note about today to the day document's Note section."""
-    await service.add_note(db, body.text)
+    await review.add_note(db, body.text)
     return await service.plan_out(db)
 
 

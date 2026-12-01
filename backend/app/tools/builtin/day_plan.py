@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError
+from app.features.day_plan import review, service
 from app.features.day_plan import runs as day_runs
-from app.features.day_plan import service
 from app.features.runs.models import Run
 from app.policy.models import Action
 from app.tools.base import Tool, ToolContext, ToolResult
@@ -168,7 +168,7 @@ class WriteDayLog(Tool):
             if plan is None:
                 return ToolResult(content="That day has no plan.", is_error=True)
             try:
-                await service.write_log(db, plan, args.comment, run_id=ctx.run_id)
+                await review.write_log(db, plan, args.comment, run_id=ctx.run_id)
             except AppError as exc:
                 return ToolResult(content=exc.message, is_error=True)
         return ToolResult(content="The log is in the day document.")
@@ -199,7 +199,7 @@ class WriteWeekReview(Tool):
             return ToolResult(content=found, is_error=True)
         async with get_sessionmaker()() as db:
             try:
-                doc = await service.write_week(db, found[1], args.observation, run_id=ctx.run_id)
+                doc = await review.write_week(db, found[1], args.observation, run_id=ctx.run_id)
             except AppError as exc:
                 return ToolResult(content=exc.message, is_error=True)
         return ToolResult(content=f"Saved as {doc.path}; the user was notified.")
