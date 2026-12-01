@@ -1,35 +1,5 @@
 [
   {
-    "type": "cycle",
-    "from": "src/features/agents/components/RunActivity.tsx",
-    "to": "src/features/agents/components/SubagentRun.tsx",
-    "unresolvedTo": "./SubagentRun",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/features/agents/components/SubagentRun.tsx",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/features/agents/components/RunActivity.tsx",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
     "type": "dependency",
     "from": "src/components/diagrams/DiagramViewer.tsx",
     "to": "src/features/shortcuts/registry.ts",

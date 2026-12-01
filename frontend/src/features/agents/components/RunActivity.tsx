@@ -7,27 +7,10 @@
  * source of truth, so this renders correctly after a reload or days later.
  */
 import { type ReactNode, useDeferredValue, useState } from 'react'
-import {
-  Ban,
-  CheckCircle2,
-  ChevronRight,
-  Circle,
-  CircleDot,
-  Download,
-  FileDiff,
-  Pause,
-  Pencil,
-  Undo2,
-  Clock,
-  Loader2,
-  MessageCircleQuestion,
-  ShieldAlert,
-  Wrench,
-  XCircle,
-  Globe,
-  SquareTerminal,
-} from 'lucide-react'
+import { Ban, CheckCircle2, ChevronRight, Circle, CircleDot, Clock, Download, ExternalLink, FileDiff, Globe, Loader2, MessageCircleQuestion, Pause, Pencil, ShieldAlert, SquareTerminal, Undo2, Wrench, XCircle } from 'lucide-react'
 import { Link } from 'react-router'
+import { TERMINAL } from '@/features/chat/runStream'
+import { RunStatusBadge } from '@/features/runs/components/RunStatusBadge'
 import { ApiError, errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { confirmDialog } from '@/components/ui/dialogs'
@@ -48,7 +31,6 @@ import { questionOf } from '../question'
 import { QuestionCard } from './QuestionCard'
 import { RunControls } from './RunControls'
 import { ShellDetails } from './ShellCall'
-import { SubagentRun } from './SubagentRun'
 
 const STATUS: Record<string, { icon: typeof Circle; tone: string; label: string }> = {
   pending: { icon: Clock, tone: 'text-muted', label: msg('Queued') },
@@ -483,6 +465,33 @@ export function RunPanel({ runId }: { runId: string }) {
           </dl>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * A sub-agent, shown inside the tool call that started it: its status, a link to
+ * its own run page, and its activity (which is the same timeline again, nested).
+ * If the sub-agent needs your approval, the request appears here.
+ */
+function SubagentRun({ runId }: { runId: string }) {
+  // A sub-agent has no chat message that follows it live, so look again every 2 s while it works.
+  const run = useRun(runId, { pollWhileActive: true })
+  if (!run.data) return null
+  const working = !TERMINAL.includes(run.data.status)
+  return (
+    <div className="rounded-lg border border-border">
+      <div className="flex flex-wrap items-center gap-2 px-2.5 py-1.5">
+        <span className="font-medium">{t('Sub-agent')}</span>
+        {run.data.profile_name && <span className="text-muted">{run.data.profile_name}</span>}
+        <RunStatusBadge status={run.data.status} />
+        <Link to={`/runs/${runId}`} className="ml-auto inline-flex items-center gap-1 text-accent hover:underline">
+          {t('Open')} <ExternalLink className="h-3 w-3" />
+        </Link>
+      </div>
+      <div className="px-1.5 [&>div]:mb-1.5">
+        <RunActivity runId={runId} live={working} poll={working} />
+      </div>
     </div>
   )
 }
