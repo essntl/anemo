@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, Fragment, type DragEvent, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react'
-import * as Popover from '@radix-ui/react-popover'
+import { lazy, Suspense, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, Fragment, type DragEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ClipboardPaste, MessagesSquare, Paperclip, PenLine, Plus, Settings2, SlidersHorizontal, Square, SquareSlash, X } from 'lucide-react'
+import { Settings2, SlidersHorizontal, Square, X } from 'lucide-react'
 import { Lingering } from '@/components/ui/Lingering'
 import { MESSAGE_BOX, MESSAGE_BOX_BORDER, MESSAGE_TEXT, SendButton } from '@/components/ui/MessageBox'
 import { toast } from '@/components/ui/toast'
@@ -18,11 +17,13 @@ import { useToastLift } from '@/components/ui/useToastLift'
 import { cn } from '@/lib/cn'
 import { draftOf, saveDraft } from '@/lib/drafts'
 import { t } from '@/lib/i18n'
-import { COMMANDS, type CommandHost, type CommandOption, type CommandSpec, commandOf, matchCommands, matchOptions } from '../commands'
+import { COMMANDS, type CommandSpec, commandOf, matchCommands, matchOptions } from '../commands'
 import { LIST_MAX, type MenuPlacement, placeMenu, visibleArea } from '../menuPlacement'
 import { canReadClipboard, clipboardImages, isTextField, pastedFiles } from '../pastedFiles'
-import { MAX_ATTACHMENTS, type UploadedAttachment, useAttachments } from '../useAttachments'
+import { MAX_ATTACHMENTS, useAttachments } from '../useAttachments'
+import { AddMenu } from './AddMenu'
 import { AttachmentChip } from './AttachmentChip'
+import { type ComposerProps, type MenuEntry, NARROW, ROOMY, TIGHT, useWidth } from './composerTypes'
 import { type ChatRef, ChatPickerDialog, MAX_REFERENCES, ReferenceChip } from './ChatReference'
 
 // Opened now and then: loaded when first opened, with the sketch renderer it needs.
@@ -32,104 +33,7 @@ const SketchPickerDialog = lazy(() =>
 const sketchForChat = (...args: Parameters<typeof import('@/features/sketch/ensurePreview').sketchForChat>) =>
   import('@/features/sketch/ensurePreview').then((m) => m.sketchForChat(...args))
 
-/** What a page can ask the message box to do. */
-export interface ComposerHandle {
-  /** Answer with this skill, keeping what is typed. */
-  useSkill: (skill: Skill) => void
-}
-
-interface ComposerProps {
-  handle?: Ref<ComposerHandle>
-  /**
-   * `referenceIds`: other chats to give the model as context for this message.
-   * `skillId`: the skill chosen with / to answer it with.
-   * The box is cleared at once; when the returned promise rejects (the send failed), the
-   * message, its files, chats and skill are put back so nothing is lost.
-   */
-  onSend: (text: string, attachmentIds: string[], referenceIds: string[], skillId: string | null) => void | Promise<unknown>
-  onStop?: () => void
-  running: boolean
-  disabled?: boolean
-  /** Whether a message may be just files, with no text (not for an answer to the agent). Default true. */
-  filesOnly?: boolean
-  placeholder?: string
-  /** Text the box starts with (e.g. a question about a document). */
-  initialText?: string
-  /**
-   * Where unsent text is kept on this device (lib/drafts.ts), e.g. `chat:<id>`: the box
-   * starts with it (unless `initialText` is given) and keeps it as it is typed, so leaving
-   * the chat or reloading loses nothing. Sending clears it.
-   */
-  draftKey?: string
-  /** Attachments the box starts with (e.g. a sketch's image). */
-  initialAttachments?: UploadedAttachment[]
-  /** The controls under the text box: the mode switch, the model and the like. */
-  controls?: ComposerControls
-  /** The chat this composer belongs to: it cannot reference itself. */
-  conversationId?: string
-  /** Offer skills with / (not when the message answers an agent's question). Default true. */
-  skills?: boolean
-  /** A skill was chosen (e.g. to switch to Agent mode for one that needs tools). */
-  onSkillChange?: (skill: Skill | null) => void
-  /** Take the focus when shown (not on touch screens). Default true; off for a chat beside something you type in. */
-  autoFocus?: boolean
-  /** Built-in slash commands (/model, /rename, …), offered before the skills (features/chat/commands.ts). */
-  commands?: CommandHost
-}
-
-/** One line of the / menu: a command, a choice for one, a command to run with what was typed, or a skill. */
-type MenuEntry =
-  | { kind: 'command'; spec: CommandSpec }
-  | { kind: 'option'; spec: CommandSpec; option: CommandOption }
-  | { kind: 'run'; spec: CommandSpec; arg: string }
-  | { kind: 'skill'; skill: Skill & { command?: string } }
-
-/** One control under the text box: a model picker, the reasoning level, a profile. */
-export interface ComposerControl {
-  key: string
-  node: ReactNode
-  /** It belongs to the agent: it comes first, next to the mode switch. */
-  agent?: boolean
-}
-
-export interface ComposerControls {
-  /** Chat or Agent: always in the row. */
-  mode?: ReactNode
-  /** The rest, in the row of a wide box. */
-  options?: ComposerControl[]
-  /**
-   * The same on a narrow box (a phone), where they don't fit the row: a sheet that one
-   * button in the row opens. The box says when it is open.
-   */
-  sheet?: (state: { open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode
-  /** What that button says: the model's name. */
-  summary?: string
-  /** Said after it, quieter, where there is room: the reasoning level. */
-  detail?: string
-}
-
-/** Below this width (px) of the box itself, the options are in a sheet. */
-const NARROW = 640
-/** From this width the sheet's button has room for its detail too. */
-const ROOMY = 440
-/** Below this one it has no room for words at all: it is an icon. */
-const TIGHT = 340
-
-/** The width of an element, or null where it can't be measured (not laid out yet). */
-function useWidth(ref: RefObject<HTMLElement | null>): number | null {
-  const [width, setWidth] = useState<number | null>(null)
-  // Before the first paint, so a phone never shows the wide row for a moment.
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setWidth(el.getBoundingClientRect().width || null))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref])
-  return width
-}
-
-const ADD_ITEM = 'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-base font-medium press-row disabled:opacity-40 pointer-coarse:py-2.5'
+export type { ComposerControl, ComposerControls, ComposerHandle } from './composerTypes'
 
 /** The box grows with the text up to this height (px), then scrolls. */
 const MAX_HEIGHT = 240
@@ -591,60 +495,20 @@ export function Composer({
       <div className={cn('flex items-center justify-between gap-1 pl-1 md:gap-2', narrow && 'h-10')}>
         <div className="flex min-w-0 items-center gap-1">
           {/* One "+" for what can be added to a message: files, another chat, a skill. */}
-          <Popover.Root open={adding} onOpenChange={setAdding}>
-            <Popover.Trigger asChild>
-              <button type="button" aria-label={t('Add to the message')} title={t('Attach files, reference a chat or use a skill')} disabled={disabled}
-                className={cn('press flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-hover disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target',
-                  skill ? 'text-accent' : 'text-text')}>
-                <Plus className={cn('h-4 w-4 transition-transform', adding && 'rotate-45')} />
-              </button>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content side="top" align="start" sideOffset={8} collisionPadding={12}
-                // Closing gives the focus back to the text box, not to the "+".
-                onCloseAutoFocus={(e) => { e.preventDefault(); textRef.current?.focus() }}
-                className="pop z-50 w-64 rounded-card border border-border bg-card p-1.5 shadow-float">
-                <button type="button" className={ADD_ITEM} disabled={files.items.length >= MAX_ATTACHMENTS}
-                  onClick={() => { setAdding(false); fileRef.current?.click() }}>
-                  <Paperclip className="h-4 w-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1">{t('Attach files')}<span className="block text-xs font-normal text-muted">{t('Or drop or paste them')}</span></span>
-                </button>
-                <button type="button" className={ADD_ITEM} disabled={files.items.length >= MAX_ATTACHMENTS}
-                  onClick={() => { setAdding(false); setPickingSketch(true) }}>
-                  <PenLine className="h-4 w-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1">{t('Sketch…')}<span className="block text-xs font-normal text-muted">{t('A drawing from Documents, as an image')}</span></span>
-                </button>
-                {touch && canReadClipboard() && (
-                  <button type="button" className={ADD_ITEM} disabled={files.items.length >= MAX_ATTACHMENTS}
-                    onClick={() => { setAdding(false); void pasteImage() }}>
-                    <ClipboardPaste className="h-4 w-4 shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1">{t('Paste an image')}<span className="block text-xs font-normal text-muted">{t('From the clipboard')}</span></span>
-                  </button>
-                )}
-                <button type="button" className={ADD_ITEM} disabled={references.length >= MAX_REFERENCES}
-                  onClick={() => { setAdding(false); setPicking(true) }}>
-                  <MessagesSquare className="h-4 w-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1">{t('Reference a chat')}<span className="block text-xs font-normal text-muted">{t('Another chat as context')}</span></span>
-                </button>
-                {slashSkills.length > 0 && (
-                  <button type="button" className={ADD_ITEM}
-                    onClick={() => {
-                      setAdding(false)
-                      if (skill) chooseSkill(null, text)
-                      else if (!menuOpen) {
-                        setCarried(text)
-                        setText('/')
-                        setDismissed(null)
-                        textRef.current?.focus()
-                      }
-                    }}>
-                    <SquareSlash className={cn('h-4 w-4 shrink-0', skill ? 'text-accent' : 'text-muted')} />
-                    <span className="min-w-0 flex-1">{skill ? t('Remove the skill') : t('Use a skill')}<span className="block text-xs font-normal text-muted">{t('Or type / at the start')}</span></span>
-                  </button>
-                )}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+          <AddMenu open={adding} onOpenChange={setAdding} disabled={disabled} skill={!!skill} textRef={textRef}
+            full={files.items.length >= MAX_ATTACHMENTS} referencesFull={references.length >= MAX_REFERENCES}
+            canPaste={touch && canReadClipboard()} offersSkills={slashSkills.length > 0}
+            onAttach={() => fileRef.current?.click()} onSketch={() => setPickingSketch(true)}
+            onPasteImage={() => void pasteImage()} onReference={() => setPicking(true)}
+            onSkill={() => {
+              if (skill) chooseSkill(null, text)
+              else if (!menuOpen) {
+                setCarried(text)
+                setText('/')
+                setDismissed(null)
+                textRef.current?.focus()
+              }
+            }} />
           <input
             ref={fileRef}
             type="file"
