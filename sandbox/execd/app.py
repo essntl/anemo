@@ -41,6 +41,9 @@ HOME = os.environ.get("HOME", "/home/agent")
 
 _token = os.environ.get("EXECD_TOKEN") or secrets.token_urlsafe(32)
 _running: dict[str, asyncio.subprocess.Process] = {}
+# Ids accepted but not started yet (exec_command to _run), with when: see exec_command.
+_starting: dict[str, float] = {}
+STARTING_S = 30.0
 
 
 def _write_token() -> None:
@@ -101,8 +104,9 @@ app = FastAPI(title="execd", docs_url=None, redoc_url=None, openapi_url=None, li
 
 
 def _check_auth(request: Request) -> None:
-    given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    if not secrets.compare_digest(given, _token):
+    # Exactly "Bearer <token>", as hostd and browserd ask (a bare token used to pass here).
+    given = request.headers.get("authorization", "")
+    if not secrets.compare_digest(given, f"Bearer {_token}"):
         raise HTTPException(status_code=401, detail="bad token")
 
 
@@ -176,6 +180,7 @@ async def _run(req: ExecIn, cwd: Path) -> AsyncIterator[bytes]:
         start_new_session=True,  # own process group, so everything it starts can be killed
     )
     _running[req.id] = proc
+    _starting.pop(req.id, None)
     queue: asyncio.Queue[tuple[str, str] | None] = asyncio.Queue()
     sent = {"stdout": 0, "stderr": 0}
     truncated = False
@@ -235,13 +240,20 @@ async def _run(req: ExecIn, cwd: Path) -> AsyncIterator[bytes]:
         for task in (*pumps, closer):
             task.cancel()
         _running.pop(req.id, None)
+        _starting.pop(req.id, None)
 
 
 @app.post("/exec")
 async def exec_command(req: ExecIn, request: Request) -> StreamingResponse:
     _check_auth(request)
-    if req.id in _running:
+    # Held from here, not only once the command started: two requests with the same id
+    # at once both passed this check before. A hold whose response never started (the
+    # caller went away) runs out after STARTING_S.
+    now = time.monotonic()
+    held = _starting.get(req.id)
+    if req.id in _running or (held is not None and now - held < STARTING_S):
         raise HTTPException(status_code=409, detail="id already running")
+    _starting[req.id] = now
     cwd = _resolve_cwd(req.cwd)
     return StreamingResponse(_run(req, cwd), media_type="application/x-ndjson")
 

@@ -322,3 +322,37 @@ async def test_waiting_for_text_to_appear(api, site):
     assert (await act(api, action="wait", text="Download report"))["note"] is None
     state = await act(api, action="wait", text="never shown", timeout_s=1)
     assert "did not appear within 1 seconds" in state["note"] and state["title"] == "Menu"
+
+
+async def test_a_crashed_browser_stops_its_sessions_guard_proxies() -> None:
+    """Audit B11: the sessions of a crashed browser were forgotten, but their guard
+    proxies kept their servers and tasks."""
+    stopped: list[str] = []
+
+    class Proxy:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        async def stop(self) -> None:
+            stopped.append(self.name)
+
+    class Dead:
+        def is_connected(self) -> bool:
+            return False
+
+    class Chromium:
+        async def launch(self, **kwargs: object) -> object:
+            return object()
+
+    class Playwright:
+        chromium = Chromium()
+
+    b = browserd.Browser()
+    b.browser = Dead()
+    b.playwright = Playwright()
+    b.sessions = {
+        "a": browserd.Session(context=None, page=None, proxy=Proxy("a")),  # type: ignore[arg-type]
+        "b": browserd.Session(context=None, page=None, proxy=Proxy("b")),  # type: ignore[arg-type]
+    }
+    await b._ensure_browser()
+    assert sorted(stopped) == ["a", "b"] and b.sessions == {}

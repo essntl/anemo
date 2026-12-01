@@ -89,8 +89,9 @@ app = FastAPI(title="claude-runner", docs_url=None, redoc_url=None, openapi_url=
 
 
 def _check_auth(request: Request) -> None:
-    given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    if not secrets.compare_digest(given, _token):
+    # Exactly "Bearer <token>", as hostd and browserd ask (a bare token used to pass here).
+    given = request.headers.get("authorization", "")
+    if not secrets.compare_digest(given, f"Bearer {_token}"):
         raise HTTPException(status_code=401, detail="bad token")
 
 

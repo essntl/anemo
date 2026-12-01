@@ -93,7 +93,12 @@ class Browser:
             return self.browser
         from playwright.async_api import async_playwright
 
-        self.sessions.clear()  # sessions of a crashed browser are gone
+        # Sessions of a crashed browser are gone; their guard proxies would keep their
+        # servers and tasks open (audit B11), so they are stopped too.
+        for gone in self.sessions.values():
+            with suppress(Exception):
+                await gone.proxy.stop()
+        self.sessions.clear()
         if self.playwright is None:
             self.playwright = await async_playwright().start()
         self.browser = await self.playwright.chromium.launch(
