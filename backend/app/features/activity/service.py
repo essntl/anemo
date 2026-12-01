@@ -25,8 +25,9 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import quote
 
-from sqlalchemy import Select, String, cast, delete, func, select, tuple_
+from sqlalchemy import Select, String, cast, delete, event, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.activity import current_group
 from app.core.actor import Actor, current_actor
@@ -610,6 +611,20 @@ def _file_change_entry(change: FileChange) -> Activity | None:
         after={"path": path, "hash": change.after_hash},
         undo={"kind": "file_revert", "change_id": str(change.id)},
     )
+
+
+@event.listens_for(Session, "before_flush")
+def _file_changes(session: Session, _context: Any, _instances: Any) -> None:
+    """Agents' file changes are stored by the worker (runtime/agent.py, script_run.py) as
+    run file changes; each gets its entry here, in the same flush, so the worker needs
+    no change of its own."""
+    if _suppressed.get():
+        return
+    for obj in list(session.new):
+        if isinstance(obj, FileChange):
+            entry = _file_change_entry(obj)
+            if entry is not None:
+                session.add(entry)
 
 
 # -- reading ----------------------------------------------------------------------------
