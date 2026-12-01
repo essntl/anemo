@@ -219,3 +219,71 @@ test('a filter row on a phone never squeezes its search field (Tasks with a proj
     await page.request.delete(`/api/projects/${project.id}`).catch(() => undefined)
   }
 })
+
+/** Where the tab bar's picture is in every frame of the next page change: its y offset from where it rests, and its opacity. */
+async function recordDock(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const html = document.documentElement
+    const w = window as unknown as { dock: { y: number; o: number; h: number }[]; dockStart: number }
+    w.dock = []
+    w.dockStart = performance.now()
+    const tick = (t: number) => {
+      // Only a picture that is there and moving (an absent one still has a computed style).
+      const animated = new Set(document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? ''))
+      for (const p of ['::view-transition-old(tabbar)', '::view-transition-new(tabbar)']) {
+        if (!animated.has(p)) continue
+        const cs = getComputedStyle(html, p)
+        if (cs.display === 'none' || cs.width === 'auto' || !parseFloat(cs.width)) continue
+        const m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform)
+        w.dock.push({ y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height) })
+      }
+      if (t - w.dockStart < 2000) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+}
+
+async function dockFrames(page: Page): Promise<{ y: number; o: number; h: number }[]> {
+  await page.waitForTimeout(1500)
+  return page.evaluate(() => (window as unknown as { dock: { y: number; o: number; h: number }[] }).dock)
+}
+
+/** Frames in which the tab bar is on its way: neither where it rests nor fully off (or faded). */
+const between = (frames: { y: number; o: number; h: number }[]) => frames.filter((f) => (f.y > 0.5 && f.y < f.h - 0.5) || (f.o > 0.02 && f.o < 0.98)).length
+
+test('the tab bar slides off when a chat opens and back on Back, with the page (Artem: "it just disappears")', async ({ page }) => {
+  await login(page)
+  const models = await fakeModels(page.request)
+  const chat = (await (await page.request.post('/api/conversations', { data: { model_id: models.echo } })).json()) as { id: string }
+  try {
+    await page.request.post(`/api/conversations/${chat.id}/turns`, { data: { text: 'Where does the tab bar go?', model_id: models.echo, mode: 'chat' } })
+    await waitIdle(page, chat.id)
+    await page.goto('/chats')
+    const link = page.getByRole('main').locator(`a[href="/c/${chat.id}"]`).first()
+    await expect(link).toBeVisible()
+    await expect(page.locator('.tabbar')).toBeVisible()
+    await page.waitForTimeout(500)
+
+    // Into the chat: it leaves downwards, step by step, never jumping back up.
+    await recordDock(page)
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`/c/${chat.id}`))
+    const out = await dockFrames(page)
+    const told = (fs: { y: number; o: number }[]) => fs.map((f) => `${Math.round(f.y)}/${f.o}`).join(' ')
+    expect(between(out), `frames of the tab bar on its way out: ${told(out)}`).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < out.length; i++) expect(out[i].y, `it only moves down: ${told(out)}`).toBeGreaterThanOrEqual(out[i - 1].y - 0.5)
+    await expect(page.locator('.tabbar')).toHaveCount(0)
+
+    // Back: it comes up the same way.
+    await page.waitForTimeout(500)
+    await recordDock(page)
+    await page.getByRole('main').getByRole('link', { name: 'Back' }).first().click()
+    await expect(page).toHaveURL(/\/chats/)
+    const back = await dockFrames(page)
+    expect(between(back), `frames of the tab bar on its way back: ${told(back)}`).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < back.length; i++) expect(back[i].y, `it only moves up: ${told(back)}`).toBeLessThanOrEqual(back[i - 1].y + 0.5)
+    await expect(page.locator('.tabbar')).toBeVisible()
+  } finally {
+    await page.request.delete(`/api/conversations/${chat.id}`).catch(() => undefined)
+  }
+})
