@@ -69,6 +69,7 @@ export const SHORTCUTS = {
     keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((key) => ({ key, mod: true, quiet: key !== '1' && key !== '9' })),
     description: msg('Open a place on the rail by its position'),
   },
+  'app.capture': { area: 'everywhere', keys: [{ key: 'n' }], description: msg('Capture a task, an event or a note') },
   'app.shortcuts': { area: 'everywhere', keys: [{ key: '?' }], description: msg('Show these keyboard shortcuts') },
   'app.close': { area: 'everywhere', keys: [{ key: 'Escape' }], description: msg('Close a dialog, a menu or the Island’s controls') },
   // Two presses within DOUBLE_PRESS_MS (useDoublePress); also while you type. Two presses leave Caps Lock as it was.

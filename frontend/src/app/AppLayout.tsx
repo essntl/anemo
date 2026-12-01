@@ -13,6 +13,8 @@ import { useServiceWorkerLinks } from '@/features/notifications/useServiceWorker
 import { Island } from '@/features/island/Island'
 import { PluginOverlays } from '@/features/plugins/overlays'
 import { PluginFences } from '@/features/plugins/slots'
+import { CaptureSheet } from '@/features/capture/CaptureSheet'
+import { openCapture } from '@/features/capture/captureStore'
 import { CommandPalette } from '@/features/search/CommandPalette'
 import { isOffAddress, useOffPages } from '@/features/settings/navigation'
 import { useAppearanceSync } from '@/features/settings/useAppearanceSync'
@@ -70,6 +72,7 @@ export function AppLayout() {
   // ? shows every shortcut (not on touch-only devices, which have no keyboard to use).
   const keyboard = useHasKeyboard()
   useShortcut('app.shortcuts', () => useShortcutSheet.getState().setOpen(true), keyboard)
+  useShortcut('app.capture', () => openCapture(), keyboard)
   // Close a tablet's panel drawer whenever the page changes (e.g. after tapping a chat in it).
   useEffect(() => {
     useSidebar.getState().setDrawer(false)
@@ -115,6 +118,7 @@ export function AppLayout() {
       <ToastHost />
       <CodeQueueRunner />
       <CommandPalette placeOf={(to) => placeTarget(to, window.location.pathname, useLastPlaces.getState().places)} />
+      <CaptureSheet />
       {/* Plugins' chat.block fences, registered for chat answers to draw. */}
       <PluginFences />
       <ShortcutSheet />

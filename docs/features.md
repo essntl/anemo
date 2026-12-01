@@ -438,6 +438,26 @@ on the same files. Sub-folders are groups; images you drop in go to
   (`/documents/<folder>/<name>.md`) opens that document too.
 - **Delete** moves the file to the workspace trash (Files → Trash).
 
+## Capture
+
+One line, saved in two seconds, without the model (docs/specs/34-capture.md).
+- **Open it from anywhere:**
+  - press **N**;
+  - in Ctrl+K, choose "New task…" or "New event…", or "Capture “…”" with what you typed;
+  - on a phone, the **＋** in the tab bar;
+  - from the app icon's shortcuts (long-press it);
+  - or **share** text or a link from another app into Anemo.
+- **Type it the way you'd say it.** The end of the line is read as you type: a day (fri,
+  tomorrow, in 3 days, 12.12), a time (14:00, 2pm), a length (~45m), a repeat
+  (every monday), a project (+thesis), tags (#errands), a priority (!high) and a reminder
+  (remind 15m). It reads English, Ukrainian, Russian and Norwegian.
+  - Each part shows as a chip. Remove one and its words stay in the title.
+- **Enter saves it** as a task, an event or a line on today's daily note (the switch above
+  the box).
+  - **Ctrl+Enter**, or "Ask Anemo", starts a new chat with the text instead.
+- **Save… under an answer** in a chat opens the same sheet with the text you selected (or
+  the answer's first line).
+
 ## Tasks and calendar
 
 **Tasks** have a status (to do, in progress, waiting, blocked, done), priority, due

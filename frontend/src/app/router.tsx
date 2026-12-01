@@ -43,6 +43,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <StartPage /> },
           { path: 'home', ...page(() => import('@/features/home/HomePage'), 'HomePage') },
+          // The share target and the app icon's shortcuts (spec 34): opens the capture sheet.
+          { path: 'capture', ...page(() => import('@/features/capture/CapturePage'), 'CapturePage') },
           { path: 'setup', ...page(() => import('@/features/setup/SetupPage'), 'SetupPage') },
           {
             path: 'c/:conversationId',

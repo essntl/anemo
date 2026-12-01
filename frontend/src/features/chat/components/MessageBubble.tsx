@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { AlertCircle, Brain, Check, ChevronLeft, ChevronRight, Copy, Download, FolderOpen, GitBranch, MessageCircleReply, Pencil, RotateCcw } from 'lucide-react'
+import { AlertCircle, Brain, Check, ChevronLeft, ChevronRight, Copy, Download, FolderOpen, GitBranch, ListPlus, MessageCircleReply, Pencil, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Schemas } from '@/api/client'
 import { DiagramFixContext, type DiagramProblem } from '@/components/diagrams/context'
@@ -7,6 +7,7 @@ import { Markdown } from '@/components/ui/Markdown'
 import { fileLink } from '@/lib/appLinks'
 import { cn } from '@/lib/cn'
 import { rich, t } from '@/lib/i18n'
+import { openCapture } from '@/features/capture/captureStore'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Input'
 import { ZoomableImage } from '@/components/ui/ZoomableImage'
@@ -35,6 +36,15 @@ interface UserProps {
   page?: { summary: PageSummary; conversationId: string; messageId: string } | null
   /** Set on the last message you sent (when nothing is running): change it and have it answered again. */
   onEdit?: (text: string) => void
+}
+
+
+/** What "Save…" starts the capture sheet with: the selected text, else the answer's first line. */
+function captureText(text: string): string {
+  const selected = window.getSelection()?.toString().trim()
+  const source = selected || text
+  const line = source.split(/\r?\n/).map((l) => l.replace(/^[#>*\-\s]+/, '').trim()).find(Boolean) ?? ''
+  return line.length > 200 ? `${line.slice(0, 199)}…` : line
 }
 
 export function UserBubble({ text, attachments = [], references = [], skill, page, onEdit }: UserProps) {
@@ -326,6 +336,14 @@ export function AssistantMessage({
             <button type="button" onClick={copy} title={copied ? t('Copied') : t('Copy')} className={FOOTER_BUTTON}>
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               <span className="max-md:sr-only">{copied ? t('Copied') : t('Copy')}</span>
+            </button>
+          )}
+          {text && (
+            // Save from chat (spec 34): the text selected in this answer, else its first line,
+            // into the capture sheet, which makes it a task, an event or a line on today's note.
+            <button type="button" onClick={() => openCapture(captureText(text))} title={t('Make a task or add to today’s note')} className={FOOTER_BUTTON}>
+              <ListPlus className="h-3.5 w-3.5" />
+              <span className="max-md:sr-only">{t('Save…')}</span>
             </button>
           )}
           {onRegenerate && (

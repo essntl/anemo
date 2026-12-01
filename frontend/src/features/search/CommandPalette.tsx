@@ -10,7 +10,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { useNavigate } from 'react-router'
-import { CornerDownLeft, type LucideIcon, Search, X } from 'lucide-react'
+import { CornerDownLeft, ListPlus, type LucideIcon, Search, X } from 'lucide-react'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useShortcut } from '@/hooks/useShortcut'
@@ -21,7 +21,7 @@ import { Highlighted } from './Highlighted'
 import { FilterChips, FilterSuggestions } from './FilterChips'
 import { kindInfo } from './kinds'
 import { useOffPages } from '@/features/settings/navigation'
-import { matchingActions } from './actions'
+import { matchingActions, openCaptureAfterClose } from './actions'
 import { matchingPages, pageLabel } from './pages'
 import { usePalette } from './paletteStore'
 import { usePluginPalette } from '@/features/plugins/palette'
@@ -133,7 +133,11 @@ function PaletteBody({ onDone, placeOf }: { onDone: () => void; placeOf: (to: st
       })),
     ),
     ...(typed
-      ? [{ key: 'all', section: t('Search'), icon: Search, title: t('All results for “{query}”', { query: typed }), to: `/search?q=${encodeURIComponent(typed)}` }]
+      ? [
+          { key: 'all', section: t('Search'), icon: Search, title: t('All results for “{query}”', { query: typed }), to: `/search?q=${encodeURIComponent(typed)}` },
+          // What was typed, captured as a task, event or note (spec 34), read the same way.
+          { key: 'capture', section: t('Capture'), icon: ListPlus, title: t('Capture “{query}”', { query: typed }), run: () => openCaptureAfterClose(typed) },
+        ]
       : []),
   ]
   const active = Math.min(selected, items.length - 1)

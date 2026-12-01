@@ -52,12 +52,12 @@ async function navigationOf(page: Page): Promise<Navigation> {
   return (await (await page.request.get('/api/settings')).json()).navigation as Navigation
 }
 
-/** The tab bar's items from left to right: a tab's name, or "+" for the new chat. */
+/** The tab bar's items from left to right: a tab's name, or "+" for capture. */
 async function tabBar(page: Page): Promise<string[]> {
   const bar = page.getByRole('navigation', { name: 'Main' })
   await expect(bar).toBeVisible()
   return bar.locator('a, button').evaluateAll((els) =>
-    els.map((el) => (el.getAttribute('aria-label') === 'New chat' ? '+' : (el.textContent ?? '').replace(/^\d+\+?/, '').trim())))
+    els.map((el) => (el.getAttribute('aria-label') === 'Capture' ? '+' : (el.textContent ?? '').replace(/^\d+\+?/, '').trim())))
 }
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -226,9 +226,11 @@ test('the tab bar: Home, Chats, the new chat, Tasks and More lead there; dialogs
     await bar.getByRole('link', { name: 'Chats' }).tap()
     await expect(page).toHaveURL(/\/chats$/)
     await expect(bar.getByRole('link', { name: 'Chats' })).toHaveAttribute('aria-current', 'page')
-    await bar.getByRole('link', { name: 'New chat' }).tap()
+    // The ＋ opens capture (spec 34); its "Ask Anemo" starts a new chat, the ＋ marked there.
+    await bar.getByRole('button', { name: 'Capture' }).tap()
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask Anemo' }).tap()
     await expect(page).toHaveURL(/\/$/)
-    await expect(bar.getByRole('link', { name: 'New chat' })).toHaveAttribute('aria-current', 'page')
+    await expect(bar.getByRole('button', { name: 'Capture' })).toHaveAttribute('data-new-chat', 'true')
     // A page that is no tab is More's.
     await page.goto('/files')
     await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page')
@@ -934,10 +936,10 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
     await expect(upcoming.getByTestId('folded-widget')).toHaveCount(0)
     await page.getByRole('button', { name: 'Done' }).tap()
 
-    // The tab bar: slim, with the new chat in the middle.
+    // The tab bar: slim, with capture in the middle.
     const bar = page.getByRole('navigation', { name: 'Main' })
     expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60)
-    await expect(bar.getByRole('link', { name: 'New chat' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Capture' })).toBeVisible()
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   } finally {
     await page.evaluate(() => localStorage.removeItem('anemo-project'))
