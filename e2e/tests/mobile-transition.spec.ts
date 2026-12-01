@@ -220,7 +220,7 @@ test('a filter row on a phone never squeezes its search field (Tasks with a proj
   }
 })
 
-type DockFrame = { y: number; o: number; h: number; pageX: number | null; pageW: number }
+type DockFrame = { t: number; y: number; o: number; h: number; pageX: number | null; pageW: number }
 
 /**
  * Where the tab bar's picture is in every frame of the next page change (its y offset from where
@@ -247,7 +247,7 @@ async function recordDock(page: Page): Promise<void> {
         const cs = getComputedStyle(html, p)
         if (cs.display === 'none' || cs.width === 'auto' || !parseFloat(cs.width)) continue
         const m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform)
-        w.dock.push({ y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height), pageX, pageW: innerWidth })
+        w.dock.push({ t, y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height), pageX, pageW: innerWidth })
       }
       if (t - w.dockStart < 2000) requestAnimationFrame(tick)
     }
@@ -268,6 +268,19 @@ const between = (frames: DockFrame[]) => frames.filter((f) => f.y >= 0.1 * f.h &
 /** The same for the page sliding in or out. */
 const pageBetween = (frames: DockFrame[]) =>
   frames.filter((f) => f.pageX !== null && Math.abs(f.pageX) >= 0.1 * f.pageW && Math.abs(f.pageX) <= 0.9 * f.pageW).length
+/**
+ * How many such frames this machine can show. The tab bar is between 10% and 90% of its way for
+ * about 100 ms of the 280 ms slide: at 60 frames a second that is 6 frames, but a runner that draws
+ * one every 55 ms (GitHub's, without a GPU) shows 2 whatever the app does. So 4 are asked where
+ * the machine draws at least 40 a second (the median time between the slide's frames), else 2;
+ * the start (below) is checked everywhere.
+ */
+const framesExpected = (frames: DockFrame[]) => {
+  const moving = frames.filter((f) => f.y > 0.5)
+  const gaps = moving.slice(1).map((f, i) => f.t - moving[i].t).sort((a, b) => a - b)
+  const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 16.7
+  return { median: Math.round(median), frames: median <= 25 ? 4 : 2 }
+}
 
 test('the tab bar slides off when a chat opens and back on Back, with the page (Artem: "it just disappears")', async ({ page }) => {
   test.setTimeout(240_000)
@@ -310,8 +323,10 @@ test('the tab bar slides off when a chat opens and back on Back, with the page (
     const out = await dockFrames(page)
     console.log(`tab bar out (y/page x): ${out.map((f) => `${Math.round(f.y)}/${f.pageX === null ? '-' : Math.round(f.pageX)}`).join(' ')}`)
     const told = (fs: DockFrame[]) => fs.map((f) => `${Math.round(f.y)}/${f.pageX === null ? '-' : Math.round(f.pageX)}`).join(' ')
-    expect(between(out), `frames of the tab bar between 10% and 90% of its way out (y/page x): ${told(out)}`).toBeGreaterThanOrEqual(4)
-    expect(pageBetween(out), `frames of the chat between 10% and 90% of its way in (y/page x): ${told(out)}`).toBeGreaterThanOrEqual(4)
+    const outCan = framesExpected(out)
+    test.info().annotations.push({ type: 'tab bar out', description: `${told(out)} (a frame every ${outCan.median} ms)` })
+    expect(between(out), `frames of the tab bar between 10% and 90% of its way out (y/page x, a frame every ${outCan.median} ms): ${told(out)}`).toBeGreaterThanOrEqual(outCan.frames)
+    expect(pageBetween(out), `frames of the chat between 10% and 90% of its way in (y/page x, a frame every ${outCan.median} ms): ${told(out)}`).toBeGreaterThanOrEqual(outCan.frames)
     // It starts from where it rests: the first frame that shows it moving is in the first 10% of
     // its way, not a third of the way out (the chat's first draw used to eat the first frames).
     const firstMoving = out.find((f) => f.y > 0.5)
@@ -325,8 +340,9 @@ test('the tab bar slides off when a chat opens and back on Back, with the page (
     await page.getByRole('main').getByRole('link', { name: 'Back' }).first().click()
     await expect(page).toHaveURL(/\/chats/)
     const back = await dockFrames(page)
-    expect(between(back), `frames of the tab bar between 10% and 90% of its way back (y/page x): ${told(back)}`).toBeGreaterThanOrEqual(4)
-    expect(pageBetween(back), `frames of the list between 10% and 90% of its way back (y/page x): ${told(back)}`).toBeGreaterThanOrEqual(4)
+    const backCan = framesExpected(back)
+    expect(between(back), `frames of the tab bar between 10% and 90% of its way back (y/page x, a frame every ${backCan.median} ms): ${told(back)}`).toBeGreaterThanOrEqual(backCan.frames)
+    expect(pageBetween(back), `frames of the list between 10% and 90% of its way back (y/page x, a frame every ${backCan.median} ms): ${told(back)}`).toBeGreaterThanOrEqual(backCan.frames)
     for (let i = 1; i < back.length; i++) expect(back[i].y, `it only moves up: ${told(back)}`).toBeLessThanOrEqual(back[i - 1].y + 0.5)
     await expect(page.locator('.tabbar')).toBeVisible()
   } finally {
