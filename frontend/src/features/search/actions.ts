@@ -41,8 +41,8 @@ export const openCaptureAfterClose = (text: string) => afterPaletteCloses(() => 
 
 export const ACTIONS: PaletteAction[] = [
   // The capture sheet (spec 34): a task, an event or a line on today's note, read as typed.
-  { label: msg('New task…'), icon: ListPlus, keywords: msg('new add task todo capture remember'), of: 'tasks', run: () => afterPaletteCloses(() => openCapture('', 'task')) },
-  { label: msg('New event…'), icon: CalendarPlus, keywords: msg('new add event meeting appointment calendar capture'), of: 'calendar', run: () => afterPaletteCloses(() => openCapture('', 'event')) },
+  { label: msg('New task…'), icon: ListPlus, keywords: msg('new add todo capture remember'), of: 'tasks', run: () => afterPaletteCloses(() => openCapture('', 'task')) },
+  { label: msg('New event…'), icon: CalendarPlus, keywords: msg('new add event meeting appointment capture'), of: 'calendar', run: () => afterPaletteCloses(() => openCapture('', 'event')) },
   { label: msg('Start focus'), icon: Timer, keywords: msg('focus timer pomodoro start session'), of: 'focus', run: () => timerActions.focusOn(useTimerStore.getState().timer.taskId) },
   { label: msg('Pause or resume the timer'), icon: Pause, keywords: msg('focus timer pause resume stop'), of: 'focus', run: () => timerActions.toggle() },
   { label: msg('Play or pause music'), icon: CirclePlay, keywords: msg('music play pause song track'), of: 'music', run: () => player.toggle() },
