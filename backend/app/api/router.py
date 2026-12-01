@@ -23,6 +23,8 @@ from app.features.automations.router import router as automations_router
 from app.features.automations.scripts_router import router as scripts_router
 from app.features.browser_router import router as browser_router
 from app.features.calendar.router import router as calendar_router
+from app.features.calendar.subscriptions_router import public_router as calendar_public_router
+from app.features.calendar.subscriptions_router import router as calendar_subscriptions_router
 from app.features.capture.router import router as capture_router
 from app.features.code_sessions.router import router as code_router
 from app.features.conversations.router import router as conversations_router
@@ -79,6 +81,7 @@ api_router.include_router(health.router)
 api_router.include_router(auth_router)  # endpoints declare their own session requirement
 api_router.include_router(shares_public_router)  # read-only, by secret link
 api_router.include_router(push_public_router)  # one-time approval buttons, by secret token
+api_router.include_router(calendar_public_router)  # the published calendar, by secret token
 api_router.include_router(extension_router)  # WebSocket; authenticates with an API token
 api_router.include_router(devices_ws_router)  # WebSocket; authenticates with a device's token
 api_router.include_router(plugin_frame_router)  # the plugin frame document: static, no data
@@ -111,6 +114,7 @@ protected.include_router(trash_router)
 protected.include_router(projects_router)
 protected.include_router(shares_router)
 protected.include_router(calendar_router)
+protected.include_router(calendar_subscriptions_router)
 protected.include_router(focus_router)
 protected.include_router(music_router)
 protected.include_router(notifications_router)
