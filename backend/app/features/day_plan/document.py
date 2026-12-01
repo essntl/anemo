@@ -95,10 +95,6 @@ def set_section(content: str, name: str, body: str, *, append: bool = False) -> 
     return join(head, sections)
 
 
-def has_front_matter(content: str) -> bool:
-    return bool(_FRONT_MATTER.match(content))
-
-
 def section_names(content: str) -> list[str]:
     return [name for name, _ in split(content)[1]]
 

@@ -9,7 +9,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_sessionmaker
 from app.core.errors import AppError
 from app.features.documents import paths, service
 from app.features.documents import search as doc_search
@@ -105,16 +104,6 @@ class SharesSentences(Tool):
 
 def link(doc: Document) -> str:
     return f"/documents/{doc.id}"
-
-
-async def _link_for(path: str) -> str | None:
-    """The app link of the document at `path` (indexing it first if it is new)."""
-    async with get_sessionmaker()() as db:
-        doc = await service.by_path(db, path)
-        if doc is None:
-            await service.reconcile(db)
-            doc = await service.by_path(db, path)
-        return link(doc) if doc else None
 
 
 # -- filters -----------------------------------------------------------------------------
