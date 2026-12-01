@@ -316,11 +316,18 @@ class JobRunner:
                 await queue.fail(db, job, reason, retry=False)
             await self._give_up(job)
             return
-        beat = asyncio.create_task(self._heartbeat(job.id))
+        work: asyncio.Future[None] = asyncio.ensure_future(handler(job.payload))
+        lost = asyncio.Event()
+        beat = asyncio.create_task(self._heartbeat(job.id, work, lost))
         log.info("job started", extra={"ctx": ctx})
         try:
-            await handler(job.payload)
+            await work
         except asyncio.CancelledError:
+            if lost.is_set():
+                # The lease was lost (reaped while this worker stalled): another worker
+                # has the job now, so this one stops and leaves the row alone.
+                log.warning("job stopped: its lease was lost", extra={"ctx": ctx})
+                return
             # Worker shutting down: give the job back so another worker resumes it.
             async with get_sessionmaker()() as db:
                 await queue.release(db, job.id)
@@ -347,14 +354,23 @@ class JobRunner:
         except Exception:  # noqa: BLE001 - cleaning up must not stop the lane
             log.exception("giving up on a job failed", extra={"ctx": {"job_id": str(job.id)}})
 
-    async def _heartbeat(self, job_id: uuid.UUID) -> None:
+    async def _heartbeat(
+        self, job_id: uuid.UUID, work: asyncio.Future[None], lost: asyncio.Event
+    ) -> None:
+        """Renews the lease. If it was lost (the reaper gave the job to another worker),
+        stops the job: otherwise two workers would run it at once."""
         while True:
             await asyncio.sleep(HEARTBEAT_S)
             try:
                 async with get_sessionmaker()() as db:
-                    await queue.heartbeat(db, job_id, self.worker_id)
-            except Exception:  # noqa: BLE001
+                    kept = await queue.heartbeat(db, job_id, self.worker_id)
+            except Exception:  # noqa: BLE001 - a database hiccup: try again next beat
                 log.warning("heartbeat failed", exc_info=True)
+                continue
+            if not kept:
+                lost.set()
+                work.cancel()
+                return
 
     async def _shutdown_running(self, grace_s: float = 20.0) -> None:
         if not self.running:

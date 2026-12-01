@@ -14,6 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.db import get_sessionmaker
 from app.core.errors import TooManyRequests, Unauthorized
 from app.core.redis import get_redis
 from app.features.auth.models import AuthSession
@@ -163,6 +164,22 @@ async def revoke_session(db: AsyncSession, session_id: uuid.UUID) -> None:
 async def purge_expired(db: AsyncSession) -> int:
     result = await db.execute(delete(AuthSession).where(AuthSession.expires_at <= _now()))
     return result.rowcount or 0  # type: ignore[attr-defined]
+
+
+_last_purge: datetime | None = None
+
+
+async def purge_expired_if_due() -> int:
+    """Expired logins, deleted at most once an hour (the scheduler; audit B9). Commits."""
+    global _last_purge
+    now = _now()
+    if _last_purge is not None and now - _last_purge < timedelta(hours=1):
+        return 0
+    _last_purge = now
+    async with get_sessionmaker()() as db:
+        count = await purge_expired(db)
+        await db.commit()
+    return count
 
 
 def warn_if_plaintext_password() -> None:

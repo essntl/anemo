@@ -11,10 +11,15 @@ from datetime import UTC, datetime, timedelta
 log = logging.getLogger("worker.scheduler")
 
 TICK_S = 30.0
+# One periodic task may take this long; then it is stopped so the others still run (audit
+# B7: one hung task used to stop every task after it, and every later tick). Each task
+# claims its work in the database, so a stopped one is picked up again on the next tick.
+TASK_TIMEOUT_S = 300.0
 
 
 def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.activity import service as activity
+    from app.features.auth import service as auth
     from app.features.automations import removal as automation_removal
     from app.features.automations import service as automations
     from app.features.calendar import reminders
@@ -32,6 +37,7 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.triggers import dispatch as triggers
     from app.features.triggers import service as trigger_service
     from app.features.updates import service as updates
+    from app.jobs import queue
 
     return [
         ("reminders", reminders.fire_due),
@@ -59,6 +65,8 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
         ("scratch.clean", scratch_clean.clean_if_due),  # old files in scratch/, once an hour
         # Once per worker start: documents changed while Anemo wasn't running.
         ("documents.reconcile", documents.reconcile_on_start),
+        ("jobs.prune", queue.prune_if_due),  # finished jobs past 14 days, once an hour
+        ("sessions.prune", auth.purge_expired_if_due),  # expired logins, once an hour
     ]
 
 
@@ -96,7 +104,9 @@ async def run(stop: asyncio.Event, wake: asyncio.Event | None = None) -> None:
 async def _run_tasks(tasks: list[tuple[str, Callable[[], Awaitable[object]]]]) -> None:
     for name, task in tasks:
         try:
-            await task()
+            await asyncio.wait_for(task(), TASK_TIMEOUT_S)
+        except TimeoutError:
+            log.warning("periodic task timed out", extra={"ctx": {"task": name}})
         except Exception:  # noqa: BLE001 - one failing task must not stop the others
             log.warning("periodic task failed", extra={"ctx": {"task": name}}, exc_info=True)
 

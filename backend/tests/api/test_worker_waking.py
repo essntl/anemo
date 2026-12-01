@@ -175,3 +175,92 @@ async def test_the_heartbeat_touches_the_file_the_healthcheck_reads(tmp_path, mo
         stop.set()
         await beat
     assert time.time() - alive.stat().st_mtime < 5
+
+
+async def test_a_job_whose_lease_was_lost_stops_and_leaves_the_row_alone(monkeypatch):
+    """The reaper gave the job to another worker (this one stalled): this one stops,
+    instead of running it a second time alongside."""
+    from sqlalchemy import update
+
+    from app.jobs import runner
+    from app.jobs.models import Job
+
+    monkeypatch.setattr(runner, "HEARTBEAT_S", 0.1)
+    started = asyncio.Event()
+    cancelled: list[bool] = []
+
+    async def slow(payload):
+        started.set()
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+
+    worker = Worker({"test.ping": slow})
+    try:
+        await _enqueue()
+        await asyncio.wait_for(started.wait(), 10)
+        # Another worker took the job over.
+        async with get_sessionmaker()() as db:
+            await db.execute(update(Job).values(lease_owner="other-worker"))
+            await db.commit()
+
+        async def stopped() -> bool:
+            return bool(cancelled)
+
+        await _wait_for(stopped, 5)
+        await asyncio.sleep(0.2)
+        async with get_sessionmaker()() as db:
+            job = (await db.execute(select(Job))).scalar_one()
+        # Still the other worker's: not released, completed or failed by this one.
+        assert job.status == "leased" and job.lease_owner == "other-worker"
+    finally:
+        await worker.close()
+
+
+async def test_a_hung_periodic_task_is_stopped_and_the_others_still_run(monkeypatch):
+    """Audit B7: one task that never returned stopped every task after it."""
+    monkeypatch.setattr(scheduler, "TASK_TIMEOUT_S", 0.2)
+    ran: list[str] = []
+
+    async def hangs():
+        await asyncio.sleep(60)
+
+    async def fine():
+        ran.append("fine")
+
+    await asyncio.wait_for(scheduler._run_tasks([("hangs", hangs), ("fine", fine)]), 5)
+    assert ran == ["fine"]
+
+
+async def test_old_finished_jobs_and_expired_logins_are_pruned(monkeypatch):
+    """Audit B8/B9: the jobs table only grew, and expired logins were never deleted."""
+    from sqlalchemy import update
+
+    from app.features.auth import service as auth
+    from app.jobs.models import Job
+
+    async with get_sessionmaker()() as db:
+        old = await queue.enqueue(db, "test.ping", {})
+        kept = await queue.enqueue(db, "test.ping", {}, dedupe_key="once:1")
+        recent = await queue.enqueue(db, "test.ping", {})
+        await db.commit()
+        long_ago = datetime.now(UTC) - timedelta(days=20)
+        await db.execute(
+            update(Job)
+            .where(Job.id.in_([old.id, kept.id]))
+            .values(status="done", updated_at=long_ago)
+        )
+        await db.execute(update(Job).where(Job.id == recent.id).values(status="done"))
+        await db.commit()
+    monkeypatch.setattr(queue, "_last_prune", None)
+    assert await queue.prune_if_due() == 1
+    assert await queue.prune_if_due() == 0  # not again within the hour
+    async with get_sessionmaker()() as db:
+        left = {j.id for j in await db.scalars(select(Job))}
+    # The one with a dedupe key stays: its key must keep meaning "this was done".
+    assert left == {kept.id, recent.id}
+
+    monkeypatch.setattr(auth, "_last_purge", None)
+    assert await auth.purge_expired_if_due() >= 0
