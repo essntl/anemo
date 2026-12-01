@@ -159,8 +159,8 @@ const messages: Messages = {
   "Type it the way you would say it. Enter saves; Ctrl+Enter asks Anemo.": "Пишите так, как сказали бы. Enter сохраняет; Ctrl+Enter спрашивает Anemo.",
   "Understood": "Распознано",
   "What to capture": "Что записать",
-  "new add event meeting appointment calendar capture": "новое добавить событие встреча календарь записать",
-  "new add task todo capture remember": "новая добавить задача дело записать запомнить",
   "Capture ({keys})": "Записать ({keys})",
+  "new add event meeting appointment capture": "новое добавить событие встреча записать",
+  "new add todo capture remember": "новая добавить дело записать запомнить",
 }
 export default messages

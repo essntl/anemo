@@ -72,7 +72,8 @@ export function AppLayout() {
   // ? shows every shortcut (not on touch-only devices, which have no keyboard to use).
   const keyboard = useHasKeyboard()
   useShortcut('app.shortcuts', () => useShortcutSheet.getState().setOpen(true), keyboard)
-  useShortcut('app.capture', () => openCapture(), keyboard)
+  // Not gated on a keyboard being seen: a key listener costs nothing without one.
+  useShortcut('app.capture', () => openCapture())
   // Close a tablet's panel drawer whenever the page changes (e.g. after tapping a chat in it).
   useEffect(() => {
     useSidebar.getState().setDrawer(false)
