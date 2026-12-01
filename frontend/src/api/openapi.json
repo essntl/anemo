@@ -26337,7 +26337,9 @@
           "content": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -37400,7 +37402,8 @@
                 "additionalProperties": {
                   "type": "boolean"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 30
               },
               {
                 "type": "null"
@@ -37438,7 +37441,8 @@
                 "additionalProperties": {
                   "type": "number"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 10
               },
               {
                 "type": "null"
@@ -37583,7 +37587,8 @@
                 "additionalProperties": {
                   "type": "boolean"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 30
               },
               {
                 "type": "null"
@@ -37621,7 +37626,8 @@
                 "additionalProperties": {
                   "type": "number"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 10
               },
               {
                 "type": "null"
@@ -39761,6 +39767,7 @@
           "params": {
             "additionalProperties": true,
             "type": "object",
+            "maxProperties": 50,
             "title": "Params"
           },
           "confirm_token": {
@@ -41396,6 +41403,7 @@
               "type": "string"
             },
             "type": "object",
+            "maxProperties": 20,
             "title": "Headers",
             "description": "Write-only"
           },
@@ -41550,7 +41558,8 @@
                 "additionalProperties": {
                   "type": "string"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 20
               },
               {
                 "type": "null"

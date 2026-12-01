@@ -22,7 +22,7 @@ class ProviderIn(BaseModel):
     type: ProviderType
     base_url: str | None = Field(None, max_length=500)
     api_key: str | None = Field(None, max_length=2000, description="Write-only")
-    headers: dict[str, str] = Field(default_factory=dict, description="Write-only")
+    headers: dict[str, str] = Field(default_factory=dict, max_length=20, description="Write-only")
     enabled: bool = True
 
     _url = field_validator("base_url")(_check_url)
@@ -33,7 +33,7 @@ class ProviderPatch(BaseModel):
     base_url: str | None = Field(None, max_length=500)
     # None = keep the stored key, "" = remove it, anything else = replace it.
     api_key: str | None = Field(None, max_length=2000)
-    headers: dict[str, str] | None = None
+    headers: dict[str, str] | None = Field(None, max_length=20)
     enabled: bool | None = None
 
     _url = field_validator("base_url")(_check_url)
@@ -80,19 +80,19 @@ class ModelIn(BaseModel):
     provider_id: uuid.UUID
     model_key: str = Field(min_length=1, max_length=200)
     display_name: str | None = Field(None, max_length=200)
-    capabilities: dict[str, bool] | None = None
+    capabilities: dict[str, bool] | None = Field(None, max_length=30)
     context_window: int | None = Field(None, ge=1)
     max_output: int | None = Field(None, ge=1)
-    pricing: dict[str, float] | None = None
+    pricing: dict[str, float] | None = Field(None, max_length=10)
     enabled: bool = True
 
 
 class ModelPatch(BaseModel):
     display_name: str | None = Field(None, min_length=1, max_length=200)
-    capabilities: dict[str, bool] | None = None
+    capabilities: dict[str, bool] | None = Field(None, max_length=30)
     context_window: int | None = Field(None, ge=1)
     max_output: int | None = Field(None, ge=1)
-    pricing: dict[str, float] | None = None
+    pricing: dict[str, float] | None = Field(None, max_length=10)
     enabled: bool | None = None
 
 
