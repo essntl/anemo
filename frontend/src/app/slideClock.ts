@@ -63,11 +63,14 @@ export function holdForFirstDraw(animations: Held[], start: number): { frame: (n
   }
 }
 
-/** Holds the running push's animations until the chat has been drawn (call once `ready` resolved). */
+/**
+ * Holds the running push's animations until the chat has been drawn (call once `ready` resolved).
+ * Only those running: one something else has paused (a test's frame, the debugger) is left as it is.
+ */
 export function holdPushForFirstDraw(): void {
   const animations = document
     .getAnimations()
-    .filter((a) => ((a.effect as KeyframeEffect | null)?.pseudoElement ?? '').startsWith('::view-transition'))
+    .filter((a) => a.playState === 'running' && ((a.effect as KeyframeEffect | null)?.pseudoElement ?? '').startsWith('::view-transition'))
   if (animations.length === 0) return
   const hold = holdForFirstDraw(animations, performance.now())
   const timer = window.setTimeout(hold.release, MAX_WAIT_MS)
