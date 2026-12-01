@@ -104,3 +104,75 @@ export function useChangeOccurrence() {
     onSettled: refresh,
   })
 }
+
+// -- subscribed calendars and the published feed (spec 35) ---------------------------------
+
+export type Subscription = Schemas['SubscriptionOut']
+export type SubscriptionInput = Schemas['SubscriptionIn']
+export type SubscriptionPatch = Schemas['SubscriptionPatch']
+/** Under calendarKey: `calendar.changed` (a fetch that changed something) refreshes it. */
+export const subscriptionsKey = [...calendarKey, 'subscriptions'] as const
+export const feedKey = [...calendarKey, 'feed'] as const
+
+export function useSubscriptions() {
+  return useQuery({ queryKey: subscriptionsKey, queryFn: async () => unwrap(await api.GET('/api/calendar/subscriptions')) })
+}
+
+export function useAddSubscription() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: SubscriptionInput) => unwrap(await api.POST('/api/calendar/subscriptions', { body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: subscriptionsKey }),
+  })
+}
+
+export function useChangeSubscription() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: SubscriptionPatch }) =>
+      unwrap(await api.PATCH('/api/calendar/subscriptions/{sub_id}', { params: { path: { sub_id: id } }, body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: calendarKey }),
+  })
+}
+
+export function useRefreshSubscription() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(await api.POST('/api/calendar/subscriptions/{sub_id}/refresh', { params: { path: { sub_id: id } } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: subscriptionsKey }),
+  })
+}
+
+export function useRemoveSubscription() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.DELETE('/api/calendar/subscriptions/{sub_id}', { params: { path: { sub_id: id } } })
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: calendarKey }),
+  })
+}
+
+export function useFeed() {
+  return useQuery({ queryKey: feedKey, queryFn: async () => unwrap(await api.GET('/api/calendar/feed')) })
+}
+
+/** A new private address (the old one stops); its URL is shown only now. */
+export function useNewFeed() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/calendar/feed')),
+    onSuccess: (feed) => qc.setQueryData(feedKey, feed),
+  })
+}
+
+export function useStopFeed() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      await api.DELETE('/api/calendar/feed')
+    },
+    onSuccess: () => qc.setQueryData(feedKey, { active: false, url: null }),
+  })
+}

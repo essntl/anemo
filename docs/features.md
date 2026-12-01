@@ -533,6 +533,17 @@ told which ones worked and which didn't (a task that's gone, an event that would
 before it starts); one failing doesn't stop the others. The batch shows up in the
 activity log as one entry. See [spec 20](specs/20-bulk-changes.md).
 
+### Other calendars, and yours on your phone
+
+- **Calendar → ⋯ → Calendars** subscribes to any ICS or webcal address: Google's "secret
+  address", Outlook or Teams, iCloud, a school timetable.
+  - Their events show here, read-only, in their own colour, and count as busy time.
+  - They refresh every 30 minutes (you choose), asking the server only whether anything
+    changed.
+- **Publish your calendar:** a private address with your Anemo events. Add it to your
+  phone's calendar and its widgets. It is shown once; a new one replaces it, and you can
+  stop it at any time.
+
 ## Appearance and profile
 
 **Settings → Appearance** changes the look of the whole app at once, and the change is

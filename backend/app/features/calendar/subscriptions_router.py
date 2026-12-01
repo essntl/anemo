@@ -101,7 +101,12 @@ async def feed(db: Db) -> FeedOut:
 @router.post("/feed", response_model=FeedOut)
 async def new_feed(request: Request, db: Db) -> FeedOut:
     token = await service.new_feed(db)
-    return FeedOut(active=True, url=str(request.url_for("calendar_feed_ics", token=token)))
+    # As the browser sees this server (its Origin), so the address works behind a proxy
+    # that ends TLS; without one, as this request came in.
+    origin = request.headers.get("origin")
+    path = request.app.url_path_for("calendar_feed_ics", token=token)
+    url = f"{origin}{path}" if origin else str(request.url_for("calendar_feed_ics", token=token))
+    return FeedOut(active=True, url=url)
 
 
 @router.delete("/feed", status_code=204)

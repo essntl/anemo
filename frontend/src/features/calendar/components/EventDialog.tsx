@@ -72,6 +72,7 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
   const detach = useDetachEventSource()
   // The source fields as they are now (detaching clears them while the dialog is open).
   const [synced, setSynced] = useState<Synced>(source ?? {})
+  const subscribed = synced.source === 'calendar-sub'
   const eventId = mode === 'occurrence' ? occurrence?.event_id : source?.id
   const start = source && !source.all_day ? new Date(source.start_at) : null
   const end = source && !source.all_day ? new Date(source.end_at) : null
@@ -171,7 +172,10 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()} className="md:w-[min(94vw,560px)]" title={heading}
-      footer={
+      footer={subscribed ? (
+        // Mirrored from a subscribed calendar (spec 35): read-only, the next refresh would undo a change.
+        <Button variant="primary" onClick={onClose}>{t('Close')}</Button>
+      ) : (
         <>
           {mode !== 'new' && (
             <Button variant="ghost" className="mr-auto" icon={<Trash2 className="h-4 w-4" />} loading={remove.isPending} onClick={del}>
@@ -183,8 +187,13 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
             {mode === 'new' ? t('Add event') : t('Save')}
           </Button>
         </>
-      }>
+      )}>
       <div className="flex flex-col gap-4">
+        {subscribed && (
+          <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-sm text-muted" data-testid="subscribed-event">
+            {t('From a subscribed calendar. Change it there; it updates here on the next refresh.')}
+          </p>
+        )}
         <Field label={t('Title')}>
           <Input autoFocus={mode === 'new'} value={title} maxLength={300} placeholder={t('What is it?')}
             onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !invalid && submit()} />
