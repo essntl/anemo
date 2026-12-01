@@ -17,6 +17,7 @@ import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
 import { setPageWarmer } from './warmPages'
 import { dockSides, hasDock } from './pagePictures'
+import { holdPushForFirstDraw } from './slideClock'
 
 /**
  * Loads a page's code only when it is first opened. Chat is in the main bundle;
@@ -235,6 +236,9 @@ if (startViewTransition) {
     )
     // Heavy work (a long chat's history) waits for it to end (lib/viewTransitions.ts).
     trackTransition(transition)
+    // A push waits, one frame in, for the item's first draw, so it slides over all its frames
+    // (slideClock.ts).
+    if (navigation && nav === 'push') void transition.ready.then(holdPushForFirstDraw, () => {})
     void transition.finished.finally(() => {
       if (navigation) delete root.dataset.vtNav
       if (root.dataset.sliding === nav) delete root.dataset.sliding

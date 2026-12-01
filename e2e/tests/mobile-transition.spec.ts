@@ -223,22 +223,37 @@ test('a filter row on a phone never squeezes its search field (Tasks with a proj
   }
 })
 
-/** Where the tab bar's picture is in every frame of the next page change: its y offset from where it rests, and its opacity. */
+type DockFrame = { t: number; clock: number; y: number; o: number; h: number; pageX: number | null; pageW: number }
+
+/**
+ * Where the tab bar's picture is in every frame of the next page change (its y offset from where
+ * it rests, and its opacity), and the arriving page's picture (its x offset), when it slides.
+ */
 async function recordDock(page: Page): Promise<void> {
   await page.evaluate(() => {
     const html = document.documentElement
-    const w = window as unknown as { dock: { y: number; o: number; h: number }[]; dockStart: number }
+    const w = window as unknown as { dock: DockFrame[]; dockStart: number }
     w.dock = []
     w.dockStart = performance.now()
     const tick = (t: number) => {
       // Only a picture that is there and moving (an absent one still has a computed style).
       const animated = new Set(document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? ''))
+      // The page sliding in or out (a push or pop): the new page's picture, else the old one's.
+      let pageX: number | null = null
+      for (const p of ['::view-transition-new(page)', '::view-transition-old(page-old)']) {
+        if (pageX !== null || !animated.has(p)) continue
+        const cs = getComputedStyle(html, p)
+        pageX = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform).m41
+      }
       for (const p of ['::view-transition-old(tabbar)', '::view-transition-new(tabbar)']) {
         if (!animated.has(p)) continue
+        // The slide's own clock: how far into its 280 ms this frame shows it.
+        const anim = document.getAnimations().find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === p)
+        const clock = Number(anim?.currentTime ?? 0)
         const cs = getComputedStyle(html, p)
         if (cs.display === 'none' || cs.width === 'auto' || !parseFloat(cs.width)) continue
         const m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform)
-        w.dock.push({ y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height) })
+        w.dock.push({ t, clock, y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height), pageX, pageW: innerWidth })
       }
       if (t - w.dockStart < 2000) requestAnimationFrame(tick)
     }
@@ -246,21 +261,62 @@ async function recordDock(page: Page): Promise<void> {
   })
 }
 
-async function dockFrames(page: Page): Promise<{ y: number; o: number; h: number }[]> {
+async function dockFrames(page: Page): Promise<DockFrame[]> {
   await page.waitForTimeout(1500)
-  return page.evaluate(() => (window as unknown as { dock: { y: number; o: number; h: number }[] }).dock)
+  return page.evaluate(() => (window as unknown as { dock: DockFrame[] }).dock)
 }
 
-/** Frames in which the tab bar is on its way: neither where it rests nor fully off (or faded). */
-const between = (frames: { y: number; o: number; h: number }[]) => frames.filter((f) => (f.y > 0.5 && f.y < f.h - 0.5) || (f.o > 0.02 && f.o < 0.98)).length
+/**
+ * Frames that show the tab bar between 10% and 90% of its way (Artem, 1 Dec: opening a chat its
+ * slide was squeezed into 3 such frames, the first ones lost while the chat was first drawn).
+ */
+const between = (frames: DockFrame[]) => frames.filter((f) => f.y >= 0.1 * f.h && f.y <= 0.9 * f.h).length
+/** The same for the page sliding in or out. */
+const pageBetween = (frames: DockFrame[]) =>
+  frames.filter((f) => f.pageX !== null && Math.abs(f.pageX) >= 0.1 * f.pageW && Math.abs(f.pageX) <= 0.9 * f.pageW).length
+/**
+ * How many such frames this machine can show. The tab bar is between 10% and 90% of its way for
+ * about 100 ms of the 280 ms slide: at 60 frames a second that is 6 frames, but a runner that draws
+ * one every 50-55 ms (GitHub's, without a GPU) shows 1 or 2 whatever the app does, as the frames
+ * happen to fall (57, 57, 23, 6, 0 px on a Back there). So 4 are asked where the machine draws at
+ * least 40 a second (the median time between the slide's frames), else 1: it is seen moving, not
+ * just there and gone. The start (below) is checked everywhere.
+ */
+const framesExpected = (frames: DockFrame[]) => {
+  const moving = frames.filter((f) => f.y > 0.5)
+  const gaps = moving.slice(1).map((f, i) => f.t - moving[i].t).sort((a, b) => a - b)
+  const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 16.7
+  return { median: Math.round(median), frames: median <= 25 ? 4 : 1 }
+}
 
 test('the tab bar slides off when a chat opens and back on Back, with the page (Artem: "it just disappears")', async ({ page }) => {
+  test.setTimeout(240_000)
+  // Artem's look: frosted glass over a background (drawing a chat for the first time costs more).
+  await page.addInitScript(() => {
+    localStorage.setItem('anemo.appearance.thisDevice', '1')
+    localStorage.setItem('aiw.appearance', JSON.stringify({
+      mode: 'dark',
+      glass: true,
+      background: { kind: 'gradient', gradient: 'custom', dim: 0, blur: 0, custom_gradient: { colors: ['#4b2fb0', '#4f86c6'], style: 'linear', angle: 135, speed: 'slow' } },
+    }))
+  })
   await login(page)
   const models = await fakeModels(page.request)
   const chat = (await (await page.request.post('/api/conversations', { data: { model_id: models.echo } })).json()) as { id: string }
   try {
-    await page.request.post(`/api/conversations/${chat.id}/turns`, { data: { text: 'Where does the tab bar go?', model_id: models.echo, mode: 'chat' } })
-    await waitIdle(page, chat.id)
+    // A long chat with real content (lists, code, a table; 60 messages, the virtualized list), so
+    // drawing it for the first time takes a while, as Artem's do: the slide used to lose its
+    // first frames to that draw.
+    for (let n = 1; n <= 30; n++) {
+      const text = [
+        `Where does the tab bar go, part ${n}?`, '',
+        '- it slides down with the chat', '- and comes back up on Back', '- with the page, not after it', '',
+        '```ts', `export const slide${n} = (from: number, to: number) => ({ from, to, ms: 280 })`, '```', '',
+        '| frame | where |', '|---|---|', `| ${n} | ${n * 10}% |`,
+      ].join('\n')
+      await page.request.post(`/api/conversations/${chat.id}/turns`, { data: { text, model_id: models.echo, mode: 'chat' } })
+      await waitIdle(page, chat.id)
+    }
     await page.goto('/chats')
     const link = page.getByRole('main').locator(`a[href="/c/${chat.id}"]`).first()
     await expect(link).toBeVisible()
@@ -272,8 +328,20 @@ test('the tab bar slides off when a chat opens and back on Back, with the page (
     await link.click()
     await expect(page).toHaveURL(new RegExp(`/c/${chat.id}`))
     const out = await dockFrames(page)
-    const told = (fs: { y: number; o: number }[]) => fs.map((f) => `${Math.round(f.y)}/${f.o}`).join(' ')
-    expect(between(out), `frames of the tab bar on its way out: ${told(out)}`).toBeGreaterThanOrEqual(4)
+    console.log(`tab bar out (y/page x): ${out.map((f) => `${Math.round(f.y)}/${f.pageX === null ? '-' : Math.round(f.pageX)}`).join(' ')}`)
+    const told = (fs: DockFrame[]) => fs.map((f) => `${Math.round(f.y)}/${f.pageX === null ? '-' : Math.round(f.pageX)}`).join(' ')
+    const outCan = framesExpected(out)
+    test.info().annotations.push({ type: 'tab bar out', description: `${told(out)} (a frame every ${outCan.median} ms)` })
+    expect(between(out), `frames of the tab bar between 10% and 90% of its way out (y/page x, a frame every ${outCan.median} ms): ${told(out)}`).toBeGreaterThanOrEqual(outCan.frames)
+    expect(pageBetween(out), `frames of the chat between 10% and 90% of its way in (y/page x, a frame every ${outCan.median} ms): ${told(out)}`).toBeGreaterThanOrEqual(outCan.frames)
+    // It starts from where it rests: the first frame that shows it moving comes within a frame or
+    // so of the slide's start on its own clock, not a third of the way in (the chat's first draw
+    // used to eat its first 110-140 ms). In frames of this machine: 1.5 of them, and one more for
+    // the frame the push waits on (a runner drawing every 80 ms is allowed 140 ms; at 60 a second,
+    // 42 ms).
+    const firstMoving = out.find((f) => f.y > 0.5)
+    const startLimit = 1.5 * outCan.median + 16.7
+    expect(firstMoving?.clock ?? 0, `the slide's own clock at the first frame of the tab bar moving (limit ${Math.round(startLimit)} ms; y/page x): ${told(out)}`).toBeLessThanOrEqual(startLimit)
     for (let i = 1; i < out.length; i++) expect(out[i].y, `it only moves down: ${told(out)}`).toBeGreaterThanOrEqual(out[i - 1].y - 0.5)
     await expect(page.locator('.tabbar')).toHaveCount(0)
 
@@ -283,7 +351,9 @@ test('the tab bar slides off when a chat opens and back on Back, with the page (
     await page.getByRole('main').getByRole('link', { name: 'Back' }).first().click()
     await expect(page).toHaveURL(/\/chats/)
     const back = await dockFrames(page)
-    expect(between(back), `frames of the tab bar on its way back: ${told(back)}`).toBeGreaterThanOrEqual(4)
+    const backCan = framesExpected(back)
+    expect(between(back), `frames of the tab bar between 10% and 90% of its way back (y/page x, a frame every ${backCan.median} ms): ${told(back)}`).toBeGreaterThanOrEqual(backCan.frames)
+    expect(pageBetween(back), `frames of the list between 10% and 90% of its way back (y/page x, a frame every ${backCan.median} ms): ${told(back)}`).toBeGreaterThanOrEqual(backCan.frames)
     for (let i = 1; i < back.length; i++) expect(back[i].y, `it only moves up: ${told(back)}`).toBeLessThanOrEqual(back[i - 1].y + 0.5)
     await expect(page.locator('.tabbar')).toBeVisible()
   } finally {
