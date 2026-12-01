@@ -6,7 +6,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
-from sqlalchemy import Text, cast, delete, func, literal_column, select, update
+from sqlalchemy import Text, case, cast, delete, func, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,7 +67,7 @@ async def list_tasks(
     source: str | None = None,
     external_key: str | None = None,
     property_filter: dict[str, Any] | None = None,
-    limit: int = 500,
+    limit: int = 2000,
 ) -> list[Task]:
     """`property_filter`: the shape of properties/filters.py (labels are turned into
     slugs; an unknown key or value is AppError code property_invalid)."""
@@ -98,7 +98,10 @@ async def list_tasks(
         stmt = stmt.where(Task.due_date >= due_from)
     if due_to:
         stmt = stmt.where(Task.due_date <= due_to)
-    stmt = stmt.order_by(Task.sort_order, Task.created_at).limit(limit)
+    # Open tasks first, so the limit can only ever drop old finished ones (audit B4: a long
+    # list used to lose open tasks past the 500th row without a sign).
+    finished = case((Task.status.in_(("done", "cancelled")), 1), else_=0)
+    stmt = stmt.order_by(finished, Task.sort_order, Task.created_at).limit(limit)
     return list(await db.scalars(stmt))
 
 
