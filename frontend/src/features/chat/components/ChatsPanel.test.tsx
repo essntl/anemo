@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useProjectStore } from '@/app/projectStore'
 import { projectsKey, type Project } from '@/features/tasks/api'
 import type { Conversation } from '../api'
@@ -122,6 +122,13 @@ describe('a phone’s Chats page (the panel as a page)', () => {
   })
 
   it('lists each chat as a row that opens it, with its time and the matching text', () => {
+    // A chat from today shows its time: the clock is pinned to that day (from the next day on,
+    // the row shows the weekday instead, and this test failed once the date moved on).
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 29, 14, 0))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     show([chat('a', new Date(2026, 10, 29, 12, 32).toISOString(), { snippet: 'Job started on the VM' } as Partial<Conversation>)], [], 'page')
     const row = screen.getByRole('link', { name: /Chat a/ })
     expect(row).toHaveAttribute('href', '/c/a')
