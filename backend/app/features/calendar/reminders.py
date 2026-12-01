@@ -10,6 +10,7 @@ A reminder is a notification: listed in the app, and sent to the destinations
 that receive reminders (e.g. Discord), so it also reaches you when the app is closed.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
@@ -30,15 +31,19 @@ GRACE = timedelta(minutes=30)
 LOOKAHEAD = timedelta(days=29)  # the longest reminder lead time is 4 weeks
 DEFAULT_TASK_TIME = time(9, 0)  # tasks due "on a day" count as due at 09:00
 
+log = logging.getLogger(__name__)
+
 
 async def _claim(db: AsyncSession, kind: str, target_id: uuid.UUID, start: datetime) -> bool:
+    """Marks the reminder as sent; False if it already was. Doesn't commit: the claim is
+    committed with the notification (notifications.create commits), so a notification
+    that fails leaves the reminder unclaimed and it goes again on the next tick."""
     row = await db.scalar(
         insert(Reminder)
         .values(target_type=kind, target_id=target_id, occurrence_start=start)
         .on_conflict_do_nothing()
         .returning(Reminder.id)
     )
-    await db.commit()
     return row is not None
 
 
@@ -124,11 +129,18 @@ async def fire_due(now: datetime | None = None) -> int:
         for due in await _reminders(db, now, tz):
             if not (now - GRACE < due.remind_at <= now):
                 continue
-            if await _claim(db, due.kind, due.target_id, due.start):
-                sent += 1
+            if not await _claim(db, due.kind, due.target_id, due.start):
+                await db.rollback()
+                continue
+            try:
                 await notifications.create(
                     db, title=due.title, body=due.body, kind="reminder", link=due.link
                 )
+            except Exception:  # noqa: BLE001 - the others still go; this one goes next tick
+                await db.rollback()
+                log.warning("reminder not sent", exc_info=True, extra={"ctx": {"kind": due.kind}})
+                continue
+            sent += 1
     return sent
 
 
