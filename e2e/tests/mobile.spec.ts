@@ -65,6 +65,9 @@ async function horizontalOverflow(page: Page): Promise<number> {
 }
 
 test('no screen scrolls sideways on a phone', async ({ page }) => {
+  // About 40 screens, each loaded until the network is quiet: 1-1.5 s each on GitHub's runner, so
+  // the default 60 s ran out at the 37th (/memory) with every screen before it fitting.
+  test.setTimeout(150_000)
   await login(page)
   for (const url of SCREENS) {
     await page.goto(url)
