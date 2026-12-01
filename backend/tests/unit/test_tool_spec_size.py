@@ -166,3 +166,30 @@ def test_update_schedule_points_to_create_schedule_for_what_they_share():
     assert both["properties"]["max_minutes"]["anyOf"] == alone["properties"]["max_minutes"]["anyOf"]
     trigger = both["$defs"]["TriggerSpec"]["properties"]
     assert "description" not in trigger["debounce_s"] and trigger["debounce_s"]["maximum"] > 0
+
+
+def test_an_agent_run_builds_its_tool_specs_once() -> None:
+    """Phase 4 (E1): every step sent the same specs, built again each time."""
+    from app.runtime.agent_request import AgentRequests
+    from app.tools import registry
+
+    built: list[str] = []
+    tools = list(registry.BUILTIN_TOOLS)[:5]
+
+    class Counting:
+        def __init__(self, tool):
+            self.tool, self.name, self.hidden = tool, tool.name, False
+
+        def spec(self, names):
+            built.append(self.name)
+            return self.tool.spec(names)
+
+    run = object.__new__(AgentRequests)
+    run.tools = {t.name: Counting(t) for t in tools}  # type: ignore[attr-defined]
+    run.tools_off = False  # type: ignore[attr-defined]
+    run.spec_cache = None  # type: ignore[attr-defined]
+    first = run._specs()
+    second = run._specs()
+    assert first == second and len(built) == len(tools)
+    run.tools_off = True  # type: ignore[attr-defined]
+    assert run._specs() == []

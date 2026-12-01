@@ -59,9 +59,16 @@ class AgentRequests(AgentBase):
         # bytes on every request of a run and across runs: a prompt-cache prefix.
         # Hidden tools: old names that are still executed, but never offered.
         offered = sorted((t for t in self.tools.values() if not t.hidden), key=lambda t: t.name)
+        key = (self.tools_off, tuple(t.name for t in offered))
+        # Building every tool's JSON schema took a few ms per step and gave the same result:
+        # built once, again only if the tools offered change.
+        if self.spec_cache is not None and self.spec_cache[0] == key:
+            return list(self.spec_cache[1])
         names = frozenset(t.name for t in offered)
         # A long field description several tools share is said once (tools/say_once.py).
-        return [] if self.tools_off else say_once([t.spec(names) for t in offered])
+        specs = [] if self.tools_off else say_once([t.spec(names) for t in offered])
+        self.spec_cache = (key, specs)
+        return list(specs)
 
     async def _note_request_size(
         self, db: AsyncSession, run: Run, rendered: dict[bool, list[Message]]

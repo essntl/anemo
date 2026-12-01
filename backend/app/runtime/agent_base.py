@@ -20,6 +20,7 @@ from app.policy.models import Policy
 from app.providers.base import (
     Message,
     ReasoningEffort,
+    ToolSpec,
     Usage,
 )
 from app.providers.router import ResolvedModel
@@ -104,6 +105,9 @@ class AgentBase:
         self.tools = {t.name: t for t in tools}
         # Set when the provider refused tools and the run (a chat) goes on without them.
         self.tools_off = False
+        # The specs built for the tools offered now (agent_request._specs): the same for
+        # every step while the tools are, so built once.
+        self.spec_cache: tuple[tuple[bool, tuple[str, ...]], list[ToolSpec]] | None = None
         self.system = system or build_system_prompt(None, [], plan_review)
         self.plan_review = plan_review
         # A computer was online when the run started: the computer tools are offered, and
