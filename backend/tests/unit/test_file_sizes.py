@@ -15,7 +15,6 @@ MAX_LINES = 600
 ALLOWED: dict[str, int] = {
     "policy/shell_risk.py": 870,
     "features/activity/service.py": 853,
-    "features/day_plan/service.py": 642,
     "features/tasks/service.py": 784,
     "features/code_sessions/ingest.py": 774,
     "tools/builtin/code.py": 759,

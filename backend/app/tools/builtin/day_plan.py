@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError
-from app.features.day_plan import review, service
+from app.features.day_plan import apply, review, service
 from app.features.day_plan import runs as day_runs
 from app.features.runs.models import Run
 from app.policy.models import Action
@@ -107,7 +107,7 @@ class SetDayPlan(Tool):
                 except ValueError:
                     return ToolResult(content=f"No task with id {i.task_id}.", is_error=True)
             items.append(
-                service.ItemIn(
+                apply.ItemIn(
                     task_id=task_id,
                     title=i.title,
                     project=i.project,
@@ -122,7 +122,7 @@ class SetDayPlan(Tool):
             if kind == "plan" and plan.planned_at is not None:
                 return ToolResult(content="Today is planned already.", is_error=True)
             try:
-                applied = await service.apply_plan(
+                applied = await apply.apply_plan(
                     db,
                     plan,
                     items,
