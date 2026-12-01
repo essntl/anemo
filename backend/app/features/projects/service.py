@@ -9,13 +9,13 @@ and leaves the folders where they are.
 """
 
 import asyncio
-import re
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import text as text_helpers
 from app.core.errors import Conflict, NotFound
 from app.events import bus
 from app.features.activity import service as activity
@@ -41,8 +41,9 @@ def documents_path(project: Project) -> str:
 
 def slugify(name: str) -> str:
     """A folder-safe name: "My Thesis (2026)" -> "my-thesis-2026"."""
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60].strip("-")
-    return slug or "project"
+    return text_helpers.slugify(
+        name, limit=60, fallback="project", fold_accents=False, strip_after_cut=True
+    )
 
 
 async def _free_slug(db: AsyncSession, name: str) -> str:

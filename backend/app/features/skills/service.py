@@ -18,7 +18,6 @@ other agent tools can be imported as they are:
 """
 
 import re
-import unicodedata
 import uuid
 from typing import Any
 
@@ -27,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import text as text_helpers
 from app.core.errors import AppError, Conflict, NotFound
 from app.features.profiles.models import AgentProfile, profile_skills
 from app.features.skills.builtin import BUILTIN_SKILLS, BY_SLUG, BuiltinSkill
@@ -44,10 +44,8 @@ class InvalidSkill(AppError):
     code = "invalid_skill"
 
 
-def slugify(text: str) -> str:
-    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
-    return slug[:64] or "skill"
+def slugify(name: str) -> str:
+    return text_helpers.slugify(name, limit=64, fallback="skill")
 
 
 def _str_list(value: Any, field: str) -> list[str]:
