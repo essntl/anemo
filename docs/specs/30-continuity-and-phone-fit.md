@@ -157,11 +157,29 @@ Animation class counts per feature, for the record: chat 148, code 120, plugins 
   - **Now:**
     - The router starts the transition in the same task and draws the new page in one go inside it: `flushSync` on `RouterProvider`, and on every navigation that animates.
     - The rail and the phone's tab bar start loading an item's code as the pointer or finger reaches it (`app/warmPages.ts`). Warming every place while idle was tried and dropped: running page modules and adding their styles under a page in use broke a form's select (`voice.spec`, 2 runs in 9 in the CI container).
-    - The cross-fade lasts 300 ms. The old page fades out over 160 ms; the new one fades in and rises over 260 ms, starting at 40 ms. Both ease out, on opacity and transform only: a 2 px blur on the old page was tried and dropped, because without a GPU (the CI container) it made the frames of a switch 50 ms instead of 33.
+    - A first version made the old page fade out over 160 ms and the new one fade in over 260 ms from 40 ms, on a strong ease-out. Artem measured its frames: progress jumped 0 → 0.44 in one frame, and the background flashed through both half-transparent pages (+30 % brightness for about 3 frames).
+    - Now a fade is one cross-fade of the whole window. The root's old picture stays still underneath, and the new one fades in over it (300 ms, sine in-out `--ease-fade`, no rise). Both pictures hold the background, so every frame is exactly the two windows mixed: the background never shows through.
+    - What is the same in both (the rail, the background) mixes with itself and stays still. What changes (the page, the rail's current place, the Chats panel coming or going) fades where it is, so nothing can jump sideways (#172).
+    - No page, top bar or chat panel is named in a fade, so none is a backdrop root and the glass stays frosted in the pictures.
+    - A phone's push or pop keeps its named pages and bars, as before.
+    - Tried on the way:
+      - the page's two pictures added (`plus-lighter`) in one pair, the old one moved back to its box by a measured `translate`. Visually the same, but without a GPU it cost every frame: the running-chat entrance's longest frame went from 33 to 50 ms in the CI container and 100 ms on GitHub's runner;
+      - `:only-child` on the tab bar's pictures made Chrome's renderer crash when a script read the style of one that wasn't there, so `html[data-vt-dock]` (`app/pagePictures.ts`) says whether it leaves or comes back.
+    - Measured on the screencast (`fadecheck.py`):
+      - the largest change between frames 16–20 ms apart is 0.09–0.12 at 1× (0.10–0.14 at 4×, with one switch at 0.19);
+      - the middle half of the change takes 101–111 ms;
+      - 15–16 frames show it;
+      - luminance stays within 0.1 level of the two pages' at 1× and 0.7 at 4× (main: +14 to +19).
+    - A 2 px blur on the old page was tried and dropped: without a GPU (the CI container) it made the frames of a switch 50 ms instead of 33.
     - The tab bar stays still between pages that both have it. When a chat opens, it slides down off its edge with the push (280 ms, ease-in-out); on Back it slides up again. Any route without a tab bar does the same.
   - **Left:** a page's own render (30–100 ms at 1×) still happens while the transition is frozen. Keeping visited pages mounted (React `Activity`) would remove it, but it changes every page's lifecycle and is not done here.
   - **Guards:**
     - `e2e/tests/tab-switch.perf.spec.ts`, at 2× CPU: from press to first moving frame, at most 300 ms for a page visited before and 800 ms for a first visit; the fade must run in at least 10 frames.
+    - The same spec at 1×, with the pictures' opacities and blending sampled per frame:
+      - the two pages together cover the page on every frame (1 ± 0.03);
+      - the change is at most 0.15 per 16.7 ms;
+      - its middle half takes 90 ms or more, and it is visible for at least 200 ms (12 frames at 60 Hz).
+      - It fails on main and on the first version.
     - `mobile-transition.spec.ts`: the tab bar has at least 4 frames on its way out and on its way back, and moves only one way.
   - **Scripts:** `.local-env/tmp/tabfluid/` (`tabs.mjs`, `dock.mjs`, `record.mjs`, `trace-tab.mjs`, `prof-tab.mjs`). Proof: `C:\Users\drift\anemo-shots\tabfluid\`.
 - **Press.** `press` / `press-row` utilities; a codemod applied them where a class string had `hover:bg-surface-hover`.

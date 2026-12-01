@@ -143,18 +143,19 @@ html[data-glass='on'] .glass-sticky.bg-bg {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* The chat panel's pictures in a page transition (app.css): the blur, which the browser
-     can't keep in a picture, goes on the picture itself, so the panel stays frosted while
-     it moves. */
+  /* The chat panel's pictures while a phone's page slides (app.css): the blur, which the
+     browser can't keep in a picture, goes on the picture itself, so the panel stays
+     frosted while it moves. (A fade cross-fades the whole window, whose pictures keep the
+     glass.) */
   html[data-glass='on'][data-blur='on']::view-transition-old(chat-panel-old),
-  html[data-glass='on'][data-blur='on']::view-transition-new(chat-panel) {
+  html[data-glass='on'][data-blur='on'][data-sliding]::view-transition-new(chat-panel) {
     -webkit-backdrop-filter: blur(var(--glass-blur-used)) saturate(1.3);
     backdrop-filter: blur(var(--glass-blur-used)) saturate(1.3);
   }
   /* From md up the panel has round corners (ConversationPage: md:rounded-panel). */
   @media (min-width: 768px) {
     html[data-glass='on'][data-blur='on']::view-transition-old(chat-panel-old),
-    html[data-glass='on'][data-blur='on']::view-transition-new(chat-panel) {
+    html[data-glass='on'][data-blur='on'][data-sliding]::view-transition-new(chat-panel) {
       border-radius: var(--radius-panel);
     }
   }

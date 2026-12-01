@@ -16,6 +16,7 @@ import { trackTransition } from '@/lib/viewTransitions'
 import { RouteError } from './RouteError'
 import { StartPage } from './StartPage'
 import { setPageWarmer } from './warmPages'
+import { dockSides, hasDock } from './pagePictures'
 
 /**
  * Loads a page's code only when it is first opened. Chat is in the main bundle;
@@ -196,7 +197,9 @@ router.subscribe((state) => {
 /*
  * A navigation's view transition (app.css):
  *  - html[data-vt-nav] is 'old' while the pictures of the page you leave are taken (from the
- *    call to the start of the update), then 'new'. The page, top bar and tab bar have their
+ *    call to the start of the update), then 'new'. The page is named only in a phone's push or
+ *    pop; any other change cross-fades the whole window (app.css). html[data-vt-dock] says
+ *    whether the phone's tab bar leaves or comes back (pagePictures.ts). The page, top bar and tab bar have their
  *    view-transition-names only while it is set: a name makes its element a backdrop root, and
  *    frosted glass inside the page would blur nothing the rest of the time. The page and top
  *    bar you leave get names of their own, so each picture stays in its own box: under one
@@ -213,14 +216,20 @@ if (startViewTransition) {
     const root = document.documentElement
     const nav = root.dataset.nav
     const navigation = (nav === 'fade' || nav === 'push' || nav === 'pop') && typeof update === 'function'
-    if (nav === 'push' || nav === 'pop') root.dataset.sliding = nav
+    const sliding = nav === 'push' || nav === 'pop'
+    if (sliding) root.dataset.sliding = nav
     if (navigation) root.dataset.vtNav = 'old'
+    // Whether the page you leave has the phone's tab bar (pagePictures.ts).
+    const dockBefore = navigation ? hasDock() : false
     const transition = startViewTransition(
       navigation
         ? () => {
             // The old pictures are taken: the new page has the usual names.
             root.dataset.vtNav = 'new'
-            return update()
+            return Promise.resolve(update()).then(() => {
+              const dock = dockSides(dockBefore, hasDock())
+              if (dock) root.dataset.vtDock = dock
+            })
           }
         : update,
     )
@@ -229,6 +238,7 @@ if (startViewTransition) {
     void transition.finished.finally(() => {
       if (navigation) delete root.dataset.vtNav
       if (root.dataset.sliding === nav) delete root.dataset.sliding
+      if (navigation) delete root.dataset.vtDock
     })
     return transition
   }) as typeof document.startViewTransition
