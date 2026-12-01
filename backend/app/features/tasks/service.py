@@ -536,6 +536,7 @@ async def _repeat(db: AsyncSession, done: Task) -> None:
             due_date=due,
             due_time=done.due_time,
             remind_minutes=done.remind_minutes,
+            estimate_minutes=done.estimate_minutes,
             rrule=done.rrule,
             tags=list(done.tags),
             properties=dict(done.properties or {}),
@@ -555,8 +556,7 @@ async def _repeat(db: AsyncSession, done: Task) -> None:
         # It links to what the finished one links to.
         await links_index.copy_explicit(db, "task", done.id, following.id)
         await links_index.refresh_inline(db, "task", following.id, following.description)
-    # The finished one no longer repeats, so reopening and finishing it again does not
-    # make a second copy.
+    # It no longer repeats, so finishing it again after reopening makes no second copy.
     done.rrule = None
 
 

@@ -68,6 +68,10 @@ class Task(Base, IdMixin, TimestampMixin, ProvenanceMixin, SourceMixin):
     due_date: Mapped[date | None] = mapped_column(Date)
     due_time: Mapped[time | None] = mapped_column(Time)
     remind_minutes: Mapped[int | None] = mapped_column(Integer)  # before it is due
+    # How long it takes, in minutes (planning: docs/specs/36-planning.md); None: not said.
+    estimate_minutes: Mapped[int | None] = mapped_column(Integer)
+    # The day you mean to work on it (not its deadline, which is due_date).
+    do_date: Mapped[date | None] = mapped_column(Date)
     # Repeats (RFC 5545, e.g. "FREQ=WEEKLY;BYDAY=MO"): finishing it makes the next one,
     # due on the rule's next day, and the rule moves to that one.
     rrule: Mapped[str | None] = mapped_column(String(500))

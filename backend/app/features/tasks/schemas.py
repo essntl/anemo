@@ -80,6 +80,8 @@ class TaskIn(BaseModel):
     due_date: date | None = None
     due_time: time | None = None  # only with a due_date
     remind_minutes: int | None = Field(None, ge=0, le=40_320)
+    estimate_minutes: int | None = Field(None, ge=1, le=1440, description="How long it takes")
+    do_date: date | None = Field(None, description="The day to work on it (not its deadline)")
     rrule: str | None = Field(None, max_length=500, description="Repeat, e.g. FREQ=WEEKLY;BYDAY=MO")
     tags: list[str] = Field(default_factory=list, max_length=20)
     project_id: uuid.UUID | None = None
@@ -117,6 +119,8 @@ class TaskPatch(BaseModel):
     due_date: date | None = None
     due_time: time | None = None
     remind_minutes: int | None = Field(None, ge=0, le=40_320)
+    estimate_minutes: int | None = Field(None, ge=1, le=1440)
+    do_date: date | None = None
     rrule: str | None = Field(None, max_length=500)
     tags: list[str] | None = Field(None, max_length=20)
     project_id: uuid.UUID | None = None
@@ -152,6 +156,8 @@ class TaskOut(BaseModel):
     due_date: date | None
     due_time: time | None
     remind_minutes: int | None
+    estimate_minutes: int | None = None
+    do_date: date | None = None
     rrule: str | None
     completed_at: datetime | None
     tags: list[str]
