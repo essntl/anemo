@@ -138,3 +138,48 @@ class HistoryOut(BaseModel):
     weeks: list[HistoryWeekOut]
     current_streak: int
     longest_streak: int
+
+
+class DraftIn(BaseModel):
+    """Draft today's plan without a model (docs/specs/36-planning.md). `hours`: free and
+    busy stretches (no free ones: the working hours from the settings); `task_ids`: the
+    tasks to fit (none: the ones that matter today)."""
+
+    hours: list[HoursIn] = Field(default_factory=list, max_length=12)
+    task_ids: list[uuid.UUID] = Field(default_factory=list, max_length=60)
+
+
+class DraftItemOut(BaseModel):
+    task_id: uuid.UUID
+    title: str
+    start: str  # HH:MM
+    end: str
+    minutes: int
+    estimated: bool  # False: the task has no estimate (30 minutes were assumed)
+    rest_minutes: int  # longer than one block: what is left for another day
+
+
+class DraftLeftOut(BaseModel):
+    task_id: uuid.UUID
+    title: str
+    minutes: int
+
+
+class DraftOut(BaseModel):
+    day: date
+    items: list[DraftItemOut]
+    left_out: list[DraftLeftOut]  # no room today
+    free_minutes: int
+    planned_minutes: int
+
+
+class DraftApplyItem(BaseModel):
+    task_id: uuid.UUID
+    start: HHMM | None = None
+    end: HHMM | None = None
+
+
+class DraftApplyIn(BaseModel):
+    """Apply a draft as it is: the tasks get today's times, without a planning run."""
+
+    items: list[DraftApplyItem] = Field(min_length=1, max_length=40)

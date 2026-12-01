@@ -36,7 +36,6 @@ from app.tools.builtin import sources as src
 from app.tools.builtin.tasks_bulk import UpdateTasks
 from app.tools.builtin.tasks_common import (
     DO_DATE,
-    ESTIMATE,
     NOTES,
     REPEAT,
     UpdateTaskInput,
@@ -195,7 +194,7 @@ class CreateTaskInput(BaseModel):
     remind_minutes: int | None = Field(
         None, ge=0, le=40_320, description="Remind this long before it is due"
     )
-    estimate_minutes: int | None = Field(None, ge=1, le=1440, description=ESTIMATE)
+    estimate_minutes: int | None = Field(None, ge=1, le=1440)
     do_date: date | None = Field(None, description=DO_DATE)
     rrule: str | None = Field(None, max_length=500, description=REPEAT)
     parent_id: str | None = Field(

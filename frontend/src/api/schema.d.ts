@@ -3031,9 +3031,52 @@ export interface paths {
         put?: never;
         /**
          * Plan Today
-         * @description Send the form: the planning run starts and applies the plan when it's done.
+         * @description Send the form: the planning run starts from the draft (POST /draft) and applies
+         *     the plan when it's done.
          */
         post: operations["plan_today_api_day_plan_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Today
+         * @description A draft of today's plan without a model (docs/specs/36-planning.md): the tasks in
+         *     the free time, by deadline, priority and estimate. Nothing changes until it's applied.
+         */
+        post: operations["draft_today_api_day_plan_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-plan/draft/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Draft
+         * @description Make a draft today's plan as it is, without a planning run (409 day_plan_busy while
+         *     one is going).
+         */
+        post: operations["apply_draft_api_day_plan_draft_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8465,6 +8508,36 @@ export interface components {
             model_id?: string | null;
             /** Instructions Document Id */
             instructions_document_id?: string | null;
+            /**
+             * Work Start
+             * @default 09:00
+             */
+            work_start: string;
+            /**
+             * Work End
+             * @default 17:00
+             */
+            work_end: string;
+            /**
+             * Focus Start
+             * @default 09:00
+             */
+            focus_start: string | null;
+            /**
+             * Focus End
+             * @default 12:00
+             */
+            focus_end: string | null;
+            /**
+             * Max Block Minutes
+             * @default 90
+             */
+            max_block_minutes: number;
+            /**
+             * Break Minutes
+             * @default 10
+             */
+            break_minutes: number;
         };
         /** DayValue */
         DayValue: {
@@ -8988,6 +9061,86 @@ export interface components {
             };
             /** Properties Error */
             properties_error?: string | null;
+        };
+        /**
+         * DraftApplyIn
+         * @description Apply a draft as it is: the tasks get today's times, without a planning run.
+         */
+        DraftApplyIn: {
+            /** Items */
+            items: components["schemas"]["DraftApplyItem"][];
+        };
+        /** DraftApplyItem */
+        DraftApplyItem: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+        };
+        /**
+         * DraftIn
+         * @description Draft today's plan without a model (docs/specs/36-planning.md). `hours`: free and
+         *     busy stretches (no free ones: the working hours from the settings); `task_ids`: the
+         *     tasks to fit (none: the ones that matter today).
+         */
+        DraftIn: {
+            /** Hours */
+            hours?: components["schemas"]["HoursIn"][];
+            /** Task Ids */
+            task_ids?: string[];
+        };
+        /** DraftItemOut */
+        DraftItemOut: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Minutes */
+            minutes: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Rest Minutes */
+            rest_minutes: number;
+        };
+        /** DraftLeftOut */
+        DraftLeftOut: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Items */
+            items: components["schemas"]["DraftItemOut"][];
+            /** Left Out */
+            left_out: components["schemas"]["DraftLeftOut"][];
+            /** Free Minutes */
+            free_minutes: number;
+            /** Planned Minutes */
+            planned_minutes: number;
         };
         /**
          * EditLastIn
@@ -14399,6 +14552,16 @@ export interface components {
             /** Remind Minutes */
             remind_minutes?: number | null;
             /**
+             * Estimate Minutes
+             * @description How long it takes
+             */
+            estimate_minutes?: number | null;
+            /**
+             * Do Date
+             * @description The day to work on it (not its deadline)
+             */
+            do_date?: string | null;
+            /**
              * Rrule
              * @description Repeat, e.g. FREQ=WEEKLY;BYDAY=MO
              */
@@ -14456,6 +14619,10 @@ export interface components {
             due_time: string | null;
             /** Remind Minutes */
             remind_minutes: number | null;
+            /** Estimate Minutes */
+            estimate_minutes?: number | null;
+            /** Do Date */
+            do_date?: string | null;
             /** Rrule */
             rrule: string | null;
             /** Completed At */
@@ -14533,6 +14700,10 @@ export interface components {
             due_time?: string | null;
             /** Remind Minutes */
             remind_minutes?: number | null;
+            /** Estimate Minutes */
+            estimate_minutes?: number | null;
+            /** Do Date */
+            do_date?: string | null;
             /** Rrule */
             rrule?: string | null;
             /** Tags */
@@ -22228,6 +22399,76 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_today_api_day_plan_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_draft_api_day_plan_draft_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -63,6 +63,15 @@ def external_key(sub_id: uuid.UUID, uid: str) -> str:
     return f"sub:{sub_id}:{uid}"[:200]
 
 
+async def not_busy_prefixes(db: AsyncSession) -> list[str]:
+    """The external-key prefixes of the events of subscriptions that don't make you busy
+    (the day plan's draft plans over them)."""
+    ids = await db.scalars(
+        select(CalendarSubscription.id).where(CalendarSubscription.busy.is_(False))
+    )
+    return [external_key(i, "") for i in ids]
+
+
 async def get(db: AsyncSession, sub_id: uuid.UUID) -> CalendarSubscription:
     sub = await db.get(CalendarSubscription, sub_id)
     if sub is None:

@@ -191,6 +191,8 @@ def task_line(task: Task, projects: dict[uuid.UUID, str]) -> str:
         )
     if task.priority:
         bits.append(f"priority {task.priority}")
+    if task.estimate_minutes:
+        bits.append(f"takes {task.estimate_minutes} min")
     if task.status != "todo":
         bits.append(task.status)
     notes = _clip(task.description, TASK_NOTES_CHARS) if task.description else ""
@@ -210,13 +212,19 @@ PLAN_RULES = """How to plan:
   busy one, and they don't overlap. Put the priorities first and keep breaks; don't
   overfill the day.
 - Tasks that need no fixed time go in without a time (today's to-do list).
+- Start from the draft when there is one (made from the free time, the estimates and
+  the priorities, without a model): keep its times unless something the user said asks
+  for a change, and say in your answer what you changed and why.
 - Use the picked tasks by their id. Make a new task (a title, no id) only where the day
   needs one that isn't in the list, and put it in a project only if one obviously fits.
+  A task that goes on later in the day is the same task: never a "(continued)" copy.
 - Calendar events are not tasks: plan around them, don't add them.
 - The plan is applied at once (the user already said yes by sending the form)."""
 
 
-async def plan_prompt(db: AsyncSession, plan: DayPlan, picked: list[Task]) -> str:
+async def plan_prompt(
+    db: AsyncSession, plan: DayPlan, picked: list[Task], draft_lines: list[str] | None = None
+) -> str:
     tz = await settings_service.user_timezone(db)
     projects = await _projects(db)
     body = plan.input
@@ -241,6 +249,8 @@ async def plan_prompt(db: AsyncSession, plan: DayPlan, picked: list[Task]) -> st
         lines.append("")
     lines.append("Picked tasks:")
     lines += [task_line(t, projects) for t in picked] or ["(none)"]
+    if draft_lines:
+        lines += ["", "Draft:", *draft_lines]
     if projects:
         lines += ["", "Projects: " + ", ".join(sorted(projects.values()))]
     lines += ["", PLAN_RULES]
@@ -251,6 +261,7 @@ REPLAN_RULES = """How to re-plan:
 - Call set_day_plan once with the rest of today: every task that stays (with its new
   time, if it moves) and any new ones. Open plan tasks you leave out are dropped from
   today; finished ones stay as they are.
+- A task that moves keeps its id: move it, never add a "(continued)" or "part 2" copy.
 - Put what changed in update_note (one or two lines, for the day document).
 - Times before now are past: plan the rest of the day from now on.
 - Then answer in one or two short lines."""

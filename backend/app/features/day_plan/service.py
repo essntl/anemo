@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, Conflict
 from app.events import bus
 from app.features.calendar import service as calendar
+from app.features.calendar import subscriptions
 from app.features.day_plan import document, overrides, runs
 from app.features.day_plan.models import DayPlan, DayPlanItem
 from app.features.day_plan.schemas import (
@@ -238,6 +239,7 @@ async def form(db: AsyncSession) -> FormOut:
     hi = lo + timedelta(days=1)
     events: list[FormEventOut] = []
     stretches: list[tuple[time, time]] = []
+    not_busy = await subscriptions.not_busy_prefixes(db)
     for occ in await calendar.occurrences(db, lo, hi):
         if occ.event.all_day:
             events.append(FormEventOut(title=occ.title, start=None, end=None, all_day=True))
@@ -248,7 +250,8 @@ async def form(db: AsyncSession) -> FormOut:
         events.append(
             FormEventOut(title=occ.title, start=_hhmm(start), end=_hhmm(end), all_day=False)
         )
-        if end > start:
+        free = any((occ.event.external_key or "").startswith(p) for p in not_busy)
+        if end > start and not free:
             stretches.append((start, end))
     left = {t.id for t in await leftovers(db, day)}
     open_tasks = list(
@@ -289,14 +292,17 @@ async def form(db: AsyncSession) -> FormOut:
 # -- starting runs -------------------------------------------------------------------------
 
 
-async def _check_idle(db: AsyncSession, plan: DayPlan) -> None:
+async def check_idle(db: AsyncSession, plan: DayPlan) -> None:
     run = await db.get(Run, plan.run_id) if plan.run_id else None
     if run is not None and run.status in ACTIVE_STATUSES:
         raise Conflict("Anemo is still working on today's plan", code="day_plan_busy")
 
 
-async def submit(db: AsyncSession, body: DayPlanIn) -> DayPlan:
-    """The form was sent: keep what it said and start the planning run. Commits."""
+async def submit(
+    db: AsyncSession, body: DayPlanIn, draft_lines: list[str] | None = None
+) -> DayPlan:
+    """The form was sent: keep what it said and start the planning run, which starts from
+    `draft_lines` (the draft without a model, draft.prompt_lines). Commits."""
     day = await today(db)
     plan = await get_plan(db, day)
     if plan is not None and plan.planned_at is not None:
@@ -306,12 +312,12 @@ async def submit(db: AsyncSession, body: DayPlanIn) -> DayPlan:
         db.add(plan)
         await db.flush()
     else:
-        await _check_idle(db, plan)
+        await check_idle(db, plan)
     plan.input = body.model_dump(mode="json")
     picked = list(await db.scalars(select(Task).where(Task.id.in_(body.task_ids))))
     if len(picked) != len(set(body.task_ids)):
         raise AppError("One of the picked tasks no longer exists", code="task_not_found")
-    prompt = await runs.plan_prompt(db, plan, picked)
+    prompt = await runs.plan_prompt(db, plan, picked, draft_lines)
     run = await runs.start(db, "plan", day, prompt)
     plan.run_id, plan.run_kind = run.id, "plan"
     await db.commit()
@@ -326,7 +332,7 @@ async def replan(db: AsyncSession, text: str) -> DayPlan:
     plan = await get_plan(db, day)
     if plan is None or plan.planned_at is None:
         raise Conflict("Plan the day first", code="day_not_planned")
-    await _check_idle(db, plan)
+    await check_idle(db, plan)
     found = [(e.item, e.task) for e in await entries(db, plan)]
     prompt = await runs.replan_prompt(db, found, text)
     run = await runs.start(db, "replan", day, prompt)

@@ -11899,7 +11899,7 @@
           "day-plan"
         ],
         "summary": "Plan Today",
-        "description": "Send the form: the planning run starts and applies the plan when it's done.",
+        "description": "Send the form: the planning run starts from the draft (POST /draft) and applies\nthe plan when it's done.",
         "operationId": "plan_today_api_day_plan_plan_post",
         "parameters": [
           {
@@ -11931,6 +11931,126 @@
         },
         "responses": {
           "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/day-plan/draft": {
+      "post": {
+        "tags": [
+          "day-plan"
+        ],
+        "summary": "Draft Today",
+        "description": "A draft of today's plan without a model (docs/specs/36-planning.md): the tasks in\nthe free time, by deadline, priority and estimate. Nothing changes until it's applied.",
+        "operationId": "draft_today_api_day_plan_draft_post",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/day-plan/draft/apply": {
+      "post": {
+        "tags": [
+          "day-plan"
+        ],
+        "summary": "Apply Draft",
+        "description": "Make a draft today's plan as it is, without a planning run (409 day_plan_busy while\none is going).",
+        "operationId": "apply_draft_api_day_plan_draft_apply_post",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftApplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -31897,6 +32017,58 @@
               }
             ],
             "title": "Instructions Document Id"
+          },
+          "work_start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Work Start",
+            "default": "09:00"
+          },
+          "work_end": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Work End",
+            "default": "17:00"
+          },
+          "focus_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Start",
+            "default": "09:00"
+          },
+          "focus_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus End",
+            "default": "12:00"
+          },
+          "max_block_minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 15.0,
+            "title": "Max Block Minutes",
+            "default": 90
+          },
+          "break_minutes": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Break Minutes",
+            "default": 10
           }
         },
         "type": "object",
@@ -33377,6 +33549,195 @@
           "updated_at"
         ],
         "title": "DocumentOut"
+      },
+      "DraftApplyIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DraftApplyItem"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DraftApplyIn",
+        "description": "Apply a draft as it is: the tasks get today's times, without a planning run."
+      },
+      "DraftApplyItem": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "DraftApplyItem"
+      },
+      "DraftIn": {
+        "properties": {
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/HoursIn"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Hours"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Task Ids"
+          }
+        },
+        "type": "object",
+        "title": "DraftIn",
+        "description": "Draft today's plan without a model (docs/specs/36-planning.md). `hours`: free and\nbusy stretches (no free ones: the working hours from the settings); `task_ids`: the\ntasks to fit (none: the ones that matter today)."
+      },
+      "DraftItemOut": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated"
+          },
+          "rest_minutes": {
+            "type": "integer",
+            "title": "Rest Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "title",
+          "start",
+          "end",
+          "minutes",
+          "estimated",
+          "rest_minutes"
+        ],
+        "title": "DraftItemOut"
+      },
+      "DraftLeftOut": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "title",
+          "minutes"
+        ],
+        "title": "DraftLeftOut"
+      },
+      "DraftOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DraftItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/DraftLeftOut"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "free_minutes": {
+            "type": "integer",
+            "title": "Free Minutes"
+          },
+          "planned_minutes": {
+            "type": "integer",
+            "title": "Planned Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "items",
+          "left_out",
+          "free_minutes",
+          "planned_minutes"
+        ],
+        "title": "DraftOut"
       },
       "EditLastIn": {
         "properties": {
@@ -47345,6 +47706,33 @@
             ],
             "title": "Remind Minutes"
           },
+          "estimate_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Minutes",
+            "description": "How long it takes"
+          },
+          "do_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Do Date",
+            "description": "The day to work on it (not its deadline)"
+          },
           "rrule": {
             "anyOf": [
               {
@@ -47497,6 +47885,29 @@
               }
             ],
             "title": "Remind Minutes"
+          },
+          "estimate_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Minutes"
+          },
+          "do_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Do Date"
           },
           "rrule": {
             "anyOf": [
@@ -47800,6 +48211,31 @@
               }
             ],
             "title": "Remind Minutes"
+          },
+          "estimate_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Minutes"
+          },
+          "do_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Do Date"
           },
           "rrule": {
             "anyOf": [

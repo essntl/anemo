@@ -6,10 +6,13 @@ from datetime import time
 from fastapi import APIRouter, Query, Response
 
 from app.api.deps import Db
-from app.features.day_plan import history, overrides, review, service
+from app.features.day_plan import apply, draft, history, overrides, review, service
 from app.features.day_plan.schemas import (
     DayPlanIn,
     DayPlanOut,
+    DraftApplyIn,
+    DraftIn,
+    DraftOut,
     FormOut,
     HistoryOut,
     NoteIn,
@@ -36,8 +39,25 @@ async def get_form(db: Db) -> FormOut:
 
 @router.post("/plan", response_model=DayPlanOut, status_code=202)
 async def plan_today(body: DayPlanIn, db: Db) -> DayPlanOut:
-    """Send the form: the planning run starts and applies the plan when it's done."""
-    await service.submit(db, body)
+    """Send the form: the planning run starts from the draft (POST /draft) and applies
+    the plan when it's done."""
+    made = await draft.draft(db, DraftIn(hours=body.hours, task_ids=body.task_ids))
+    await service.submit(db, body, draft.prompt_lines(made))
+    return await service.plan_out(db)
+
+
+@router.post("/draft", response_model=DraftOut)
+async def draft_today(body: DraftIn, db: Db) -> DraftOut:
+    """A draft of today's plan without a model (docs/specs/36-planning.md): the tasks in
+    the free time, by deadline, priority and estimate. Nothing changes until it's applied."""
+    return await draft.draft(db, body)
+
+
+@router.post("/draft/apply", response_model=DayPlanOut)
+async def apply_draft(body: DraftApplyIn, db: Db) -> DayPlanOut:
+    """Make a draft today's plan as it is, without a planning run (409 day_plan_busy while
+    one is going)."""
+    await apply.apply_draft(db, body)
     return await service.plan_out(db)
 
 

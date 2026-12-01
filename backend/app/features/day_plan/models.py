@@ -47,7 +47,7 @@ class DayPlan(Base, IdMixin, TimestampMixin):
     # The evening log was written into the day document, and the user's note after it.
     log_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     note_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Re-plans so far ("Update HH:MM" sections).
+    # Re-plans so far (lines of the "Changes" section; "Update HH:MM" sections before).
     updates: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 

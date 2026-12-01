@@ -116,8 +116,7 @@ SUBTASKS = (
 )
 
 
-ESTIMATE = "How long it takes, in minutes (day planning fits tasks by this)"
-DO_DATE = "The day to work on it, which is not its deadline (that is due_date)"
+DO_DATE = "Day to work on it; not the deadline"
 REPEAT = (
     "Repeat rule (RFC 5545), e.g. FREQ=DAILY, FREQ=WEEKLY;BYDAY=MO,TH or "
     "FREQ=MONTHLY;BYMONTHDAY=1. Needs a due date; finishing the task adds the next one."
@@ -136,8 +135,8 @@ class UpdateTaskInput(BaseModel):
     project: str | None = None
     tags: list[str] | None = Field(None, max_length=20)
     remind_minutes: int | None = Field(None, ge=0, le=40_320)
-    estimate_minutes: int | None = Field(None, ge=1, le=1440, description=ESTIMATE)
-    do_date: date | None = Field(None, description=DO_DATE)
+    estimate_minutes: int | None = Field(None, ge=1, le=1440)
+    do_date: date | None = None
     rrule: str | None = Field(None, max_length=500, description=REPEAT + " Empty: stop repeating.")
     parent_id: str | None = Field(None, description="Make it a subtask of this task")
     clear_parent: bool = Field(False, description="Make a subtask an ordinary task again")

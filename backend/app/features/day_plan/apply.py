@@ -1,33 +1,37 @@
 """Applying a day plan (the set_day_plan tool, features/day_plan/service.py): checking the
 items, scheduling and making the tasks, dropping the ones left out, the day document."""
 
+import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.features.day_plan import document
 from app.features.day_plan.models import DayPlan, DayPlanItem
+from app.features.day_plan.schemas import DayPlanIn, DraftApplyIn
 from app.features.day_plan.service import (
     MAX_ITEMS,
     TAG,
-    Entry,
+    check_idle,
     edit_document,
     entries,
+    get_plan,
     get_settings,
     notify,
     render_input,
     render_plan,
-    span,
+    today,
 )
 from app.features.settings import service as settings_service
 from app.features.tasks import service as tasks
 from app.features.tasks.models import Project, Task
+from app.features.tasks.schemas import OPEN_STATUSES
 
 # -- applying a plan (the set_day_plan tool) -----------------------------------------------
 
@@ -50,6 +54,7 @@ class Applied:
     created: list[str] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)
     kept_done: int = 0
+    merged: list[str] = field(default_factory=list)  # left out: the same task twice
 
 
 def _before(task: Task) -> dict[str, Any]:
@@ -97,13 +102,73 @@ async def _validate(
     return found, projects
 
 
+# "(continued)", "part 2", "(2)" and the like at the end of a title: the same task.
+_SEQUEL = re.compile(
+    r"[\s:,–—-]*[(\[]?\s*(?:continued|cont\.?|contd|part\s*\d+|ч\.\s*\d+|"
+    r"продолжение|продовження|\d+)\s*[)\]]?\s*$",
+    re.IGNORECASE,
+)
+
+
+def plain(title: str) -> str:
+    return " ".join(title.split()).casefold()
+
+
+def base_title(title: str) -> str:
+    """A title without a "(continued)" or "part 2" at the end, for matching."""
+    title = plain(title)
+    return _SEQUEL.sub("", title).strip() or title
+
+
+async def match_existing(
+    db: AsyncSession, plan_id: uuid.UUID, items: list[ItemIn]
+) -> tuple[list[ItemIn], list[str]]:
+    """New items (a title, no id) that are an open task already (the same title, maybe
+    with a "(continued)" or "part 2" added) become that task; one that is then in the
+    plan twice is left out (a task has one place in the plan). Returns the items and the
+    titles that were kept as one task. Re-planning so never duplicates a task (spec 33
+    §5.3)."""
+    in_plan = {
+        t.id: t
+        for t in await db.scalars(
+            select(Task)
+            .join(DayPlanItem, DayPlanItem.task_id == Task.id)
+            .where(DayPlanItem.plan_id == plan_id, Task.status.in_(OPEN_STATUSES))
+        )
+    }
+    out: list[ItemIn] = []
+    merged: list[str] = []
+    seen = {i.task_id for i in items if i.task_id}
+    for item in items:
+        if item.task_id is None and (item.title or "").strip():
+            base = base_title(item.title or "")
+            # The task's own title is the base: "Read part 2" is not "Read part 1".
+            match = next((t for t in in_plan.values() if plain(t.title) == base), None)
+            if match is None:
+                match = await db.scalar(
+                    select(Task)
+                    .where(Task.status.in_(OPEN_STATUSES), func.lower(Task.title) == base)
+                    .order_by(Task.created_at)
+                    .limit(1)
+                )
+            if match is not None:
+                if match.id in seen:
+                    merged.append(item.title or "")
+                    continue
+                seen.add(match.id)
+                item = replace(item, task_id=match.id, title=None, project=None)
+        out.append(item)
+    return out, merged
+
+
 async def apply_plan(
     db: AsyncSession,
     plan: DayPlan,
     items: list[ItemIn],
     *,
-    run_id: uuid.UUID,
+    run_id: uuid.UUID | None,
     update_note: str | None = None,
+    author: str = "agent",
 ) -> Applied:
     """Make `items` the plan (for a re-plan: the rest of the day). Tasks get the day, a
     time and the reminder from the settings; new ones are made and tagged; open plan
@@ -112,13 +177,14 @@ async def apply_plan(
     through the tasks service: activity log, undo)."""
     settings = await get_settings(db)
     tz = await settings_service.user_timezone(db)
-    found, projects = await _validate(db, items)
     plan_id, day = plan.id, plan.day
+    items, merged = await match_existing(db, plan_id, items)
+    found, projects = await _validate(db, items)
     existing = {
         item.task_id: item
         for item in await db.scalars(select(DayPlanItem).where(DayPlanItem.plan_id == plan_id))
     }
-    result = Applied()
+    result = Applied(merged=merged)
     wanted = {i.task_id for i in items if i.task_id}
     for task_id, item in existing.items():
         if item.dropped or task_id in wanted:
@@ -202,28 +268,55 @@ async def apply_plan(
             return document.set_section(content, "Plan", plan_text)
     else:
         now = datetime.now(UTC).astimezone(ZoneInfo(tz))
-        body = _update_text(update_note or "", found_now, result, tz)
-        name = f"Update {now:%H:%M}"
+        plan_text = render_plan(found_now)
+        line = change_line(update_note or "", result, f"{now:%H:%M}")
 
         def change(content: str) -> str:
-            return document.set_section(content, name, body, append=True)
+            # One current timeline, and a line in the change log.
+            content = document.set_section(content, "Plan", plan_text)
+            return document.set_section(content, document.CHANGES, line, append=True)
 
-    await edit_document(db, fresh, change, author="agent", run_id=run_id)
+    await edit_document(db, fresh, change, author=author, run_id=run_id)
     await notify()
     return result
 
 
-def _update_text(note: str, found: list[Entry], result: Applied, tz: str) -> str:
-    lines = [f"> {line}" for line in note.strip().splitlines() if line.strip()]
-    rest = [e for e in found if e.task.status != "done"]
-    if rest:
-        lines += ["", "The rest of the day:", ""]
-        lines += [
-            f"- {span(e.item)} · {document.task_link(e.task)}"
-            if e.item.start_time
-            else f"- {document.task_link(e.task)}"
-            for e in rest
-        ]
+def change_line(note: str, result: Applied, at: str) -> str:
+    """One line of the day document's change log: when, what changed, what was dropped."""
+    text = " ".join(note.split()) or "Re-planned."
     if result.dropped:
-        lines += ["", "Dropped: " + ", ".join(result.dropped)]
-    return "\n".join(lines).strip()
+        text += f" Dropped: {', '.join(result.dropped)}."
+    return f"- {at} · {text}"
+
+
+async def apply_draft(db: AsyncSession, body: DraftApplyIn) -> Applied:
+    """ "Draft without Anemo": the draft becomes today's plan as it is, without a planning
+    run (a day planned already is re-planned with it). Commits."""
+    day = await today(db)
+    plan = await get_plan(db, day)
+    if plan is None:
+        plan = DayPlan(day=day, input={})
+        db.add(plan)
+        await db.flush()
+    else:
+        await check_idle(db, plan)
+    replanning = plan.planned_at is not None
+    if not replanning:
+        picked = DayPlanIn(task_ids=[i.task_id for i in body.items])
+        plan.input = picked.model_dump(mode="json")
+    items = [
+        ItemIn(
+            task_id=i.task_id,
+            start=time.fromisoformat(i.start) if i.start else None,
+            end=time.fromisoformat(i.end) if i.end else None,
+        )
+        for i in body.items
+    ]
+    return await apply_plan(
+        db,
+        plan,
+        items,
+        run_id=None,
+        update_note="Applied a new draft." if replanning else None,
+        author="user",
+    )

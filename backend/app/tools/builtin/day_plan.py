@@ -136,6 +136,8 @@ class SetDayPlan(Tool):
             text += f" ({len(applied.created)} new: {', '.join(applied.created)})"
         if applied.dropped:
             text += f"; dropped from today: {', '.join(applied.dropped)}"
+        if applied.merged:
+            text += f"; already in the plan, so left out: {', '.join(applied.merged)}"
         return ToolResult(content=text + ". The day document is updated.")
 
 
