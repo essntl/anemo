@@ -19,7 +19,7 @@ from app.features.runs.models import Run
 from app.features.triggers import events as trigger_events
 from app.providers.router import NoModelAvailable, RouteRequest, resolve
 from app.runtime import agent_finalize, chat
-from app.runtime.agent import execute_agent_run
+from app.runtime.agent_start import execute_agent_run
 from app.runtime.chat import execute_chat_run
 from app.runtime.script_run import execute_script_run
 

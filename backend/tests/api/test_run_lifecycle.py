@@ -22,7 +22,7 @@ from app.providers.adapters.fake import FakeAdapter
 from app.providers.base import Done, ProviderError, TextDelta
 from app.runtime import agent as agent_runtime
 from app.runtime import chat as chat_runtime
-from app.runtime.agent import execute_agent_run
+from app.runtime.agent_start import execute_agent_run
 from app.runtime.chat import execute_chat_run
 from tests.api.test_agent import run_status, script, setup
 from tests.api.test_chat import _events, _new_conversation, _setup_models

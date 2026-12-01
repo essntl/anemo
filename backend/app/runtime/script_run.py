@@ -52,8 +52,9 @@ from app.features.settings.sections import NavigationSettings
 from app.policy.models import Grant, Limits, Policy
 from app.policy.presets import compile_ceiling, compile_policy, level_for
 from app.runtime import citations, subagents, tool_calls
-from app.runtime.agent import limit_message, pick_up
+from app.runtime.agent_common import limit_message
 from app.runtime.agent_finalize import finalize
+from app.runtime.agent_start import pick_up
 from app.runtime.lifecycle import drive_until_stopped
 from app.runtime.script_sandbox import SandboxLimits, ScriptCrashed, get_runner
 from app.tools import mcp_tool, registry
