@@ -10300,7 +10300,7 @@ export interface components {
             /** Enabled */
             enabled: boolean;
             /** Permission */
-            permission: ("ask" | "allow" | "deny") | null;
+            permission: ("allow" | "ask" | "deny") | null;
             /**
              * Risk
              * @enum {string}
@@ -10321,7 +10321,7 @@ export interface components {
             /** Enabled */
             enabled?: boolean | null;
             /** Permission */
-            permission?: ("ask" | "allow" | "deny") | null;
+            permission?: ("allow" | "ask" | "deny") | null;
             /** Risk Override */
             risk_override?: ("safe" | "moderate" | "dangerous") | null;
             /** Reviewed */

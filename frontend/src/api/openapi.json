@@ -36331,8 +36331,8 @@
               {
                 "type": "string",
                 "enum": [
-                  "ask",
                   "allow",
+                  "ask",
                   "deny"
                 ]
               },
@@ -36415,8 +36415,8 @@
               {
                 "type": "string",
                 "enum": [
-                  "ask",
                   "allow",
+                  "ask",
                   "deny"
                 ]
               },

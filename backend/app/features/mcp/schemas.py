@@ -5,10 +5,13 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.policy.models import Risk
+from app.policy.models import Decision, Risk
 
 Transport = Literal["http", "sse", "stdio"]
-ToolPermission = Literal["ask", "allow", "deny"]
+# The policy's own Literal, not a copy in another order: typing caches Literals that are
+# equal as sets, so a second one ["ask", "allow", "deny"] got whichever order was imported
+# first, and the API schema changed with the import order.
+ToolPermission = Decision
 
 
 def _check(transport: str, url: str | None, command: str | None) -> None:
