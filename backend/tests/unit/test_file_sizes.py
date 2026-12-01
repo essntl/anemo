@@ -25,7 +25,6 @@ ALLOWED: dict[str, int] = {
     "tools/builtin/events.py": 658,
     "tools/builtin/triggers.py": 630,
     "features/devices/relay.py": 619,
-    "features/calendar/service.py": 601,
 }
 
 
