@@ -507,3 +507,23 @@ async def test_a_reminder_that_failed_to_send_goes_again(authed, monkeypatch):
     assert await reminders.fire_due(now + timedelta(minutes=1)) == 0  # and only once
     titles = [n["title"] for n in (await authed.get("/api/notifications")).json()]
     assert titles == ["Reminder: Standup"]
+
+
+async def test_the_reminder_check_reads_only_events_with_a_reminder(authed):
+    """Phase 4 (D1): every half minute it expanded all repeating events, then dropped most."""
+    from app.core.db import get_sessionmaker
+    from app.features.calendar import service as calendar
+
+    start = "2026-10-12T09:00:00+00:00"
+    await authed.post(
+        "/api/calendar/events", json={"title": "Plain", "start_at": start, "rrule": "FREQ=DAILY"}
+    )
+    await authed.post(
+        "/api/calendar/events", json={"title": "Reminded", "start_at": start, "remind_minutes": 10}
+    )
+    async with get_sessionmaker()() as db:
+        frm, to = datetime(2026, 10, 12, tzinfo=UTC), datetime(2026, 10, 20, tzinfo=UTC)
+        every = await calendar.occurrences(db, frm, to)
+        reminded = await calendar.occurrences(db, frm, to, with_reminder=True)
+    assert {o.title for o in every} == {"Plain", "Reminded"} and len(every) > 2
+    assert [o.title for o in reminded] == ["Reminded"]

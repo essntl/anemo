@@ -177,8 +177,11 @@ async def occurrences(
     external_key: str | None = None,
     query: str | None = None,
     property_filter: dict[str, Any] | None = None,
+    with_reminder: bool = False,
 ) -> list[Occurrence]:
     """Every event occurrence overlapping [range_start, range_end), sorted by start.
+    `with_reminder`: only events that have a reminder (the reminders' check every half
+    minute expanded every repeating event for four weeks, then dropped most of them).
     With `project_id`, only that project's events; `source`, `external_key`, `query` and
     `property_filter` narrow them as in find_events."""
     if range_end <= range_start or range_end - range_start > MAX_RANGE:
@@ -189,6 +192,7 @@ async def occurrences(
             select(CalendarEvent).where(
                 *_matching(source, external_key, query, checked),
                 CalendarEvent.project_id == project_id if project_id else true(),
+                CalendarEvent.remind_minutes.is_not(None) if with_reminder else true(),
                 CalendarEvent.start_at < range_end,
                 or_(
                     # one-off events that overlap the range
