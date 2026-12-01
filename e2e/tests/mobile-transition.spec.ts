@@ -274,15 +274,16 @@ const pageBetween = (frames: DockFrame[]) =>
 /**
  * How many such frames this machine can show. The tab bar is between 10% and 90% of its way for
  * about 100 ms of the 280 ms slide: at 60 frames a second that is 6 frames, but a runner that draws
- * one every 55 ms (GitHub's, without a GPU) shows 2 whatever the app does. So 4 are asked where
- * the machine draws at least 40 a second (the median time between the slide's frames), else 2;
- * the start (below) is checked everywhere.
+ * one every 50-55 ms (GitHub's, without a GPU) shows 1 or 2 whatever the app does, as the frames
+ * happen to fall (57, 57, 23, 6, 0 px on a Back there). So 4 are asked where the machine draws at
+ * least 40 a second (the median time between the slide's frames), else 1: it is seen moving, not
+ * just there and gone. The start (below) is checked everywhere.
  */
 const framesExpected = (frames: DockFrame[]) => {
   const moving = frames.filter((f) => f.y > 0.5)
   const gaps = moving.slice(1).map((f, i) => f.t - moving[i].t).sort((a, b) => a - b)
   const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 16.7
-  return { median: Math.round(median), frames: median <= 25 ? 4 : 2 }
+  return { median: Math.round(median), frames: median <= 25 ? 4 : 1 }
 }
 
 test('the tab bar slides off when a chat opens and back on Back, with the page (Artem: "it just disappears")', async ({ page }) => {
