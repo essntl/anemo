@@ -23,7 +23,8 @@ from app.providers.adapters.fake import FakeAdapter
 from app.providers.base import Done, TextDelta, ToolCall
 from app.runtime import script_sandbox
 from app.runtime.dispatch import execute_run
-from app.runtime.script_run import think_task, tools_for
+from app.runtime.script_common import think_task
+from app.runtime.script_run import tools_for
 from app.web import safe_http
 from tests.api.test_agent import (
     agent_turn,

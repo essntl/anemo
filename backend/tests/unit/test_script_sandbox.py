@@ -14,7 +14,7 @@ import pytest
 from app.core.config import get_settings
 from app.features.automations.schemas import ScriptCode
 from app.features.automations.scripts import version_hash
-from app.runtime.script_run import answer_text, host_declared, parse_json_answer, think_task
+from app.runtime.script_common import answer_text, host_declared, parse_json_answer, think_task
 from app.runtime.script_sandbox import DenoRunner, SandboxLimits, ScriptProcess
 
 DENO = shutil.which(get_settings().deno_path)
