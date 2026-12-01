@@ -220,7 +220,7 @@ test('a filter row on a phone never squeezes its search field (Tasks with a proj
   }
 })
 
-type DockFrame = { t: number; y: number; o: number; h: number; pageX: number | null; pageW: number }
+type DockFrame = { t: number; clock: number; y: number; o: number; h: number; pageX: number | null; pageW: number }
 
 /**
  * Where the tab bar's picture is in every frame of the next page change (its y offset from where
@@ -244,10 +244,13 @@ async function recordDock(page: Page): Promise<void> {
       }
       for (const p of ['::view-transition-old(tabbar)', '::view-transition-new(tabbar)']) {
         if (!animated.has(p)) continue
+        // The slide's own clock: how far into its 280 ms this frame shows it.
+        const anim = document.getAnimations().find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === p)
+        const clock = Number(anim?.currentTime ?? 0)
         const cs = getComputedStyle(html, p)
         if (cs.display === 'none' || cs.width === 'auto' || !parseFloat(cs.width)) continue
         const m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform)
-        w.dock.push({ t, y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height), pageX, pageW: innerWidth })
+        w.dock.push({ t, clock, y: m.m42, o: Number(cs.opacity), h: parseFloat(cs.height), pageX, pageW: innerWidth })
       }
       if (t - w.dockStart < 2000) requestAnimationFrame(tick)
     }
@@ -327,10 +330,14 @@ test('the tab bar slides off when a chat opens and back on Back, with the page (
     test.info().annotations.push({ type: 'tab bar out', description: `${told(out)} (a frame every ${outCan.median} ms)` })
     expect(between(out), `frames of the tab bar between 10% and 90% of its way out (y/page x, a frame every ${outCan.median} ms): ${told(out)}`).toBeGreaterThanOrEqual(outCan.frames)
     expect(pageBetween(out), `frames of the chat between 10% and 90% of its way in (y/page x, a frame every ${outCan.median} ms): ${told(out)}`).toBeGreaterThanOrEqual(outCan.frames)
-    // It starts from where it rests: the first frame that shows it moving is in the first 10% of
-    // its way, not a third of the way out (the chat's first draw used to eat the first frames).
+    // It starts from where it rests: the first frame that shows it moving comes within a frame or
+    // so of the slide's start on its own clock, not a third of the way in (the chat's first draw
+    // used to eat its first 110-140 ms). In frames of this machine: 1.5 of them, and one more for
+    // the frame the push waits on (a runner drawing every 80 ms is allowed 140 ms; at 60 a second,
+    // 42 ms).
     const firstMoving = out.find((f) => f.y > 0.5)
-    expect(firstMoving?.y ?? 0, `the first frame of the tab bar moving (y/page x): ${told(out)}`).toBeLessThanOrEqual(0.1 * (firstMoving?.h ?? 0))
+    const startLimit = 1.5 * outCan.median + 16.7
+    expect(firstMoving?.clock ?? 0, `the slide's own clock at the first frame of the tab bar moving (limit ${Math.round(startLimit)} ms; y/page x): ${told(out)}`).toBeLessThanOrEqual(startLimit)
     for (let i = 1; i < out.length; i++) expect(out[i].y, `it only moves down: ${told(out)}`).toBeGreaterThanOrEqual(out[i - 1].y - 0.5)
     await expect(page.locator('.tabbar')).toHaveCount(0)
 
