@@ -25,7 +25,7 @@ export function problems(sizes) {
     const allowed = ALLOWED[path] ?? MAX_LINES
     if (lines > allowed) out.push(`${path}: ${lines} lines, over ${allowed}. Split it along its seams instead of raising the limit.`)
   }
-  for (const [path, allowed] of Object.entries(ALLOWED)) {
+  for (const path of Object.keys(ALLOWED)) {
     const lines = sizes[path] ?? 0
     if (lines <= MAX_LINES) out.push(`${path}: now ${lines} lines: take it off ALLOWED in scripts/lint-size.mjs.`)
   }
