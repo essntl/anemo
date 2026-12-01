@@ -9,7 +9,7 @@ import { LimitsFields } from '@/features/agents/components/LimitsFields'
 import { DEFAULT_LIMITS } from '@/features/agents/limits'
 import { useModels } from '@/features/providers/api'
 import { useSettings } from '@/features/settings/api'
-import { t } from '@/lib/i18n'
+import { msg, t } from '@/lib/i18n'
 import { type Profile, type ProfileInput, useSaveProfile, useSkills } from '../api'
 import { ProfilePermissions } from './ProfilePermissions'
 
@@ -27,7 +27,20 @@ const EMPTY: Form = {
   plan_review: null,
   skill_mode: 'all',
   skill_ids: [],
+  tool_groups: null,
 }
+
+type ToolGroup = NonNullable<Form['tool_groups']>[number]
+
+/** The groups of tools a profile can leave out (the backend's TOOL_GROUPS), as they read. */
+const TOOL_GROUPS: { id: ToolGroup; label: string; hint: string }[] = [
+  { id: 'tasks', label: msg('Tasks'), hint: msg('Listing, adding and changing tasks') },
+  { id: 'calendar', label: msg('Calendar'), hint: msg('Events and reminders') },
+  { id: 'automations', label: msg('Automations'), hint: msg('Schedules, scripts and triggers') },
+  { id: 'focus', label: msg('Focus'), hint: msg('The focus timer') },
+  { id: 'music', label: msg('Music'), hint: msg('Playing and queuing music') },
+  { id: 'code', label: msg('Code'), hint: msg('Claude Code jobs on your computers') },
+]
 
 /** The editable fields of a saved profile. */
 const pick = (p: Profile): Form => ({
@@ -41,6 +54,7 @@ const pick = (p: Profile): Form => ({
   plan_review: p.plan_review,
   skill_mode: p.skill_mode,
   skill_ids: p.skill_ids,
+  tool_groups: p.tool_groups ?? null,
 })
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -122,6 +136,36 @@ export function ProfileDialog({ profile, onClose }: { profile: Profile | null; o
             onChange={(on) => set({ limits: on ? { ...DEFAULT_LIMITS, ...globalLimits } : null })} />
         </div>
         {form.limits && <LimitsFields value={form.limits} onChange={(limits) => set({ limits })} />}
+      </Section>
+
+      <Section title={t('Tools')}
+        hint={t('Fewer tools make every request smaller and cheaper. Files, the web, memory and documents are always there.')}>
+        <Select value={form.tool_groups === null ? 'all' : 'some'}
+          onValueChange={(v) => set({ tool_groups: v === 'all' ? null : TOOL_GROUPS.map((g) => g.id) })}
+          options={[
+            { value: 'all', label: t('All tools') },
+            { value: 'some', label: t('Only the groups selected below') },
+          ]} />
+        {form.tool_groups !== null && (
+          <div className="mt-2 flex flex-col gap-1" data-testid="tool-groups">
+            {TOOL_GROUPS.map((g) => {
+              const on = form.tool_groups?.includes(g.id) ?? false
+              return (
+                <label key={g.id} className="flex items-start gap-2 rounded-control px-2 py-1.5 text-sm press-row">
+                  <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={on}
+                    onChange={(e) => {
+                      const now = form.tool_groups ?? []
+                      set({ tool_groups: e.target.checked ? [...now, g.id] : now.filter((id) => id !== g.id) })
+                    }} />
+                  <span>
+                    <span className="font-medium">{t(g.label)}</span>
+                    <span className="block text-xs text-muted">{t(g.hint)}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        )}
       </Section>
 
       <Section title={t('Skills')} hint={t('Skills the agent can load when a task calls for them.')}>

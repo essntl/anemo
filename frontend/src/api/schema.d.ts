@@ -12041,6 +12041,8 @@ export interface components {
             skill_mode: "all" | "selected" | "none";
             /** Skill Ids */
             skill_ids?: string[];
+            /** Tool Groups */
+            tool_groups?: ("tasks" | "calendar" | "focus" | "music" | "automations" | "code")[] | null;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -12073,6 +12075,8 @@ export interface components {
             skill_mode: "all" | "selected" | "none";
             /** Skill Ids */
             skill_ids: string[];
+            /** Tool Groups */
+            tool_groups: ("tasks" | "calendar" | "focus" | "music" | "automations" | "code")[] | null;
             /**
              * Created At
              * Format: date-time

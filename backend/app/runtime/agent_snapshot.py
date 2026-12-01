@@ -224,7 +224,8 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
         "system": system,
         "memory": memory_settings.enabled,
         # The parts of the app that are turned off: their tools are not offered.
-        "off": list(navigation.off),
+        # A profile's tool groups leave the others out the same way.
+        "off": sorted({*navigation.off, *profiles.groups_left_out(profile)}),
         "mcp_tools": mcp_refs,
         "plugin_tools": plugin_refs,
         # Browser tools are only offered when the browser container is running.

@@ -214,3 +214,36 @@ async def test_turning_plan_review_off_in_a_profile_needs_recent_auth(authed):
     assert off.status_code == 403 and off.json()["error"]["code"] == "reauth_required"
     create = await authed.post("/api/profiles", json={"name": "No review", "plan_review": "off"})
     assert create.status_code == 403
+
+
+async def test_a_profile_with_tool_groups_sends_only_their_tools(authed):
+    """Spec 33 phase 4 (T1): a profile can leave out groups of tools; its runs' requests
+    are smaller, and the same for every run of the chat (the prompt cache holds)."""
+    cid = await setup(authed)
+    profile = (
+        await authed.post("/api/profiles", json={"name": "Planner", "tool_groups": ["tasks"]})
+    ).json()
+    assert profile["tool_groups"] == ["tasks"]
+    every = (await authed.post("/api/profiles", json={"name": "Everything"})).json()
+    assert every["tool_groups"] is None  # the default: all of them
+
+    sizes = {}
+    for name, p in (("groups", profile), ("all", every)):
+        script(f"plan {name}", [TextDelta("Planned."), Done("end")])
+        r = await authed.post(
+            f"/api/conversations/{cid}/turns",
+            json={"text": f"plan {name}", "mode": "agent", "profile_id": p["id"]},
+        )
+        await execute_run(uuid.UUID(r.json()["run_id"]))
+        req = FakeAdapter.requests[-1]
+        names = {t.name for t in req.tools}
+        sizes[name] = sum(len(t.model_dump_json()) for t in req.tools)
+        if name == "groups":
+            assert "create_task" in names
+            assert not {"create_event", "create_schedule", "start_focus"} & names
+        else:
+            assert {"create_task", "create_event", "create_schedule"} <= names
+    assert sizes["groups"] < sizes["all"]
+
+    bad = await authed.post("/api/profiles", json={"name": "Bad", "tool_groups": ["nope"]})
+    assert bad.status_code == 422

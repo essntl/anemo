@@ -6,7 +6,7 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict, NotFound
-from app.features.profiles.models import AgentProfile, profile_skills
+from app.features.profiles.models import TOOL_GROUPS, AgentProfile, profile_skills
 from app.features.settings import service as settings_service
 from app.policy.models import Limits
 from app.policy.presets import Level, PermissionSettings, PlanReview, with_profile
@@ -59,3 +59,10 @@ async def effective_settings(db: AsyncSession, profile: AgentProfile | None) -> 
     """Global permission settings with the profile's overrides applied."""
     settings = await settings_service.get_section(db, PermissionSettings, "permissions")
     return apply_profile(settings, profile)
+
+
+def groups_left_out(profile: AgentProfile | None) -> list[str]:
+    """The tool groups a profile doesn't use (none when it uses all, the default)."""
+    if profile is None or profile.tool_groups is None:
+        return []
+    return [g for g in TOOL_GROUPS if g not in profile.tool_groups]
