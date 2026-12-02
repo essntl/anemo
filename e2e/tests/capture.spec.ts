@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, signOutAfterEach } from './helpers'
+import { ignoreAppEvents, login, signOutAfterEach } from './helpers'
 
 /*
  * Capture (spec 34): a shortcut, one line, Enter, and the task is there, with its day,
@@ -9,8 +9,12 @@ import { login, signOutAfterEach } from './helpers'
 signOutAfterEach()
 
 test('desktop: N, a line, Enter: the task is saved in under 2 s, read as typed', async ({ page }) => {
+  // Other workers' notifications would pop up and take the keyboard (shared user).
+  await ignoreAppEvents(page)
   await login(page)
   await page.goto('/home')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
   const title = `Capture ${Date.now()}`
   await page.keyboard.press('n')
   const box = page.getByTestId('capture-input')
