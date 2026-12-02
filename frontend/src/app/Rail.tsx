@@ -10,7 +10,7 @@
 import { type DragEvent, type ReactNode, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Link, useLocation } from 'react-router'
-import { LayoutGrid, LogOut, Search, Settings, UserRound } from 'lucide-react'
+import { LayoutGrid, ListPlus, LogOut, Search, Settings, UserRound } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { toast } from '@/components/ui/toast'
 import { useLogout } from '@/features/auth/api'
@@ -20,6 +20,7 @@ import { useSaveSection } from '@/features/settings/api'
 import { movePage, PAGE_INFO, type PageId, useNavigation } from '@/features/settings/navigation'
 import { shortcutText } from '@/features/shortcuts/registry'
 import { useDeviceClass } from '@/hooks/useDeviceClass'
+import { openCapture } from '@/features/capture/captureStore'
 import { cn } from '@/lib/cn'
 import { warmPage } from './warmPages'
 import { placeTarget, useLastPlaces } from './lastPlaces'
@@ -177,6 +178,12 @@ export function Rail({ className }: { className?: string }) {
         <AllButton />
       </div>
       <div className="flex shrink-0 flex-col items-center gap-2 pt-2">
+        {/* Capture (spec 34): for tablets, which have no N key and no ＋ tab. */}
+        <button type="button" aria-label={t('Capture')} title={t('Capture ({keys})', { keys: shortcutText('app.capture') })} onClick={() => openCapture()}
+          className={cn(ITEM, 'text-muted hover:text-text')}>
+          <span className={iconClass(false)}><ListPlus /></span>
+          <span className="w-full truncate text-center">{t('Capture')}</span>
+        </button>
         <button type="button" aria-label={t('Search')} title={t('Search ({keys})', { keys: shortcutText('app.search') })} onClick={() => openSearch(true)}
           className={cn(ITEM, 'text-muted hover:text-text')}>
           <span className={iconClass(false)}><Search /></span>

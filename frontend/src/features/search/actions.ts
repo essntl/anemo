@@ -3,10 +3,11 @@
  * the music player, a new document or sketch. Offered once something matching is typed ("focus", "pause",
  * "next", "music"…).
  */
-import { CirclePlay, Eye, EyeOff, FilePlus, Keyboard, LayoutGrid, Link2, type LucideIcon, Pause, PenLine, SkipForward, Timer } from 'lucide-react'
+import { CalendarPlus, CirclePlay, Eye, EyeOff, FilePlus, Keyboard, LayoutGrid, Link2, ListPlus, type LucideIcon, Pause, PenLine, SkipForward, Timer } from 'lucide-react'
 import { promptDialog } from '@/components/ui/dialogs'
 import { toast } from '@/components/ui/toast'
 import { msg, t } from '@/lib/i18n'
+import { openCapture } from '@/features/capture/captureStore'
 import { timerActions, useTimerStore } from '@/features/focus/timerStore'
 import { player } from '@/features/music/player/controller'
 import { usePluginOverlays } from '@/features/plugins/overlayStore'
@@ -35,7 +36,13 @@ function afterPaletteCloses(fn: () => void, deadline = performance.now() + 1000)
   else requestAnimationFrame(() => afterPaletteCloses(fn, deadline))
 }
 
+/** Open the capture sheet with `text` once the search box has closed (spec 34). */
+export const openCaptureAfterClose = (text: string) => afterPaletteCloses(() => openCapture(text))
+
 export const ACTIONS: PaletteAction[] = [
+  // The capture sheet (spec 34): a task, an event or a line on today's note, read as typed.
+  { label: msg('New task…'), icon: ListPlus, keywords: msg('new add todo capture remember'), of: 'tasks', run: () => afterPaletteCloses(() => openCapture('', 'task')) },
+  { label: msg('New event…'), icon: CalendarPlus, keywords: msg('new add event meeting appointment capture'), of: 'calendar', run: () => afterPaletteCloses(() => openCapture('', 'event')) },
   { label: msg('Start focus'), icon: Timer, keywords: msg('focus timer pomodoro start session'), of: 'focus', run: () => timerActions.focusOn(useTimerStore.getState().timer.taskId) },
   { label: msg('Pause or resume the timer'), icon: Pause, keywords: msg('focus timer pause resume stop'), of: 'focus', run: () => timerActions.toggle() },
   { label: msg('Play or pause music'), icon: CirclePlay, keywords: msg('music play pause song track'), of: 'music', run: () => player.toggle() },
