@@ -144,7 +144,8 @@ async def month(db: AsyncSession, value: str) -> HistoryOut:
     )
     weeks = []
     start = monday
-    while start <= sunday:
+    # Only weeks that have begun: a future week would only show zeros (none for a later month).
+    while start <= sunday and start <= today:
         week_days = [start + timedelta(days=i) for i in range(7)]
         planned = [d for d in week_days if d in plans]
         weeks.append(

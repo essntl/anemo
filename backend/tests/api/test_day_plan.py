@@ -531,6 +531,21 @@ async def test_history_counts_from_the_database(authed):
     assert bad.status_code in (400, 422)
 
 
+async def test_history_lists_no_future_weeks(authed):
+    await setup(authed)
+    day = await today()
+    monday = day - timedelta(days=day.weekday())
+    out = (await authed.get("/api/day-plan/history", params={"month": f"{day:%Y-%m}"})).json()
+    starts = [w["start"] for w in out["weeks"]]
+    # Up to and including the current week, nothing after it.
+    assert starts and starts[-1] == monday.isoformat()
+    assert all(s <= monday.isoformat() for s in starts)
+    later = day.replace(day=1) + timedelta(days=70)  # two months on: its weeks are all ahead
+    ahead = (await authed.get("/api/day-plan/history", params={"month": f"{later:%Y-%m}"})).json()
+    assert ahead["weeks"] == []
+    assert len(ahead["days"]) >= 28
+
+
 async def test_the_weekly_summary_on_sunday(authed):
     await setup(authed)
     sunday = await today() - timedelta(days=(await today()).weekday() + 1)  # last Sunday
