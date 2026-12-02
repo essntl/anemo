@@ -35,6 +35,13 @@ export function useAppEvents() {
   const navigate = useNavigate()
   useEffect(() => {
     const source = new EventSource(`/api/events?tab=${tabId()}`)
+    // The stream dropped and came back (a server restart, the laptop waking): what changed
+    // meanwhile was never heard, so refetch what is on screen (audit B3).
+    let opened = false
+    source.addEventListener('open', () => {
+      if (opened) void qc.invalidateQueries({ refetchType: 'active' })
+      opened = true
+    })
     const stopWatching = watchUse()
     // An agent asked this tab to start the timer or queue music.
     source.addEventListener('focus.control', ((e: MessageEvent<string>) => void onFocusControl(JSON.parse(e.data) as FocusControl)) as EventListener)

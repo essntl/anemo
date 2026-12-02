@@ -140,7 +140,8 @@ export function TasksPage() {
 
   const understood = parseQuickAdd(quick)
   const quickAdd = () => {
-    if (!quick.trim()) return
+    // Once: a quick second Enter while the first is saving made a second task (audit B5).
+    if (!quick.trim() || create.isPending) return
     // A day, a priority and tags typed at the end are taken off the title (quickAdd.ts).
     const { title, due_date, priority, tags } = parseQuickAdd(quick)
     create.mutate({ title, due_date, priority, tags, project_id: projectFilter || null }, { onSuccess: () => setQuick('') })
@@ -204,7 +205,7 @@ export function TasksPage() {
         <div key="list" className="swap-in">
           <div className="mb-4 flex items-center gap-2 rounded-card border border-border bg-card px-3 py-1.5 shadow-soft">
             <Plus className="h-4 w-4 shrink-0 text-muted" />
-            <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && quickAdd()}
+            <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && quickAdd()}
               // A phone's field is too narrow for the example (it was cut off).
               placeholder={phone ? t('Add a task…') : t('Add a task: “Call the bank fri !high #errands”')} aria-label={t('Add a task')}
               className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />

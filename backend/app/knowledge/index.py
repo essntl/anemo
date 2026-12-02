@@ -190,7 +190,10 @@ async def search(
             (KnowledgeChunk.model_key == key, KnowledgeChunk.embedding.cosine_distance(vector)),
             else_=None,
         )
-        rows = await db.execute(
+        # Each source's closest chunk (DISTINCT ON), then the best sources: taking the top
+        # chunks first and deduplicating after could return fewer sources than asked
+        # when one source had several close chunks (audit B13).
+        best = (
             select(
                 KnowledgeChunk.source_id,
                 KnowledgeChunk.content,
@@ -202,12 +205,12 @@ async def search(
                 KnowledgeChunk.model_key == key,
                 distance <= 1 - min_similarity,
             )
-            .order_by("d")
-            .limit(limit * 2)
+            .distinct(KnowledgeChunk.source_id)
+            .order_by(KnowledgeChunk.source_id, distance)
+            .subquery()
         )
+        rows = await db.execute(select(best).order_by(best.c.d).limit(limit * 2))
         for rank, (source_id, content, chunk_index, d) in enumerate(rows.all()):
-            if source_id in info:
-                continue
             ranks[source_id] = 1 / (RRF_K + rank)
             info[source_id] = Hit(source_id, content, 0.0, 1 - float(d), chunk_index)
 
@@ -215,17 +218,24 @@ async def search(
     if tsq_text:
         tsq = func.to_tsquery("english", tsq_text)
         rank_expr = func.ts_rank_cd(KnowledgeChunk.tsv, tsq)
-        rows = await db.execute(
-            select(KnowledgeChunk.source_id, KnowledgeChunk.content, KnowledgeChunk.chunk_index)
+        ranked = (
+            select(
+                KnowledgeChunk.source_id,
+                KnowledgeChunk.content,
+                KnowledgeChunk.chunk_index,
+                rank_expr.label("r"),
+            )
             .where(KnowledgeChunk.source_type == source_type, KnowledgeChunk.tsv.op("@@")(tsq))
-            .order_by(rank_expr.desc())
+            .distinct(KnowledgeChunk.source_id)
+            .order_by(KnowledgeChunk.source_id, rank_expr.desc())
+            .subquery()
+        )
+        rows = await db.execute(
+            select(ranked.c.source_id, ranked.c.content, ranked.c.chunk_index)
+            .order_by(ranked.c.r.desc())
             .limit(limit * 2)
         )
-        seen: set[uuid.UUID] = set()
         for rank, (source_id, content, chunk_index) in enumerate(rows.all()):
-            if source_id in seen:
-                continue
-            seen.add(source_id)
             ranks[source_id] = ranks.get(source_id, 0.0) + 1 / (RRF_K + rank)
             info.setdefault(source_id, Hit(source_id, content, 0.0, None, chunk_index))
 

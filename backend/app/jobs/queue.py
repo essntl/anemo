@@ -13,7 +13,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.jobs.models import Job
@@ -175,3 +175,31 @@ async def other_worker_has_run(db: AsyncSession, run_id: uuid.UUID) -> bool:
         )
     )
     return (count or 0) > 1
+
+
+# Finished jobs kept this long (for the log of what ran), then deleted (audit B8: the table
+# only grew). Jobs with a dedupe key stay: the key must keep meaning "this was done".
+KEEP_FINISHED = timedelta(days=14)
+PRUNE_EVERY = timedelta(hours=1)
+_last_prune: datetime | None = None
+
+
+async def prune_if_due(now: datetime | None = None) -> int:
+    """Deletes finished jobs past KEEP_FINISHED, at most once an hour. Commits."""
+    from app.core.db import get_sessionmaker
+
+    global _last_prune
+    now = now or _now()
+    if _last_prune is not None and now - _last_prune < PRUNE_EVERY:
+        return 0
+    _last_prune = now
+    async with get_sessionmaker()() as db:
+        result = await db.execute(
+            delete(Job).where(
+                Job.status.in_(("done", "failed")),
+                Job.dedupe_key.is_(None),
+                Job.updated_at < now - KEEP_FINISHED,
+            )
+        )
+        await db.commit()
+    return result.rowcount or 0  # type: ignore[attr-defined]

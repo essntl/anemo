@@ -287,7 +287,7 @@ class BundledInstallIn(BaseModel):
 class PluginCallIn(BaseModel):
     ui: str | None = Field(None, max_length=40)  # the UI contribution that calls
     method: str = Field(min_length=1, max_length=60)
-    params: dict[str, Any] = Field(default_factory=dict)
+    params: dict[str, Any] = Field(default_factory=dict, max_length=50)
     confirm_token: str | None = Field(None, max_length=100)
     preview_version: str | None = Field(None, max_length=40)
 

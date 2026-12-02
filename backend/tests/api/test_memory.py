@@ -435,3 +435,11 @@ def test_what_may_hold_a_memory():
         "Сделай таблицу",
     ):
         assert not extraction.may_hold_a_memory(text), text
+
+
+async def test_request_bodies_that_were_unbounded_now_have_limits(authed):
+    """Audit: the approve text had no limit (now the same as a memory written by hand)."""
+    import uuid
+
+    r = await authed.post(f"/api/memories/{uuid.uuid4()}/approve", json={"content": "x" * 2001})
+    assert r.status_code == 422

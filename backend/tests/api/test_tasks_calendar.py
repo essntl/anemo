@@ -484,3 +484,26 @@ async def test_waiting_is_an_open_status(authed):
     r = await authed.patch(f"/api/tasks/{task['id']}", json={"status": "waiting"})
     assert r.status_code == 200 and r.json()["status"] == "waiting"
     assert [t["title"] for t in (await authed.get("/api/tasks")).json()] == ["Hear back from Sam"]
+
+
+async def test_a_reminder_that_failed_to_send_goes_again(authed, monkeypatch):
+    """Audit B2: the claim used to be committed before the notification was made, so a
+    failure there marked the reminder sent for good."""
+    now = datetime(2026, 10, 12, 8, 50, tzinfo=UTC)
+    await authed.put("/api/settings/general", json={"timezone": "UTC"})
+    await authed.post(
+        "/api/calendar/events",
+        json={"title": "Standup", "start_at": "2026-10-12T09:00:00+00:00", "remind_minutes": 10},
+    )
+    real = reminders.notifications.create
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("the notification table is having a bad day")
+
+    monkeypatch.setattr(reminders.notifications, "create", broken)
+    assert await reminders.fire_due(now) == 0
+    monkeypatch.setattr(reminders.notifications, "create", real)
+    assert await reminders.fire_due(now + timedelta(seconds=30)) == 1
+    assert await reminders.fire_due(now + timedelta(minutes=1)) == 0  # and only once
+    titles = [n["title"] for n in (await authed.get("/api/notifications")).json()]
+    assert titles == ["Reminder: Standup"]

@@ -6,14 +6,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import Db
 from app.core.errors import Conflict
 from app.features.memory import service
 from app.features.memory.models import Memory
-from app.features.memory.schemas import Kind, MemoryIn, MemoryOut, MemoryPatch, Status
+from app.features.memory.schemas import MAX_CONTENT, Kind, MemoryIn, MemoryOut, MemoryPatch, Status
 from app.jobs import queue
 from app.knowledge import index
 
@@ -128,7 +128,8 @@ async def update_memory(memory_id: uuid.UUID, body: MemoryPatch, db: Db) -> Memo
 
 
 class ApproveIn(BaseModel):
-    content: str | None = None  # approve with an edited text
+    # Approve with an edited text (the same limit as a memory written by hand).
+    content: str | None = Field(None, min_length=1, max_length=MAX_CONTENT)
 
 
 @router.post("/{memory_id}/approve", response_model=MemoryOut)
