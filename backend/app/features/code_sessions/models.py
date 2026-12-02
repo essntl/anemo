@@ -75,6 +75,11 @@ class CodeJob(Base, IdMixin, TimestampMixin):
     # The id of the first job of its thread (its own id when it starts one; D8).
     thread_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     model: Mapped[str | None] = mapped_column(String(100))
+    # What Anemo started it with (spec 45 §3): --effort, and the sub-agent model
+    # (CLAUDE_CODE_SUBAGENT_MODEL); None: the computer's own settings. Set only when Anemo
+    # starts it, never by what the computer reports.
+    effort: Mapped[str | None] = mapped_column(String(10))
+    subagent_model: Mapped[str | None] = mapped_column(String(10))
     pid: Mapped[int | None] = mapped_column(Integer)
     branch: Mapped[str | None] = mapped_column(String(255))
     branch_from_events: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -117,7 +122,8 @@ class CodeJob(Base, IdMixin, TimestampMixin):
     images: Mapped[list[dict[str, str]]] = mapped_column(
         JSONB, default=list, server_default=text("'[]'::jsonb")
     )
-    # The last result's token counts ({input, output, cache_read, cache_creation}).
+    # The last result's token counts ({input, output, cache_read, cache_creation,
+    # requests}: requests, the API calls it took, since spec 45).
     tokens: Mapped[dict[str, int] | None] = mapped_column(JSONB)
     # It takes messages while it runs (§15): started by Anemo with `input`, Claude Code
     # reading stream-json from a feeder. A result then doesn't end it; its client's end does.
@@ -211,6 +217,9 @@ class CodeMessage(Base, IdMixin, TimestampMixin):
     )
     # queue: at the job's next step; now: interrupt the current one first.
     mode: Mapped[str] = mapped_column(String(10), default="queue", server_default="queue")
+    # Other options for the thread from here on ({model?, effort?, subagent_model?}; spec
+    # 45 §3): a running job is stopped and its session resumed with them.
+    options: Mapped[dict[str, str] | None] = mapped_column(JSONB)
     state: Mapped[MessageState] = mapped_column(String(20), default="queued")
     note: Mapped[str | None] = mapped_column(String(500))  # why it is held or waits
     # The uuid Claude Code knows it by (a new one after a withdrawal and an edit).

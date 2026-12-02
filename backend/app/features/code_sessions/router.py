@@ -30,10 +30,22 @@ from app.api.deps import Db
 from app.api.sse import comment, frame, sse_response
 from app.core.db import get_sessionmaker
 from app.events import bus
-from app.features.code_sessions import autocontinue, control, git, messages, service, usage
+from app.features.code_sessions import (
+    autocontinue,
+    cache,
+    commands,
+    control,
+    git,
+    messages,
+    service,
+    usage,
+)
 from app.features.code_sessions.models import State
 from app.features.code_sessions.schemas import (
     CodeAutoContinueIn,
+    CodeCacheOut,
+    CodeCommandIn,
+    CodeCommandOut,
     CodeDeviceOut,
     CodeEventsOut,
     CodeFollowUpIn,
@@ -82,6 +94,21 @@ async def code_usage(db: Db) -> CodeUsageListOut:
     """The latest known usage of the Claude subscription of each computer (from its jobs'
     `rate_limit_event`s), with when it was seen; kept while no job runs."""
     return await usage.list_usage(db)
+
+
+@router.get("/cache", response_model=CodeCacheOut)
+async def code_cache(db: Db) -> CodeCacheOut:
+    """Prompt-cache hit rates of the jobs of the last 24 hours and 7 days, with the input,
+    cached and written tokens and the average context per request (spec 45 §2)."""
+    return await cache.stats(db)
+
+
+@router.post("/commands", response_model=CodeCommandOut)
+async def run_command(body: CodeCommandIn, db: Db) -> CodeCommandOut:
+    """Run an allowlisted Claude Code command (/usage, /context, /mcp: no model call, no
+    change) on a computer and answer its text; no job starts. `job_id`: /context of that
+    job's session. /usage also updates the computer's usage (`code.usage`)."""
+    return await commands.run(db, body.command, device_id=body.device_id, job_id=body.job_id)
 
 
 @router.get("/jobs/{job_id}", response_model=CodeJobDetailOut)
@@ -189,6 +216,8 @@ async def start_job(body: CodeJobIn, db: Db) -> CodeJobOut:
         model=body.model,
         max_turns=body.max_turns,
         image_ids=body.image_ids,
+        effort=body.effort,
+        subagent_model=body.subagent_model,
     )
 
 
@@ -202,6 +231,8 @@ async def follow_up(job_id: uuid.UUID, body: CodeFollowUpIn, db: Db) -> CodeJobO
         model=body.model,
         max_turns=body.max_turns,
         image_ids=body.image_ids,
+        effort=body.effort,
+        subagent_model=body.subagent_model,
     )
 
 
@@ -209,9 +240,17 @@ async def follow_up(job_id: uuid.UUID, body: CodeFollowUpIn, db: Db) -> CodeJobO
 async def send_message(job_id: uuid.UUID, body: CodeMessageIn, db: Db) -> CodeMessageOut:
     """A message for the thread: handed to its running job, which takes it in at its next
     step (`now`: after interrupting the current one), or sent as the next follow-up when
-    the job can't take it or has ended."""
+    the job can't take it or has ended. With other `model`, `effort` or
+    `subagent_model`, a running job is stopped and its session resumed with them."""
     return await messages.create(
-        db, job_id, prompt=body.prompt, image_ids=body.image_ids, now=bool(body.now)
+        db,
+        job_id,
+        prompt=body.prompt,
+        image_ids=body.image_ids,
+        now=bool(body.now),
+        options=control.Options(
+            model=body.model, effort=body.effort, subagent_model=body.subagent_model
+        ),
     )
 
 

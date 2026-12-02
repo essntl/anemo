@@ -33,7 +33,14 @@ from app.core.db import get_sessionmaker
 from app.core.errors import AppError
 from app.features.code_sessions import control, git, ingest, service, titles, wait
 from app.features.code_sessions.models import TERMINAL, CodeJob, CodeJobEvent
-from app.features.code_sessions.schemas import MODEL, CodeJobOut, ProjectName, RepoName
+from app.features.code_sessions.schemas import (
+    MODEL,
+    CodeJobOut,
+    Effort,
+    ProjectName,
+    RepoName,
+    SubagentModel,
+)
 from app.features.conversations import compaction as chat_compaction
 from app.features.conversations.models import ChatMessage
 from app.features.devices import activity_log as device_log
@@ -209,6 +216,8 @@ class StartInput(BaseModel):
     )
     model: str | None = Field(None, pattern=MODEL, description="e.g. opus, sonnet, haiku")
     max_turns: int | None = Field(None, ge=1, le=500)
+    effort: Effort | None = Field(None, description="low: quick edits; xhigh: hard bugs")
+    subagent_model: SubagentModel | None = None
 
 
 class CodeStart(Tool):
@@ -255,6 +264,8 @@ class CodeStart(Tool):
                     resume_session=args.resume_session,
                     model=args.model,
                     max_turns=args.max_turns,
+                    effort=args.effort,
+                    subagent_model=args.subagent_model,
                     conversation_id=ctx.conversation_id,
                     run_id=ctx.run_id,
                 )

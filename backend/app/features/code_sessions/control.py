@@ -12,6 +12,7 @@ starting and cancelling.
 import logging
 import re
 import uuid
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from sqlalchemy import select
@@ -30,6 +31,8 @@ from app.features.code_sessions.schemas import (
 )
 from app.features.devices import relay
 from app.features.devices.models import Device
+from app.features.settings import service as settings_service
+from app.features.settings.sections import CodeSettings
 
 log = logging.getLogger(__name__)
 
@@ -79,6 +82,10 @@ class DeviceBusy(Conflict):
 
 class ImagesUnsupported(Conflict):
     code = "images_unsupported"
+
+
+class OptionsUnsupported(Conflict):
+    code = "options_unsupported"
 
 
 class DeviceUnauthenticated(Conflict):
@@ -195,6 +202,68 @@ async def projects(
 
 # -- starting --------------------------------------------------------------------------------
 
+OPTION_KEYS = ("model", "effort", "subagent_model")
+
+
+@dataclass(frozen=True)
+class Options:
+    """What a job runs with (docs/specs/45-code-commands.md §3). None: not given (the
+    thread's last job's, for a follow-up, else the computer's default from Settings →
+    Code); "": Claude Code's own default."""
+
+    model: str | None = None
+    effort: str | None = None
+    subagent_model: str | None = None
+
+    def given(self) -> bool:
+        return any(v is not None for v in (self.model, self.effort, self.subagent_model))
+
+    def over(self, base: "Options") -> "Options":
+        """These, with what isn't given taken from `base`."""
+        return Options(
+            model=self.model if self.model is not None else base.model,
+            effort=self.effort if self.effort is not None else base.effort,
+            subagent_model=(
+                self.subagent_model if self.subagent_model is not None else base.subagent_model
+            ),
+        )
+
+    def as_json(self) -> dict[str, str]:
+        return {k: v for k, v in asdict(self).items() if v is not None}
+
+    @classmethod
+    def of(cls, raw: object) -> "Options":
+        """Options kept as JSON (as_json); anything else is left out."""
+        if not isinstance(raw, dict):
+            return cls()
+        return cls(**{k: v for k, v in raw.items() if k in OPTION_KEYS and isinstance(v, str)})
+
+
+async def computer_defaults(db: AsyncSession, device_id: uuid.UUID) -> Options:
+    """The computer's defaults for jobs (Settings → Code); one not set is "" (Claude
+    Code's own)."""
+    code = await settings_service.get_section(db, CodeSettings, "code")
+    found = code.defaults.get(str(device_id))
+    if found is None:
+        return Options(model="", effort="", subagent_model="")
+    return Options(model=found.model, effort=found.effort, subagent_model=found.subagent_model)
+
+
+def _checked_options(
+    device: Device, offer: relay.Offer, wanted: Options, asked: Options
+) -> Options:
+    """`wanted` as the computer can take it: effort and the sub-agent model need Anemo
+    Desktop 1.11.0 (`code.options`). Asked for on an older one: an error; from the
+    computer's defaults or the thread: left out (the job runs with its own settings)."""
+    if "code.options" in offer.capabilities:
+        return wanted
+    if asked.effort or asked.subagent_model:
+        raise OptionsUnsupported(
+            f"Anemo Desktop on “{device.name}” can't set effort or the sub-agent model yet: "
+            "update it to 1.11.0 or later, or start the job without them."
+        )
+    return Options(model=wanted.model)
+
 
 async def start_job(
     db: AsyncSession,
@@ -210,12 +279,17 @@ async def start_job(
     run_id: uuid.UUID | None = None,
     follow_job_id: str | None = None,
     image_ids: list[uuid.UUID] | None = None,
+    effort: str | None = None,
+    subagent_model: str | None = None,
+    inherited: Options | None = None,
 ) -> CodeJobOut:
     """Start a job on the computer and make its row at once (running, with the chat and
     run that started it). `follow_job_id`: the job (its key) whose folder the new one
     runs in, the project then being ignored by the computer; when not given and
     `resume_session` is, the computer's job that had that session. `image_ids`: uploaded
-    images to send with the prompt (images.py)."""
+    images to send with the prompt (images.py). `model`, `effort`, `subagent_model`: see
+    Options; what isn't given comes from `inherited` (a follow-up's thread), then the
+    computer's defaults."""
     device, offer = await checked_computer(db, device_id, need="start")
     ready = await images.ready(db, image_ids or [])
     if ready and not offer.code_images:
@@ -224,20 +298,33 @@ async def start_job(
             "or later, or send the message without them."
         )
     if follow_job_id is None and resume_session:
-        follow_job_id = await db.scalar(
-            select(CodeJob.job_key)
-            .where(CodeJob.device_id == device.id, CodeJob.session_id == resume_session)
-            .order_by(CodeJob.started_at.desc(), CodeJob.id.desc())
-            .limit(1)
-        )
+        resumed = (
+            await db.execute(
+                select(CodeJob.job_key, CodeJob.effort, CodeJob.subagent_model)
+                .where(CodeJob.device_id == device.id, CodeJob.session_id == resume_session)
+                .order_by(CodeJob.started_at.desc(), CodeJob.id.desc())
+                .limit(1)
+            )
+        ).first()
+        if resumed is not None:
+            follow_job_id = resumed.job_key
+            if inherited is None:  # code_start with a session: the session's job's options
+                inherited = Options(effort=resumed.effort, subagent_model=resumed.subagent_model)
+    asked = Options(model=model, effort=effort, subagent_model=subagent_model)
+    base = (inherited or Options()).over(await computer_defaults(db, device.id))
+    options = _checked_options(device, offer, asked.over(base), asked)
     fields: dict[str, Any] = {
         "project": project,
         "prompt": prompt,
         "new": new,
         "resume_session": resume_session,
-        "model": model,
+        "model": options.model or None,
         "max_turns": max_turns,
     }
+    if options.effort:
+        fields["effort"] = options.effort
+    if options.subagent_model:
+        fields["subagent_model"] = options.subagent_model
     if follow_job_id is not None:
         fields["follow_job_id"] = follow_job_id
     if ready:
@@ -258,7 +345,9 @@ async def start_job(
             project=_text(state.get("project"), 200) or project,
             prompt=prompt,
             resume_session=resume_session,
-            model=model,
+            model=options.model or None,
+            effort=options.effort or None,
+            subagent_model=options.subagent_model or None,
             conversation_id=conversation_id,
             run_id=run_id,
             images=[image.ref() for image in ready],
@@ -289,9 +378,13 @@ async def follow_up(
     conversation_id: uuid.UUID | None = None,
     run_id: uuid.UUID | None = None,
     image_ids: list[uuid.UUID] | None = None,
+    effort: str | None = None,
+    subagent_model: str | None = None,
 ) -> CodeJobOut:
     """Resume the session of the thread's last job, in its project on its computer: the
-    new job joins the thread."""
+    new job joins the thread. Effort and the sub-agent model not given stay the last
+    job's (when Anemo started it with them); a model not given is the computer's
+    default, as for a new job."""
     last = await last_of_thread(db, await service.get(db, job_id))
     if last.state not in TERMINAL:
         raise JobRunning("The thread's last job is still running.")
@@ -311,6 +404,9 @@ async def follow_up(
         run_id=run_id,
         follow_job_id=last.job_key,
         image_ids=image_ids,
+        effort=effort,
+        subagent_model=subagent_model,
+        inherited=Options(effort=last.effort, subagent_model=last.subagent_model),
     )
 
 

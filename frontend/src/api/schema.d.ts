@@ -4516,6 +4516,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/code/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Code Cache
+         * @description Prompt-cache hit rates of the jobs of the last 24 hours and 7 days, with the input,
+         *     cached and written tokens and the average context per request (spec 45 §2).
+         */
+        get: operations["code_cache_api_code_cache_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/code/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Command
+         * @description Run an allowlisted Claude Code command (/usage, /context, /mcp: no model call, no
+         *     change) on a computer and answer its text; no job starts. `job_id`: /context of that
+         *     job's session. /usage also updates the computer's usage (`code.usage`).
+         */
+        post: operations["run_command_api_code_commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/code/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -4651,7 +4694,8 @@ export interface paths {
          * Send Message
          * @description A message for the thread: handed to its running job, which takes it in at its next
          *     step (`now`: after interrupting the current one), or sent as the next follow-up when
-         *     the job can't take it or has ended.
+         *     the job can't take it or has ended. With other `model`, `effort` or
+         *     `subagent_model`, a running job is stopped and its session resumed with them.
          */
         post: operations["send_message_api_code_jobs__job_id__messages_post"];
         delete?: never;
@@ -7698,6 +7742,111 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** CodeCacheOut */
+        CodeCacheOut: {
+            /** Windows */
+            windows: components["schemas"]["CodeCacheWindowOut"][];
+        };
+        /**
+         * CodeCacheWindowOut
+         * @description Prompt-cache use of the jobs that ended (or last wrote) in a window.
+         */
+        CodeCacheWindowOut: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "24h" | "7d";
+            /** Jobs */
+            jobs: number;
+            /** Input */
+            input: number;
+            /** Cache Read */
+            cache_read: number;
+            /** Cache Creation */
+            cache_creation: number;
+            /** Requests */
+            requests: number;
+            /** Hit Rate */
+            hit_rate: number | null;
+            /** Avg Context */
+            avg_context: number | null;
+        };
+        /** CodeCommandIn */
+        CodeCommandIn: {
+            /**
+             * Command
+             * @enum {string}
+             */
+            command: "usage" | "context" | "mcp";
+            /**
+             * Device Id
+             * @description The computer (default: the job's, else the first that can)
+             */
+            device_id?: string | null;
+            /**
+             * Job Id
+             * @description /context of this job's session
+             */
+            job_id?: string | null;
+        };
+        /** CodeCommandOut */
+        CodeCommandOut: {
+            /**
+             * Command
+             * @enum {string}
+             */
+            command: "usage" | "context" | "mcp";
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            device_id: string;
+            /** Device Name */
+            device_name: string;
+            /** Text */
+            text: string;
+            usage?: components["schemas"]["CodeUsageOut"] | null;
+            /**
+             * Contributing
+             * @default []
+             */
+            contributing: components["schemas"]["CodeContributingOut"][];
+        };
+        /**
+         * CodeContributingOut
+         * @description A block of /usage's "What's contributing" (e.g. "Last 24h · 798 requests").
+         */
+        CodeContributingOut: {
+            /** Title */
+            title: string;
+            /** Lines */
+            lines: string[];
+        };
+        /**
+         * CodeDeviceDefaults
+         * @description A computer's defaults for Code jobs (docs/specs/45-code-commands.md §3).
+         */
+        CodeDeviceDefaults: {
+            /**
+             * Model
+             * @default
+             * @enum {string}
+             */
+            model: "" | "opus" | "sonnet" | "haiku";
+            /**
+             * Effort
+             * @default
+             * @enum {string}
+             */
+            effort: "" | "low" | "medium" | "high" | "xhigh" | "max";
+            /**
+             * Subagent Model
+             * @default
+             * @enum {string}
+             */
+            subagent_model: "" | "haiku" | "sonnet" | "opus";
+        };
         /** CodeDeviceOut */
         CodeDeviceOut: {
             /**
@@ -7726,6 +7875,16 @@ export interface components {
              * @default false
              */
             cancel: boolean;
+            /**
+             * Commands
+             * @default false
+             */
+            commands: boolean;
+            /**
+             * Options
+             * @default false
+             */
+            options: boolean;
         };
         /** CodeEventOut */
         CodeEventOut: {
@@ -7767,6 +7926,16 @@ export interface components {
             model?: string | null;
             /** Max Turns */
             max_turns?: number | null;
+            /**
+             * Effort
+             * @description Claude Code's --effort; empty: its default; omitted: the computer's
+             */
+            effort?: ("" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+            /**
+             * Subagent Model
+             * @description The sub-agents' model; empty: the computer's own settings
+             */
+            subagent_model?: ("" | "haiku" | "sonnet" | "opus") | null;
             /**
              * Image Ids
              * @description Uploaded images (POST /api/attachments) to send with the prompt
@@ -7864,6 +8033,16 @@ export interface components {
             /** Max Turns */
             max_turns?: number | null;
             /**
+             * Effort
+             * @description Claude Code's --effort; empty: its default; omitted: the computer's
+             */
+            effort?: ("" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+            /**
+             * Subagent Model
+             * @description The sub-agents' model; empty: the computer's own settings
+             */
+            subagent_model?: ("" | "haiku" | "sonnet" | "opus") | null;
+            /**
              * Image Ids
              * @description Uploaded images (POST /api/attachments) to send with the prompt
              */
@@ -7925,6 +8104,10 @@ export interface components {
             thread_id: string;
             /** Model */
             model: string | null;
+            /** Effort */
+            effort?: string | null;
+            /** Subagent Model */
+            subagent_model?: string | null;
             /** Branch */
             branch: string | null;
             /** Pr Url */
@@ -8005,6 +8188,18 @@ export interface components {
              * @description Interrupt the job's current step and send it at once (default: queue)
              */
             now?: boolean | null;
+            /** Model */
+            model?: string | null;
+            /**
+             * Effort
+             * @description Claude Code's --effort; empty: its default; omitted: the computer's
+             */
+            effort?: ("" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+            /**
+             * Subagent Model
+             * @description The sub-agents' model; empty: the computer's own settings
+             */
+            subagent_model?: ("" | "haiku" | "sonnet" | "opus") | null;
         };
         /**
          * CodeMessageOut
@@ -8103,6 +8298,10 @@ export interface components {
              * @default false
              */
             auto_continue: boolean;
+            /** Defaults */
+            defaults?: {
+                [key: string]: components["schemas"]["CodeDeviceDefaults"];
+            };
         };
         /** CodeTodoOut */
         CodeTodoOut: {
@@ -8135,6 +8334,11 @@ export interface components {
              * @default 0
              */
             cache_creation: number;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
         };
         /** CodeUsageListOut */
         CodeUsageListOut: {
@@ -15615,6 +15819,21 @@ export interface components {
              * @default 0
              */
             unknown_cost_requests: number;
+            /**
+             * Cached Tokens
+             * @default 0
+             */
+            cached_tokens: number;
+            /**
+             * Cache Creation Tokens
+             * @default 0
+             */
+            cache_creation_tokens: number;
+            /**
+             * Cache Input Tokens
+             * @default 0
+             */
+            cache_input_tokens: number;
             /** Key */
             key: string;
             /** Label */
@@ -15688,6 +15907,21 @@ export interface components {
              * @default 0
              */
             unknown_cost_requests: number;
+            /**
+             * Cached Tokens
+             * @default 0
+             */
+            cached_tokens: number;
+            /**
+             * Cache Creation Tokens
+             * @default 0
+             */
+            cache_creation_tokens: number;
+            /**
+             * Cache Input Tokens
+             * @default 0
+             */
+            cache_input_tokens: number;
         };
         /** ValidateIn */
         ValidateIn: {
@@ -26185,6 +26419,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CodeUsageListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    code_cache_api_code_cache_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeCacheOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_command_api_code_commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeCommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeCommandOut"];
                 };
             };
             /** @description Validation Error */

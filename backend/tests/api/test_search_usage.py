@@ -207,6 +207,25 @@ async def add_usage(**fields) -> None:
         await db.commit()
 
 
+async def test_usage_summary_counts_the_prompt_cache(authed):
+    # Spec 45 §2: cached and written are part of input; a call whose provider doesn't say
+    # what it read is left out of the hit rate's input.
+    ts = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
+    await add_usage(ts=ts, model_key="claude", input_tokens=10_000, cached_tokens=8_000,
+                    cache_creation_tokens=1_500)  # fmt: skip
+    await add_usage(ts=ts, model_key="claude", input_tokens=1_000, cached_tokens=0)
+    await add_usage(ts=ts, model_key="local", input_tokens=5_000)
+    window = {"start": "2026-10-05T00:00:00Z", "end": "2026-10-06T00:00:00Z"}
+    totals = (await authed.get("/api/usage/summary", params=window)).json()["totals"]
+    assert (totals["cached_tokens"], totals["cache_creation_tokens"]) == (8_000, 1_500)
+    assert (totals["input_tokens"], totals["cache_input_tokens"]) == (16_000, 11_000)
+    by_model = (
+        await authed.get("/api/usage/summary", params={**window, "group_by": "model"})
+    ).json()["groups"]
+    cached = {g["label"]: (g["cached_tokens"], g["cache_input_tokens"]) for g in by_model}
+    assert cached == {"claude": (8_000, 11_000), "local": (0, 0)}
+
+
 async def test_usage_summary_by_day_model_and_kind(authed):
     day1 = datetime(2026, 10, 1, 22, 30, tzinfo=UTC)  # already 2 October in Amsterdam
     day2 = datetime(2026, 10, 2, 9, 0, tzinfo=UTC)
@@ -224,6 +243,9 @@ async def test_usage_summary_by_day_model_and_kind(authed):
         "output_tokens": 40,
         "cost_usd": 0.06,
         "unknown_cost_requests": 1,  # unknown is counted, not treated as free
+        "cached_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_input_tokens": 0,
     }
     assert [(g["key"], g["requests"]) for g in by_day["groups"]] == [
         ("2026-10-01", 1),

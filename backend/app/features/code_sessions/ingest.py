@@ -702,6 +702,8 @@ class Started:
     conversation_id: uuid.UUID | None
     run_id: uuid.UUID | None
     images: list[dict[str, str]] = field(default_factory=list)  # [{id, name}]
+    effort: str | None = None  # spec 45 §3
+    subagent_model: str | None = None
 
 
 async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
@@ -743,6 +745,8 @@ async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
         job.seen_running = True
         job.conversation_id = job.conversation_id or start.conversation_id
         job.run_id = job.run_id or start.run_id
+        job.effort = start.effort
+        job.subagent_model = start.subagent_model
         if start.images:
             # The computer's code.job may have come first, with its prompt.txt (which
             # lists the images' paths): the prompt as Anemo sent it wins.

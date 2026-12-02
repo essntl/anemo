@@ -23,6 +23,10 @@ class CodeDeviceOut(BaseModel):
     share: bool = False
     start: bool = False
     cancel: bool = False
+    # Anemo Desktop 1.11.0 (spec 45): it runs allowlisted Claude Code commands (/usage,
+    # /context, /mcp), and takes effort and the sub-agent model for a job.
+    commands: bool = False
+    options: bool = False
 
 
 class CodeTodoOut(BaseModel):
@@ -41,6 +45,7 @@ class CodeTokensOut(BaseModel):
     output: int = 0
     cache_read: int = 0
     cache_creation: int = 0
+    requests: int = 0  # the API calls it took; 0: not known (a job before spec 45)
 
 
 class CodeJobOut(BaseModel):
@@ -63,6 +68,10 @@ class CodeJobOut(BaseModel):
     resume_session: str | None
     thread_id: uuid.UUID
     model: str | None
+    # What Anemo started it with (spec 45 §3); None: the computer's own settings (and
+    # always for a job started on the computer).
+    effort: str | None = None
+    subagent_model: str | None = None
     branch: str | None
     pr_url: str | None
     todos: list[CodeTodoOut]
@@ -179,6 +188,16 @@ class CodeEventsOut(BaseModel):
 
 PROJECT = r"^[A-Za-z0-9._-]{1,100}$"  # a folder name, as Anemo Desktop takes it
 MODEL = r"^[A-Za-z0-9._\[\]-]{1,100}$"
+# Claude Code's --effort levels and the sub-agent models (spec 45 §3). On a request, None
+# takes the computer's default (Settings → Code) and "" Claude Code's own default.
+# A request's model: "" takes Claude Code's own default over the computer's.
+MODEL_IN = r"^([A-Za-z0-9._\[\]-]{1,100})?$"
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+SUBAGENT_MODELS = ("haiku", "sonnet", "opus")
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+SubagentModel = Literal["haiku", "sonnet", "opus"]
+EffortIn = Literal["", "low", "medium", "high", "xhigh", "max"]
+SubagentModelIn = Literal["", "haiku", "sonnet", "opus"]
 _WINDOWS_DEVICE = re.compile(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$", re.IGNORECASE)
 
 
@@ -249,8 +268,14 @@ class CodeJobIn(BaseModel):
     project: ProjectName = Field(description="A folder name in the projects folder")
     prompt: str = Field(min_length=1, max_length=100_000)
     new: bool = Field(False, description="Make an empty project when there is none")
-    model: str | None = Field(None, pattern=MODEL)
+    model: str | None = Field(None, pattern=MODEL_IN)
     max_turns: int | None = Field(None, ge=1, le=500)
+    effort: EffortIn | None = Field(
+        None, description="Claude Code's --effort; empty: its default; omitted: the computer's"
+    )
+    subagent_model: SubagentModelIn | None = Field(
+        None, description="The sub-agents' model; empty: the computer's own settings"
+    )
     image_ids: list[uuid.UUID] = Field(
         default_factory=list,
         max_length=MAX_IMAGES,
@@ -272,14 +297,80 @@ class CodeMessageIn(BaseModel):
     now: bool | None = Field(
         None, description="Interrupt the job's current step and send it at once (default: queue)"
     )
+    # Different options for the thread from here on (spec 45 §3): a running job is then
+    # stopped and its session resumed with them, the message as its prompt.
+    model: str | None = Field(None, pattern=MODEL_IN)
+    effort: EffortIn | None = Field(
+        None, description="Claude Code's --effort; empty: its default; omitted: the computer's"
+    )
+    subagent_model: SubagentModelIn | None = Field(
+        None, description="The sub-agents' model; empty: the computer's own settings"
+    )
 
 
 class CodeFollowUpIn(BaseModel):
     prompt: str = Field(min_length=1, max_length=100_000)
-    model: str | None = Field(None, pattern=MODEL)
+    model: str | None = Field(None, pattern=MODEL_IN)
     max_turns: int | None = Field(None, ge=1, le=500)
+    effort: EffortIn | None = Field(
+        None, description="Claude Code's --effort; empty: its default; omitted: the computer's"
+    )
+    subagent_model: SubagentModelIn | None = Field(
+        None, description="The sub-agents' model; empty: the computer's own settings"
+    )
     image_ids: list[uuid.UUID] = Field(
         default_factory=list,
         max_length=MAX_IMAGES,
         description="Uploaded images (POST /api/attachments) to send with the prompt",
     )
+
+
+# -- spec 45: Claude Code commands and cache hit rates ----------------------------------------
+
+# Commands that make no model call and change nothing (§1); the computer checks the same list.
+CodeCommand = Literal["usage", "context", "mcp"]
+COMMANDS: tuple[str, ...] = ("usage", "context", "mcp")
+
+
+class CodeCommandIn(BaseModel):
+    command: CodeCommand
+    device_id: uuid.UUID | None = Field(
+        None, description="The computer (default: the job's, else the first that can)"
+    )
+    job_id: uuid.UUID | None = Field(None, description="/context of this job's session")
+
+
+class CodeContributingOut(BaseModel):
+    """A block of /usage's "What's contributing" (e.g. "Last 24h · 798 requests")."""
+
+    title: str
+    lines: list[str]
+
+
+class CodeCommandOut(BaseModel):
+    command: CodeCommand
+    device_id: uuid.UUID
+    device_name: str
+    text: str  # what Claude Code printed (Markdown)
+    # /usage, read: the computer's usage as now (also kept for the usage meter)
+    usage: CodeUsageOut | None = None
+    contributing: list[CodeContributingOut] = []
+
+
+class CodeCacheWindowOut(BaseModel):
+    """Prompt-cache use of the jobs that ended (or last wrote) in a window."""
+
+    name: Literal["24h", "7d"]
+    jobs: int  # jobs with token counts
+    input: int  # uncached input tokens
+    cache_read: int
+    cache_creation: int
+    requests: int  # API calls, where known
+    # cache_read ÷ (input + cache_read + cache_creation); None without tokens
+    hit_rate: float | None
+    # (input + cache_read + cache_creation) ÷ requests, over the jobs that say requests
+    avg_context: int | None
+
+
+class CodeCacheOut(BaseModel):
+    windows: list[CodeCacheWindowOut]

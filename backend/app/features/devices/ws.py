@@ -405,7 +405,9 @@ async def _hello(ws: WebSocket) -> dict[str, Any] | None:
     return hello
 
 
-KNOWN_CAPABILITIES = ("profiles", "shell.analyze")
+# 1.10.0: profiles, shell.analyze; 1.11.0: code.commands (`code_command`) and code.options
+# (`code_start`'s effort and subagent_model; docs/specs/45-code-commands.md).
+KNOWN_CAPABILITIES = ("profiles", "shell.analyze", "code.commands", "code.options")
 
 
 def _capabilities(hello: dict[str, Any]) -> tuple[str, ...]:

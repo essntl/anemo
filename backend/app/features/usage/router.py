@@ -33,6 +33,12 @@ class UsageTotals(BaseModel):
     output_tokens: int = 0
     cost_usd: float = 0.0  # the sum of the known costs
     unknown_cost_requests: int = 0  # calls whose cost is not known (not included above)
+    # The prompt cache (spec 45 §2): read from it and written to it (both part of
+    # input_tokens), and the input of the calls whose provider says what it read (the hit
+    # rate is cached_tokens ÷ cache_input_tokens; others would count as misses).
+    cached_tokens: int = 0
+    cache_creation_tokens: int = 0
+    cache_input_tokens: int = 0
 
 
 class UsageGroup(UsageTotals):
@@ -67,6 +73,11 @@ _MEASURES = (
     func.coalesce(func.sum(UsageRecord.output_tokens), 0).label("output_tokens"),
     func.coalesce(func.sum(UsageRecord.cost_usd), 0).label("cost_usd"),
     func.count().filter(UsageRecord.cost_usd.is_(None)).label("unknown_cost_requests"),
+    func.coalesce(func.sum(UsageRecord.cached_tokens), 0).label("cached_tokens"),
+    func.coalesce(func.sum(UsageRecord.cache_creation_tokens), 0).label("cache_creation_tokens"),
+    func.coalesce(
+        func.sum(UsageRecord.input_tokens).filter(UsageRecord.cached_tokens.is_not(None)), 0
+    ).label("cache_input_tokens"),
 )
 
 
@@ -86,6 +97,9 @@ def _totals(row: Any) -> dict[str, Any]:
         "output_tokens": int(row.output_tokens),
         "cost_usd": float(row.cost_usd),
         "unknown_cost_requests": int(row.unknown_cost_requests),
+        "cached_tokens": int(row.cached_tokens),
+        "cache_creation_tokens": int(row.cache_creation_tokens),
+        "cache_input_tokens": int(row.cache_input_tokens),
     }
 
 

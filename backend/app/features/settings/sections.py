@@ -434,6 +434,14 @@ class ImageSettings(BaseModel):
     ask_in_automations: bool = True
 
 
+class CodeDeviceDefaults(BaseModel):
+    """A computer's defaults for Code jobs (docs/specs/45-code-commands.md §3)."""
+
+    model: Literal["", "opus", "sonnet", "haiku"] = ""
+    effort: Literal["", "low", "medium", "high", "xhigh", "max"] = ""
+    subagent_model: Literal["", "haiku", "sonnet", "opus"] = ""
+
+
 class CodeSettings(BaseModel):
     """The Code page: Claude Code jobs that computers share (features/code_sessions)."""
 
@@ -442,6 +450,9 @@ class CodeSettings(BaseModel):
     # A job that stops at the Claude subscription's usage limit continues by itself once
     # the limit resets (docs/specs/code-sessions.md §16); each job's panel can change it.
     auto_continue: bool = False
+    # Each computer's defaults for jobs Anemo starts there (spec 45 §3), by device id. A
+    # job given none of its own takes these; empty: Claude Code's own settings there.
+    defaults: dict[str, CodeDeviceDefaults] = Field(default_factory=dict, max_length=50)
 
 
 class PluginSettings(BaseModel):
