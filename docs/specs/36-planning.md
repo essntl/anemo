@@ -120,6 +120,11 @@ a title and no id):
 - **Settings → Day plan:** the "Hours and blocks" card.
 - The text is in English, Ukrainian and Russian.
 
+## Screenshots
+
+The draft in the plan sheet on phone, tablet and desktop, light and dark:
+`docs/specs/36-planning/draft-*.webp`.
+
 ## Tests
 
 - **Unit** (`tests/unit/test_day_plan_draft.py`):
