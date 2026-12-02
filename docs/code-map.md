@@ -14,7 +14,9 @@ backend/app/
   api/         router.py mounts every router; deps.py (Db, sessions, require_recent_auth); sse.py
   features/<x>/ one folder per domain: router.py (HTTP), service.py (logic), models.py (tables),
                schemas.py (Pydantic in/out, when not in the router)
-  runtime/     the worker side of a run: dispatch.py → chat.py (plain chat) or agent.py (tool loop);
+  runtime/     the worker side of a run: dispatch.py → chat.py (plain chat) or agent_start.py → agent.py
+               (the tool loop; its parts agent_base/request/compaction/subruns/calls, agent_common);
+               script_run.py (script automations, same layout: script_base/calls/steps/common);
                lifecycle.py, agent_snapshot.py, agent_prompt.py (system prompt), agent_finalize.py,
                history.py (what earlier turns send), compaction.py
   tools/       base.py (Tool), registry.py (BUILTIN_TOOLS, FEATURE_TOOLS), builtin/*.py, mcp_tool.py
@@ -121,6 +123,19 @@ Reference: `frontend/src/features/stats/`.
 4. A keyboard shortcut goes into `features/shortcuts/registry.ts`, nowhere else.
 5. Tests next to the code (vitest + Testing Library); an e2e spec in `e2e/tests/` for a new flow.
 
+### Splitting a big module
+No source file grows past 600 lines (`backend/tests/unit/test_file_sizes.py`, `frontend/scripts/lint-size.mjs`;
+the files that were longer in Dec 2026 are listed there and may only shrink). When one would, split it along
+its seams, moves only, in a commit of its own:
+- A module of functions: the helpers several parts share go to `<area>_common.py` (or `<area>/queries.py`
+  for reading), each part to its own module; the original re-imports what others import from it
+  (`from x import name as name`), so importers don't change. A test that monkeypatches a module attribute
+  keeps working only where the code that reads it stays: keep that code (or check `grep setattr`).
+- A big class: a chain of base classes, each in its own module and using only those below it
+  (`runtime/agent.py`: AgentBase <- AgentRequests <- AgentCompaction <- AgentSubRuns <- AgentToolCalls <-
+  AgentRun; `runtime/script_run.py` the same way).
+- A private helper another module now needs becomes public (no `_` imports across modules).
+
 ## Gotchas that cost jobs time
 
 - **Migration numbers collide across branches.** Several branches take "the next number" at
@@ -142,6 +157,9 @@ Reference: `frontend/src/features/stats/`.
   backend's on `claude-runner/` rewrites 100+ lines. Format only what you touched.
 - **xdist and Redis**: each pytest worker takes one Redis database (15 down); more than 15
   workers crash, and pytest can then exit 0 with "no tests ran". Check the "N passed" line.
+- **Literals equal as sets are one object** (`typing` caches them): `Literal["ask", "allow", "deny"]` and
+  `Literal["allow", "ask", "deny"]` come out in whichever order was imported first, and the OpenAPI snapshot
+  test then fails depending on test order. Reuse one alias (`policy.models.Decision`).
 - **`npm ci` after main moves**: stale `node_modules` breaks `tsc` with odd import errors.
 - **Chat history**: later turns of an API chat send only the earlier answers' text, not old tool
   results (`runtime/history.py`); check what is really sent before optimising context.

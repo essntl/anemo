@@ -81,10 +81,6 @@ class UnsupportedFile(AppError):
     code = "unsupported_file"
 
 
-def _uploads_dir() -> Path:
-    return Path(get_settings().data_path) / "uploads"
-
-
 def _is_image(head: bytes) -> bool:
     return (
         head.startswith(b"\x89PNG")
@@ -151,10 +147,6 @@ def _mime_for(kind: str, filename: str, declared: str, data: bytes) -> str:
     if kind == "text":
         return declared if declared.startswith("text/") else (guessed or "text/plain")
     return guessed or declared or "application/octet-stream"
-
-
-def extract_pdf_text(data: bytes) -> tuple[str, str | None]:
-    return extract.extract("pdf", data)
 
 
 async def _read_text(kind: str, data: bytes) -> tuple[str | None, str | None]:

@@ -33,10 +33,6 @@ def doc_ids_in(text: str) -> set[uuid.UUID]:
     return {uuid.UUID(m.group(1)) for m in DOC_LINK.finditer(text or "")}
 
 
-def task_ids_in(text: str) -> set[uuid.UUID]:
-    return {uuid.UUID(m.group(1)) for m in TASK_LINK.finditer(text or "")}
-
-
 def moved(path: str, old: str, new: str) -> str | None:
     """Where `path` is after `old` moved to `new` (a file, or a folder and what is in it)."""
     if path == old:

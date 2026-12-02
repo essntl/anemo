@@ -21,62 +21,21 @@
  *  - skipping unplayable tracks: up to 3 in a row, then it stops and says why.
  *  - one hidden player host for the whole session (host.ts).
  */
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import { api, errorMessage, unwrap } from '@/api/client'
 import { toast } from '@/components/ui/toast'
 import { islandAlert } from '@/features/island/alerts'
-import { msg, plural, t } from '@/lib/i18n'
+import { plural, t } from '@/lib/i18n'
 import { AudioAdapter } from './audio'
-import { artworkSrc, audioTitle, detectSource, fetchOEmbed, youtubeThumb } from './detect'
+import { artworkSrc } from './detect'
 import { SoundCloudAdapter } from './soundcloud'
-import type { Adapter, AdapterEvents, AdapterState, SourceKind, Track } from './types'
-import { expandYouTubePlaylist, YouTubeAdapter } from './youtube'
-
-export type Repeat = 'off' | 'all' | 'one'
-
-interface PlayerData {
-  queue: Track[]
-  index: number
-  volume: number
-  /** The volume to go back to after unmuting. */
-  lastVolume: number
-  shuffle: boolean
-  repeat: Repeat
-  /** Where the current track was (seconds), to carry on after a reload. */
-  position: number
-}
-
-export interface PlayerRuntime {
-  status: AdapterState
-  position: number
-  duration: number
-  /** Whether the current track has been loaded into a player in this session. */
-  loaded: boolean
-  error: string | null
-  /** The error was YouTube refusing to play here (offer the YouTube check). */
-  blocked: boolean
-  adding: boolean
-}
-
-export const usePlayerStore = create<PlayerData>()(
-  persist(
-    (): PlayerData => ({ queue: [], index: 0, volume: 0.7, lastVolume: 0.7, shuffle: false, repeat: 'all', position: 0 }),
-    { name: 'anemo-player', version: 1 },
-  ),
-)
-
-export const usePlayerRuntime = create<PlayerRuntime>(() => ({
-  status: 'unstarted',
-  position: 0,
-  duration: 0,
-  loaded: false,
-  error: null,
-  blocked: false,
-  adding: false,
-}))
-
-/** Settings → Music (copied in by <PlayerEngine>). */
+import type { Adapter, AdapterEvents, SourceKind, Track } from './types'
+import { YouTubeAdapter } from './youtube'
+import { type Repeat, usePlayerStore, usePlayerRuntime, setRuntime, currentTrack, patchQueue, nextIndex, REPEAT_LABEL, upNext } from './playerStore'
+import { copyTrack, shuffled, saveToLibrary } from './library'
+import { placeholderTitle, type PlaylistChoice, buildTracks, hydrateTitles } from './buildTracks'
+export { usePlayerStore, usePlayerRuntime, type Repeat, type PlayerRuntime, nextIndex, REPEAT_LABEL, usePlayer, upNext } from './playerStore'
+export { uid, copyTrack, onLibraryChanged, saveToLibrary, fromLibrary } from './library'
+export { buildTracks, type PlaylistChoice } from './buildTracks'
 let trackAlerts = true
 let serverAudio = true
 export function setPlayerPrefs(prefs: { trackAlerts: boolean; serverAudio: boolean }): void {
@@ -228,90 +187,6 @@ if (typeof document !== 'undefined') {
   })
 }
 
-function setRuntime(patch: Partial<PlayerRuntime>) {
-  usePlayerRuntime.setState(patch)
-}
-
-function currentTrack(): Track | null {
-  const { queue, index } = usePlayerStore.getState()
-  return queue[index] ?? null
-}
-
-let counter = 0
-export function uid(): string {
-  counter += 1
-  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random())
-  return `${random}-${counter}`
-}
-
-/** A copy with its own id, so the queue and a playlist can each reorder their own. */
-export function copyTrack(t: Track): Track {
-  return { ...t, id: uid() }
-}
-
-function shuffled<T>(items: T[]): T[] {
-  const a = [...items]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
-
-function patchQueue(match: (t: Track) => boolean, patch: Partial<Track>) {
-  usePlayerStore.setState((p) => ({ queue: p.queue.map((t) => (match(t) ? { ...t, ...patch } : t)) }))
-}
-
-/* ───────────── the music library on the server ───────────── */
-
-type LibraryTrack = { id: string; source: SourceKind; ref: string; url: string; title: string; artist: string; artwork: string | null; live: boolean }
-
-/** Listeners told when the library changed from here (the Music page refreshes its lists). */
-const libraryListeners = new Set<() => void>()
-export function onLibraryChanged(fn: () => void): () => void {
-  libraryListeners.add(fn)
-  return () => libraryListeners.delete(fn)
-}
-
-/**
- * Save tracks to the library and note their library ids (in the queue too). Works
- * offline as well: then the tracks just have no id yet, and get one next time.
- */
-export async function saveToLibrary(tracks: Track[]): Promise<Track[]> {
-  if (!tracks.length) return tracks
-  try {
-    const saved = unwrap(
-      await api.POST('/api/music/tracks', {
-        body: {
-          tracks: tracks.map((t) => ({
-            source: t.source, ref: t.ref, url: t.url, title: t.title.slice(0, 300),
-            artist: t.artist.slice(0, 300), artwork: t.artwork, live: !!t.live,
-          })),
-        },
-      }),
-    ) as LibraryTrack[]
-    const withIds = tracks.map((t, i) => ({ ...t, trackId: saved[i]?.id ?? t.trackId }))
-    const byKey = new Map(withIds.map((t) => [`${t.source}:${t.ref}`, t.trackId]))
-    usePlayerStore.setState((p) => ({
-      queue: p.queue.map((q) => (byKey.has(`${q.source}:${q.ref}`) ? { ...q, trackId: byKey.get(`${q.source}:${q.ref}`) } : q)),
-    }))
-    libraryListeners.forEach((fn) => fn())
-    return withIds
-  } catch {
-    return tracks
-  }
-}
-
-/** A queue entry for a track from the library (a playlist's track). */
-export function fromLibrary(t: LibraryTrack): Track {
-  return { id: uid(), trackId: t.id, source: t.source, ref: t.ref, url: t.url, title: t.title, artist: t.artist, artwork: t.artwork, live: t.live }
-}
-
-/* ───────────── adapters ───────────── */
-
-function placeholderTitle(t: Pick<Track, 'source'>): string {
-  return t.source === 'youtube' ? 'YouTube video' : t.source === 'soundcloud' ? 'SoundCloud track' : 'Audio stream'
-}
 
 function eventsFor(source: SourceKind): AdapterEvents {
   return {
@@ -449,20 +324,6 @@ function loadIndex(index: number, autoplay: boolean, startAt = 0) {
 }
 
 /** The next (1) or previous (-1) index, following shuffle and repeat; null at an end. */
-export function nextIndex(direction: 1 | -1): number | null {
-  const { queue, index, shuffle, repeat } = usePlayerStore.getState()
-  if (!queue.length) return null
-  if (shuffle && queue.length > 1 && direction === 1) {
-    let n = index
-    while (n === index) n = Math.floor(Math.random() * queue.length)
-    return n
-  }
-  const n = index + direction
-  if (n >= 0 && n < queue.length) return n
-  if (repeat === 'all') return (n + queue.length) % queue.length
-  return null
-}
-
 function handleEnded() {
   if (usePlayerStore.getState().repeat === 'one') {
     const a = activeSource ? adapters[activeSource] : null
@@ -525,62 +386,6 @@ function bindMediaSession() {
 /* ───────────── turning a pasted link into tracks ───────────── */
 
 /** For a link to a video inside a YouTube playlist: queue the whole list, or the video only. */
-export type PlaylistChoice = 'all' | 'video'
-
-export async function buildTracks(input: string, choice: PlaylistChoice = 'all'): Promise<Track[]> {
-  const detected = detectSource(input)
-  if (!detected) throw new Error(t('Paste a YouTube, SoundCloud or audio link.'))
-
-  if (detected.kind === 'youtube-playlist' || (detected.kind === 'youtube' && detected.listId && choice === 'all')) {
-    const ids = await expandYouTubePlaylist(detected.listId!)
-    return ids.map((id) => ({
-      id: uid(), source: 'youtube' as const, ref: id, url: `https://www.youtube.com/watch?v=${id}`,
-      title: 'YouTube video', artist: '', artwork: youtubeThumb(id),
-    }))
-  }
-
-  if (detected.kind === 'youtube') {
-    const track: Track = {
-      id: uid(), source: 'youtube', ref: detected.videoId, url: `https://www.youtube.com/watch?v=${detected.videoId}`,
-      title: 'YouTube video', artist: '', artwork: youtubeThumb(detected.videoId),
-    }
-    const meta = await fetchOEmbed('youtube', track.url)
-    if (meta?.title) track.title = meta.title
-    if (meta?.artist) track.artist = meta.artist
-    return [track]
-  }
-
-  if (detected.kind === 'soundcloud') {
-    const meta = await fetchOEmbed('soundcloud', detected.url)
-    if (!meta) throw new Error(t("SoundCloud didn't recognise that link (is it private?)."))
-    return [{
-      id: uid(), source: 'soundcloud', ref: detected.url, url: detected.url,
-      title: meta.title ?? 'SoundCloud track', artist: meta.artist ?? '', artwork: meta.artwork,
-    }]
-  }
-
-  return [{ id: uid(), source: 'audio', ref: detected.url, url: detected.url, ...audioTitle(detected.url), artwork: null }]
-}
-
-/** Fill in the titles of playlist videos a few at a time, then save them to the library. */
-async function hydrateTitles(tracks: Track[]) {
-  const pending = tracks.filter((t) => t.source === 'youtube' && t.title === 'YouTube video').slice(0, 100)
-  const done: Track[] = []
-  for (let i = 0; i < pending.length; i += 6) {
-    await Promise.all(
-      pending.slice(i, i + 6).map(async (t) => {
-        const meta = await fetchOEmbed('youtube', t.url)
-        if (!meta?.title) return
-        const patch = { title: meta.title, artist: meta.artist ?? '' }
-        patchQueue((q) => q.source === t.source && q.ref === t.ref, patch)
-        done.push({ ...t, ...patch })
-      }),
-    )
-  }
-  if (done.length) await saveToLibrary(done)
-}
-
-/* ───────────── what the app calls ───────────── */
 
 export const player = {
   /** Add a pasted link to the end of the queue (and the library). Starts playing if nothing was. */
@@ -789,28 +594,4 @@ export const player = {
       })
     }
   },
-}
-
-export const REPEAT_LABEL: Record<Repeat, string> = { off: msg('Repeat off'), all: msg('Repeat the queue'), one: msg('Repeat this track') }
-
-/** Everything a player display needs. */
-export function usePlayer() {
-  const data = usePlayerStore()
-  const rt = usePlayerRuntime()
-  const track = data.queue[data.index] ?? null
-  return {
-    ...data,
-    ...rt,
-    track,
-    playing: rt.status === 'playing' || rt.status === 'buffering',
-    /** Something to show (the Island): a track that has been played in this session. */
-    active: !!track && rt.loaded,
-  }
-}
-
-/** The track that plays after the current one, if it is known (not while shuffling). */
-export function upNext(p: { queue: Track[]; index: number; shuffle: boolean; repeat: Repeat }): { index: number; track: Track } | null {
-  if (p.shuffle || p.queue.length < 2) return null
-  const n = p.index + 1 < p.queue.length ? p.index + 1 : p.repeat === 'all' ? 0 : -1
-  return n >= 0 ? { index: n, track: p.queue[n] } : null
 }

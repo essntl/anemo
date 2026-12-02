@@ -92,5 +92,15 @@ const messages: Messages = {
   "Profiles are agent setups you pick in the chat. Skills are instructions you start a message with (type / in the chat), or that agents load when a task needs them.": "Профили – это наборы настроек агента, которые вы выбираете в чате. Навыки – это инструкции, которыми вы начинаете сообщение (введите / в чате) или которые агенты загружают, когда этого требует задача.",
   "Section": "Раздел",
   "New profile": "Новый профиль",
+  "Listing, adding and changing tasks": "Просмотр, добавление и изменение задач",
+  "Events and reminders": "События и напоминания",
+  "Schedules, scripts and triggers": "Расписания, скрипты и триггеры",
+  "The focus timer": "Таймер фокуса",
+  "Playing and queuing music": "Воспроизведение музыки и очередь",
+  "Claude Code jobs on your computers": "Задания Claude Code на ваших компьютерах",
+  "Tools": "Инструменты",
+  "Fewer tools make every request smaller and cheaper. Files, the web, memory and documents are always there.": "Меньше инструментов — меньше и дешевле каждый запрос. Файлы, веб, память и документы доступны всегда.",
+  "All tools": "Все инструменты",
+  "Only the groups selected below": "Только группы, выбранные ниже",
 }
 export default messages

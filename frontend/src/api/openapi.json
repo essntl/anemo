@@ -40957,6 +40957,29 @@
             "type": "array",
             "maxItems": 200,
             "title": "Skill Ids"
+          },
+          "tool_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "tasks",
+                    "calendar",
+                    "focus",
+                    "music",
+                    "automations",
+                    "code"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Groups"
           }
         },
         "type": "object",
@@ -41056,6 +41079,28 @@
             "type": "array",
             "title": "Skill Ids"
           },
+          "tool_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "tasks",
+                    "calendar",
+                    "focus",
+                    "music",
+                    "automations",
+                    "code"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Groups"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -41080,6 +41125,7 @@
           "plan_review",
           "skill_mode",
           "skill_ids",
+          "tool_groups",
           "created_at",
           "updated_at"
         ],

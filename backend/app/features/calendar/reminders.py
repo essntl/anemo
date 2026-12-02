@@ -77,7 +77,7 @@ class _Due:
 async def _reminders(db: AsyncSession, now: datetime, tz: str) -> list[_Due]:
     """Every reminder whose time is in (now - GRACE, now + LOOKAHEAD], sent or not."""
     found: list[_Due] = []
-    for occ in await service.occurrences(db, now - GRACE, now + LOOKAHEAD):
+    for occ in await service.occurrences(db, now - GRACE, now + LOOKAHEAD, with_reminder=True):
         minutes = occ.event.remind_minutes
         if minutes is None:
             continue

@@ -17,7 +17,7 @@ from app.api.deps import CurrentSession, Db, client_ip, require_recent_auth
 from app.core.errors import NotFound
 from app.features.audit import service as audit
 from app.features.profiles import service
-from app.features.profiles.models import AgentProfile
+from app.features.profiles.models import TOOL_GROUPS, AgentProfile
 from app.features.skills.models import Skill
 from app.policy.models import Limits
 from app.policy.presets import CATEGORY_BY_CAP, Level, PlanReview
@@ -25,6 +25,7 @@ from app.policy.presets import CATEGORY_BY_CAP, Level, PlanReview
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
 SkillMode = Literal["all", "selected", "none"]
+ToolGroup = Literal["tasks", "calendar", "focus", "music", "automations", "code"]
 
 
 class ProfileIn(BaseModel):
@@ -38,6 +39,8 @@ class ProfileIn(BaseModel):
     plan_review: PlanReview | None = None  # None: use the global setting
     skill_mode: SkillMode = "all"
     skill_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    # None: every group of tools (the default; nothing changes unless someone chooses).
+    tool_groups: list[ToolGroup] | None = Field(None, max_length=len(TOOL_GROUPS))
 
     @field_validator("permission_levels")
     @classmethod
@@ -60,6 +63,7 @@ class ProfileOut(BaseModel):
     plan_review: PlanReview | None
     skill_mode: SkillMode
     skill_ids: list[uuid.UUID]
+    tool_groups: list[ToolGroup] | None
     created_at: datetime
     updated_at: datetime
 
@@ -77,6 +81,7 @@ async def _out(db: Db, p: AgentProfile) -> ProfileOut:
         plan_review=p.plan_review,  # type: ignore[arg-type]
         skill_mode=p.skill_mode,  # type: ignore[arg-type]
         skill_ids=await service.skill_ids(db, p.id),
+        tool_groups=p.tool_groups,  # type: ignore[arg-type]
         created_at=p.created_at,
         updated_at=p.updated_at,
     )
@@ -113,6 +118,7 @@ def _apply(profile: AgentProfile, body: ProfileIn) -> None:
     profile.limits = body.limits.model_dump() if body.limits else None
     profile.plan_review = body.plan_review
     profile.skill_mode = body.skill_mode
+    profile.tool_groups = sorted(set(body.tool_groups)) if body.tool_groups is not None else None
 
 
 @router.get("", response_model=list[ProfileOut])

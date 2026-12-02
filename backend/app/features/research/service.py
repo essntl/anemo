@@ -228,14 +228,6 @@ async def conversation(db: AsyncSession, s: ResearchSession) -> uuid.UUID:
     return conv.id
 
 
-async def session_of_conversation(
-    db: AsyncSession, conversation_id: uuid.UUID
-) -> ResearchSession | None:
-    return await db.scalar(
-        select(ResearchSession).where(ResearchSession.conversation_id == conversation_id)
-    )
-
-
 async def end(db: AsyncSession, s: ResearchSession, fmt: WriteupFormat) -> None:
     """End the session and queue its write-up."""
     if await _count(db, s.id) == 0:

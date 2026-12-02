@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core.db import get_sessionmaker
 from app.features.runs.models import RunEvent
 from app.providers.base import Done, TextDelta
-from app.runtime import agent
+from app.runtime import agent_request
 from tests.api.test_agent import agent_turn, script, setup
 from tests.conftest import requires_db
 
@@ -34,7 +34,7 @@ async def test_the_first_request_size_is_on_the_run(authed):
 
 
 async def test_a_large_first_request_is_pointed_out(authed, monkeypatch):
-    monkeypatch.setattr(agent, "LARGE_REQUEST_TOKENS", 100)
+    monkeypatch.setattr(agent_request, "LARGE_REQUEST_TOKENS", 100)
     cid = await setup(authed)
     script("big", [TextDelta("ok"), Done("end")])
     run_id = await agent_turn(authed, cid, "big")

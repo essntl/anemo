@@ -15,7 +15,7 @@ through properties.service.validate_filter first to turn labels into slugs.
 
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, false, not_, or_, true
+from sqlalchemy import ColumnElement, false, not_, or_
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.errors import AppError
@@ -56,7 +56,3 @@ def property_conditions(
 ) -> list[ColumnElement[bool]]:
     """WHERE conditions for these filters on a JSONB `properties` column (all must hold)."""
     return [condition(column, key, spec) for key, spec in (filters or {}).items()]
-
-
-def all_of(conditions: list[ColumnElement[bool]]) -> ColumnElement[bool]:
-    return and_(*conditions) if conditions else true()

@@ -1,6 +1,10 @@
 """Maps provider types to adapters and builds a connected adapter for a provider row."""
 
+import asyncio
+import hashlib
 import json
+import weakref
+from collections import OrderedDict
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,8 +93,41 @@ async def build_config(db: AsyncSession, provider: Provider) -> ProviderConfig:
     )
 
 
+# Adapters that keep a connection pool (an SDK client) are made once per provider settings
+# and event loop, and reused: making one per request meant a new pool and TLS handshake for
+# every model call. They hold nothing else between requests. Per loop, because an httpx
+# client belongs to the loop it was made in (tests run each test in a loop of its own).
+_POOLED = (AnthropicAdapter, OpenAIChatAdapter)
+_MAX_POOLED = 16
+# key -> (the loop it was made in, the adapter); the loop is checked, as ids get reused.
+_Pooled = tuple[weakref.ref[asyncio.AbstractEventLoop], ProviderAdapter]
+_pool: OrderedDict[tuple[Any, ...], _Pooled] = OrderedDict()
+
+
+def _pool_key(cfg: ProviderConfig) -> tuple[Any, ...] | None:
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return None  # not in a loop: nothing to pool for
+    secret = hashlib.sha256((cfg.api_key or "").encode()).hexdigest()
+    headers = tuple(sorted((cfg.headers or {}).items()))
+    return (id(loop), cfg.type, cfg.base_url, secret, headers, cfg.timeout_s)
+
+
 def make_adapter(cfg: ProviderConfig) -> ProviderAdapter:
     if cfg.type == "fake" and not fake_enabled():
         raise ValueError("The fake provider is disabled (ENABLE_FAKE_PROVIDER=false)")
-    adapter: ProviderAdapter = PROVIDER_TYPES[cfg.type]["adapter"](cfg)
+    kind = PROVIDER_TYPES[cfg.type]["adapter"]
+    key = _pool_key(cfg) if kind in _POOLED else None
+    if key is not None and key in _pool:
+        made_in, pooled = _pool[key]
+        if made_in() is asyncio.get_running_loop():
+            _pool.move_to_end(key)
+            return pooled
+        del _pool[key]
+    adapter: ProviderAdapter = kind(cfg)
+    if key is not None:
+        _pool[key] = (weakref.ref(asyncio.get_running_loop()), adapter)
+        while len(_pool) > _MAX_POOLED:
+            _pool.popitem(last=False)
     return adapter

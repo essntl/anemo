@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/check-bundle.mjs",
     "typecheck": "tsc -b",
-    "lint": "oxlint src && node scripts/lint-scale.mjs",
+    "lint": "oxlint src && node scripts/lint-scale.mjs && node scripts/lint-size.mjs",
     "lint:imports": "depcruise src --config .dependency-cruiser.cjs --ignore-known --output-type err",
     "lint:imports:baseline": "depcruise src --config .dependency-cruiser.cjs --output-type baseline --output-to .dependency-cruiser-known-violations.json",
     "test": "vitest run",

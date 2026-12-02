@@ -11,7 +11,6 @@ import hashlib
 import html
 import os
 import re
-import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -23,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core import text as text_helpers
 from app.core.actor import EXTERNAL, current_actor
 from app.core.errors import AppError, NotFound
 from app.events import bus
@@ -75,9 +75,7 @@ def word_count(content: str) -> int:
 
 
 def slugify(title: str) -> str:
-    ascii_text = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
-    slug = re.sub(r"[^A-Za-z0-9]+", "-", ascii_text).strip("-").lower()
-    return slug[:80] or "untitled"
+    return text_helpers.slugify(title, limit=80, fallback="untitled")
 
 
 def check_path(path: str) -> str:

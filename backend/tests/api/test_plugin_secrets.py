@@ -316,7 +316,7 @@ async def test_presets_fill_the_urls():
 
 async def test_a_plugins_script_uses_the_plugins_secrets(authed):
     """Scripts use the same names and storage (spec 27 §3): only those the script declares."""
-    from app.runtime.script_run import plugin_script_values
+    from app.runtime.script_common import plugin_script_values
 
     await install(authed)
     await put_secret(authed, "API_KEY", KEY)

@@ -224,7 +224,7 @@ async def test_every_action_has_its_risk(fake):
         assert (action.capability, action.risk) == ("computer.act", "moderate"), fields
         assert action.resource == f"device:{pc.id}" and action.summary.endswith("Desk PC")
     # The approval says what is clicked, from the last look.
-    computer._remember(ctx, "Desk PC", STATE)
+    computer.remember(ctx, "Desk PC", STATE)
     assert ACT.actions(_act(), ctx)[0].summary == "Click button “Save” on Desk PC"
     typed = ACT.actions(_act(action="type", text="hi", ref="c1"), ctx)[0]
     assert typed.summary == "Type “hi” into button “Save” on Desk PC"
@@ -485,7 +485,7 @@ async def test_relay_errors_reach_the_agent(fake, error: Exception, expected: st
 async def test_password_fields_are_left_to_the_user(fake):
     fake.add("Desk PC", "trusted")
     ctx = await _ctx(fake)
-    computer._remember(ctx, "Desk PC", STATE)
+    computer.remember(ctx, "Desk PC", STATE)
     result = await ACT.run(_act(action="type", text="hunter2", ref="c2"), ctx)
     assert result.is_error and "Ask the user to type the password" in result.content
     assert fake.sent == []
@@ -1076,7 +1076,7 @@ async def test_on_a_scoped_computer_the_devices_analysis_decides(fake):
     assert _decide(SHELL, pictures, ctx, {"computer.shell": "autonomous"}) == "ask"
     assert "outside the work folders" in (SHELL.actions(pictures, ctx)[0].device_reason or "")
     # An "allow for this run" doesn't skip the device's question.
-    grant = Grant(capability="computer.shell", resource_prefix=computer._resource(ctx, "Main PC"))
+    grant = Grant(capability="computer.shell", resource_prefix=computer.resource(ctx, "Main PC"))
     assert _decide(SHELL, pictures, ctx, {"computer.shell": "autonomous"}, grants=[grant]) == "ask"
 
     answers.update(verdict="deny", rule="the protected folder C:\\Users\\a\\.ssh: refused")

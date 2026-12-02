@@ -9,7 +9,6 @@ The app process never connects to an MCP server; discovery runs in the worker.
 
 import hashlib
 import json
-import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -17,6 +16,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import text as text_helpers
 from app.core.db import get_sessionmaker
 from app.core.errors import Conflict, NotFound
 from app.events import bus
@@ -39,8 +39,9 @@ async def notify_changed() -> None:
 
 
 def slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:24].strip("_")
-    return slug or "server"
+    return text_helpers.slugify(
+        name, limit=24, fallback="server", sep="_", fold_accents=False, strip_after_cut=True
+    )
 
 
 def tool_hash(description: str, input_schema: dict[str, Any], annotations: dict[str, Any]) -> str:

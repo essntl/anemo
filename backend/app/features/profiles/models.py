@@ -25,6 +25,11 @@ profile_skills = Table(
 )
 
 
+# The parts of the app whose tools a profile can leave out: the keys of
+# tools/registry.FEATURE_TOOLS (tests/unit/test_tool_groups.py checks they match).
+TOOL_GROUPS = ("tasks", "calendar", "focus", "music", "automations", "code")
+
+
 class AgentProfile(Base, IdMixin, TimestampMixin):
     """A named agent setup: instructions, a default model, permissions and skills.
 
@@ -47,3 +52,7 @@ class AgentProfile(Base, IdMixin, TimestampMixin):
     limits: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     plan_review: Mapped[str | None] = mapped_column(String(10))  # None = global setting
     skill_mode: Mapped[str] = mapped_column(String(10), default="all")  # all | selected | none
+    # The groups of tools its runs are offered (TOOL_GROUPS); None: all of them. The rest
+    # are left out of every request: fewer tokens, and a chat's tool list stays the same
+    # for all its runs, so the prompt cache holds (runtime/agent_snapshot.py, "off").
+    tool_groups: Mapped[list[str] | None] = mapped_column(JSONB)
