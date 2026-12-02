@@ -8,6 +8,7 @@ import { automationsKey } from '@/features/automations/api'
 import { codeKey, codeUsageKey } from '@/features/code/api'
 import { dayPlanKey } from '@/features/dayplan/api'
 import { attentionKey } from '@/features/attention/api'
+import { handoffKey } from '@/features/handoff/api'
 import { type CodeJobNotice, noticeCodeJob } from '@/features/code/codeJobNotices'
 import { mcpKey } from '@/features/mcp/api'
 import { notificationsKey } from '@/features/notifications/api'
@@ -60,10 +61,13 @@ export function useAppEvents() {
     source.addEventListener('run.status', ((e: MessageEvent<string>) => {
       refreshConversation(e)
       alertRunStatus(qc, JSON.parse(e.data) as RunStatusEvent)
+      // A task handed to Anemo shows its run's state (features/handoff).
+      void qc.invalidateQueries({ queryKey: handoffKey })
     }) as EventListener)
     source.addEventListener('conversation.updated', refreshConversation as EventListener)
     source.addEventListener('approval.requested', ((e: MessageEvent<string>) => {
       void qc.invalidateQueries({ queryKey: approvalsKey })
+      void qc.invalidateQueries({ queryKey: handoffKey }) // "waiting for you" on a handed task
       refreshConversation(e)
       alertApproval(qc, JSON.parse(e.data) as { conversation_id?: string | null })
     }) as EventListener)

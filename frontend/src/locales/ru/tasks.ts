@@ -165,5 +165,14 @@ const messages: Messages = {
   "Do on": "Сделать",
   "Estimate": "Оценка",
   "The day you mean to work on it, apart from the deadline": "День, когда вы собираетесь над ней работать, отдельно от дедлайна",
+  "Anemo is waiting for you": "Anemo ждёт вас",
+  "Anemo is working on it": "Anemo работает над этим",
+  "Anemo stopped": "Anemo остановился",
+  "Anemo finished: review it": "Anemo закончил: проверьте",
+  "Answer in the chat": "Ответить в чате",
+  "Open the chat": "Открыть чат",
+  "Anemo": "Anemo",
+  "Hand to Anemo again": "Передать Anemo ещё раз",
+  "Hand to Anemo": "Передать Anemo",
 }
 export default messages
