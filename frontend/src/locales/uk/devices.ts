@@ -100,6 +100,8 @@ const messages: Messages = {
   "It sees only your last messages and the command, and can only turn an allowed command into a question. If it doesn’t answer in 4 seconds, the command goes ahead.": "Вона бачить лише ваші останні повідомлення й команду і може тільки перетворити дозволену команду на запитання. Якщо вона не відповість за 4 секунди, команда виконується.",
   "Model of the relevance check": "Модель перевірки доречності",
   "The background model": "Фонова модель",
+  "Defaults for new jobs": "Типові параметри нових завдань",
+  "What a job Anemo starts on each computer runs with, unless you choose otherwise. Default: Claude Code’s own setting there.": "З якими параметрами працює завдання, яке Anemo запускає на кожному комп’ютері, якщо ви не оберете інше. «Типово» — власне налаштування Claude Code там.",
 }
 
 export default messages

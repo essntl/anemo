@@ -3,6 +3,8 @@
  * same state as the controls under the message box, or does what its button does.
  */
 import { useNavigate } from 'react-router'
+import { useCodeDevices } from '@/features/code/api'
+import { openCodeCommand } from '@/features/code/commandStore'
 import { useProjectStore } from '@/app/projectStore'
 import { useProfiles } from '@/features/profiles/api'
 import { useModels } from '@/features/providers/api'
@@ -42,6 +44,8 @@ export function useChatCommands(s: ChatCommandState): CommandHost {
   const regenerate = useRegenerate()
   const setProjectId = useProjectStore((p) => p.setProjectId)
   const conv = s.conversation
+  // /usage and /context: when a computer runs Claude Code commands (Anemo Desktop 1.11.0).
+  const claudeCode = (useCodeDevices().data ?? []).some((d) => d.commands)
   const chatModels = models.filter((m) => m.enabled && m.provider_enabled && m.capabilities.chat !== false)
   const current = chatModels.find((m) => m.id === (s.modelId ?? s.defaultModelId))
   const names = [
@@ -51,6 +55,7 @@ export function useChatCommands(s: ChatCommandState): CommandHost {
     ...(projects.length ? ['project'] : []),
     ...(s.lastSeq !== null ? ['branch'] : []),
     ...(s.canRetry ? ['retry'] : []),
+    ...(claudeCode ? ['usage', 'context'] : []),
   ]
 
   const options = (name: string): CommandOption[] => {
@@ -125,6 +130,11 @@ export function useChatCommands(s: ChatCommandState): CommandHost {
         return
       case 'compact':
         await s.compact(value)
+        return
+      case 'usage':
+      case 'context':
+        // Shown in the command panel; the chat gets no message and no model turn.
+        openCodeCommand({ command: name })
         return
     }
   }

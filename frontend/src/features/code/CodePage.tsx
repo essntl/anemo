@@ -19,6 +19,7 @@ import { CodeJobList } from './CodeJobList'
 import { CodePluginPanel, CodeTabs } from './CodePluginTabs'
 import { GIT_TAB, JOB_TAB, useCodeTab } from './codeTab'
 import { CodeThreadView } from './CodeThreadView'
+import { CodeCommandPanel } from './CommandPanel'
 import { GitView } from './git/GitView'
 
 export function CodePage() {
@@ -77,6 +78,8 @@ export function CodePage() {
           )}
         </div>
       </section>
+      {/* What a Claude Code command printed (spec 45 §1). */}
+      <CodeCommandPanel />
     </div>
   )
 }

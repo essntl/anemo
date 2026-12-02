@@ -47,6 +47,7 @@ describe('the usage windows', () => {
     expect(main[0]).toMatchObject({ used: null, resetsAt: null, reset: false })
     expect(windowLabel('weekly_x')).toBe('weekly x')
     expect(windowLabel('five_hour')).toBe('5-hour')
+    expect(windowLabel('seven_day_fable')).toBe('Weekly (Fable)')
   })
 
   it('finds a computer’s usage', () => {

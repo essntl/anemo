@@ -107,7 +107,7 @@ describe('a finished thread', () => {
         id: 'j2', thread_id: 'j1', title: 'Also the changelog', prompt: 'Now add it to the changelog', state: 'failed', resume_session: 'sess-1', session_id: 'sess-2',
         started_at: '2026-11-23T10:00:00Z', ended_at: '2026-11-23T10:01:00Z', num_turns: 3, cost_usd: 0.25, result_subtype: 'error_max_turns', is_error: true,
         branch: 'feat/version', pr_url: 'https://github.com/essntl/anemo/pull/68',
-        device: { id: 'dev-1', name: 'Desk PC', online: false, last_seen_at: '2026-11-23T10:02:00Z', share: false, start: false, cancel: false },
+        device: { id: 'dev-1', name: 'Desk PC', online: false, last_seen_at: '2026-11-23T10:02:00Z', share: false, start: false, cancel: false, commands: false, options: false },
         todos: [{ content: 'Bump', status: 'completed' }, { content: 'Changelog', status: 'pending', activeForm: 'Writing the changelog' }],
       }),
     ]
@@ -147,7 +147,7 @@ describe('a finished thread', () => {
   })
 
   it('shows the computer’s usage in the header and a job’s tokens in its result', async () => {
-    thread[0] = { ...thread[0], tokens: { input: 90, output: 23_300, cache_read: 8_398_746, cache_creation: 41_469 } }
+    thread[0] = { ...thread[0], tokens: { input: 90, output: 23_300, cache_read: 8_398_746, cache_creation: 41_469, requests: 0 } }
     usage = [{
       device_id: 'dev-1', device_name: 'Desk PC', status: 'allowed', limit_type: 'five_hour', resets_at: null,
       windows: [{ name: 'five_hour', utilization: 0.49, resets_at: new Date(Date.now() + 3600_000).toISOString(), status: 'allowed' }],

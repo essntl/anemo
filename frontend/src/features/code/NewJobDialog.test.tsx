@@ -27,6 +27,9 @@ vi.mock('./api', async (importOriginal) => ({
     },
   }),
 }))
+// The code settings: each computer's defaults (spec 45 §3).
+const settings = vi.hoisted(() => ({ defaults: {} as Record<string, { model: string; effort: string; subagent_model: string }> }))
+vi.mock('@/features/settings/api', () => ({ useSettings: () => ({ data: { code: { keep_days: 30, auto_continue: false, defaults: settings.defaults } } }) }))
 const toasts = vi.hoisted(() => [] as string[])
 vi.mock('@/components/ui/toast', () => ({ toast: (o: { message: string }) => toasts.push(o.message) }))
 // An image upload (POST /api/attachments): answered with the next id.
@@ -37,6 +40,7 @@ vi.mock('@/features/chat/useAttachments', () => ({
 
 const { NewJobDialog } = await import('./NewJobDialog')
 const { clearNewJobDraft } = await import('./newJobDraft')
+const { useCodeCommand } = await import('./commandStore')
 
 // Radix Select scrolls to the chosen option, which jsdom can't do.
 Element.prototype.scrollIntoView ??= () => {}
@@ -66,6 +70,8 @@ beforeEach(() => {
   started.length = 0
   askedProjects.length = 0
   fail = null
+  settings.defaults = {}
+  useCodeCommand.setState({ request: null })
   devices = [pc('d0', 'Watched PC', { start: false }), pc('d1', 'Desk PC'), pc('d2', 'Laptop'), pc('d3', 'Away PC', { online: false, start: false })]
   projects = {
     d1: { projects: [{ name: 'anemo', dir: 'C:\\dev\\anemo', remote: 'https://github.com/essntl/anemo' }], remote: [{ name: 'site', url: 'https://github.com/essntl/site' }], note: null },
@@ -315,5 +321,53 @@ describe('New job', () => {
     show()
     expect(screen.getByTestId('no-start-device')).toHaveTextContent('Let Anemo start Claude Code jobs')
     expect(within(dialog()).getByRole('button', { name: 'Start job' })).toBeDisabled()
+  })
+
+  it('sends effort and the sub-agents’ model to a computer that takes them, starting from its defaults', async () => {
+    devices = [pc('d1', 'Desk PC', { options: true, commands: true })]
+    settings.defaults = { d1: { model: 'sonnet', effort: 'high', subagent_model: '' } }
+    show()
+    expect(within(dialog()).getByRole('combobox', { name: 'Model' })).toHaveTextContent('Sonnet')
+    expect(within(dialog()).getByRole('combobox', { name: 'Effort' })).toHaveTextContent('High')
+    within(dialog()).getByRole('combobox', { name: 'Sub-agents’ model' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'Haiku' }))
+    within(dialog()).getByRole('combobox', { name: 'Model' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'Default' }))
+    await userEvent.type(projectBox(), 'anemo')
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Think hard')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Start job' }))
+    // "Default" over the computer's Sonnet is Claude Code's own: ''.
+    expect(started).toEqual([{ device_id: 'd1', project: 'anemo', prompt: 'Think hard', new: false, model: '', effort: 'high', subagent_model: 'haiku' }])
+  })
+
+  it('shows only the model for an older Anemo Desktop, and says why', () => {
+    devices = [pc('d1', 'Desk PC')]
+    show()
+    expect(within(dialog()).queryByRole('combobox', { name: 'Effort' })).not.toBeInTheDocument()
+    expect(dialog()).toHaveTextContent('Effort and the sub-agents’ model need Anemo Desktop 1.11.0 or later on Desk PC.')
+  })
+
+  it('lists the Claude Code commands for "/" and runs one on the computer without starting a job', async () => {
+    devices = [pc('d1', 'Desk PC', { options: true, commands: true })]
+    show()
+    const prompt = within(dialog()).getByRole('textbox', { name: 'Prompt' })
+    await userEvent.type(prompt, '/')
+    const menu = screen.getByRole('listbox', { name: 'Claude Code commands' })
+    expect(within(menu).getAllByRole('option').map((o) => o.textContent?.split(' ')[0].slice(0, 8))).toEqual(['/usageYo', '/context', '/mcpThe'])
+    await userEvent.type(prompt, 'co')
+    expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
+    await userEvent.keyboard('{Enter}')
+    expect(useCodeCommand.getState().request).toMatchObject({ command: 'context', deviceId: 'd1' })
+    expect(prompt).toHaveValue('')
+    expect(started).toEqual([])
+  })
+
+  it('treats a slash as text on a computer without commands', async () => {
+    devices = [pc('d1', 'Desk PC')]
+    show()
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), '/usage')
+    expect(screen.queryByRole('listbox', { name: 'Claude Code commands' })).not.toBeInTheDocument()
   })
 })

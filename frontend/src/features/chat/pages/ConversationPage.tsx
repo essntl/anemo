@@ -60,6 +60,7 @@ import { AssistantMessage, UserBubble } from '../components/MessageBubble'
 import { CompactionDivider } from '../components/CompactionDivider'
 import { contextWarning, parseCompact } from '../compaction'
 import { useChatCommands } from '../useChatCommands'
+import { CodeCommandPanel } from '@/features/code/CommandPanel'
 import { Composer } from '../components/Composer'
 import { useChatModel } from '../chatModel'
 import { ChatOptionsSheet } from '../components/ChatOptionsSheet'
@@ -571,6 +572,8 @@ function Conversation() {
           } />
       </aside>
     )}
+    {/* /usage and /context (spec 45): Claude Code's answer, from the Code computer. */}
+    <CodeCommandPanel />
     </div>
   )
 }

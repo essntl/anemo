@@ -25,5 +25,7 @@ const messages: Messages = {
   "Profile: {name}": "Профіль: {name}",
   "Moved to {project}": "Переміщено до {project}",
   "Branched": "Відгалужено",
+  "Your Claude subscription’s usage (Claude Code)": "Використання вашої підписки Claude (Claude Code)",
+  "Claude Code’s context window on your computer": "Контекстне вікно Claude Code на вашому комп’ютері",
 }
 export default messages

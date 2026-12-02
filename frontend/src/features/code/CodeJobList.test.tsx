@@ -15,6 +15,10 @@ const refetch = vi.fn()
 vi.mock('./api', () => ({
   usePrefetchCodeJob: () => () => undefined,
   useCodeUsage: () => ({ data: state.usage }),
+  // The usage popup (spec 45): cache hit rates, and Refresh for a computer that runs commands.
+  useCodeCache: () => ({ data: undefined }),
+  useCodeDevices: () => ({ data: [] }),
+  useRunCodeCommand: () => ({ isPending: false, isError: false, mutate: vi.fn() }),
   useCodeJobs: (filters: CodeFilters) => {
     asked.push(filters)
     return {
@@ -52,7 +56,7 @@ function show(url = '/code', jobId?: string) {
 const JOBS = [
   codeJob({ id: 'a1', title: 'Bump the version', project: 'anemo', started_at: '2026-11-23T08:00:00Z', num_turns: 10, cost_usd: 1.25, branch: 'feat/version' }),
   codeJob({ id: 'a2', thread_id: 'a1', title: 'Also the changelog', project: 'anemo', started_at: '2026-11-23T09:00:00Z', num_turns: 2, cost_usd: 0.25, state: 'running', pr_url: 'https://github.com/essntl/anemo/pull/68' }),
-  codeJob({ id: 's1', title: 'Fix the footer', project: 'site', started_at: '2026-11-23T07:00:00Z', state: 'failed', device: { id: 'd2', name: 'Laptop', online: false, last_seen_at: null, share: false, start: false, cancel: false } }),
+  codeJob({ id: 's1', title: 'Fix the footer', project: 'site', started_at: '2026-11-23T07:00:00Z', state: 'failed', device: { id: 'd2', name: 'Laptop', online: false, last_seen_at: null, share: false, start: false, cancel: false, commands: false, options: false } }),
   codeJob({ id: 'a3', title: 'Old cleanup', project: 'anemo', started_at: '2026-11-20T07:00:00Z' }),
 ]
 
@@ -202,15 +206,15 @@ describe('the usage indicator', () => {
     expect(within(bar).queryByText(/as of /)).toBeNull()
     const meters = within(bar).getAllByRole('meter')
     expect(meters[0].getAttribute('aria-valuenow')).toBe('91')
-    const button = within(bar).getByRole('button')
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    const button = within(bar).getAllByRole('button')[0]
+    expect(screen.queryByRole('group', { name: 'Claude subscription usage' })).toBeNull()
     fireEvent.focus(button) // a keyboard reaches it too; a tap is a click
-    const popup = screen.getByRole('tooltip')
+    const popup = screen.getByRole('group', { name: 'Claude subscription usage' })
     expect(popup).toHaveTextContent(/Measured 5 min.? ago/)
     expect(popup).toHaveTextContent('Weekly')
     expect(popup.textContent?.match(/resets /g)?.length).toBe(2)
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Claude subscription usage' })).toBeNull()
     // One computer: its name isn't repeated.
     expect(within(bar).queryByText('Desk PC')).toBeNull()
   })

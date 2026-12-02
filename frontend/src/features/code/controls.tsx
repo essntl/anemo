@@ -3,9 +3,9 @@
  * sending a follow-up, or a message for the running job (queued for its next step, or sent
  * now, interrupting it), with images (§13), and where a job an agent started came from.
  */
-import { type KeyboardEvent, type ReactNode, useCallback, useRef } from 'react'
+import { type KeyboardEvent, type ReactNode, useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Clock, ListPlus, Loader2, MessageSquare, Square, TriangleAlert, Zap } from 'lucide-react'
+import { Clock, ListPlus, Loader2, MessageSquare, SlidersHorizontal, Square, TriangleAlert, Zap } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { confirmDialog } from '@/components/ui/dialogs'
@@ -24,7 +24,11 @@ import {
   useThreadMessages,
 } from './api'
 import { type CodeImage, MAX_IMAGES, useCodeImages, useImageDrop } from './codeImages'
+import { choiceGiven, slashCommand } from './codeCommands'
+import { type CodeOptionChoice, CodeOptionPills } from './CodeOptionFields'
+import { openCodeCommand } from './commandStore'
 import { AddImagesButton, ImageChips, PromptImages } from './ImageAttachments'
+import { useSlashMenu } from './SlashMenu'
 import { codeQueue, useCodeQueue } from './queueStore'
 import type { CodeJob } from './threads'
 
@@ -131,6 +135,11 @@ const refuse = (message: string) => toast({ message })
  * job ends). Images can be added with the button, dropped or pasted; they wait with the text
  * as the draft. The thread's waiting messages are shown over the box, to send now, edit or
  * remove. `onSent`: a message was sent or queued (the thread goes to its end, where it shows).
+ *
+ * Spec 45: the options button shows the model, effort and sub-agents' model for what is sent
+ * next ("as before" keeps the thread's); a change while the job runs restarts it, resumed,
+ * with the message. "/" lists the Claude Code commands, which run without starting a job
+ * (/context against this thread's session).
  */
 export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | null; onSent?: () => void }) {
   const followUp = useFollowUp(job.id)
@@ -155,6 +164,16 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
   const phone = !useMediaQuery(DESKTOP)
   const running = job.state === 'running'
   const canStart = job.device.online && job.device.start
+  // The options for what is sent next (spec 45 §3); undefined keeps the thread's.
+  const [choice, setChoice] = useState<CodeOptionChoice>({})
+  const [showOptions, setShowOptions] = useState(false)
+  const changed = choiceGiven(choice)
+  const runCommand = (command: NonNullable<ReturnType<typeof slashCommand>>) => {
+    setText('')
+    openCodeCommand(command === 'context' && job.session_id ? { command, jobId: job.id } : { command, deviceId: job.device.id })
+  }
+  const commands = Boolean(job.device.commands && job.device.online && job.device.start)
+  const slash = useSlashMenu(text, runCommand, commands)
 
   // Sent as typed; only a blank one is refused.
   const blank = text.trim() === ''
@@ -211,23 +230,32 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
     setText('')
     setDraftImages(() => [])
     images.clearFailed()
+    setChoice({})
+    setShowOptions(false)
     onSent?.()
   }
   const submit = (urgent = false) => {
+    const command = commands ? slashCommand(text) : null
+    if (command) {
+      runCommand(command)
+      return
+    }
     if (blank || pending || images.uploading) return
+    const options = changed ? choice : undefined
     if (running) {
-      message.mutate({ prompt: text, images: draftImages, now: urgent }, {
+      message.mutate({ prompt: text, images: draftImages, now: urgent, options }, {
         onSuccess: cleared,
         onError: (err) => toast({ message: startErrorMessage(err) }),
       })
       return
     }
-    followUp.mutate({ prompt: text, images: draftImages }, {
+    followUp.mutate({ prompt: text, images: draftImages, options }, {
       onSuccess: cleared,
       onError: (err) => toast({ message: startErrorMessage(err) }),
     })
   }
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (slash.onKeyDown(e)) return
     if (matchesShortcut(SHORTCUTS['chat.send'], e) && !touch && !e.nativeEvent.isComposing) {
       e.preventDefault()
       submit()
@@ -238,6 +266,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
   return (
     <Dock>
       {cards}
+      {slash.menu}
       {/* The images over the text; the image button, the text and the send button on one line
           (as the text grows the buttons stay at the bottom). Images can also be dropped on the
           box or pasted into the text. */}
@@ -246,7 +275,14 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
         <ImageChips images={draftImages} pending={images.pending} onRemove={images.remove} className="px-1 pb-1.5 pt-0.5" />
         <div className="flex items-end gap-1">
           <AddImagesButton onFiles={images.add} count={images.count} disabled={pending} />
+          <button type="button" onClick={() => setShowOptions(!showOptions)} aria-expanded={showOptions || changed}
+            aria-label={t('Model and effort')} title={t('Model, effort and sub-agents for what you send next')}
+            className={cn('press touch-target mb-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover pointer-coarse:h-10 pointer-coarse:w-10',
+              changed ? 'text-accent' : 'text-muted hover:text-text')}>
+            <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+          </button>
           <textarea ref={field} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onPaste={drop.onPaste} rows={1} maxLength={100_000}
+            {...slash.aria}
             aria-label={running ? t('Message for this job') : t('Follow-up')}
             // Short on a phone, where the long one wrapped onto a second line.
             placeholder={drop.dragging ? t('Drop images to add them') : running ? (phone ? t('Queue a message…') : t('Queue a message for this job…')) : (phone ? t('Ask for more…') : t('Ask for more in the same session…'))}
@@ -263,6 +299,14 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
             disabled={blank || pending || images.uploading}
             icon={pending ? spinner : running ? <ListPlus className="h-4 w-4" /> : undefined} />
         </div>
+        {(showOptions || changed) && (
+          <div className="space-y-1 px-1 pb-0.5 pt-1.5">
+            <CodeOptionPills value={choice} onChange={setChoice} options={Boolean(job.device.options)} disabled={pending} />
+            {running && changed && (
+              <p className="text-xs text-muted">{t('Changing these stops Claude Code and resumes the session with them and your message.')}</p>
+            )}
+          </div>
+        )}
       </form>
     </Dock>
   )

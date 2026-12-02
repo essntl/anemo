@@ -22,6 +22,8 @@ export interface CodeThread {
   costUsd: number | null
   /** Turns of every job; null when no job reported them. */
   turns: number | null
+  /** The input tokens of every job's result (for the cache hit rate); null when none had any. */
+  tokens: { input: number; cache_read: number; cache_creation: number } | null
 }
 
 export interface ProjectGroup {
@@ -39,6 +41,17 @@ const byStart = (a: CodeJob, b: CodeJob) => time(a.started_at) - time(b.started_
 function sum(values: (number | undefined)[]): number | null {
   const known = values.filter((v): v is number => v !== undefined)
   return known.length ? known.reduce((a, b) => a + b, 0) : null
+}
+
+/** The input tokens of these jobs' results added up; null when none reported any. */
+export function sumTokens(jobs: readonly CodeJob[]): CodeThread['tokens'] {
+  const counted = jobs.map((j) => j.tokens).filter((x): x is NonNullable<CodeJob['tokens']> => Boolean(x))
+  if (!counted.length) return null
+  return {
+    input: counted.reduce((a, x) => a + x.input, 0),
+    cache_read: counted.reduce((a, x) => a + x.cache_read, 0),
+    cache_creation: counted.reduce((a, x) => a + x.cache_creation, 0),
+  }
 }
 
 /** The threads of these jobs, the one with the newest job first. */
@@ -62,6 +75,7 @@ export function toThreads(jobs: readonly CodeJob[]): CodeThread[] {
       latest: sorted[sorted.length - 1],
       costUsd: sum(sorted.map((j) => num(j.cost_usd))),
       turns: sum(sorted.map((j) => num(j.num_turns))),
+      tokens: sumTokens(sorted),
     }
   })
   return threads.sort((a, b) => byStart(b.latest, a.latest))
