@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageChips, PageHeader } from '@/components/ui/PageHeader'
+import { ScopeChipContext } from '@/components/ui/pageChips'
 import { Segmented } from '@/components/ui/Segmented'
 import { useToday } from '@/hooks/useNow'
 import { cn } from '@/lib/cn'
@@ -89,7 +90,8 @@ export function ProfilePage() {
   return (
     <PageBody>
       <div ref={scroller}>
-        <PageHeader title={t('Profile')} />
+        {/* No chips row of its own: the project chip is in the profile header, beside the range. */}
+        <ScopeChipContext.Provider value={null}><PageHeader title={t('Profile')} /></ScopeChipContext.Provider>
         {/* The project chip is the page's first chip (PageChips in the header's right side). */}
         <ProfileHeader chips={<ScopeChips>{rangeSwitch}</ScopeChips>} />
         {kind === 'custom' && (

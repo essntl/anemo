@@ -23,7 +23,7 @@ adapter), and searching inside workspace files that are not documents.
 - [Focus](#focus)
 - [Music](#music)
 - [Dynamic Island](#dynamic-island)
-- [Stats](#stats)
+- [Profile](#profile)
 - [Activity](#activity)
 - [Notifications](#notifications)
 - [Automations](#automations)
@@ -570,8 +570,8 @@ appearance on this device* to keep one browser to itself):
 - **Export / Import** the appearance as a small JSON file (uploads are referred to,
   not included).
 
-**Settings → Profile** sets your **display name** and **avatar** (crop it to a square;
-the server makes small copies of it). They show in the sidebar, next to your messages
+Your **display name** and **avatar** are set on the **Profile** page (click them; crop
+the picture to a square; the server makes small copies of it). They show in the sidebar, next to your messages
 in chats and next to your prompts on the Code page; without an avatar, your initials.
 
 These work in the browser and the installed app (PWA). The Android voice app and the
@@ -627,7 +627,7 @@ tasks off there or start focus on one. At the plan's midpoint a check-in asks wh
 changed, and the agent re-plans the rest of the day; the same box is in the widget. In
 the evening a log of what was done, what wasn't and your focus time goes into the
 document, then you can add a note. On Sundays a summary of the week goes into
-`documents/plans/weekly/`. **Stats → Days** shows each month's plans, your planning
+`documents/plans/weekly/`. The **Profile** page shows each month's plans, your planning
 streak and the weeks. For a day that breaks the weekly pattern (a holiday, a later start)
 **Change** on the widget's "Next prompt" line, or **Settings → Day plan → Upcoming
 changes**, sets another time or skips it. Every run has a short fixed list of tools and is
@@ -670,13 +670,18 @@ short alerts: a focus phase ending, a new track, an agent that finished or is wa
 for your approval (click to open that chat). With *reduce motion* turned on in your
 system, it fades instead of morphing.
 
-## Stats
+## Profile
 
-**Stats** counts your focus time per day, week, month or a range you pick: the total,
-daily average, streaks, a heatmap of the last six months, when in the day you focus,
-your top tasks and projects by focus time, tasks finished, and what agents did (runs
-and their cost). Days follow the time zone from Settings → General. It narrows to the
-project in the switcher.
+**Profile** (the avatar menu → Profile) is you and how your days go, on one page. Click
+your avatar to change or remove it, and your name to change it where it is. For a week, a
+month, six months or a range you pick it shows your focus time (total, daily average,
+streak), tasks done, your planning streak, the days planned and how much of their plans
+was done; focus per day and your top tasks; the month of day plans (a day opens its day
+document); when in the day you focus and how sessions end; a heatmap of the last six
+months; and each week's plans with its summary. Days follow the time zone from Settings →
+General; it narrows to the project in the switcher (day plans belong to no project). With
+Focus switched off, its parts are left out. It replaced Stats and Settings → Profile (old
+links land here). See `docs/specs/37-profile-page.md`.
 
 **Agents** can read your focus stats and sessions (*Focus & music*, allowed by
 default), and start the timer or queue music on the device you used last (*Control
