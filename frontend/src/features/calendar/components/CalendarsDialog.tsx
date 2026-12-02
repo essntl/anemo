@@ -53,9 +53,9 @@ function SubscriptionRow({ sub }: { sub: Subscription }) {
           {t('Counts as busy')}
         </label>
         <Button size="sm" variant="ghost" className="ml-auto" icon={<RefreshCw className="h-3.5 w-3.5" />} loading={refresh.isPending}
-          onClick={() => refresh.mutate(sub.id)}>{t('Refresh')}</Button>
+          onClick={() => refresh.mutate(sub.id)} aria-label={t('Refresh')}><span className="max-sm:sr-only">{t('Refresh')}</span></Button>
         <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} loading={remove.isPending}
-          onClick={() => remove.mutate(sub.id, { onError: (err) => toast({ message: errorMessage(err) }) })}>{t('Remove')}</Button>
+          onClick={() => remove.mutate(sub.id, { onError: (err) => toast({ message: errorMessage(err) }) })} aria-label={t('Remove')}><span className="max-sm:sr-only">{t('Remove')}</span></Button>
       </div>
     </li>
   )
