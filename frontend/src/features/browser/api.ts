@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { slower } from '@/features/appearance/power'
 import { api, type Schemas, unwrap } from '@/api/client'
 
 /** What the conversation's browser shows right now. */
@@ -27,7 +28,7 @@ export function useBrowserView(conversationId: string, watching: boolean, everyM
   return useQuery({
     queryKey: browserKey(conversationId),
     enabled: watching,
-    refetchInterval: watching ? everyMs : false,
+    refetchInterval: () => (watching ? slower(everyMs) : false),
     refetchIntervalInBackground: false,
     queryFn: async () =>
       unwrap(

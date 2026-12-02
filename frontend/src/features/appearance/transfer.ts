@@ -96,6 +96,8 @@ export function parseImport(text: string, uploadIds: readonly string[]): Appeara
     },
     glass: v.glass === true,
     glass_strength: between(v.glass_strength, 0, 100, d.glass_strength),
+    glass_blur: v.glass_blur === true,
+    power_mode: oneOf(v.power_mode, ['auto', 'saver', 'full'] as const, d.power_mode),
     full_width: v.full_width === true,
     full_width_pages: widthPages(v.full_width_pages),
   }

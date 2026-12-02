@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
+import { slower } from '@/features/appearance/power'
 
 export type Signal = Schemas['Signal']
 
@@ -12,7 +13,7 @@ export function useAttention() {
     queryKey: attentionKey,
     queryFn: async () => unwrap(await api.GET('/api/attention')),
     staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: () => slower(5 * 60_000),
   })
 }
 
