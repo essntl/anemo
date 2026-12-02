@@ -707,15 +707,17 @@ system, it fades instead of morphing.
 
 ## Profile
 
-**Profile** (the avatar menu → Profile) is you and how your days go, on one page. Click
-your avatar to change or remove it, and your name to change it where it is. For a week, a
+**Profile** (the avatar menu → Profile) is you and how your days go, on one page: your
+picture (a big rounded square) and your name at the top, as the page's heading. Click the
+picture to change or remove it, and your name to change it where it is. For a week, a
 month, six months or a range you pick it shows your focus time (total, daily average,
 streak), tasks done, your planning streak, the days planned and how much of their plans
 was done; focus per day and your top tasks; the month of day plans (a day opens its day
 document); when in the day you focus and how sessions end; a heatmap of the last six
 months; and each week's plans with its summary. Days follow the time zone from Settings →
-General; it narrows to the project in the switcher (day plans belong to no project). With
-Focus switched off, its parts are left out. It replaced Stats and Settings → Profile (old
+General; it narrows to the project in the switcher (day plans belong to no project). The
+weeks go up to the current one. With Focus switched off, every focus part is left out (the
+focus tiles, charts, heatmap and focus times) and the rest closes up. It replaced Stats and Settings → Profile (old
 links land here). See `docs/specs/37-profile-page.md`.
 
 **Agents** can read your focus stats and sessions (*Focus & music*, allowed by
