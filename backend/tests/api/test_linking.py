@@ -338,6 +338,32 @@ async def test_renaming_and_merging_a_value_reaches_tasks_and_events(authed):
     assert tagged["tags"] == ["website"] and tagged["properties"] == {"tags": ["website"]}
 
 
+async def test_an_item_that_cant_take_the_value_doesnt_stop_the_next_one(authed):
+    """A refused item rolls back the session, which expires what was loaded: the property
+    is read again, so the items after it still get the value (it once failed with
+    MissingGreenlet when the refused task happened to come first)."""
+    ts = await project(authed, "Tech Services")
+    await client_property(authed, ts["id"], "Ludmyla Doula")
+    # Made first, so the database usually hands it over first.
+    outside = await task(authed, "Elsewhere", tags=["ludmyla-doula"])
+    inside = [
+        await task(authed, f"Prototype {n}", project_id=ts["id"], tags=["ludmyla-doula"])
+        for n in (1, 2)
+    ]
+    r = await authed.post(
+        "/api/properties/tag-suggestions/apply",
+        json={"tag": "ludmyla-doula", "key": "client", "value": "ludmyla-doula"},
+    )
+    assert r.status_code == 200, r.text
+    done = r.json()
+    assert done["tasks"] == 2 and len(done["failed"]) == 1
+    assert done["failed"][0].startswith("Elsewhere:")
+    by_id = {x["id"]: x for x in (await authed.get("/api/tasks")).json()}
+    for t in inside:
+        assert by_id[t["id"]]["properties"] == {"client": "ludmyla-doula"}
+    assert by_id[outside["id"]]["tags"] == ["ludmyla-doula"]
+
+
 async def test_tags_that_name_a_client_are_offered_never_applied(authed, docs):
     ts = await project(authed, "Tech Services")
     await client_property(authed, ts["id"], "Ludmyla Doula")
