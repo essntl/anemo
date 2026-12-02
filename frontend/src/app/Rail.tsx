@@ -22,6 +22,7 @@ import { shortcutText } from '@/features/shortcuts/registry'
 import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { openCapture } from '@/features/capture/captureStore'
 import { cn } from '@/lib/cn'
+import { warmPage } from './warmPages'
 import { placeTarget, useLastPlaces } from './lastPlaces'
 import { t } from '@/lib/i18n'
 import { LauncherContent, PAGE_DRAG_TYPE } from './Launcher'
@@ -49,6 +50,9 @@ function RailLink({ to, label, title, icon, badge, active, onActiveClick }: {
 }) {
   return (
     <Link to={to} title={title ?? label} aria-current={active ? 'page' : undefined}
+      // Its code is on its way as the pointer reaches it, before the click (app/warmPages.ts).
+      onPointerEnter={() => warmPage(to)}
+      onPointerDown={() => warmPage(to)}
       onClick={(e) => {
         if (active && onActiveClick?.()) e.preventDefault()
       }}

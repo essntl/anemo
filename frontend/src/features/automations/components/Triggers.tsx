@@ -98,7 +98,9 @@ export function WaitingChats() {
               {tr.conversation_id && (
                 <Link to={`/c/${tr.conversation_id}`} className="min-w-0 truncate font-medium hover:underline">{tr.conversation_title ?? t('A chat')}</Link>
               )}
-              <span className="text-muted">{t(tr.event_label)}{filter && ` · ${filter}`}</span>
+              {/* A filter can be one long word (a task's title): it breaks anywhere rather than
+                  push the row, and the page, wider than a phone. */}
+              <span data-wake-event className="min-w-0 text-muted wrap-anywhere">{t(tr.event_label)}{filter && ` · ${filter}`}</span>
               {tr.expires_at && <span className="text-xs text-muted">{t('until {when}', { when: formatUpcoming(tr.expires_at) })}</span>}
               {tr.note && <span className="w-full truncate text-xs text-subtle" title={tr.note}>{tr.note}</span>}
               <Button size="sm" variant="ghost" className="ml-auto" onClick={() => remove.mutate(tr.id)}>{t('Stop waiting')}</Button>

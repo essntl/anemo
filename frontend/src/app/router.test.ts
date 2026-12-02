@@ -37,7 +37,7 @@ describe('the shared page transition', () => {
 
   it('every page is drawn in the page column, which has the transition', () => {
     expect(layoutSource).toMatch(/<main className="page[ "]/)
-    expect(appCss).toMatch(/html\[data-vt-nav='new'\] \.page \{ view-transition-name: page; \}/)
+    expect(appCss).toMatch(/html\[data-vt-nav\]\[data-sliding\] \.page \{ view-transition-name: page; \}/)
     const routes = walk(router.routes)
     expect(routes.length).toBeGreaterThan(40)
     const outside = routes.filter((r) => !r.inShell && !(r.path in STANDALONE)).map((r) => r.path)
@@ -96,6 +96,26 @@ describe('the shared page transition', () => {
     }
   })
 
+  it('starts the transition at once and draws the new page in one go inside it (flushSync)', async () => {
+    // Artem (30 Nov): tab switches felt jittery. React Router's default waits for two passes of
+    // effects before starting the transition, then draws the page in 5 ms slices while the
+    // screen is frozen; with flushSync it does both at once (App.tsx passes ReactDOM.flushSync).
+    const seen: { transition: boolean; flushSync: boolean }[] = []
+    const stop = router.subscribe((_state, opts) => {
+      seen.push({ transition: Boolean(opts.viewTransitionOpts), flushSync: Boolean(opts.flushSync) })
+    })
+    try {
+      await router.navigate('/projects')
+      await router.navigate('/profile')
+      expect(seen.at(-1)).toEqual({ transition: true, flushSync: true })
+      // Staying on the page: no transition, and React's usual (interruptible) update.
+      await router.navigate('/profile?range=month')
+      expect(seen.at(-1)).toEqual({ transition: false, flushSync: false })
+    } finally {
+      stop()
+    }
+  })
+
   it('a tab or a filter of the same page stays still', async () => {
     await router.navigate('/profile')
     let transition: boolean | undefined
@@ -110,7 +130,7 @@ describe('the shared page transition', () => {
     }
   })
 
-  it('names the page only while a navigation runs: the page you leave by a name of its own', async () => {
+  it('names the page only while a navigation runs: one name in a cross-fade, the page you leave its own in a slide', async () => {
     // Artem (30 Nov): the old page jumped sideways (it was drawn in the new page's box), and
     // frosted glass in the page area blurred nothing (a name makes its element a backdrop root).
     // The wrapper (router.tsx) is installed when the module loads, so load it again with a
@@ -130,7 +150,7 @@ describe('the shared page transition', () => {
       await import('./router')
       document.documentElement.dataset.nav = 'fade'
       document.startViewTransition(() => undefined)
-      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       expect(seen).toEqual(['old', 'new'])
       finish()
       await finished
@@ -140,14 +160,20 @@ describe('the shared page transition', () => {
       delete document.documentElement.dataset.nav
       seen.length = 0
       document.startViewTransition(() => undefined)
-      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       expect(seen).toEqual([undefined, undefined])
     } finally {
       document.startViewTransition = before
       delete document.documentElement.dataset.nav
     }
-    // What the CSS does with it: each picture in its own box, and no name otherwise.
-    expect(appCss).toMatch(/html\[data-vt-nav='old'\] \.page \{ view-transition-name: page-old; \}/)
+    // What the CSS does with it (Artem, 30 Nov, second pass): a fade cross-fades the whole window
+    // (the old root picture still, the new one fading in over it: no flash of the background);
+    // the page is named only in a phone's slide, where the page you leave has its own name.
+    expect(appCss).toMatch(/html\[data-vt-nav\]\[data-sliding\] \.page \{ view-transition-name: page; \}/)
+    expect(appCss).toMatch(/html\[data-vt-nav='old'\]\[data-sliding\] \.page \{ view-transition-name: page-old; \}/)
+    expect(appCss).toMatch(/html\[data-vt-nav\]:not\(\[data-sliding\]\)::view-transition-old\(root\) \{ display: block; animation: none;/)
+    expect(appCss).toMatch(/html\[data-vt-nav\]:not\(\[data-sliding\]\)::view-transition-new\(root\) \{ animation: fade-in /)
+    expect(appCss).not.toMatch(/mix-blend-mode: plus-lighter/)
     expect(appCss).not.toMatch(/^\.page \{ view-transition-name/m)
   })
 })
