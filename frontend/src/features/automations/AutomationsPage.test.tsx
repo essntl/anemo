@@ -300,6 +300,17 @@ describe('the automations page', () => {
     expect(state.removeTrigger).toHaveBeenCalledWith('w1')
   })
 
+  it('lets a waiting chat’s event filter break anywhere, so one long word fits a phone', () => {
+    const title = 'e2e-inbox-with_a_very_long_word_that_has_no_place_to_break_anywhere_in_it_at_all'
+    state.triggers = [trigger({ id: 'w1', kind: 'wake', automation_id: null, conversation_id: 'c9', event_label: 'Task created', filter: { title } })]
+    show()
+    const section = screen.getByRole('region', { name: 'Chats waiting for an event' })
+    // jsdom has no layout: what keeps it on a 390 px phone is a flex item that may shrink and wrap.
+    const event = within(section).getByText(new RegExp(title))
+    expect(event).toHaveAttribute('data-wake-event')
+    expect(event).toHaveClass('min-w-0', 'wrap-anywhere')
+  })
+
   it('says which event started a run', async () => {
     state.runs = [logged({ trigger: 'event', event: { type: 'task.created', summary: 'Task created: Buy milk', at: '2026-11-20T10:00:00Z', coalesced: 3 } })]
     show()

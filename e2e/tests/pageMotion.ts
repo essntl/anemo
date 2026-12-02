@@ -83,9 +83,13 @@ export function pageMotionProblems(m: PageMotion): string[] {
   const trace = `old x ${anim.map((f) => round(f.oldX)).join(',')}; new x ${anim.map((f) => round(f.newX)).join(',')}`
   if (anim.length < 4) problems.push(`the transition animated in ${anim.length} frames`)
   const firstOld = anim.find((f) => f.oldX !== null)
+  // Where the page you leave first shows, against where it was: a jump was 48-280 px (a picture
+  // drawn in the wrong box, #172). A phone's push starts one frame in (app/slideClock.ts: it waits
+  // there for the chat's first draw), so it has moved by a pixel or two on its own.
+  const START_PX = 3
   if (m.before && firstOld) {
-    if (Math.abs(firstOld.oldX! - m.before.x) > 1) problems.push(`the page you leave jumped sideways from x ${round(m.before.x)} to ${round(firstOld.oldX)} (${trace})`)
-    if (Math.abs(firstOld.oldY! - m.before.y) > 1) problems.push(`the page you leave jumped from y ${round(m.before.y)} to ${round(firstOld.oldY)}`)
+    if (Math.abs(firstOld.oldX! - m.before.x) > START_PX) problems.push(`the page you leave jumped sideways from x ${round(m.before.x)} to ${round(firstOld.oldX)} (${trace})`)
+    if (Math.abs(firstOld.oldY! - m.before.y) > START_PX) problems.push(`the page you leave jumped from y ${round(m.before.y)} to ${round(firstOld.oldY)}`)
   }
   const olds = [m.before?.x, ...anim.map((f) => f.oldX)].filter((v): v is number => typeof v === 'number')
   const news = [...anim.map((f) => f.newX), m.after?.x].filter((v): v is number => typeof v === 'number')
