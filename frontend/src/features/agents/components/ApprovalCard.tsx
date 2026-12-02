@@ -13,6 +13,7 @@ import { batchItems } from '../batch'
 import { BatchItems } from './BatchItems'
 import { type DeviceOptions, deviceOptions } from '../deviceOptions'
 import { DeviceApproval } from './DeviceApproval'
+import { ApprovalPreview } from './ApprovalPreview'
 
 const RISK_TEXT: Record<string, string> = { moderate: msg('moderate risk'), dangerous: msg('dangerous risk') }
 
@@ -42,6 +43,7 @@ export function ApprovalCard({ runId, call, docked }: { runId: string; call: Too
             {call.risk && call.risk !== 'safe' ? ` · ${RISK_TEXT[call.risk] ? t(RISK_TEXT[call.risk]) : t('{risk} risk', { risk: call.risk })}` : ''}
           </div>
           {items.length > 0 && <BatchItems items={items} />}
+          {items.length === 0 && !device && <ApprovalPreview call={call} />}
           {device && <DeviceApproval options={device} />}
         </div>
       </div>

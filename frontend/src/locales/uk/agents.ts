@@ -254,5 +254,14 @@ const messages: Messages = {
   "The relevance check: {why}": "Перевірка доречності: {why}",
   "Plugin tools": "Інструменти плагінів",
   "Tools that your installed plugins add; each runs one of the plugin's scripts.": "Інструменти, які додають установлені плагіни; кожен запускає один зі скриптів плагіна.",
+  "Nothing to undo: it was undone or changed since.": "Нічого скасовувати: це вже скасовано або змінено.",
+  "(removed)": "(прибрано)",
+  "(added)": "(додано)",
+  "The whole text of {path}": "Увесь текст {path}",
+  "In {folder}": "У {folder}",
+  "Open it again": "Відкрити знову",
+  "Mark done": "Позначити виконаним",
+  "deleted": "видалено",
+  "Undone": "Скасовано",
 }
 export default messages

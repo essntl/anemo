@@ -595,6 +595,12 @@ information; it shows in Needs you (urgent first), at the top of the Inbox with 
 session). Urgent ones are pushed once. The morning's planning run gets the feed too. See
 `docs/specs/38-needs-you.md`.
 
+In a chat, what the agent made or changed shows as a **live card** under its step: a task as
+it is now (tick it done, open it, undo the change), an event, a document, an automation, or
+the list of a bulk change. An **approval** shows exactly what would happen: the diff of an
+edit, the whole text that would be written, the shell command, or a message in full. See
+`docs/specs/39-live-cards.md`.
+
 The **Daily note** is for today's important short notes: a number to call back, a
 thought to pick up later, the three things that must not slip. Type a line and press
 Enter; tick notes off, click one to edit it, drag it by its grip (or focus the grip and
