@@ -16,7 +16,7 @@ test('publish the calendar: the private address serves your events as ICS', asyn
   })).json()) as { id: string }
   try {
     await page.goto('/calendar')
-    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('button', { name: 'Page actions' }).click()
     await page.getByRole('menuitem', { name: 'Calendars…' }).click()
     const dialog = page.getByRole('dialog', { name: 'Calendars' })
     await dialog.getByRole('button', { name: /Publish my calendar|New address/ }).click()
