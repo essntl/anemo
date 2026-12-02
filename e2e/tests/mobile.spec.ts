@@ -44,6 +44,8 @@ const SCREENS = [
   '/memory?tab=pending',
   '/setup',
   '/settings/advanced',
+  '/profile',
+  '/profile?range=half',
 ]
 
 type Navigation = { pinned: string[]; more: string[]; off: string[]; phone_tabs: string[] }
@@ -52,12 +54,12 @@ async function navigationOf(page: Page): Promise<Navigation> {
   return (await (await page.request.get('/api/settings')).json()).navigation as Navigation
 }
 
-/** The tab bar's items from left to right: a tab's name, or "+" for capture. */
+/** The tab bar's items from left to right: a tab's name, or "+" for the new chat. */
 async function tabBar(page: Page): Promise<string[]> {
   const bar = page.getByRole('navigation', { name: 'Main' })
   await expect(bar).toBeVisible()
   return bar.locator('a, button').evaluateAll((els) =>
-    els.map((el) => (el.getAttribute('aria-label') === 'Capture' ? '+' : (el.textContent ?? '').replace(/^\d+\+?/, '').trim())))
+    els.map((el) => (el.getAttribute('aria-label') === 'New chat' ? '+' : (el.textContent ?? '').replace(/^\d+\+?/, '').trim())))
 }
 
 async function horizontalOverflow(page: Page): Promise<number> {
@@ -229,11 +231,10 @@ test('the tab bar: Home, Chats, the new chat, Tasks and More lead there; dialogs
     await bar.getByRole('link', { name: 'Chats' }).tap()
     await expect(page).toHaveURL(/\/chats$/)
     await expect(bar.getByRole('link', { name: 'Chats' })).toHaveAttribute('aria-current', 'page')
-    // The ＋ opens capture (spec 34); its "Ask Anemo" starts a new chat, the ＋ marked there.
-    await bar.getByRole('button', { name: 'Capture' }).tap()
-    await page.getByRole('dialog').getByRole('button', { name: 'Ask Anemo' }).tap()
+    // The ＋ starts a new chat (again, after spec 34 had it open capture: Artem, 2 Dec).
+    await bar.getByRole('link', { name: 'New chat' }).tap()
     await expect(page).toHaveURL(/\/$/)
-    await expect(bar.getByRole('button', { name: 'Capture' })).toHaveAttribute('data-new-chat', 'true')
+    await expect(bar.getByRole('link', { name: 'New chat' })).toHaveAttribute('aria-current', 'page')
     // A page that is no tab is More's.
     await page.goto('/files')
     await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page')

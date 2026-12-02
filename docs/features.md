@@ -444,13 +444,15 @@ One line, saved in two seconds, without the model (docs/specs/34-capture.md).
 - **Open it from anywhere:**
   - press **N**;
   - in Ctrl+K, choose "New task…" or "New event…", or "Capture “…”" with what you typed;
-  - on a phone, the **＋** in the tab bar;
+  - on desktop and tablet, the **Capture** button on the rail (on a phone, the **＋** in the
+    tab bar starts a new chat);
   - from the app icon's shortcuts (long-press it);
   - or **share** text or a link from another app into Anemo.
 - **Type it the way you'd say it.** The end of the line is read as you type: a day (fri,
   tomorrow, in 3 days, 12.12), a time (14:00, 2pm), a length (~45m), a repeat
   (every monday), a project (+thesis), tags (#errands), a priority (!high) and a reminder
-  (remind 15m). It reads English, Ukrainian, Russian and Norwegian.
+  (remind 15m). It reads English, Ukrainian, Russian and Norwegian (the words it
+  understands; the app's own text is in English, Ukrainian and Russian).
   - Each part shows as a chip. Remove one and its words stay in the title.
 - **Enter saves it** as a task, an event or a line on today's daily note (the switch above
   the box).

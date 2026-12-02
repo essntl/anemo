@@ -145,7 +145,6 @@ const messages: Messages = {
   "Call the bank fri 14:00 !high": "Позвонить в банк пт 14:00 !high",
   "Capture a task, an event or a note": "Записать задачу, событие или заметку",
   "Capture “{query}”": "Записать «{query}»",
-  "Capture: a task, an event, a note, or ask Anemo": "Записать: задачу, событие, заметку или спросить Anemo",
   "Capture": "Записать",
   "Event added.": "Событие добавлено.",
   "Keep “{text}” in the title": "Оставить «{text}» в названии",
