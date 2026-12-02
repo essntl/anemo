@@ -22,6 +22,8 @@ export function signalReason(s: Signal): string {
       return t('Overlaps “{other}” at {time}', { other: String(p.other), time: time(String(p.at)) })
     case 'review':
       return t('A pull request is ready for review')
+    case 'prep':
+      return t('Starts in {minutes} min: {documents} documents and {tasks} tasks linked', { minutes: Number(p.minutes), documents: Number(p.documents), tasks: Number(p.tasks) })
     case 'offline':
       return t('Offline: not seen for {hours} h', { hours: Number(p.hours) })
     default:

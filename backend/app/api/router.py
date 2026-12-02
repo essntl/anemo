@@ -23,6 +23,7 @@ from app.features.auth.router import router as auth_router
 from app.features.automations.router import router as automations_router
 from app.features.automations.scripts_router import router as scripts_router
 from app.features.browser_router import router as browser_router
+from app.features.calendar import meetings as _meetings  # noqa: F401  (Needs you: prep signals)
 from app.features.calendar.router import router as calendar_router
 from app.features.calendar.subscriptions_router import public_router as calendar_public_router
 from app.features.calendar.subscriptions_router import router as calendar_subscriptions_router

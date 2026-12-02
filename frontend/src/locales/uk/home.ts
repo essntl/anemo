@@ -138,5 +138,6 @@ const messages: Messages = {
   "Offline: not seen for {hours} h": "Офлайн: не видно {hours} год",
   "{n} to look at": "{n} до уваги",
   "Until tomorrow morning": "До завтрашнього ранку",
+  "Starts in {minutes} min: {documents} documents and {tasks} tasks linked": "Починається за {minutes} хв: пов’язано документів — {documents}, задач — {tasks}",
 }
 export default messages
