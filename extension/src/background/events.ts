@@ -14,6 +14,7 @@ import { BROWSER_CONTROL, log } from '@/shared/env'
 import { withDefaults } from '@/shared/preferences'
 import { storage } from '@/shared/storage'
 import { updateBadge } from './badge'
+import { heartbeat, needsHeartbeat } from './heartbeat'
 import {
   agentRunWorthNotifying,
   catchUp,
@@ -46,6 +47,7 @@ let welcomedAt = 0
 
 async function setStreamState(state: StreamState, retryInMs?: number): Promise<void> {
   await storage.set('session', 'stream', { state, at: Date.now(), retryInMs })
+  await heartbeat(needsHeartbeat(state))
 }
 
 async function refreshApprovals(): Promise<{ run_id: string; summary: string; created_at: string; conversation_id?: string | null }[]> {
@@ -216,6 +218,7 @@ export async function syncStream(): Promise<void> {
   streamKey = key
   api = null
   if (!connection?.token) {
+    await heartbeat(false)
     await updateBadge({ approvals: 0 })
     await refreshResearch(null)
     setFocusApi(null)

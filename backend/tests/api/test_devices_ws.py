@@ -553,9 +553,10 @@ async def test_the_hello_must_be_one_small_text_frame(authed):
 
 async def test_a_malformed_cursor_counts_as_none(authed):
     phone = await add(authed, "Phone", kind="phone")
-    head = await bus.latest_global_id()
     for bad in ("nonsense", "1-2-3", "-1"):
         ws, welcome = await welcomed(phone["token"], kind="phone", last_id=bad)
+        # The head as it is now: connecting itself publishes devices.changed first.
+        head = await bus.latest_global_id()
         assert welcome["missed"] is False and welcome["cursor"] == (head or "0-0")
         await ws.disconnect()
 
@@ -621,3 +622,26 @@ async def test_an_older_desktop_gets_no_profile(authed):
     offer = await relay.online(uuid.UUID(vm["id"]))
     assert offer is not None and offer.capabilities == () and offer.profile_version is None
     await ws.disconnect()
+
+
+async def test_connecting_and_leaving_tell_the_app(authed, monkeypatch):
+    """The Devices page refreshes on devices.changed instead of asking every 15 s."""
+    sent: list[tuple[str, dict]] = []
+    real = bus.publish_global
+
+    async def spy(event_type: str, data: Any) -> None:
+        sent.append((event_type, dict(data)))
+        await real(event_type, data)
+
+    monkeypatch.setattr(dws.bus, "publish_global", spy)
+    vm = await add(authed, "VM")
+    ws, _ = await welcomed(vm["token"])
+    await roundtrip(ws)
+    assert ("devices.changed", {"device_id": vm["id"]}) in sent
+    sent.clear()
+    await ws.disconnect()
+    for _ in range(50):
+        if sent:
+            break
+        await asyncio.sleep(0.05)
+    assert sent == [("devices.changed", {"device_id": vm["id"]})]

@@ -30,6 +30,9 @@ internal static class Program
             return 0;
         }
 
+        // Timers that aren't critical slow down on battery (Core.Platform.PowerSource).
+        Core.Platform.PowerSource.OnBattery = () => SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
+
         var updated = args.Contains(UpdateInstaller.UpdatedArgument);
         var mutex = new Mutex(initiallyOwned: true, InstanceMutex, out var first);
         if (!first && updated)

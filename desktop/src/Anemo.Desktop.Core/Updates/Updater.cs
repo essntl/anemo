@@ -56,8 +56,15 @@ public sealed class UpdateOptions
     /// <summary>The exes are about 80 MB, the macOS zip about 45 MB.</summary>
     public long MaxDownloadBytes { get; init; } = 400L * 1024 * 1024;
 
-    /// <summary>How often the loop looks at the clock (and, while waiting to restart, whether the agent is done).</summary>
+    /// <summary>While waiting to restart: how often the loop looks whether the agent is done.</summary>
     public TimeSpan Tick { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Otherwise the loop sleeps until the next check is due, but at most this long (so a
+    /// change of the automatic-updates setting is seen within it). Waking every 5 s all day
+    /// for a check every 6 hours cost the laptop's battery (docs/perf/power.md).
+    /// </summary>
+    public TimeSpan LongestSleep { get; init; } = TimeSpan.FromMinutes(10);
 
     /// <summary>The repository and key compiled into the app (Directory.Build.props, from release.yml).</summary>
     public static UpdateOptions FromBuild(System.Reflection.Assembly app)
@@ -201,7 +208,7 @@ public sealed class Updater
                     _log.Info($"update: unexpected error in the update loop: {e.GetType().Name}");
                 }
 
-                await Task.Delay(_options.Tick, _time, ct);
+                await Task.Delay(NextWait(), _time, ct);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -233,6 +240,23 @@ public sealed class Updater
         {
             await CheckAsync(asked: false, ct);
         }
+    }
+
+    /// <summary>How long the loop sleeps now: <see cref="UpdateOptions.Tick"/> while waiting to restart, else until the next check (at most <see cref="UpdateOptions.LongestSleep"/>).</summary>
+    public TimeSpan NextWait()
+    {
+        if (State.Phase == UpdatePhase.WaitingToRestart)
+        {
+            return _options.Tick;
+        }
+
+        var untilCheck = _nextCheck - _time.GetUtcNow();
+        if (untilCheck < _options.Tick)
+        {
+            return _options.Tick;
+        }
+
+        return untilCheck < _options.LongestSleep ? untilCheck : _options.LongestSleep;
     }
 
     /// <summary>"Check now": checks (and downloads) even with automatic updates off.</summary>

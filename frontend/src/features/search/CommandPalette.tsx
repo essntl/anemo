@@ -78,7 +78,7 @@ export function CommandPalette({ placeOf = (to) => to }: { placeOf?: (to: string
           className={cn(
             'pop fixed inset-x-3 top-[max(3.5rem,calc(env(safe-area-inset-top)+1rem))] z-50 mx-auto flex max-h-[min(72dvh,560px)] max-w-xl flex-col overflow-hidden focus:outline-none md:top-[14vh]',
             // Raised and slightly see-through, with a hairline of light along the edge.
-            'rounded-3xl border border-border-strong bg-card/85 shadow-[0_28px_90px_-18px_rgb(0_0_0/0.65)] ring-1 ring-white/5 backdrop-blur-2xl',
+            'rounded-3xl border border-border-strong bg-card/85 shadow-[0_28px_90px_-18px_rgb(0_0_0/0.65)] ring-1 ring-white/5 backdrop-blur-2xl palette-panel',
           )}>
           <RadixDialog.Title className="sr-only">{t('Search')}</RadixDialog.Title>
           {/* Remounted each time it opens, so it starts empty (but not while it closes,

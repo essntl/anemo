@@ -32,6 +32,8 @@ async def test_settings_have_defaults(authed):
         },
         "glass": False,
         "glass_strength": 50,
+        "glass_blur": False,
+        "power_mode": "auto",
         "full_width": False,
         "full_width_pages": {},
     }
