@@ -6,6 +6,7 @@ from datetime import time
 from fastapi import APIRouter, Query, Response
 
 from app.api.deps import Db
+from app.features.attention import service as attention
 from app.features.day_plan import apply, draft, history, overrides, review, service
 from app.features.day_plan.schemas import (
     DayPlanIn,
@@ -42,7 +43,8 @@ async def plan_today(body: DayPlanIn, db: Db) -> DayPlanOut:
     """Send the form: the planning run starts from the draft (POST /draft) and applies
     the plan when it's done."""
     made = await draft.draft(db, DraftIn(hours=body.hours, task_ids=body.task_ids))
-    await service.submit(db, body, draft.prompt_lines(made))
+    needs = attention.brief_lines(await attention.feed(db))
+    await service.submit(db, body, draft.prompt_lines(made), needs)
     return await service.plan_out(db)
 
 

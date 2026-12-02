@@ -14636,6 +14636,166 @@
         }
       }
     },
+    "/api/attention": {
+      "get": {
+        "tags": [
+          "attention"
+        ],
+        "summary": "Get Feed",
+        "description": "What needs you now, most pressing first (urgent, today, fyi), snoozed ones left out.",
+        "operationId": "get_feed_api_attention_get",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Signal"
+                  },
+                  "title": "Response Get Feed Api Attention Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attention/snooze": {
+      "post": {
+        "tags": [
+          "attention"
+        ],
+        "summary": "Snooze",
+        "description": "Hide a signal until a time (at most 30 days ahead).",
+        "operationId": "snooze_api_attention_snooze_post",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attention/done": {
+      "post": {
+        "tags": [
+          "attention"
+        ],
+        "summary": "Done",
+        "description": "Finish the task of a task signal (404 when the signal has no task to finish).",
+        "operationId": "done_api_attention_done_post",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/focus/sessions": {
       "post": {
         "tags": [
@@ -36363,6 +36523,21 @@
         ],
         "title": "IslandStateOut"
       },
+      "KeyIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "KeyIn"
+      },
       "LevelOut": {
         "properties": {
           "level": {
@@ -46394,6 +46569,102 @@
         "type": "object",
         "title": "SharedWindow"
       },
+      "Signal": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "urgent",
+              "today",
+              "fyi"
+            ],
+            "title": "Level"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "actions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "open",
+                "snooze",
+                "done",
+                "schedule"
+              ]
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "level",
+          "title",
+          "reason",
+          "link",
+          "actions"
+        ],
+        "title": "Signal"
+      },
       "SketchData": {
         "properties": {
           "v": {
@@ -46841,6 +47112,27 @@
         ],
         "title": "SkillSummary",
         "description": "The skill a user message was started with (shown as a chip before its text)."
+      },
+      "SnoozeIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "until"
+        ],
+        "title": "SnoozeIn"
       },
       "SortKey": {
         "properties": {

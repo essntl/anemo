@@ -299,10 +299,14 @@ async def check_idle(db: AsyncSession, plan: DayPlan) -> None:
 
 
 async def submit(
-    db: AsyncSession, body: DayPlanIn, draft_lines: list[str] | None = None
+    db: AsyncSession,
+    body: DayPlanIn,
+    draft_lines: list[str] | None = None,
+    needs: list[str] | None = None,
 ) -> DayPlan:
     """The form was sent: keep what it said and start the planning run, which starts from
-    `draft_lines` (the draft without a model, draft.prompt_lines). Commits."""
+    `draft_lines` (the draft without a model, draft.prompt_lines) and knows `needs` (what
+    needs the user, attention.brief_lines). Commits."""
     day = await today(db)
     plan = await get_plan(db, day)
     if plan is not None and plan.planned_at is not None:
@@ -317,7 +321,7 @@ async def submit(
     picked = list(await db.scalars(select(Task).where(Task.id.in_(body.task_ids))))
     if len(picked) != len(set(body.task_ids)):
         raise AppError("One of the picked tasks no longer exists", code="task_not_found")
-    prompt = await runs.plan_prompt(db, plan, picked, draft_lines)
+    prompt = await runs.plan_prompt(db, plan, picked, draft_lines, needs)
     run = await runs.start(db, "plan", day, prompt)
     plan.run_id, plan.run_kind = run.id, "plan"
     await db.commit()

@@ -7,6 +7,7 @@ from app.db.base import Base
 from app.features.activity import models as activity_models
 from app.features.appearance import models as appearance_models
 from app.features.attachments import models as attachments_models
+from app.features.attention import models as attention_models
 from app.features.audit import models as audit_models
 from app.features.auth import models as auth_models
 from app.features.automations import models as automations_models
@@ -45,6 +46,7 @@ __all__ = [
     "activity_models",
     "appearance_models",
     "attachments_models",
+    "attention_models",
     "audit_models",
     "auth_models",
     "automations_models",

@@ -582,8 +582,18 @@ Windows desktop client are native apps and look as they always do.
 **Home** is a page of widgets: the focus timer, the music player, today (what is due
 and what you have focused), the daily note, open tasks, this week, recent documents, a box to ask
 Anemo something, **Needs you** (approvals, memory suggestions, failed automations,
-overdue tasks; hidden while empty), the latest result of an automation (**Briefing**) and what is coming up.
+overdue tasks, and what the attention feed finds; hidden while empty), the latest result of an automation (**Briefing**) and what is coming up.
 Every widget follows the project switcher.
+
+The **attention feed** works out by rules, without a model, what needs you now: deadlines
+at risk (the estimates left against the free working time before the deadline: "6 h left,
+4 h free before Mon 7 Dec"), waiting-for tasks whose follow-up day has come, important
+tasks untouched for a week, calendar clashes, pull requests from Code jobs to review, and
+computers that are usually online but aren't. Each is urgent, for today or for your
+information; it shows in Needs you (urgent first), at the top of the Inbox with **Done** and
+**Later** in place, and in the Island when it comes up (today's wait for the end of a focus
+session). Urgent ones are pushed once. The morning's planning run gets the feed too. See
+`docs/specs/38-needs-you.md`.
 
 The **Daily note** is for today's important short notes: a number to call back, a
 thought to pick up later, the three things that must not slip. Type a line and press

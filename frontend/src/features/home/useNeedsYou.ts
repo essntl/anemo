@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { inScope, useScope } from '@/app/projectStore'
 import { usePendingApprovals } from '@/features/agents/api'
+import { type Signal, useAttention } from '@/features/attention/api'
+import { signalReason } from '@/features/attention/text'
 import { useAutomations } from '@/features/automations/api'
 import { usePlugins } from '@/features/plugins/api'
 import { useMemorySummary } from '@/features/memory/api'
@@ -11,7 +13,7 @@ import { plural, t } from '@/lib/i18n'
 
 export interface NeedsRow {
   key: string
-  kind: 'approval' | 'question' | 'review' | 'memory' | 'automation' | 'overdue' | 'update'
+  kind: 'approval' | 'question' | 'review' | 'memory' | 'automation' | 'overdue' | 'update' | 'signal'
   title: string
   detail?: string
   to: string
@@ -23,6 +25,9 @@ export interface NeedsRow {
   approval?: { id: string; runId: string }
   /** A question (ask_user) that can be answered here: the text and its suggested answers. */
   question?: { id: string; runId: string; text: string; options: string[]; multiple: boolean }
+  /** A signal of the attention feed (deadlines at risk, follow-ups, clashes…): its level
+   *  and the actions it takes in place (snooze, done). */
+  signal?: Signal
 }
 
 /** The kinds that wait for a decision (the Inbox badge counts these); the others are reminders. */
@@ -30,8 +35,10 @@ export const DECISIONS: ReadonlySet<NeedsRow['kind']> = new Set(['approval', 'qu
 
 /**
  * What waits for the user: approvals, questions agents asked, plugins and scripts to
- * review, memory suggestions, failed automations, overdue tasks, and an Anemo update (or
- * what's new after one). Each row says where it is handled.
+ * review, memory suggestions, failed automations, overdue tasks, an Anemo update (or
+ * what's new after one), and the attention feed's signals (docs/specs/38-needs-you.md).
+ * Each row says where it is handled. Urgent signals come first, today's after the
+ * decisions, the "for your information" ones last.
  */
 export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
   const scope = useScope()
@@ -41,8 +48,11 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
   const tasks = useTasks()
   const updates = useUpdates()
   const plugins = usePlugins()
+  const attention = useAttention()
   return useMemo(() => {
-    const rows: NeedsRow[] = []
+    const signal = (s: Signal): NeedsRow => ({ key: `sig-${s.key}`, kind: 'signal', title: s.title, detail: signalReason(s), to: s.link, signal: s })
+    const feed = attention.data ?? []
+    const rows: NeedsRow[] = feed.filter((s) => s.level === 'urgent').map(signal)
     for (const a of approvals.data ?? []) {
       const to = a.conversation_id ? `/c/${a.conversation_id}` : `/runs/${a.run_id}`
       const where = a.conversation_title ? t('In “{title}”', { title: a.conversation_title }) : undefined
@@ -72,6 +82,7 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
         })
       }
     }
+    rows.push(...feed.filter((s) => s.level === 'today').map(signal))
     const pending = memory.data?.pending ?? 0
     if (pending) {
       rows.push({ key: 'memory', kind: 'memory', count: pending, title: plural(pending, '{n} memory suggestion', '{n} memory suggestions'), detail: t('Keep or drop them'), to: '/memory?tab=pending' })
@@ -93,9 +104,10 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
     } else if (u?.notice) {
       rows.push({ key: 'update', kind: 'update', title: t('An Anemo update is available'), detail: plural(u.behind_by, '{n} new change', '{n} new changes'), to: '/settings/advanced' })
     }
+    rows.push(...feed.filter((s) => s.level === 'fyi').map(signal))
     // Ready once every source has answered, well or not: one that fails (an automation
     // list that can't load) must not hide what the others found (spec 30 §3).
     const settled = (q: { isPending: boolean }) => !q.isPending
     return { rows, ready: settled(approvals) && settled(memory) && settled(automations) && settled(tasks) }
-  }, [approvals.data, memory.data, automations.data, tasks.data, updates.data, plugins.data, scope, approvals.isPending, memory.isPending, automations.isPending, tasks.isPending])
+  }, [approvals.data, memory.data, automations.data, tasks.data, updates.data, plugins.data, attention.data, scope, approvals.isPending, memory.isPending, automations.isPending, tasks.isPending])
 }

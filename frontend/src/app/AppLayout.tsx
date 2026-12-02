@@ -6,6 +6,7 @@ import { ToastHost } from '@/components/ui/ToastHost'
 import { ReauthDialog } from '@/features/auth/ReauthDialog'
 import { MoveChatsDialog } from '@/features/chat/components/MoveChatsDialog'
 import { DictationHost } from '@/features/dictation/DictationHost'
+import { useAttentionAlerts } from '@/features/attention/useAttentionAlerts'
 import { useAppEvents } from '@/features/chat/useAppEvents'
 import { CodeQueueRunner } from '@/features/code/CodeQueueRunner'
 import { AppBackground } from '@/features/appearance/AppBackground'
@@ -47,6 +48,7 @@ export function AppLayout() {
   useAppearanceSync()
   useLanguageSync()
   useAppEvents()
+  useAttentionAlerts()
   useServiceWorkerLinks()
   // Where each history entry is, for the back buttons of list → detail (hooks/historyTrail.ts).
   useHistoryTrail()
