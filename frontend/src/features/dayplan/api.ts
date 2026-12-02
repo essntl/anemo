@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { slower } from '@/features/appearance/power'
 import { api, type Schemas, unwrap } from '@/api/client'
 
 export type DayPlan = Schemas['DayPlanOut']
@@ -18,7 +19,7 @@ export function useDayPlan(enabled = true) {
     queryKey: [...dayPlanKey, 'today'],
     enabled,
     queryFn: async () => unwrap(await api.GET('/api/day-plan/today')),
-    refetchInterval: (query) => (query.state.data?.busy || query.state.data?.state === 'planning' ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.busy || query.state.data?.state === 'planning' ? slower(3000) : false),
   })
 }
 

@@ -53,6 +53,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   background: DEFAULT_BACKGROUND,
   glass: false,
   glass_strength: 50,
+  glass_blur: false,
+  power_mode: 'auto',
   full_width: false,
   full_width_pages: {},
 }
@@ -111,26 +113,28 @@ const MANAGED = [
   '--accent', '--accent-hover', '--accent-active', '--accent-contrast', '--accent-text',
   '--bg', '--surface', '--surface-2', '--surface-hover', '--card',
   '--font-ui', '--font-code',
-  '--glass-blur', '--glass-opacity',
+  '--glass-blur', '--glass-opacity', '--glass-tint-opacity',
 ]
 
 /**
- * Frosted glass at a strength of 0–100: the blur, and how opaque the panel stays. 50 is
- * the look glass had before it had a strength. The panel never gets more see-through than
- * 70 % opaque (65 % in dark), so text on it keeps its contrast whatever is behind it.
- * Between the three points the values are interpolated in a straight line.
+ * Glass at a strength of 0–100. Frosted (with blur): the blur, and how opaque the panel
+ * stays; it never gets more see-through than 70 % opaque (65 % in dark). Tinted (without
+ * blur, the default since round 5): nothing smooths what is behind, so the panel stays
+ * more opaque, 96–82 % (a little less in dark, where the background is darker too).
+ * 50 is the look glass had before it had a strength. Between the three points the values
+ * are interpolated in a straight line.
  */
-const GLASS: Record<Resolved, { blur: [number, number, number]; opacity: [number, number, number] }> = {
+const GLASS: Record<Resolved, { blur: [number, number, number]; opacity: [number, number, number]; tint: [number, number, number] }> = {
   //            strength:  0   50   100
-  light: { blur: [6, 18, 32], opacity: [90, 72, 70] },
-  dark: { blur: [6, 18, 32], opacity: [88, 66, 65] },
+  light: { blur: [6, 18, 32], opacity: [90, 72, 70], tint: [96, 89, 82] },
+  dark: { blur: [6, 18, 32], opacity: [88, 66, 65], tint: [94, 86, 78] },
 }
 
-export function glassLook(strength: number, mode: Resolved): { blur: number; opacity: number } {
+export function glassLook(strength: number, mode: Resolved): { blur: number; opacity: number; tint: number } {
   const s = Math.min(100, Math.max(0, strength))
   const at = ([a, b, c]: [number, number, number]) => (s <= 50 ? a + ((b - a) * s) / 50 : b + ((c - b) * (s - 50)) / 50)
-  const { blur, opacity } = GLASS[mode]
-  return { blur: Math.round(at(blur)), opacity: Math.round(at(opacity)) }
+  const { blur, opacity, tint } = GLASS[mode]
+  return { blur: Math.round(at(blur)), opacity: Math.round(at(opacity)), tint: Math.round(at(tint)) }
 }
 
 export type Vars = Record<string, string>
@@ -159,6 +163,7 @@ export function cssVariables(a: Appearance, mode: Resolved): Vars {
     const glass = glassLook(a.glass_strength, mode)
     vars['--glass-blur'] = `${glass.blur}px`
     vars['--glass-opacity'] = `${glass.opacity}%`
+    vars['--glass-tint-opacity'] = `${glass.tint}%`
   }
   return vars
 }

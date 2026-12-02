@@ -4,7 +4,7 @@
  * (2–4 colours, drifting spots or sliding bands at an angle, speed) with a live preview.
  * "Customise …" starts the custom gradient from the chosen preset (with Undo).
  */
-import { useRef, type KeyboardEvent } from 'react'
+import { useMemo, useRef, type KeyboardEvent } from 'react'
 import { Check, Pencil, Plus, X } from 'lucide-react'
 import { Segmented } from '@/components/ui/Segmented'
 import { FieldRow } from '@/components/ui/SettingRow'
@@ -14,7 +14,10 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import type { Background, CustomGradient } from './apply'
 import { ColorField } from './ColorSwatches'
-import { colorsOf, distinctColor, GRADIENTS, type GradientId, gradientColors, gradientLayer, swatchBackground } from './gradients'
+import { colorsOf, distinctColor, GRADIENTS, type GradientId, gradientColors, swatchBackground } from './gradients'
+import { GradientCanvas } from './GradientCanvas'
+import { pageColor, sceneFor } from './gradientDraw'
+import { useDecorationMoves } from './power'
 
 export const MIN_STOPS = 2
 export const MAX_STOPS = 4
@@ -102,31 +105,31 @@ export function GradientPicker({ background, accent, onChange }: PickerProps) {
         )}
       </div>
       {!preset && (
-        <CustomGradientEditor value={background.custom_gradient} background={background} accent={accent}
+        <CustomGradientEditor value={background.custom_gradient} accent={accent}
           onChange={(patch) => onChange({ custom_gradient: { ...background.custom_gradient, ...patch } })} />
       )}
     </div>
   )
 }
 
-export function CustomGradientEditor({ value, onChange, background, accent }: {
+export function CustomGradientEditor({ value, onChange, accent }: {
   value: CustomGradient
   onChange: (patch: Partial<CustomGradient>) => void
-  background: Background
   accent: string
 }) {
   const setStop = (i: number, color: string) => onChange({ colors: value.colors.map((c, j) => (j === i ? color : c)) })
   const removeStop = (i: number) => onChange({ colors: value.colors.filter((_, j) => j !== i) })
   // A new colour you can see: the candidate furthest from every colour already there.
   const addStop = () => onChange({ colors: [...value.colors, distinctColor(value.colors, accent)] })
-  // The preview shows the gradient being edited, moving, whatever is chosen behind the app.
-  const layer = gradientLayer({ ...background, gradient: 'custom', custom_gradient: value }, accent)
+  // The preview shows the gradient being edited, moving (when decoration may move).
+  const moving = useDecorationMoves()
+  const scene = useMemo(() => sceneFor({ gradient: 'custom', custom_gradient: value }, accent, pageColor()), [value, accent])
 
   // The same label column as Effects below, so everything in the card lines up.
   return (
     <div className="flex flex-col gap-3" data-testid="custom-gradient-editor">
       <div className="relative h-20 overflow-hidden rounded-control border border-border" aria-hidden>
-        <div className="app-gradient" data-style={layer.dataStyle} style={layer.style} />
+        <GradientCanvas scene={scene} moving={moving} still={!moving} testId="gradient-preview" />
       </div>
       <FieldRow label={t('Colors')} className="sm:items-start sm:[&>span]:pt-1.5">
         <div role="group" aria-label={t('Colors')} className="flex flex-wrap items-start gap-x-4 gap-y-2">

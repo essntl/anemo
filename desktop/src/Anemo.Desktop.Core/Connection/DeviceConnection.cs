@@ -21,8 +21,15 @@ public sealed record ConnectionSettings(AnemoAddress Address, string Token);
 
 public sealed class DeviceConnectionOptions
 {
-    public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(20);
+    /// <summary>
+    /// A ping (Anemo answers with a pong) keeps proxies from closing a quiet connection and
+    /// shows a dead one. 30 s, the same as the offer, so both go in one wake-up (it was
+    /// 20 s and 30 s: five wake-ups a minute instead of two). Keep it under half of
+    /// <see cref="SilenceTimeout"/>.
+    /// </summary>
+    public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>The offer is renewed this often; Anemo forgets one after 90 s (relay.OFFER_TTL_S).</summary>
     public TimeSpan OfferInterval { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Connecting and the <c>welcome</c> must take less than this.</summary>
@@ -448,8 +455,7 @@ public sealed class DeviceConnection
         {
             using var loopsCts = CancellationTokenSource.CreateLinkedTokenSource(_ct);
             var worker = Task.Run(() => WorkAsync(device, loopsCts.Token));
-            var pings = Task.Run(() => PingAsync(loopsCts.Token));
-            var offers = Task.Run(() => OfferAsync(loopsCts.Token));
+            var keepAlive = Task.Run(() => KeepAliveAsync(loopsCts.Token));
             var code = Task.Run(() => ShareCodeJobsAsync(device, loopsCts.Token));
             try
             {
@@ -468,7 +474,7 @@ public sealed class DeviceConnection
             {
                 _commands.Writer.TryComplete();
                 loopsCts.Cancel();
-                await Task.WhenAll(Quietly(worker), Quietly(pings), Quietly(offers), Quietly(code));
+                await Task.WhenAll(Quietly(worker), Quietly(keepAlive), Quietly(code));
             }
         }
 
@@ -606,29 +612,45 @@ public sealed class DeviceConnection
             _stopPending = false;
         }
 
-        private async Task PingAsync(CancellationToken ct)
+        /// <summary>
+        /// Pings and offers from one loop: it wakes when the next of them is due (with the
+        /// default intervals both are due together, so one wake-up does both). The first offer
+        /// goes at once.
+        /// </summary>
+        private async Task KeepAliveAsync(CancellationToken ct)
         {
+            var options = _owner._options;
+            var nextOffer = DateTimeOffset.UtcNow;
+            var nextPing = nextOffer + options.PingInterval;
             while (!ct.IsCancellationRequested)
             {
-                await Task.Delay(_owner._options.PingInterval, ct);
-                var lastHeard = new DateTimeOffset(Interlocked.Read(ref _lastHeardTicks), TimeSpan.Zero);
-                if (DateTimeOffset.UtcNow - lastHeard > _owner._options.SilenceTimeout)
+                var now = DateTimeOffset.UtcNow;
+                if (now >= nextOffer)
                 {
-                    _owner._log.Info("nothing heard from Anemo; reconnecting");
-                    _ws.Abort();
-                    return;
+                    await SendOfferAsync();
+                    nextOffer = now + options.OfferInterval;
                 }
 
-                await SendAsync(Wire.Ping());
-            }
-        }
+                if (now >= nextPing)
+                {
+                    var lastHeard = new DateTimeOffset(Interlocked.Read(ref _lastHeardTicks), TimeSpan.Zero);
+                    if (now - lastHeard > options.SilenceTimeout)
+                    {
+                        _owner._log.Info("nothing heard from Anemo; reconnecting");
+                        _ws.Abort();
+                        return;
+                    }
 
-        private async Task OfferAsync(CancellationToken ct)
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                await SendOfferAsync();
-                await Task.Delay(_owner._options.OfferInterval, ct);
+                    await SendAsync(Wire.Ping());
+                    nextPing = now + options.PingInterval;
+                }
+
+                var next = nextOffer < nextPing ? nextOffer : nextPing;
+                var wait = next - DateTimeOffset.UtcNow;
+                if (wait > TimeSpan.Zero)
+                {
+                    await Task.Delay(wait, ct);
+                }
             }
         }
 

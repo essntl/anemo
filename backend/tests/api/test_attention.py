@@ -62,7 +62,7 @@ async def test_follow_ups_stale_tasks_and_clashes(authed):
         await db.execute(
             update(Task)
             .where(Task.id == uuid.UUID(stale["id"]))
-            .values(updated_at=datetime.now(UTC) - timedelta(days=10))
+            .values(updated_at=at(0, 6) - timedelta(days=10))  # the feed's clock
         )
         await db.commit()
     for title, start, end in [

@@ -60,7 +60,8 @@ public sealed class DeviceFiles : IDisposable
         _platform = platform;
         _systemFolders = systemFolders ?? FileRules.SystemFolders(platform);
         _ownData = ownData;
-        _sweeper = time.CreateTimer(_ => Sweep(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // Runs only while a transfer is open (SweepWhileOpen): nothing wakes the app otherwise.
+        _sweeper = time.CreateTimer(_ => Sweep(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     public static bool Handles(string action) => Actions.Contains(action);
@@ -205,6 +206,7 @@ public sealed class DeviceFiles : IDisposable
         lock (_lock)
         {
             _transfers[id] = new Transfer(id, path, temp, size, sha256, overwrite, stream, _time.GetUtcNow());
+            SweepWhileOpen();
         }
 
         return new JsonObject { ["transfer"] = id, ["chunk_bytes"] = MaxChunkBytes };
@@ -325,6 +327,7 @@ public sealed class DeviceFiles : IDisposable
         lock (_lock)
         {
             _transfers.Remove(transfer.Id);
+            SweepWhileOpen();
         }
 
         if (deleteTemp)
@@ -335,6 +338,16 @@ public sealed class DeviceFiles : IDisposable
     }
 
     /// <summary>Drops writes that waited longer than <see cref="TransferIdle"/>.</summary>
+    /// <summary>Starts the sweeper with the first open transfer and stops it with the last. Call with the lock held.</summary>
+    private void SweepWhileOpen()
+    {
+        var every = _transfers.Count > 0 ? SweepEvery : Timeout.InfiniteTimeSpan;
+        _sweeper.Change(every, every);
+    }
+
+    /// <summary>How often open transfers are checked for being idle.</summary>
+    public static readonly TimeSpan SweepEvery = TimeSpan.FromSeconds(30);
+
     public void Sweep()
     {
         List<Transfer> idle;
