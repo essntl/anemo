@@ -8,6 +8,7 @@ import { classifySender, type Message } from '@/shared/messages'
 import { storage } from '@/shared/storage'
 import { applyBadge } from './badge'
 import { presenceChanged, releaseHeld, syncStream } from './events'
+import { HEARTBEAT } from './heartbeat'
 import { applyFocus, FOCUS_END, FOCUS_TICK, refreshFocus, tick } from './focus'
 import { listenForInline } from './inline'
 import { onInlineClick } from './inlineMenu'
@@ -16,13 +17,12 @@ import { listenForClicks, trackWindows } from './notifier'
 import { forgetTab, onMusicMessage, registerBridge } from './music'
 import { checkIdle, IDLE_ALARM, listenForDetach, started as browserStarted, turnOff as browserOff } from './browserControl'
 
-const HEARTBEAT = 'anemo-heartbeat'
-
 async function setUp(): Promise<void> {
   // The toolbar icon opens the side panel.
   await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
-  // Wakes the worker every minute: reconnects the stream if the worker was stopped.
-  await chrome.alarms.create(HEARTBEAT, { periodInMinutes: 1 })
+  // No heartbeat alarm here: the open WebSocket (and its ping every 20 s) keeps the worker
+  // alive while connected. events.ts sets one only while the stream is down (heartbeat()).
+  await chrome.alarms.clear(HEARTBEAT).catch(() => false)
   createMenus()
 }
 

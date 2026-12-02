@@ -26756,6 +26756,21 @@
             "title": "Glass Strength",
             "default": 50
           },
+          "glass_blur": {
+            "type": "boolean",
+            "title": "Glass Blur",
+            "default": false
+          },
+          "power_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "saver",
+              "full"
+            ],
+            "title": "Power Mode",
+            "default": "auto"
+          },
           "full_width": {
             "type": "boolean",
             "title": "Full Width",

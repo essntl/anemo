@@ -20,6 +20,7 @@ import { useSession } from '../state/useSession'
 import { useStored } from '../state/useStored'
 import { activeTab } from '../chat/currentTab'
 import { changeNotes, findNotesDocument, loadNotes, uploadFrame, type Video } from './api'
+import { useVisibleInterval } from '../state/useNow'
 import { player } from './player'
 
 const EXPLAIN_WINDOW_S = 60
@@ -69,11 +70,8 @@ function Composer({ tabId, onSave, onCancel, initial }: { tabId: number; initial
   }, [seconds, tabId])
 
   // While an ad plays, check again every second.
-  useEffect(() => {
-    if (!ad) return
-    const timer = window.setInterval(() => void takeTime(), 1000)
-    return () => window.clearInterval(timer)
-  }, [ad, takeTime])
+  const check = useCallback(() => void takeTime(), [takeTime])
+  useVisibleInterval(check, 1000, ad)
 
   const save = async () => {
     if (!text.trim() || seconds === null) return

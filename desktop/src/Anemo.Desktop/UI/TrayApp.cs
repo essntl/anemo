@@ -33,7 +33,8 @@ internal sealed class TrayApp : ApplicationContext
     private readonly HotkeyWindow _hotkeys = new();
     private readonly Indicator _indicator;
     private readonly System.Windows.Forms.Timer _hideIndicator = new();
-    private readonly System.Windows.Forms.Timer _refresh = new() { Interval = 15_000 };
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(15);
+    private readonly System.Windows.Forms.Timer _refresh = new() { Interval = (int)RefreshEvery.TotalMilliseconds };
     private readonly ToolStripMenuItem _share = new("Share this screen with Anemo");
     private readonly ToolStripMenuItem _pause = new("Pause control for 1 hour");
     private readonly ToolStripMenuItem _allow = new("Allow control") { CheckOnClick = true };
@@ -78,7 +79,12 @@ internal sealed class TrayApp : ApplicationContext
             _hideIndicator.Stop();
             _indicator.Hide();
         };
-        _refresh.Tick += (_, _) => Refresh();
+        _refresh.Tick += (_, _) =>
+        {
+            Refresh();
+            // A minute instead of 15 s on battery: this only catches a pause running out.
+            _refresh.Interval = (int)Core.Platform.PowerSource.Relaxed(RefreshEvery).TotalMilliseconds;
+        };
 
         BuildMenu();
         _tray.Visible = true;

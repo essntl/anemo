@@ -351,7 +351,9 @@
 @keyframes push-new { from { transform: translateX(100%); } }
 @keyframes pop-old { to { transform: translateX(100%); } }
 @keyframes pop-new { from { transform: translateX(-100%); } }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* Only opacity: the compositor runs it without repainting the text (a moving
+   background-position under background-clip: text repainted it every frame). */
+@keyframes shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes wave { 0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1); } }
 @keyframes progress-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
@@ -422,11 +424,9 @@
    staying still (app/pageTransition.ts). One transition for all of them. */
 .swap-in { animation: fade-in var(--motion-fast) var(--ease-out); }
 .shimmer {
-  background: linear-gradient(90deg, var(--text-muted) 0%, var(--text-muted) 40%, var(--text) 50%, var(--text-muted) 60%, var(--text-muted) 100%);
-  background-size: 200% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer 2s linear infinite;
+  display: inline-block;
+  color: var(--text-muted);
+  animation: shimmer 2s ease-in-out infinite;
 }
 .wave > span { animation: wave 1.2s ease-in-out infinite; }
 .wave > span:nth-child(2) { animation-delay: 0.15s; }
@@ -744,6 +744,25 @@ html[data-calendar-motion]::view-transition-group(calendar-title) { animation-du
   /* The reasoning slider keeps its colours and glow; nothing sweeps, breathes or flies. */
   .effort-sheen::before, .effort-halo { animation: none !important; }
   .effort-sheen, .effort-sparks { display: none !important; }
+
+/* Power Saver (html[data-power='saver'], features/appearance/power.ts) and reduced motion:
+   nothing loops only to look nice (docs/perf/power.md). Indicators that say "working"
+   keep their cheapest form: a spinner turns in 4 steps a second, the sweep of work of
+   unknown length steps too; pulses, waves, pings, the equalizer and the reasoning
+   slider's sparks stand still. */
+html[data-power='saver'] :is(.animate-pulse, .animate-ping, .animate-bounce, .shimmer, .wave > span, .eq-bar,
+  .effort-sheen, .effort-halo, .effort-sparks > span),
+html[data-power='saver'] .effort-sheen::before {
+  animation: none !important;
+}
+html[data-power='saver'] .animate-ping { display: none; }
+html[data-power='saver'] :is(.animate-spin, .progress-sweep) {
+  animation-timing-function: steps(4, end) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse, .animate-bounce, .effort-sparks > span { animation: none !important; }
+  .animate-spin { animation-timing-function: steps(4, end) !important; }
+}
   .effort-rail, .effort-fill, .effort-glow { transition-property: opacity; }
   .shimmer { color: var(--text-muted); background: none; }
   /* The page still changes with a fade, never a slide. */

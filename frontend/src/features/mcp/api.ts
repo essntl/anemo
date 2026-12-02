@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { slower } from '@/features/appearance/power'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { withReauth } from '@/features/auth/reauthStore'
 import { msg } from '@/lib/i18n'
@@ -23,7 +24,7 @@ export function useMcpServers() {
     queryFn: async () => unwrap(await api.GET('/api/mcp/servers')),
     // While a server is being checked the worker is busy with it: look again shortly.
     // (A change also arrives as an event; this covers a missed one.)
-    refetchInterval: (query) => (query.state.data?.some((s) => s.status === 'checking') ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.some((s) => s.status === 'checking') ? slower(3000) : false),
   })
 }
 

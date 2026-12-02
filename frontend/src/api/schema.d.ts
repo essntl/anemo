@@ -6653,6 +6653,17 @@ export interface components {
              */
             glass_strength: number;
             /**
+             * Glass Blur
+             * @default false
+             */
+            glass_blur: boolean;
+            /**
+             * Power Mode
+             * @default auto
+             * @enum {string}
+             */
+            power_mode: "auto" | "saver" | "full";
+            /**
              * Full Width
              * @default false
              */

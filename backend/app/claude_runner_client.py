@@ -106,16 +106,24 @@ async def publish_status() -> None:
     """Called by the worker every few seconds: the app cannot reach the runner, so it
     shows what the worker saw last (Settings > Providers & Models)."""
     from app.core.redis import get_redis
+    from app.events import bus
 
     redis = get_redis()
+    before = await redis.get(STATUS_KEY)
     if not available():
-        await redis.delete(STATUS_KEY)
+        if before is not None:
+            await redis.delete(STATUS_KEY)
+            await bus.publish_global("claude_code.status", {})
         return
     try:
         status = {"running": True, **await health()}
     except (RunnerUnavailable, httpx.HTTPError, ValueError):
         status = {"running": False}
-    await redis.set(STATUS_KEY, json.dumps(status), ex=STATUS_TTL_S)
+    text = json.dumps(status)
+    await redis.set(STATUS_KEY, text, ex=STATUS_TTL_S)
+    # Settings listens for this instead of asking every 15 s: only when it changed.
+    if before is None or (before.decode() if isinstance(before, bytes) else before) != text:
+        await bus.publish_global("claude_code.status", {})
 
 
 async def read_status() -> dict[str, Any]:

@@ -4,6 +4,7 @@
  * restored and deleted with the documents' own calls (features/documents/api.ts).
  */
 import { useQuery } from '@tanstack/react-query'
+import { slower } from '@/features/appearance/power'
 import { api, ApiError, type Schemas, unwrap } from '@/api/client'
 import { t } from '@/lib/i18n'
 import { type DocumentContent, documentKey } from '@/features/documents/api'
@@ -64,7 +65,7 @@ export function useTranscriptionPoll(id: string, queued: boolean) {
     queryKey: documentKey(id),
     queryFn: () => fetchDocument(id),
     enabled: queued,
-    refetchInterval: queued ? POLL_MS : false,
+    refetchInterval: () => (queued ? slower(POLL_MS) : false),
   })
 }
 
