@@ -92,6 +92,7 @@ async def test_a_jobs_tokens(authed):
         "output": 23300,
         "cache_read": 8398746,
         "cache_creation": 41469,
+        "requests": 14,  # no usage.iterations: the result's num_turns (spec 45 §2)
     }
     assert done["job_key"] == KEY
     await ws.disconnect()
