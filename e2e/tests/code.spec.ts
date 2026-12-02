@@ -244,7 +244,7 @@ test('a Claude Code command from the new-job box, and a job started with effort 
     await page.goto('/code')
     await page.getByRole('button', { name: 'New job' }).click()
     const dialog = page.getByRole('dialog', { name: 'New Claude Code job' })
-    await dialog.getByRole('combobox', { name: 'Computer' }).click()
+    await dialog.getByRole('combobox', { name: 'Computer', exact: true }).click()
     await page.getByRole('option', { name, exact: true }).click()
 
     // "/" lists the commands; /usage runs on the computer, without a job.
@@ -262,7 +262,7 @@ test('a Claude Code command from the new-job box, and a job started with effort 
     // A job with effort and the sub-agents' model: both go to the computer.
     await dialog.getByRole('combobox', { name: /^Project/ }).fill(project)
     await prompt.fill('Fix the flaky test')
-    await dialog.getByRole('combobox', { name: 'Effort' }).click()
+    await dialog.getByRole('combobox', { name: 'Effort', exact: true }).click()
     await page.getByRole('option', { name: 'Extra high' }).click()
     await dialog.getByRole('combobox', { name: 'Sub-agents’ model' }).click()
     await page.getByRole('option', { name: 'Haiku' }).click()
