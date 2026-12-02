@@ -39,6 +39,8 @@ import { useBackLink } from '@/hooks/historyTrail'
 import { useRecordRecent } from '@/app/recentStore'
 import { StateBadge, TodoChecklist } from './parts'
 import { type CodeJob, jobDurationMs, pullRequest, toThreads } from './threads'
+import { CacheHits } from './CacheHits'
+import { EFFORT_LABELS, MODEL_LABELS, shortModel } from './codeCommands'
 import { PromptImages } from './ImageAttachments'
 import { useFollowEnd } from './useFollowEnd'
 import { JobUsage } from './UsageMeter'
@@ -116,6 +118,7 @@ function ResultCard({ job, result }: { job: CodeJob; result?: ResultInfo }) {
               </span>
             </Stat>
           )}
+          {tokens && <Stat label={t('Cache hits')}><CacheHits tokens={tokens} /></Stat>}
           {cost !== undefined && <Stat label={t('API-equivalent cost')}>{formatCost(cost)}</Stat>}
         </div>
       )}
@@ -308,9 +311,12 @@ function Header({ thread }: { thread: CodeJob[] }) {
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2">
-        {latest.model && <Stat label={t('Model')}>{latest.model}</Stat>}
+        {latest.model && <Stat label={t('Model')}><span title={latest.model}>{shortModel(latest.model)}</span></Stat>}
+        {latest.effort && <Stat label={t('Effort')}>{t(EFFORT_LABELS[latest.effort] ?? latest.effort)}</Stat>}
+        {latest.subagent_model && <Stat label={t('Sub-agents')}>{MODEL_LABELS[latest.subagent_model] ?? latest.subagent_model}</Stat>}
         {summary.turns !== null && <Stat label={t('Turns')}>{summary.turns}</Stat>}
         {summary.costUsd !== null && <Stat label={t('API-equivalent cost')}>{formatCost(summary.costUsd)}</Stat>}
+        {summary.tokens && <Stat label={t('Cache hits')}><CacheHits tokens={summary.tokens} hint /></Stat>}
         {session && (
           <Stat label={t('Session')}>
             <span className="inline-flex max-w-full items-center gap-1">

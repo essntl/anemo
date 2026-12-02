@@ -27,6 +27,8 @@ import { CodeUsageBar } from './UsageMeter'
 import { StateBadge } from './parts'
 import { useCodeQueue } from './queueStore'
 import { type CodeJobState, type CodeThread, JOB_STATES, groupByProject, jobDurationMs, pullRequest, toThreads } from './threads'
+import { hitRate, lowHitRate, optionsLine, shortModel } from './codeCommands'
+import { percent } from './usage'
 import { repoInScope } from './projectScope'
 import { useScope } from '@/app/projectStore'
 import { useProjects } from '@/features/tasks/api'
@@ -57,6 +59,9 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
   const followUps = thread.jobs.length - 1
   const queued = useCodeQueue((s) => s.byThread[thread.id])
   const prefetch = usePrefetchCodeJob()
+  const hits = hitRate(thread.tokens)
+  const lowHits = lowHitRate(hits, thread.tokens)
+  const model = [shortModel(job.model), optionsLine(job)].filter(Boolean).join(' · ')
   return (
     <li>
       <Link to={`/code/${job.id}${search}`} aria-current={selected ? 'page' : undefined} data-testid="code-thread"
@@ -79,6 +84,13 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
               {t('{cost} API-equivalent', { cost: formatCost(thread.costUsd) })}
             </span>
           )}
+          {hits !== null && (
+            <span data-testid="thread-cache-hits" className={cn(lowHits && 'font-medium text-warning')}
+              title={lowHits ? t('Few cache hits: open the job for why') : t('Read from the prompt cache')}>
+              {t('{rate} cached', { rate: percent(hits) })}
+            </span>
+          )}
+          {model && <span className="min-w-0 truncate">{model}</span>}
         </div>
         {(branch || pr || followUps > 0 || queued) && (
           <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs">

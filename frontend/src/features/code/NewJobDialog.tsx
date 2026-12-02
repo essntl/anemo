@@ -2,8 +2,10 @@
  * New job (docs/specs/code-sessions.md §12.4): a computer that lets Anemo start Claude
  * Code jobs, a project (its folders first, then its owner's repositories not cloned
  * yet; any name may be typed), "New project" when the name matches none, the prompt
- * (with images: picked, dropped or pasted, §13) and the model. The started job opens at
- * /code/<id>, followed live.
+ * (with images: picked, dropped or pasted, §13), the model, the effort and the sub-agents'
+ * model (spec 45 §3: each starts as the computer's default). The started job opens at
+ * /code/<id>, followed live. "/" in the prompt lists the Claude Code commands (spec 45 §1),
+ * which run on the computer without starting a job.
  */
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -16,22 +18,22 @@ import { Switch } from '@/components/ui/Switch'
 import { toast } from '@/components/ui/toast'
 import { useAutosize } from '@/hooks/useAutosize'
 import { cn } from '@/lib/cn'
-import { msg, t } from '@/lib/i18n'
-import { type CodeDevice, type CodeModel, startErrorMessage, useCodeDevices, useCodeProjects, useStartJob } from './api'
+import { t } from '@/lib/i18n'
+import { useSettings } from '@/features/settings/api'
+import {
+  type CodeDevice, type CodeEffort, type CodeModel, type CodeSubagentModel, startErrorMessage, useCodeDevices, useCodeProjects, useStartJob,
+} from './api'
+import { slashCommand } from './codeCommands'
 import { type CodeImage, imageIds, useCodeImages, useImageDrop } from './codeImages'
+import { openCodeCommand } from './commandStore'
+import { CodeOptionFields } from './CodeOptionFields'
+import { useSlashMenu } from './SlashMenu'
 import { AddImagesButton, ImageChips } from './ImageAttachments'
 import { newJobDraft } from './newJobDraft'
 import { ProjectPicker } from './ProjectPicker'
 import { knownProject, validProjectName } from './projects'
 
 const refuse = (message: string) => toast({ message })
-
-const MODELS: { value: '' | CodeModel; label: string }[] = [
-  { value: '', label: msg('Default') },
-  { value: 'opus', label: 'Opus' },
-  { value: 'sonnet', label: 'Sonnet' },
-  { value: 'haiku', label: 'Haiku' },
-]
 
 export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const navigate = useNavigate()
@@ -45,7 +47,9 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [prompt, setPromptState] = useState(newJobDraft.prompt)
   const setProject = (v: string) => { newJobDraft.project = v; setProjectState(v) }
   const setPrompt = (v: string) => { newJobDraft.prompt = v; setPromptState(v) }
-  const [model, setModel] = useState<'' | CodeModel>('')
+  // What was chosen for one computer; another computer starts from its own defaults.
+  const [picks, setPicks] = useState<{ deviceId?: string; model?: '' | CodeModel; effort?: '' | CodeEffort; subagents?: '' | CodeSubagentModel }>({})
+  const defaults = useSettings().data?.code?.defaults
   // The images: kept with the draft too (uploaded at once; their ids go with the start).
   const [images, setImagesState] = useState<CodeImage[]>(newJobDraft.images)
   const setImages = useCallback((update: (images: CodeImage[]) => CodeImage[]) => {
@@ -70,6 +74,20 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       : !current.online ? t('{device} is offline now.', { device: current.name })
         : t('{device} doesn’t let Anemo start jobs right now.', { device: current.name })
   const projects = useCodeProjects(open && device && usableNow ? device.id : null)
+  // The options start as the computer's defaults (Settings → Devices), again for another computer.
+  const deviceDefaults = device ? defaults?.[device.id] : undefined
+  const own = picks.deviceId === device?.id ? picks : {}
+  const model = own.model ?? ((deviceDefaults?.model ?? '') as '' | CodeModel)
+  const effort = own.effort ?? ((deviceDefaults?.effort ?? '') as '' | CodeEffort)
+  const subagents = own.subagents ?? ((deviceDefaults?.subagent_model ?? '') as '' | CodeSubagentModel)
+  const pick = (change: Omit<typeof picks, 'deviceId'>) => setPicks({ ...own, ...change, deviceId: device?.id })
+  const options = Boolean(device?.options)
+  // "/usage" and the others run on the computer picked (no job starts).
+  const runCommand = (command: ReturnType<typeof slashCommand> & string) => {
+    setPrompt('')
+    openCodeCommand({ command, deviceId: device && usableNow ? device.id : null })
+  }
+  const slash = useSlashMenu(prompt, runCommand, Boolean(device?.commands))
   // The usable computers, and the picked one wherever it went.
   const choices = picked && !usable.some((d) => d.id === picked.id) ? [...usable, device ?? picked] : usable
 
@@ -80,9 +98,20 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const ready = Boolean(device) && usableNow && validProjectName(name) && prompt.trim() !== '' && !start.isPending && !pictures.uploading
 
   const submit = () => {
+    const command = device?.commands ? slashCommand(prompt) : null
+    if (command) {
+      runCommand(command)
+      return
+    }
     if (!ready || !device) return
     start.mutate(
-      { device_id: device.id, project: name, prompt, new: offerNew && isNew, model: model || null, ...imageIds(images) },
+      {
+        // "Default" is sent as '' only to override the computer's own default; else null / left out.
+        device_id: device.id, project: name, prompt, new: offerNew && isNew, model: model || (deviceDefaults?.model ? '' : null),
+        ...(options && (effort || deviceDefaults?.effort) ? { effort } : {}),
+        ...(options && (subagents || deviceDefaults?.subagent_model) ? { subagent_model: subagents } : {}),
+        ...imageIds(images),
+      },
       {
         onSuccess: (job) => {
           onOpenChange(false)
@@ -144,9 +173,16 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         )}
 
         <Field label={t('Prompt')}>
-          <Textarea ref={promptField} value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5} maxLength={100_000} className="resize-none"
-            placeholder={drop.dragging ? t('Drop images to add them') : t('What should Claude Code do?')} onPaste={drop.onPaste}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() } }} />
+          <>
+            {slash.menu}
+            <Textarea ref={promptField} value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5} maxLength={100_000} className="resize-none"
+              placeholder={drop.dragging ? t('Drop images to add them') : device?.commands ? t('What should Claude Code do? (/ for commands)') : t('What should Claude Code do?')}
+              onPaste={drop.onPaste} {...slash.aria}
+              onKeyDown={(e) => {
+                if (slash.onKeyDown(e)) return
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() }
+              }} />
+          </>
         </Field>
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
@@ -156,10 +192,8 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <ImageChips images={images} pending={pictures.pending} onRemove={pictures.remove} />
         </div>
 
-        <Field label={t('Model')}>
-          <Select aria-label={t('Model')} value={model} onValueChange={(v) => setModel(v as '' | CodeModel)}
-            options={MODELS.map((m) => ({ value: m.value, label: m.value ? m.label : t(m.label) }))} />
-        </Field>
+        <CodeOptionFields model={model} onModel={(v) => pick({ model: v })} effort={effort} onEffort={(v) => pick({ effort: v })}
+          subagents={subagents} onSubagents={(v) => pick({ subagents: v })} options={options} deviceName={device?.name} />
         {start.isPending && <p className="text-sm text-muted">{t('Starting… Cloning a repository can take a few minutes.')}</p>}
       </form>
     </Dialog>

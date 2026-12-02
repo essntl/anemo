@@ -18524,6 +18524,116 @@
         }
       }
     },
+    "/api/code/cache": {
+      "get": {
+        "tags": [
+          "code"
+        ],
+        "summary": "Code Cache",
+        "description": "Prompt-cache hit rates of the jobs of the last 24 hours and 7 days, with the input,\ncached and written tokens and the average context per request (spec 45 \u00a72).",
+        "operationId": "code_cache_api_code_cache_get",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeCacheOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/commands": {
+      "post": {
+        "tags": [
+          "code"
+        ],
+        "summary": "Run Command",
+        "description": "Run an allowlisted Claude Code command (/usage, /context, /mcp: no model call, no\nchange) on a computer and answer its text; no job starts. `job_id`: /context of that\njob's session. /usage also updates the computer's usage (`code.usage`).",
+        "operationId": "run_command_api_code_commands_post",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeCommandIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeCommandOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -18927,7 +19037,7 @@
           "code"
         ],
         "summary": "Send Message",
-        "description": "A message for the thread: handed to its running job, which takes it in at its next\nstep (`now`: after interrupting the current one), or sent as the next follow-up when\nthe job can't take it or has ended.",
+        "description": "A message for the thread: handed to its running job, which takes it in at its next\nstep (`now`: after interrupting the current one), or sent as the next follow-up when\nthe job can't take it or has ended. With other `model`, `effort` or\n`subagent_model`, a running job is stopped and its session resumed with them.",
         "operationId": "send_message_api_code_jobs__job_id__messages_post",
         "parameters": [
           {
@@ -29761,6 +29871,249 @@
         ],
         "title": "CodeAutoContinueIn"
       },
+      "CodeCacheOut": {
+        "properties": {
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/CodeCacheWindowOut"
+            },
+            "type": "array",
+            "title": "Windows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "windows"
+        ],
+        "title": "CodeCacheOut"
+      },
+      "CodeCacheWindowOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "24h",
+              "7d"
+            ],
+            "title": "Name"
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs"
+          },
+          "input": {
+            "type": "integer",
+            "title": "Input"
+          },
+          "cache_read": {
+            "type": "integer",
+            "title": "Cache Read"
+          },
+          "cache_creation": {
+            "type": "integer",
+            "title": "Cache Creation"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate"
+          },
+          "avg_context": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "jobs",
+          "input",
+          "cache_read",
+          "cache_creation",
+          "requests",
+          "hit_rate",
+          "avg_context"
+        ],
+        "title": "CodeCacheWindowOut",
+        "description": "Prompt-cache use of the jobs that ended (or last wrote) in a window."
+      },
+      "CodeCommandIn": {
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "usage",
+              "context",
+              "mcp"
+            ],
+            "title": "Command"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id",
+            "description": "The computer (default: the job's, else the first that can)"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id",
+            "description": "/context of this job's session"
+          }
+        },
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "title": "CodeCommandIn"
+      },
+      "CodeCommandOut": {
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "usage",
+              "context",
+              "mcp"
+            ],
+            "title": "Command"
+          },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Device Id"
+          },
+          "device_name": {
+            "type": "string",
+            "title": "Device Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeUsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contributing": {
+            "items": {
+              "$ref": "#/components/schemas/CodeContributingOut"
+            },
+            "type": "array",
+            "title": "Contributing",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "command",
+          "device_id",
+          "device_name",
+          "text"
+        ],
+        "title": "CodeCommandOut"
+      },
+      "CodeContributingOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "lines"
+        ],
+        "title": "CodeContributingOut",
+        "description": "A block of /usage's \"What's contributing\" (e.g. \"Last 24h \u00b7 798 requests\")."
+      },
+      "CodeDeviceDefaults": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "",
+              "opus",
+              "sonnet",
+              "haiku"
+            ],
+            "title": "Model",
+            "default": ""
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "title": "Effort",
+            "default": ""
+          },
+          "subagent_model": {
+            "type": "string",
+            "enum": [
+              "",
+              "haiku",
+              "sonnet",
+              "opus"
+            ],
+            "title": "Subagent Model",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "CodeDeviceDefaults",
+        "description": "A computer's defaults for Code jobs (docs/specs/45-code-commands.md \u00a73)."
+      },
       "CodeDeviceOut": {
         "properties": {
           "id": {
@@ -29801,6 +30154,16 @@
           "cancel": {
             "type": "boolean",
             "title": "Cancel",
+            "default": false
+          },
+          "commands": {
+            "type": "boolean",
+            "title": "Commands",
+            "default": false
+          },
+          "options": {
+            "type": "boolean",
+            "title": "Options",
             "default": false
           }
         },
@@ -29899,7 +30262,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9._\\[\\]-]{1,100}$"
+                "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$"
               },
               {
                 "type": "null"
@@ -29919,6 +30282,44 @@
               }
             ],
             "title": "Max Turns"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort",
+            "description": "Claude Code's --effort; empty: its default; omitted: the computer's"
+          },
+          "subagent_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "haiku",
+                  "sonnet",
+                  "opus"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subagent Model",
+            "description": "The sub-agents' model; empty: the computer's own settings"
           },
           "image_ids": {
             "items": {
@@ -30104,7 +30505,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9._\\[\\]-]{1,100}$"
+                "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$"
               },
               {
                 "type": "null"
@@ -30124,6 +30525,44 @@
               }
             ],
             "title": "Max Turns"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort",
+            "description": "Claude Code's --effort; empty: its default; omitted: the computer's"
+          },
+          "subagent_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "haiku",
+                  "sonnet",
+                  "opus"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subagent Model",
+            "description": "The sub-agents' model; empty: the computer's own settings"
           },
           "image_ids": {
             "items": {
@@ -30295,6 +30734,28 @@
               }
             ],
             "title": "Model"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "subagent_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subagent Model"
           },
           "branch": {
             "anyOf": [
@@ -30609,6 +31070,56 @@
             ],
             "title": "Now",
             "description": "Interrupt the job's current step and send it at once (default: queue)"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort",
+            "description": "Claude Code's --effort; empty: its default; omitted: the computer's"
+          },
+          "subagent_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "haiku",
+                  "sonnet",
+                  "opus"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subagent Model",
+            "description": "The sub-agents' model; empty: the computer's own settings"
           }
         },
         "type": "object",
@@ -30867,6 +31378,14 @@
             "type": "boolean",
             "title": "Auto Continue",
             "default": false
+          },
+          "defaults": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CodeDeviceDefaults"
+            },
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Defaults"
           }
         },
         "type": "object",
@@ -30922,6 +31441,11 @@
           "cache_creation": {
             "type": "integer",
             "title": "Cache Creation",
+            "default": 0
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
             "default": 0
           }
         },
@@ -50837,6 +51361,21 @@
             "title": "Unknown Cost Requests",
             "default": 0
           },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "cache_creation_tokens": {
+            "type": "integer",
+            "title": "Cache Creation Tokens",
+            "default": 0
+          },
+          "cache_input_tokens": {
+            "type": "integer",
+            "title": "Cache Input Tokens",
+            "default": 0
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -51022,6 +51561,21 @@
           "unknown_cost_requests": {
             "type": "integer",
             "title": "Unknown Cost Requests",
+            "default": 0
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "title": "Cached Tokens",
+            "default": 0
+          },
+          "cache_creation_tokens": {
+            "type": "integer",
+            "title": "Cache Creation Tokens",
+            "default": 0
+          },
+          "cache_input_tokens": {
+            "type": "integer",
+            "title": "Cache Input Tokens",
             "default": 0
           }
         },

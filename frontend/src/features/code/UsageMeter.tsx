@@ -4,14 +4,21 @@
  * resets, as of the newest `rate_limit_event`. Compact: a thin bar and a percentage per
  * window; the details (every window, its reset, when it was measured) in a popup that
  * opens on hover, on focus and on a tap, and closes with Escape.
+ *
+ * Spec 45: the popup's Refresh runs /usage on the computer (no model call), which brings
+ * the windows up to date and lists "What's contributing"; under them the jobs' prompt-cache
+ * hit rate of the last 24 hours and 7 days, with the tokens behind it.
  */
-import { type PointerEvent, useId, useState } from 'react'
-import { Gauge } from 'lucide-react'
+import { type FocusEvent, type PointerEvent, useId, useState } from 'react'
+import { Gauge, Loader2, RotateCw } from 'lucide-react'
+import { errorMessage } from '@/api/client'
 import { useShortcut } from '@/hooks/useShortcut'
 import { cn } from '@/lib/cn'
-import { formatAgo, formatDateTime, formatUpcoming } from '@/lib/format'
+import { formatAgo, formatCount, formatDateTime, formatUpcoming } from '@/lib/format'
 import { t } from '@/lib/i18n'
-import { useCodeUsage } from './api'
+import { type CodeCache, useCodeCache, useCodeDevices, useCodeUsage, useRunCodeCommand } from './api'
+import { lowHitHint, lowHitRate } from './codeCommands'
+import { useCodeCommand } from './commandStore'
 import { type CodeUsage, type UsageView, percent, usageOf, usageWindows, windowLabel } from './usage'
 
 function describe(v: UsageView): string {
@@ -58,12 +65,72 @@ function Detail({ v }: { v: UsageView }) {
   )
 }
 
+/** The jobs' prompt-cache hit rate of the last 24 hours and 7 days (spec 45 §2). */
+function CacheStats({ windows }: { windows: CodeCache['windows'] }) {
+  const shown = windows.filter((w) => w.hit_rate !== null && w.hit_rate !== undefined)
+  if (!shown.length) return null
+  const low = shown.some((w) => lowHitRate(w.hit_rate ?? null, w))
+  return (
+    <div data-testid="code-cache-stats" className="mt-2 border-t border-border pt-1.5">
+      <p className="mb-1 font-medium">{t('Prompt cache')}</p>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
+        {shown.map((w) => (
+          <div key={w.name} className="contents">
+            <dt className="text-muted">{w.name === '24h' ? t('Last 24 hours') : t('Last 7 days')}</dt>
+            <dd className={cn('text-right tabular-nums', lowHitRate(w.hit_rate ?? null, w) && 'font-medium text-warning')}>
+              {t('{rate} hits', { rate: percent(w.hit_rate ?? 0) })}
+            </dd>
+            <dd className="col-span-2 -mt-0.5 text-xs text-subtle">
+              {t('{input} input · {cached} cached · {written} written', {
+                input: formatCount(w.input), cached: formatCount(w.cache_read), written: formatCount(w.cache_creation),
+              })}
+              {w.avg_context ? ` · ${t('{size} per request', { size: formatCount(w.avg_context) })}` : ''}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {low && <p className="mt-1 text-xs text-muted">{lowHitHint()}</p>}
+    </div>
+  )
+}
+
+/** The last /usage's "What's contributing" blocks (spec 45 §1), shortly. */
+function Contributing({ deviceId }: { deviceId: string }) {
+  const blocks = useCodeCommand((s) => s.contributing[deviceId])
+  if (!blocks?.length) return null
+  return (
+    <div data-testid="code-usage-contributing" className="mt-2 space-y-1.5 border-t border-border pt-1.5">
+      <p className="font-medium">{t('What adds to it')}</p>
+      {blocks.map((b) => (
+        <div key={b.title}>
+          <p className="text-muted">{b.title}</p>
+          <ul className="list-disc space-y-0.5 pl-4 text-subtle">
+            {b.lines.slice(0, 4).map((line) => <li key={line} className="break-words [overflow-wrap:anywhere]">{line}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** One computer's usage. `name`: say which computer (when several report one). */
 export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?: boolean; className?: string }) {
   const [pinned, setPinned] = useState(false)
   const [hovered, setHovered] = useState(false)
   const open = pinned || hovered
   const popupId = useId()
+  const cache = useCodeCache(open)
+  const refresh = useRunCodeCommand()
+  const setContributing = useCodeCommand((s) => s.setContributing)
+  const device = useCodeDevices(open).data?.find((d) => d.id === usage.device_id)
+  const canRefresh = Boolean(device?.online && device.start && device.commands)
+  const runRefresh = () => refresh.mutate({ command: 'usage', device_id: usage.device_id }, {
+    onSuccess: (out) => setContributing(out.device_id, out.contributing ?? []),
+  })
+  // Focus moving into the popup (its Refresh) keeps it open; leaving the whole meter closes it.
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPinned(false)
+  }
   useShortcut('app.close', () => {
     setPinned(false)
     setHovered(false)
@@ -76,30 +143,42 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
   }
   return (
     <div data-testid="code-usage" className={cn('relative min-w-0', className)}
-      onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
+      onPointerEnter={hover(true)} onPointerLeave={hover(false)} onBlur={onBlur}>
       <button type="button" aria-expanded={open} aria-controls={open ? popupId : undefined}
         aria-describedby={open ? popupId : undefined}
         aria-label={[name ? usage.device_name : null, ...main.map(describe)].filter(Boolean).join('; ')}
-        onClick={() => setPinned(!pinned)} onFocus={() => setPinned(true)} onBlur={() => setPinned(false)}
+        onClick={() => setPinned(!pinned)} onFocus={() => setPinned(true)}
         className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-0.5 text-left text-xs press-row">
         <Gauge aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-subtle" />
         {name && <span className="min-w-0 max-w-[8rem] truncate font-medium text-muted">{usage.device_name}</span>}
         {main.map((v) => <Window key={v.name} v={v} />)}
       </button>
       {open && (
-        <div id={popupId} role="tooltip"
-          className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-border bg-surface p-2.5 text-xs text-text shadow-float">
-          <p className="mb-1.5 font-medium">
-            {name ? usage.device_name : t('Claude subscription usage')}
-          </p>
+        <div id={popupId} role="group" aria-label={t('Claude subscription usage')}
+          className="absolute left-0 top-full z-20 mt-1 max-h-[min(70vh,32rem)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border bg-surface p-2.5 text-xs text-text shadow-float">
+          <div className="mb-1.5 flex items-center gap-2">
+            <p className="min-w-0 flex-1 truncate font-medium">
+              {name ? usage.device_name : t('Claude subscription usage')}
+            </p>
+            {canRefresh && (
+              <button type="button" onClick={runRefresh} disabled={refresh.isPending}
+                title={t('Run /usage on {device} (no model call)', { device: usage.device_name })}
+                className="press touch-target inline-flex shrink-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-muted hover:bg-surface-hover hover:text-text disabled:opacity-60">
+                {refresh.isPending ? <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" /> : <RotateCw aria-hidden="true" className="h-3 w-3" />}
+                {t('Refresh')}
+              </button>
+            )}
+          </div>
+          {refresh.isError && <p role="alert" className="mb-1.5 text-error">{errorMessage(refresh.error)}</p>}
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
             {[...main, ...other].map((v) => <Detail key={v.name} v={v} />)}
           </dl>
+          <Contributing deviceId={usage.device_id} />
+          {cache.data && <CacheStats windows={cache.data} />}
           <p className="mt-2 border-t border-border pt-1.5 text-xs text-muted">
-            {t('Measured {ago} ({when}), when a job last reported it.', {
-              ago: formatAgo(usage.observed_at),
-              when: formatDateTime(usage.observed_at),
-            })}
+            {usage.job_id
+              ? t('Measured {ago} ({when}), when a job last reported it.', { ago: formatAgo(usage.observed_at), when: formatDateTime(usage.observed_at) })
+              : t('Measured {ago} ({when}) with /usage.', { ago: formatAgo(usage.observed_at), when: formatDateTime(usage.observed_at) })}
           </p>
         </div>
       )}

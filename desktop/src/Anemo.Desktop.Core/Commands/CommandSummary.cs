@@ -39,6 +39,7 @@ public static class CommandSummary
             "code_git_graph" => GitTarget() + (command["fetch"] is JsonValue f && f.TryGetValue<bool>(out var fetch) && fetch ? ", fetch" : ""),
             "code_git_commit" => $"{GitTarget()}, commit {Short(Str("hash"))}",
             "code_git_cache_clear" => "",
+            "code_command" => $"/{Short(Str("command"))}" + (Str("job_id") is { } of ? $" of job {Short(of)}" : ""),
             "file_stat" or "file_read" or "file_write_begin" => Short(Str("path"), 200)
                 + (action == "file_read" ? $", {Num("length")} bytes at {Num("offset")}" : "")
                 + (action == "file_write_begin" ? $", {Num("size")} bytes" + (command["overwrite"] is JsonValue o && o.TryGetValue<bool>(out var ow) && ow ? ", overwrite" : "") : ""),

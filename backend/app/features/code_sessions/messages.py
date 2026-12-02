@@ -78,9 +78,12 @@ async def create(
     prompt: str,
     image_ids: list[uuid.UUID] | None = None,
     now: bool = False,
+    options: control.Options | None = None,
 ) -> CodeMessageOut:
     """A message for the thread of `job_id`: handed to its running job, or the next
-    follow-up (at once when its last job has ended)."""
+    follow-up (at once when its last job has ended). `options` (spec 45 §3): other ones
+    for the thread from here on; a running job is then stopped and its session resumed
+    with them, the message as the prompt."""
     last = await control.last_of_thread(db, await service.get(db, job_id))
     ready = await images.ready(db, image_ids or [])
     # A message instead of the auto continue that waits (§16): the user decides.
@@ -94,6 +97,7 @@ async def create(
         mode="now" if now else "queue",
         state="queued",
         claude_uuid=uuid7(),
+        options=options.as_json() if options is not None and options.given() else None,
     )
     db.add(message)
     await db.commit()
@@ -233,8 +237,10 @@ async def _to_running(db: AsyncSession, job: CodeJob) -> None:
         return
     offer = await relay.online(job.device_id)
     can = offer is not None and service.can(offer, "cancel")
-    if not (can and offer is not None and offer.code_input and job.input_open):
-        if can and any(m.mode == "now" for m in queued):
+    # New options restart the process (resumed): never handed to the running one.
+    restart = any(m.options for m in queued)
+    if restart or not (can and offer is not None and offer.code_input and job.input_open):
+        if can and (restart or any(m.mode == "now" for m in queued)):
             await _set(db, [m.id for m in queued], note="Stopping the job to send this now…")
             try:
                 await control.cancel_job(db, job.id)
@@ -323,8 +329,19 @@ async def _follow_up(db: AsyncSession, last: CodeJob, *, force: bool) -> None:
     owned = [m for m in pending if m.id in claimed]
     prompt = "\n\n".join(m.prompt for m in owned)
     image_ids = [i for m in owned for i in _image_ids(m)][: images.MAX_IMAGES]
+    options = control.Options()
+    for m in owned:  # the newest message's choice wins
+        options = control.Options.of(m.options).over(options)
     try:
-        started = await control.follow_up(db, last.id, prompt=prompt[:100_000], image_ids=image_ids)
+        started = await control.follow_up(
+            db,
+            last.id,
+            prompt=prompt[:100_000],
+            image_ids=image_ids,
+            model=options.model,
+            effort=options.effort,
+            subagent_model=options.subagent_model,
+        )
     except AppError as exc:
         await _set(db, claimed, state="held", note=exc.message)
         return

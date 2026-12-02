@@ -22,7 +22,11 @@ const LABELS: Record<string, string> = {
 /** The label of a window: a known one translated, another as Claude Code names it ("seven_day_x" → "seven day x"). */
 export function windowLabel(name: string): string {
   const known = LABELS[name]
-  return known ? t(known) : name.replace(/_/g, ' ')
+  if (known) return t(known)
+  // A week of one model family ("seven_day_fable", from /usage) → "Weekly (Fable)".
+  const family = /^seven_day_([a-z]+)$/.exec(name)?.[1]
+  if (family) return t('Weekly ({model})', { model: family[0].toUpperCase() + family.slice(1) })
+  return name.replace(/_/g, ' ')
 }
 
 export interface UsageView {

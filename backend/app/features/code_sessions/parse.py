@@ -58,14 +58,19 @@ class Tokens:
     output: int = 0
     cache_read: int = 0
     cache_creation: int = 0
+    # The API calls it took (usage.iterations, else num_turns); 0: not known.
+    requests: int = 0
 
     def as_json(self) -> dict[str, int]:
-        return {
+        counts = {
             "input": self.input,
             "output": self.output,
             "cache_read": self.cache_read,
             "cache_creation": self.cache_creation,
         }
+        if self.requests:
+            counts["requests"] = self.requests
+        return counts
 
 
 @dataclass
@@ -296,12 +301,12 @@ def _result(event: dict[str, Any]) -> Result:
         cost_usd=_cost(event.get("total_cost_usd")),
         text=_text(event.get("result"), MAX_RESULT_TEXT),
         session_id=_text(event.get("session_id"), MAX_ID),
-        tokens=_tokens(event.get("usage")),
+        tokens=_tokens(event.get("usage"), _int(event.get("num_turns"))),
         limit_hit=limits.is_limit_result(event),
     )
 
 
-def _tokens(usage: Any) -> Tokens | None:
+def _tokens(usage: Any, num_turns: int | None = None) -> Tokens | None:
     if not isinstance(usage, dict):
         return None
     counts = {
@@ -313,7 +318,12 @@ def _tokens(usage: Any) -> Tokens | None:
             ("cache_creation", "cache_creation_input_tokens"),
         )
     }
-    return Tokens(**counts) if any(counts.values()) else None
+    if not any(counts.values()):
+        return None
+    # One entry per API call (Claude Code 2.1); older ones only say the turns.
+    iterations = usage.get("iterations")
+    requests = len(iterations) if isinstance(iterations, list) else 0
+    return Tokens(**counts, requests=requests or num_turns or 0)
 
 
 # -- usage limits (rate_limit_event) ---------------------------------------------------------

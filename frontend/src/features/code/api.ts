@@ -165,6 +165,27 @@ export type CodeDevice = Awaited<ReturnType<typeof fetchDevices>>[number]
 /** A computer's projects: local folders, its owner's repositories not cloned yet, and why that list is missing. */
 export type CodeProjects = Awaited<ReturnType<typeof fetchProjects>>
 export type CodeModel = 'opus' | 'sonnet' | 'haiku'
+/** Claude Code's --effort (spec 45 §3). */
+export type CodeEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+/** The sub-agents' model (CLAUDE_CODE_SUBAGENT_MODEL). */
+export type CodeSubagentModel = 'haiku' | 'sonnet' | 'opus'
+
+/**
+ * What a job runs with (spec 45 §3). Not given (undefined): the thread's last job's (for
+ * a follow-up), else the computer's default (Settings → Devices → Claude Code); '' Claude
+ * Code's own default.
+ */
+export interface CodeOptions {
+  model?: '' | CodeModel
+  effort?: '' | CodeEffort
+  subagent_model?: '' | CodeSubagentModel
+}
+
+/** Only the options that were given (undefined ones are left out of the request). */
+export function givenOptions(options: CodeOptions | undefined): CodeOptions {
+  if (!options) return {}
+  return Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined)) as CodeOptions
+}
 
 export const codeDevicesKey = ['code', 'devices'] as const
 /** Not under `codeKey`: asking a computer for its projects runs a command there (up to 45 s). */
@@ -199,12 +220,43 @@ export function useCodeUsage() {
   })
 }
 
+export type CodeCommandName = Schemas['CodeCommandIn']['command']
+export type CodeCommandResult = Schemas['CodeCommandOut']
+export type CodeCache = Schemas['CodeCacheOut']
+
+/** The jobs' prompt-cache hit rates of the last 24 hours and 7 days (spec 45 §2). */
+export function useCodeCache(enabled = true) {
+  return useQuery({
+    queryKey: ['code', 'cache'],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => unwrap(await api.GET('/api/code/cache')).windows,
+  })
+}
+
+/**
+ * Runs an allowlisted Claude Code command (/usage, /context, /mcp) on a computer: no job
+ * starts, no model is called. `/usage` also brings the computer's usage up to date.
+ */
+export function useRunCodeCommand() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: { command: CodeCommandName; device_id?: string | null; job_id?: string | null }) =>
+      unwrap(await api.POST('/api/code/commands', { body })),
+    onSuccess: (out) => {
+      if (out.command === 'usage') void qc.invalidateQueries({ queryKey: codeUsageKey })
+    },
+  })
+}
+
 export interface StartJobInput {
   device_id: string
   project: string
   prompt: string
   new: boolean
-  model: CodeModel | null
+  model: '' | CodeModel | null
+  effort?: '' | CodeEffort | null
+  subagent_model?: '' | CodeSubagentModel | null
   /** Uploaded images to send with the prompt (codeImages.ts). */
   image_ids?: string[]
 }
@@ -247,11 +299,13 @@ function refreshIfStarted(qc: QueryClient, err: unknown): void {
  * thread, live. (Also called outside a component: the queue sends a message when its job
  * has ended.)
  */
-export async function sendFollowUp(qc: QueryClient, jobId: string, prompt: string, images: readonly CodeImage[] = []): Promise<CodeJob> {
+export async function sendFollowUp(
+  qc: QueryClient, jobId: string, prompt: string, images: readonly CodeImage[] = [], options?: CodeOptions,
+): Promise<CodeJob> {
   try {
     const job = unwrap(await api.POST('/api/code/jobs/{job_id}/follow-up', {
       params: { path: { job_id: jobId } },
-      body: { prompt, ...imageIds(images) },
+      body: { prompt, ...imageIds(images), ...givenOptions(options) },
     }))
     putJob(qc, job)
     void qc.invalidateQueries({ queryKey: codeKey })
@@ -265,7 +319,8 @@ export async function sendFollowUp(qc: QueryClient, jobId: string, prompt: strin
 export function useFollowUp(jobId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ prompt, images = [] }: { prompt: string; images?: readonly CodeImage[] }) => sendFollowUp(qc, jobId, prompt, images),
+    mutationFn: ({ prompt, images = [], options }: { prompt: string; images?: readonly CodeImage[]; options?: CodeOptions }) =>
+      sendFollowUp(qc, jobId, prompt, images, options),
   })
 }
 
@@ -288,11 +343,13 @@ const messagesChanged = (qc: QueryClient) => void qc.invalidateQueries({ queryKe
  * at its next step (`now`: after interrupting the current one), or the next follow-up.
  * (Also called outside a component: an older browser queue is moved to the server.)
  */
-export async function sendMessage(qc: QueryClient, jobId: string, prompt: string, images: readonly CodeImage[] = [], now = false): Promise<CodeMessage> {
+export async function sendMessage(
+  qc: QueryClient, jobId: string, prompt: string, images: readonly CodeImage[] = [], now = false, options?: CodeOptions,
+): Promise<CodeMessage> {
   try {
     return unwrap(await api.POST('/api/code/jobs/{job_id}/messages', {
       params: { path: { job_id: jobId } },
-      body: { prompt, ...imageIds(images), ...(now ? { now: true } : {}) },
+      body: { prompt, ...imageIds(images), ...(now ? { now: true } : {}), ...givenOptions(options) },
     }))
   } finally {
     messagesChanged(qc)
@@ -302,8 +359,8 @@ export async function sendMessage(qc: QueryClient, jobId: string, prompt: string
 export function useSendMessage(jobId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ prompt, images = [], now = false }: { prompt: string; images?: readonly CodeImage[]; now?: boolean }) =>
-      sendMessage(qc, jobId, prompt, images, now),
+    mutationFn: ({ prompt, images = [], now = false, options }: { prompt: string; images?: readonly CodeImage[]; now?: boolean; options?: CodeOptions }) =>
+      sendMessage(qc, jobId, prompt, images, now, options),
   })
 }
 

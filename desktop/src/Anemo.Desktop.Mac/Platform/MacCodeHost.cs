@@ -95,7 +95,7 @@ internal sealed class MacCodeHost : ICodeHost
         launch.PromptPath,
         launch.OutPath,
         launch.ErrPath,
-        environment);
+        CodeJobControl.WithSubagentModel(environment, launch.SubagentModel));
 
     /// <summary>
     /// SIGTERM to the job's process group, SIGKILL after 3 s to whatever is left. A process that

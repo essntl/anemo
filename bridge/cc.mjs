@@ -9,6 +9,10 @@
 //   node cc.mjs resolve --project <name> [--new]
 //   node cc.mjs start   --project <name> --prompt "..." [--prompt-file f] [--new] [--dir d]
 //                       [--resume <session>] [--model <m>] [--max-turns N]
+//                       [--effort low|medium|high|xhigh|max] [--subagent-model haiku|sonnet|opus]
+//   node cc.mjs command --name usage|context|mcp [--id <job>]
+//                       a Claude Code command that makes no model call and changes nothing
+//                       (docs/specs/45-code-commands.md); --id: /context of that job's session
 //   node cc.mjs status  --id <job>
 //   node cc.mjs log     --id <job> [--tail 30]
 //   node cc.mjs list
@@ -37,6 +41,20 @@ export const IS_WINDOWS = process.platform === 'win32'
 export const JOB_ID = /^\d{8}-\d{6}-[A-Za-z0-9]{4}$/
 const SESSION = /^[A-Za-z0-9-]{1,100}$/
 const MODEL = /^[A-Za-z0-9._[\]-]{1,100}$/
+/** Claude Code's `--effort` levels; none given: Claude Code's own default. */
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
+/** The sub-agent models a job can force (CLAUDE_CODE_SUBAGENT_MODEL); none: the computer's own settings. */
+export const SUBAGENT_MODELS = ['haiku', 'sonnet', 'opus']
+/**
+ * The commands Anemo may run (spec 45): they answer at once, with no model call, and change
+ * nothing (checked with Claude Code 2.1.330: duration_api_ms 0, no turns). Only these names
+ * ever reach the command line, never text from elsewhere. /cost prints what /usage does;
+ * /status, /skills and /release-notes aren't available in -p; /agents only says its wizard
+ * is gone; /doctor doesn't answer within the time.
+ */
+export const COMMANDS = ['usage', 'context', 'mcp']
+/** How long a command may take. */
+export const COMMAND_TIMEOUT_MS = 30_000
 const PREVIEW_CHARS = 200
 // A process that started later than this after the job did is another program with the same pid.
 const PID_REUSE_SLACK_MS = 60_000
@@ -195,7 +213,7 @@ export function resolveProject(cfg, name, allowNew, repos = () => githubRepos(cf
 // -- starting a job ------------------------------------------------------------------------
 
 /** Claude Code's arguments for a job (the prompt goes on stdin, never here). */
-export function claudeArgs({ resume, model, maxTurns }) {
+export function claudeArgs({ resume, model, maxTurns, effort }) {
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'bypassPermissions']
   if (resume) {
     if (!SESSION.test(resume)) throw new BridgeError('--resume must be a Claude Code session id')
@@ -208,6 +226,38 @@ export function claudeArgs({ resume, model, maxTurns }) {
   if (maxTurns) {
     if (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > 500) throw new BridgeError('--max-turns must be 1 to 500')
     args.push('--max-turns', String(maxTurns))
+  }
+  if (effort) {
+    if (!EFFORTS.includes(effort)) throw new BridgeError(`--effort must be one of ${EFFORTS.join(', ')}`)
+    args.push('--effort', effort)
+  }
+  return args
+}
+
+/**
+ * What a job's process gets in its environment for a sub-agent model: the model, forced
+ * (Claude Code otherwise lets a sub-agent's own definition pick). None: nothing is set, and
+ * the computer's own settings apply.
+ */
+export function subagentEnv(subagentModel) {
+  if (!subagentModel) return {}
+  if (!SUBAGENT_MODELS.includes(subagentModel)) throw new BridgeError(`--subagent-model must be one of ${SUBAGENT_MODELS.join(', ')}`)
+  return { CLAUDE_CODE_SUBAGENT_MODEL: subagentModel, CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }
+}
+
+/**
+ * Claude Code's arguments for a command: `-p /<name>`, JSON out, nothing saved as a session
+ * (--no-session-persistence). With a session (/context of a job): resumed as a fork, so the
+ * job's own transcript gets nothing appended (checked: without --fork-session, /context adds
+ * its lines to it), and the fork isn't saved either. Never --permission-mode: it runs no tools.
+ */
+export function commandArgs(name, { session = null } = {}) {
+  if (!COMMANDS.includes(name)) throw new BridgeError(`Unknown command '${name}': ${COMMANDS.join(', ')}`)
+  const args = ['-p', `/${name}`, '--output-format', 'json', '--no-session-persistence']
+  if (session) {
+    if (name !== 'context') throw new BridgeError('Only /context runs against a job')
+    if (!SESSION.test(session)) throw new BridgeError('The session must be a Claude Code session id')
+    args.push('--resume', session, '--fork-session')
   }
   return args
 }
@@ -232,10 +282,11 @@ function commandFor(claude, args) {
  * Detached means its own session and process group on macOS and Linux (setsid), and its own
  * hidden process on Windows: it outlives this script, and cancel ends its whole tree.
  */
-export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTurns = 0, now = new Date() }) {
+export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTurns = 0, effort = null, subagentModel = null, now = new Date() }) {
   if (!prompt) throw new BridgeError('Give --prompt or --prompt-file')
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
-  const args = claudeArgs({ resume, model, maxTurns })
+  const args = claudeArgs({ resume, model, maxTurns, effort })
+  const extraEnv = subagentEnv(subagentModel)
   const claude = findClaude(cfg)
   fs.mkdirSync(cfg.jobsDir, { recursive: true })
   let id
@@ -265,7 +316,7 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
       stdio: [stdin, stdout, stderr],
       windowsHide: true,
       windowsVerbatimArguments: command.verbatim,
-      env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' },
+      env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1', ...extraEnv },
     })
   } finally {
     fs.closeSync(stdin)
@@ -282,8 +333,49 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
     started,
     prompt_preview: short(prompt, PREVIEW_CHARS),
     model,
+    // Only when chosen, as Anemo Desktop writes them (device-contracts.md §7, 1.11.0).
+    ...(effort ? { effort } : {}),
+    ...(subagentModel ? { subagent_model: subagentModel } : {}),
   })
   return { id, pid: child.pid, dir, jobDir }
+}
+
+// -- commands ------------------------------------------------------------------------------
+
+/**
+ * Runs an allowed command (COMMANDS) and returns its text (the JSON's `result`). With a job
+ * id: /context of that job's session, in its folder. Otherwise in the projects folder (or
+ * the home folder). Stdin is closed; it may take COMMAND_TIMEOUT_MS.
+ */
+export function runCommand(cfg, { name, jobId = null, timeoutMs = COMMAND_TIMEOUT_MS }) {
+  let session = null
+  let cwd = fs.existsSync(cfg.devRoot) ? cfg.devRoot : cfg.home
+  if (jobId) {
+    const s = jobState(jobDirOf(cfg, jobId))
+    if (!s.session_id) throw new BridgeError(`Job ${jobId} has no Claude Code session yet`)
+    session = s.session_id
+    if (s.dir && fs.existsSync(s.dir)) cwd = s.dir
+  }
+  const args = commandArgs(name, { session })
+  const command = commandFor(findClaude(cfg), args)
+  const result = spawnSync(command.file, command.args, {
+    cwd,
+    encoding: 'utf8',
+    timeout: timeoutMs,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+    windowsVerbatimArguments: command.verbatim,
+    env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' },
+  })
+  if (result.error?.code === 'ETIMEDOUT') throw new BridgeError(`/${name} didn't answer within ${Math.round(timeoutMs / 1000)} s`)
+  let parsed
+  try {
+    parsed = JSON.parse((result.stdout || '').trim())
+  } catch {
+    throw new BridgeError(`/${name} failed: ${short(result.stderr || result.stdout, 300) || `exit ${result.status}`}`)
+  }
+  if (parsed.is_error) throw new BridgeError(`/${name} failed: ${short(parsed.result, 300)}`)
+  return String(parsed.result ?? '')
 }
 
 // -- reading a job -------------------------------------------------------------------------
@@ -472,7 +564,15 @@ export async function main(argv, cfg = config(), out = (line) => console.log(lin
         dir = resolveProject(cfg, options.project, Boolean(options.new))
       }
       const maxTurns = options.maxTurns ? Number(options.maxTurns) : 0
-      const job = startJob(cfg, { prompt, dir, resume: options.resume || null, model: options.model || null, maxTurns })
+      const job = startJob(cfg, {
+        prompt,
+        dir,
+        resume: options.resume || null,
+        model: options.model || null,
+        maxTurns,
+        effort: options.effort || null,
+        subagentModel: options.subagentModel || null,
+      })
       out(`started job ${job.id} (pid ${job.pid}) in ${job.dir}`)
       return
     }
@@ -512,13 +612,19 @@ export async function main(argv, cfg = config(), out = (line) => console.log(lin
       }
       return
     }
+    case 'command': {
+      // The name without its slash: Git Bash would turn "/usage" into a Windows path.
+      const name = String(options.name || '').replace(/^\//, '')
+      out(runCommand(cfg, { name, jobId: options.id || null }))
+      return
+    }
     case 'cancel': {
       const state = await cancelJob(cfg, options.id)
       out(state === 'cancelled' ? `cancelled ${options.id}` : `${options.id} had already ended (${state})`)
       return
     }
     default:
-      throw new BridgeError(`Unknown command '${command}': projects, resolve, start, status, log, list or cancel`)
+      throw new BridgeError(`Unknown command '${command}': projects, resolve, start, status, log, list, command or cancel`)
   }
 }
 

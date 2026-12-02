@@ -220,3 +220,57 @@ test('the usage indicator, and a message for a running job delivered at its next
   }
 })
 
+
+test('a Claude Code command from the new-job box, and a job started with effort and a sub-agent model (spec 45)', async ({ page, baseURL }) => {
+  await login(page)
+  const s = suffix()
+  const project = `e2e-cmd-${s}`
+  const name = `E2E Command PC ${s}`
+  let computer: FakeComputer | undefined
+  try {
+    // Anemo Desktop 1.11.0: runs allowlisted commands and takes effort and the sub-agents' model.
+    computer = await FakeComputer.connect(page.request, baseURL!, name, 'trusted', { version: '1.11.0', capabilities: ['code.commands', 'code.options'] })
+    computer.offer({ control: true, code_start: true })
+    const started = jobId()
+    computer.answer = (command) => {
+      if (command.action === 'code_projects') return { projects: [{ name: project, dir: `C:\dev\${project}`, remote: null }], remote: [], note: null }
+      if (command.action === 'code_command') {
+        return { command: command.command, text: 'Current session: 25% used · resets 6pm (UTC)\nCurrent week (all models): 40% used\n\nWhat\'s contributing to your usage?\n\nLast 24h · 12 requests · 1 sessions\n  80%  Start fresh when you switch tasks · run /clear' }
+      }
+      if (command.action === 'code_start') return { job_id: started, dir: `C:\dev\${project}`, project }
+      throw new Error(`unexpected ${command.action}`)
+    }
+
+    await page.goto('/code')
+    await page.getByRole('button', { name: 'New job' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New Claude Code job' })
+    await dialog.getByRole('combobox', { name: 'Computer', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+
+    // "/" lists the commands; /usage runs on the computer, without a job.
+    const prompt = dialog.getByRole('textbox', { name: 'Prompt' })
+    await prompt.fill('/us')
+    await expect(page.getByRole('listbox', { name: 'Claude Code commands' })).toContainText('/usage')
+    await prompt.press('Enter')
+    const panel = page.getByTestId('code-command-panel')
+    await expect(panel).toContainText('Current session: 25% used')
+    expect(await computer.command('code_command')).toMatchObject({ command: 'usage' })
+    expect(computer.commands.some((c) => c.action === 'code_start')).toBe(false)
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+
+    // A job with effort and the sub-agents' model: both go to the computer.
+    await dialog.getByRole('combobox', { name: /^Project/ }).fill(project)
+    await prompt.fill('Fix the flaky test')
+    await dialog.getByRole('combobox', { name: 'Effort', exact: true }).click()
+    await page.getByRole('option', { name: 'Extra high' }).click()
+    await dialog.getByRole('combobox', { name: 'Sub-agents’ model' }).click()
+    await page.getByRole('option', { name: 'Haiku' }).click()
+    await dialog.getByRole('button', { name: 'Start job' }).click()
+    expect(await computer.command('code_start')).toMatchObject({ project, prompt: 'Fix the flaky test', effort: 'xhigh', subagent_model: 'haiku' })
+    await expect(page).toHaveURL(/\/code\/[0-9a-f-]{36}/)
+    await expect(page.getByText('Extra high', { exact: true }).first()).toBeVisible()
+  } finally {
+    await computer?.remove()
+  }
+})

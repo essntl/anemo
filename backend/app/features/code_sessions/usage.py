@@ -9,6 +9,7 @@ after it was offline) as of the job's end. So an old job's events never replace 
 newer one said.
 """
 
+import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -42,16 +43,30 @@ def _windows(limit: RateLimit) -> list[dict[str, object]]:
 async def record(db: AsyncSession, job: CodeJob, limit: RateLimit) -> bool:
     """Keep `limit` as the computer's usage unless a newer one is stored. Part of the
     events' change: doesn't commit. True when it was kept."""
-    observed = _observed_at(job, datetime.now(UTC))
+    return await keep(
+        db, job.device_id, limit, observed=_observed_at(job, datetime.now(UTC)), job_id=job.id
+    )
+
+
+async def keep(
+    db: AsyncSession,
+    device_id: uuid.UUID,
+    limit: RateLimit,
+    *,
+    observed: datetime,
+    job_id: uuid.UUID | None = None,
+) -> bool:
+    """Keep `limit`, true as of `observed`, as the computer's usage unless a newer one is
+    stored (also what /usage said: commands.py). Doesn't commit. True when it was kept."""
     values = {
         "status": limit.status,
         "limit_type": limit.limit_type,
         "resets_at": limit.resets_at,
         "windows": _windows(limit),
         "observed_at": observed,
-        "job_id": job.id,
+        "job_id": job_id,
     }
-    insert = pg_insert(CodeUsage).values(device_id=job.device_id, **values)
+    insert = pg_insert(CodeUsage).values(device_id=device_id, **values)
     upsert = insert.on_conflict_do_update(
         index_elements=["device_id"],
         set_={**values, "updated_at": datetime.now(UTC)},

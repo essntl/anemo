@@ -13,9 +13,9 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,105 +33,19 @@ from app.features.code_sessions import (
     trim,
     usage,
 )
+from app.features.code_sessions.frames import EventItem, EventsFrame, JobFrame, JobIn, ack
 from app.features.code_sessions.models import TERMINAL, CodeJob, CodeJobEvent, State
 from app.features.notifications import service as notifications
 from app.features.settings import service as settings_service
 
 log = logging.getLogger(__name__)
 
-JOB_ID = r"^\d{8}-\d{6}-[A-Za-z0-9]{4}$"
-MAX_EVENTS = 200
-MAX_SEQ = 10_000_000
 MAX_JOB_BYTES = 5 * 1024 * 1024  # then later events are stored as stubs
 MAX_TITLE = 120
 GLOBAL_EVERY_S = 5.0  # the global `code.job` notice, when the state didn't change
 
 # job id -> when its last global notice went out (this process holds the device's socket)
 _last_global: dict[uuid.UUID, float] = {}
-
-
-# -- the messages ----------------------------------------------------------------------------
-
-
-def _aware(value: datetime | None) -> datetime | None:
-    if value is not None and value.tzinfo is None:
-        return value.replace(tzinfo=UTC)  # the contract says with an offset; assume UTC
-    return value
-
-
-class JobIn(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    id: str = Field(max_length=40, pattern=JOB_ID)
-    device_job_dir: str = Field(max_length=1000)
-    project: str = Field(max_length=200)
-    dir: str = Field(max_length=1000)
-    started: datetime
-    prompt: str = Field(max_length=20_000)
-    resume_session: str | None = Field(None, max_length=100)
-    model: str | None = Field(None, max_length=100)
-    pid: int | None = Field(None, ge=0, le=2**31 - 1)
-    state: State
-    ended: datetime | None = None
-    branch: str | None = Field(None, max_length=255)
-    stderr_tail: str | None = Field(None, max_length=4000)
-    # It takes messages now (§15, Anemo Desktop 1.9.0; older clients don't send it).
-    input: bool = False
-
-    @field_validator(
-        "device_job_dir",
-        "project",
-        "dir",
-        "prompt",
-        "resume_session",
-        "model",
-        "branch",
-        "stderr_tail",
-        mode="before",
-    )
-    @classmethod
-    def storable(cls, value: Any) -> Any:
-        """Postgres takes no NUL character in text, and pydantic no lone surrogate: either
-        would fail the frame, and the client would resend the job forever."""
-        return trim.clean_text(value) if isinstance(value, str) else value
-
-    @field_validator("started", "ended")
-    @classmethod
-    def with_offset(cls, value: datetime | None) -> datetime | None:
-        return _aware(value)
-
-
-class JobFrame(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    type: Literal["code.job"]
-    job: JobIn
-
-
-class EventItem(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    seq: int = Field(ge=1, le=MAX_SEQ)
-    event: dict[str, Any]
-    trimmed: bool = False
-
-    @field_validator("event", mode="before")
-    @classmethod
-    def storable(cls, value: Any) -> Any:
-        """Cleaned before it is validated: a lone surrogate would fail the frame."""
-        return trim.clean(value) if isinstance(value, dict) else value
-
-
-class EventsFrame(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    type: Literal["code.events"]
-    job_id: str = Field(max_length=40, pattern=JOB_ID)
-    events: list[EventItem] = Field(min_length=1, max_length=MAX_EVENTS)
-
-
-def ack(job_key: str, seq: int) -> dict[str, Any]:
-    return {"type": "code.ack", "job_id": job_key, "seq": seq}
 
 
 # -- what changed, for after the commit ---------------------------------------------------------
@@ -702,6 +616,8 @@ class Started:
     conversation_id: uuid.UUID | None
     run_id: uuid.UUID | None
     images: list[dict[str, str]] = field(default_factory=list)  # [{id, name}]
+    effort: str | None = None  # spec 45 §3
+    subagent_model: str | None = None
 
 
 async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
@@ -743,6 +659,8 @@ async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
         job.seen_running = True
         job.conversation_id = job.conversation_id or start.conversation_id
         job.run_id = job.run_id or start.run_id
+        job.effort = start.effort
+        job.subagent_model = start.subagent_model
         if start.images:
             # The computer's code.job may have come first, with its prompt.txt (which
             # lists the images' paths): the prompt as Anemo sent it wins.

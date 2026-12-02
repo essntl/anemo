@@ -266,6 +266,9 @@ result code. 1.6.0 adds remote repositories and fetching to the git actions (§7
 `code_input`, `code_input_withdraw`, the `code_input` offer field, `code.job` `input`). 1.10.0 adds permission profiles (§9: `hello.capabilities`, the offer's
 `profile_version` and `profile_pending`, `profile.sync`, `shell.analyze`, the `shell`
 fields `profile_version`, `auto` and `approval`, and the `profile_stale` result code).
+1.11.0 adds Claude Code commands and job options (§7.4: `hello.capabilities`
+`code.commands` with the `code_command` action, and `code.options` with `code_start`'s
+`effort` and `subagent_model`; `docs/specs/45-code-commands.md`).
 The server still supports 1.0.0: an older client simply sends no `code.*`. The server sends
 `{"type": "notice", "text": "…"}` once per connection when a client is older than the
 oldest version it supports; it keeps working where it can. A client that gets an action it
@@ -417,6 +420,31 @@ decides how it ended. `code.job` gains `"input": bool` (it takes messages now).
 | `code_input_withdraw` | `job_id`, `message_id` | `{"job_id", "message_id", "withdrawn": bool}`: false when Claude Code took it in already or the job no longer takes messages |
 
 Both are refused like `code_start` (trusted, "Let Anemo start Claude Code jobs" on).
+
+**Effort and the sub-agents' model (Anemo Desktop 1.11.0).** A client that takes them
+names `"code.options"` in `hello.capabilities`. `code_start` (a new job or a follow-up) may
+then carry `effort` (`low` | `medium` | `high` | `xhigh` | `max`: `--effort <level>` after the
+other options) and `subagent_model` (`haiku` | `sonnet` | `opus`: the job's process gets
+`CLAUDE_CODE_SUBAGENT_MODEL=<model>` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` in its
+environment, over the computer's own settings). Any other value fails the command before
+a job folder is made. Both go into `meta.json` (`effort`, `subagent_model`) only when set.
+The server sends them only to such a client; asked for explicitly with an older one it
+answers `options_unsupported` (409), and a computer's defaults are then left out.
+
+**Claude Code commands (Anemo Desktop 1.11.0).** A client that runs them names
+`"code.commands"` in `hello.capabilities`. Only commands that make no model call and
+change nothing are allowed, the same list on both sides; never free text.
+
+| action | fields | `state` |
+|---|---|---|
+| `code_command` | `command` (`usage` \| `context` \| `mcp`, without the slash), `job_id?` and `session?` (both, for `context` only: that job's session) | `{"command", "text"}`: what Claude Code printed (`.result` of its JSON) |
+
+The client runs `claude -p /<command> --output-format json --no-session-persistence` (for
+`context` of a job also `--resume <session> --fork-session`, which leaves the job's
+transcript as it was and, with `--no-session-persistence`, writes no fork) in the job's
+folder or the projects folder, stdin closed, never `bypassPermissions`, for at most 30 s:
+`failed` "/<command> didn't answer within 30 s." after that, and `failed` "/<command>
+failed: …" for an error or output that isn't its JSON. It is refused like `code_start`.
 
 **Only the projects folder (Anemo Desktop 1.5.0).** `code_projects` with
 `"local_only": true` lists the folders without asking `gh` for the repositories (`remote`

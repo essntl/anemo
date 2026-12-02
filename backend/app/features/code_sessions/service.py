@@ -92,6 +92,8 @@ def job_out(
         resume_session=job.resume_session,
         thread_id=job.thread_id,
         model=job.model,
+        effort=job.effort,
+        subagent_model=job.subagent_model,
         branch=job.branch,
         pr_url=job.pr_url,
         todos=_todos(job),
@@ -181,6 +183,8 @@ async def devices_out(
             share=bool(offer and can(offer, "share")),
             start=bool(offer and can(offer, "start")),
             cancel=bool(offer and can(offer, "cancel")),
+            commands=bool(offer and "code.commands" in offer.capabilities),
+            options=bool(offer and "code.options" in offer.capabilities),
         )
     return out
 

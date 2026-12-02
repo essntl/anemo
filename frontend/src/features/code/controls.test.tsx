@@ -12,14 +12,17 @@ const cancelJob = vi.fn()
 const followUp = vi.fn()
 /** The images of each follow-up sent (by the box or by the queue), as ids. */
 const sentImages: string[][] = []
+/** The options (spec 45) each follow-up or message was sent with. */
+const sentOptions: (object | undefined)[] = []
 let fail: unknown = null
 vi.mock('./api', async (importOriginal) => ({
   startErrorMessage: (await importOriginal<typeof import('./api')>()).startErrorMessage,
   useCancelJob: () => ({ isPending: false, mutate: (id: string, cb: Callbacks) => { cancelJob(id); if (fail) cb.onError?.(fail); else cb.onSuccess?.({}) } }),
   useFollowUp: (jobId: string) => ({
     isPending: false,
-    mutate: ({ prompt, images = [] }: { prompt: string; images?: { id: string }[] }, cb: Callbacks) => {
+    mutate: ({ prompt, images = [], options }: { prompt: string; images?: { id: string }[]; options?: object }, cb: Callbacks) => {
       followUp(jobId, prompt)
+      sentOptions.push(options)
       sentImages.push(images.map((i) => i.id))
       if (fail) cb.onError?.(fail)
       else cb.onSuccess?.({})
@@ -30,8 +33,9 @@ vi.mock('./api', async (importOriginal) => ({
   useThreadMessages: () => messages,
   useSendMessage: (jobId: string) => ({
     isPending: false,
-    mutate: ({ prompt, images = [], now = false }: { prompt: string; images?: { id: string }[]; now?: boolean }, cb: Callbacks) => {
+    mutate: ({ prompt, images = [], now = false, options }: { prompt: string; images?: { id: string }[]; now?: boolean; options?: object }, cb: Callbacks) => {
       sendMessage(jobId, prompt, now)
+      sentOptions.push(options)
       sentImages.push(images.map((i) => i.id))
       if (fail) cb.onError?.(fail)
       else cb.onSuccess?.({})
@@ -76,8 +80,12 @@ vi.mock('@/hooks/useMediaQuery', () => ({
 
 const { CancelJobButton, FollowUpBox, FromChat } = await import('./controls')
 const { useCodeQueue } = await import('./queueStore')
+const { useCodeCommand } = await import('./commandStore')
 
-const device = (more: object = {}) => ({ id: 'dev-1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, ...more })
+// Radix Select scrolls to the chosen option, which jsdom can't do.
+Element.prototype.scrollIntoView ??= () => {}
+
+const device = (more: object = {}) => ({ id: 'dev-1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false, ...more })
 const client = new QueryClient()
 const wrap = (ui: ReactNode) => <QueryClientProvider client={client}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 const show = (ui: ReactNode) => render(wrap(ui))
@@ -92,6 +100,8 @@ beforeEach(() => {
   useCodeQueue.setState({ byThread: {}, drafts: {}, draftImages: {} })
   messages = []
   sentImages.length = 0
+  sentOptions.length = 0
+  useCodeCommand.setState({ request: null })
   uploads.n = 0
   uploads.hold = false
   uploads.waiting.length = 0
@@ -354,6 +364,65 @@ describe('Messages while the job runs (§15)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Discard message' }))
     expect(removeMessage).toHaveBeenCalledWith('m1')
     expect(toasts).toEqual(['Message discarded'])
+  })
+})
+
+describe('Options and commands (spec 45)', () => {
+  const ended = (more = {}) => codeJob({ id: 'j9', state: 'done', session_id: 'sess-9', device: device({ options: true, commands: true }), ...more })
+  const pickOption = async (name: string, option: string) => {
+    screen.getByRole('combobox', { name }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: option }))
+  }
+
+  it('sends a follow-up as before unless an option is changed, then with that one only', async () => {
+    show(<FollowUpBox job={ended()} />)
+    const box = screen.getByRole('textbox', { name: 'Follow-up' })
+    await userEvent.type(box, 'More')
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(sentOptions).toEqual([undefined])
+    await userEvent.click(screen.getByRole('button', { name: 'Model and effort' }))
+    expect(screen.getByRole('combobox', { name: 'Effort' })).toHaveTextContent('Effort: as before')
+    await pickOption('Effort', 'Max')
+    await userEvent.type(box, 'Harder')
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(sentOptions[1]).toEqual({ effort: 'max' })
+    // Sent: the box is back to "as before".
+    expect(screen.queryByTestId('code-option-pills')).not.toBeInTheDocument()
+  })
+
+  it('says a change while the job runs restarts it, and sends the message with it', async () => {
+    show(<FollowUpBox job={ended({ id: 'r1', state: 'running' })} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Model and effort' }))
+    await pickOption('Sub-agents’ model', 'Sonnet')
+    expect(screen.getByText('Changing these stops Claude Code and resumes the session with them and your message.')).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message for this job' }), 'Use sonnet helpers')
+    await userEvent.click(screen.getByRole('button', { name: 'Queue message' }))
+    expect(sendMessage).toHaveBeenCalledWith('r1', 'Use sonnet helpers', false)
+    expect(sentOptions).toEqual([{ subagent_model: 'sonnet' }])
+  })
+
+  it('offers only the model on an older Anemo Desktop', async () => {
+    show(<FollowUpBox job={ended({ device: device() })} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Model and effort' }))
+    expect(screen.getByRole('combobox', { name: 'Model' })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Effort' })).not.toBeInTheDocument()
+  })
+
+  it('runs /context against the thread’s session, and /usage on its computer, without sending anything', async () => {
+    show(<FollowUpBox job={ended()} />)
+    const box = screen.getByRole('textbox', { name: 'Follow-up' })
+    await userEvent.type(box, '/con')
+    expect(screen.getByRole('listbox', { name: 'Claude Code commands' })).toBeInTheDocument()
+    await userEvent.keyboard('{Tab}')
+    expect(useCodeCommand.getState().request).toMatchObject({ command: 'context', jobId: 'j9' })
+    await userEvent.type(box, '/usage')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox', { name: 'Claude Code commands' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(useCodeCommand.getState().request).toMatchObject({ command: 'usage', deviceId: 'dev-1' })
+    expect(followUp).not.toHaveBeenCalled()
+    expect(box).toHaveValue('')
   })
 })
 

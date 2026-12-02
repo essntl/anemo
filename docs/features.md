@@ -963,7 +963,9 @@ without a mouse or trackpad don't get it.
 chart per day, a breakdown by model, kind of work, provider, agent profile or
 automation, and every single call. A cost is what the provider reported, or is
 worked out from the prices you set for a model; without either it is shown as
-*unknown*, never as $0.
+*unknown*, never as $0. **Cache hits** is the share of input read from the prompt cache
+(over the calls whose provider says so); the chart can show it per day and the breakdown
+per model.
 
 ## Memory
 
@@ -1342,7 +1344,19 @@ same session, cancel them, and the agent does the same with the `code_*` tools.
 - **Usage**: the top of the list and each thread's header show how much of your Claude
   subscription's **5-hour and weekly limits** the computer's jobs have used, and when each
   resets, as of the latest job (it stays when no job runs). The usage events themselves
-  are no longer steps in the job's timeline.
+  are no longer steps in the job's timeline. Its popup's **Refresh** runs `/usage` on the
+  computer, which brings it up to date and lists what adds to the usage; under that, the
+  jobs' **prompt-cache hit rate** of the last 24 hours and 7 days, with the input, cached and
+  written tokens and the average context per request ([spec 45](specs/45-code-commands.md)).
+- **Claude Code commands**: typing `/` in the new-job box or a thread's box lists
+  `/usage`, `/context` (of that thread's session) and `/mcp`. They run on the computer at
+  once and show their output in a panel; no job starts and no model is called. In a chat,
+  `/usage` and `/context` do the same on your Code computer.
+- **Effort and models**: a job runs with a model, an **effort** (low to max) and a model for
+  its **sub-agents**; each computer has defaults for them (Settings → Devices), and a
+  thread's box can change them for what is sent next (a running job then restarts,
+  resumed). The header and the list show them, with each thread's cache hit rate (in the
+  warning colour, with a hint, under about 70 %).
 - **Messages while a job runs**: write in the box while the job works and Claude Code
   takes the message in **at its next step** (after the command it is running), in the same
   session; **Send now** stops the current step and sends it at once. Waiting messages can

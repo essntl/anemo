@@ -42,5 +42,6 @@ const messages: Messages = {
   "Last 30 days": "Последние 30 дней",
   "This month": "Этот месяц",
   "All time": "За всё время",
+  "{cached} of {input} input tokens read from the prompt cache": "{cached} из {input} входных токенов прочитано из кеша промптов",
 }
 export default messages

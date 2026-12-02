@@ -144,6 +144,13 @@ def _changes(
     return {prop.key: new, TAGS: tags or None}
 
 
+async def _reloaded(db: AsyncSession, tag: str, key: str, value: str) -> properties.Prop:
+    """The property again after a rollback: the rollback expired the loaded definition, and
+    reading an expired attribute in async code fails (MissingGreenlet)."""
+    properties.forget(db)
+    return await _check(db, tag, key, value)
+
+
 async def apply(db: AsyncSession, tag: str, key: str, value: str) -> Applied:
     """Give every document, task and event tagged `tag` the value, and remove the tag
     (documents: in their front matter, a revision each). An item that can't take it
@@ -168,7 +175,7 @@ async def apply(db: AsyncSession, tag: str, key: str, value: str) -> Applied:
             out.documents += 1
         except (AppError, OSError) as exc:
             await db.rollback()
-            properties.forget(db)
+            prop = await _reloaded(db, tag, key, value)
             out.failed.append(f"{title}: {getattr(exc, 'message', str(exc))}")
     tag_option = (await properties.load(db))[TAGS].option(tag)
     label = tag_option.label if tag_option is not None else tag
@@ -204,7 +211,7 @@ async def apply(db: AsyncSession, tag: str, key: str, value: str) -> Applied:
                 await db.commit()
             except AppError as exc:
                 await db.rollback()
-                properties.forget(db)
+                prop = await _reloaded(db, tag, key, value)
                 out.failed.append(f"{title}: {exc.message}")
                 continue
             if kind == "task":

@@ -36,6 +36,9 @@ export const COMMANDS: readonly CommandSpec[] = [
   { name: 'retry', hint: msg('Answer the last message again'), arg: 'none' },
   { name: 'compact', hint: msg('Summarize the chat so far, keeping what you name in detail'), arg: 'optional-text', placeholder: msg('what to keep') },
   { name: 'voice', hint: msg('Dictate the message'), arg: 'none' },
+  // Claude Code on the Code computer (spec 45): no model turn, nothing sent.
+  { name: 'usage', hint: msg('Your Claude subscription’s usage (Claude Code)'), arg: 'none' },
+  { name: 'context', hint: msg('Claude Code’s context window on your computer'), arg: 'none' },
   { name: 'help', hint: msg('Every command and skill'), arg: 'none' },
 ]
 

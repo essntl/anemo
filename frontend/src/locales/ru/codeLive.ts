@@ -6,6 +6,7 @@ const messages: Messages = {
   "Weekly": "Неделя",
   "Weekly (Opus)": "Неделя (Opus)",
   "Weekly (Sonnet)": "Неделя (Sonnet)",
+  "Weekly ({model})": "Неделя ({model})",
   "{window}: reset at {when}": "{window}: сброшено в {when}",
   "{window}: {used} used, resets {when}": "{window}: использовано {used}, сброс {when}",
   "{window}: {used} used": "{window}: использовано {used}",

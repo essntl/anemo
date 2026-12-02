@@ -29,17 +29,28 @@ const KIND_LABELS: Record<string, string> = {
   summarize: msg('Summaries'), test: msg('Connection tests'),
 } // prettier-ignore
 
-type Metric = 'cost' | 'tokens' | 'requests'
+type Metric = 'cost' | 'tokens' | 'requests' | 'cache'
 const METRICS: { value: Metric; label: string }[] = [
   { value: 'cost', label: msg('Cost') },
   { value: 'tokens', label: msg('Tokens') },
   { value: 'requests', label: msg('Calls') },
+  { value: 'cache', label: msg('Cache hits') },
 ]
 
+/**
+ * The share of input read from the prompt cache (spec 45 §2), over the calls whose
+ * provider says what it read; null when none did.
+ */
+function cacheHitRate(t: UsageTotals): number | null {
+  const input = t.cache_input_tokens ?? 0
+  return input > 0 ? (t.cached_tokens ?? 0) / input : null
+}
+
 const valueOf = (t: UsageTotals, metric: Metric) =>
-  metric === 'cost' ? t.cost_usd : metric === 'tokens' ? t.input_tokens + t.output_tokens : t.requests
+  metric === 'cost' ? t.cost_usd : metric === 'tokens' ? t.input_tokens + t.output_tokens
+    : metric === 'cache' ? (cacheHitRate(t) ?? 0) * 100 : t.requests
 const formatMetric = (metric: Metric) => (value: number) =>
-  metric === 'cost' ? formatCost(value) : formatCount(Math.round(value))
+  metric === 'cost' ? formatCost(value) : metric === 'cache' ? `${Math.round(value)}%` : formatCount(Math.round(value))
 
 /** "$1.20", or "$1.20 + unknown" when some calls have no known cost. */
 function Cost({ totals }: { totals: UsageTotals }) {
@@ -83,7 +94,14 @@ function Breakdown({ groups, grouping }: { groups: UsageGroup[]; grouping: Group
               <td className="max-w-64 break-words py-2 pr-3 font-medium" title={g.key !== g.label ? g.key : undefined}>{label(g)}</td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums"><Cost totals={g} /></td>
               <td className="px-3 py-2 text-right tabular-nums">{formatCount(g.requests)}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{formatCount(g.input_tokens)}</td>
+              <td className="px-3 py-2 text-right tabular-nums">
+                {formatCount(g.input_tokens)}
+                {cacheHitRate(g) !== null && (
+                  <span data-testid="usage-cache-hits" className="block text-xs text-muted">
+                    {t('{rate} cached', { rate: `${Math.round((cacheHitRate(g) ?? 0) * 100)}%` })}
+                  </span>
+                )}
+              </td>
               <td className="py-2 pl-3 text-right tabular-nums">{formatCount(g.output_tokens)}</td>
             </tr>
           ))}
@@ -173,7 +191,7 @@ export function UsagePage() {
 
       {byDay.isError && <p className="text-sm text-error">{errorMessage(byDay.error)}</p>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label={t('Cost')} hint={totals && totals.unknown_cost_requests > 0
           ? plural(totals.unknown_cost_requests, '{n} call without a known price', '{n} calls without a known price')
           : undefined}>
@@ -183,6 +201,11 @@ export function UsagePage() {
         <Stat label={t('Model calls')}>{totals ? formatCount(totals.requests) : '…'}</Stat>
         <Stat label={t('Tokens in')}>{totals ? formatCount(totals.input_tokens) : '…'}</Stat>
         <Stat label={t('Tokens out')}>{totals ? formatCount(totals.output_tokens) : '…'}</Stat>
+        <Stat label={t('Cache hits')} hint={totals && cacheHitRate(totals) !== null
+          ? t('{cached} of {input} input tokens read from the prompt cache', { cached: formatCount(totals.cached_tokens ?? 0), input: formatCount(totals.cache_input_tokens ?? 0) })
+          : undefined}>
+          {!totals ? '…' : cacheHitRate(totals) === null ? '–' : `${Math.round((cacheHitRate(totals) ?? 0) * 100)}%`}
+        </Stat>
       </div>
 
       <Card>
