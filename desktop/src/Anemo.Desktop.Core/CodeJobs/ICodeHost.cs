@@ -38,7 +38,9 @@ public sealed record JobLaunch(
     string? Resume,
     string? Model,
     int? MaxTurns,
-    string? Feeder = null)
+    string? Feeder = null,
+    string? Effort = null,
+    string? SubagentModel = null)
 {
     /// <summary>
     /// The job takes messages while it runs (§15): its stdin comes from
@@ -68,6 +70,11 @@ public sealed record JobLaunch(
                 args.AddRange(["--max-turns", turns.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
             }
 
+            if (Effort is not null)
+            {
+                args.AddRange(["--effort", Effort]);
+            }
+
             return args;
         }
     }
@@ -85,10 +92,10 @@ public static class WindowsJobCommand
     public static DetachedStart For(JobLaunch launch) => new(
         "cmd.exe",
         launch.Feeder is { } feeder
-            ? JobFeeder.CommandLine(feeder, launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns)
-            : CodeJobControl.CommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns),
+            ? JobFeeder.CommandLine(feeder, launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns, launch.Effort)
+            : CodeJobControl.CommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns, launch.Effort),
         launch.WorkingDirectory,
-        CodeJobControl.StartEnvironment);
+        CodeJobControl.WithSubagentModel(CodeJobControl.StartEnvironment, launch.SubagentModel));
 }
 
 /// <summary>The processes the <c>code_*</c> actions need (System.Diagnostics.Process in the app).</summary>

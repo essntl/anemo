@@ -53,6 +53,9 @@ public sealed class CodeJobControlOptions
 
     /// <summary>The 4 characters after the time in a new job's id (random by default).</summary>
     public Func<string>? NewIdSuffix { get; init; }
+
+    /// <summary>A <c>code_command</c> (<c>claude -p /usage</c> …) gets this long (1.11.0).</summary>
+    public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(30);
 }
 
 /// <summary>
@@ -88,6 +91,56 @@ public sealed partial class CodeJobControl
     {
         ["NoDefaultCurrentDirectoryInExePath"] = "1",
     };
+
+    /// <summary>Claude Code's <c>--effort</c> levels (1.11.0); none: Claude Code's own default.</summary>
+    public static readonly IReadOnlyList<string> Efforts = ["low", "medium", "high", "xhigh", "max"];
+
+    /// <summary>The sub-agent models a job can force (1.11.0); none: the computer's own settings.</summary>
+    public static readonly IReadOnlyList<string> SubagentModels = ["haiku", "sonnet", "opus"];
+
+    /// <summary>
+    /// The commands <c>code_command</c> runs (1.11.0, docs/specs/45-code-commands.md): they answer
+    /// at once without a model call and change nothing. Only these names reach the command line.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Commands = ["usage", "context", "mcp"];
+
+    /// <summary>The longest command output sent back.</summary>
+    private const int MaxCommandTextChars = 100_000;
+
+    /// <summary>
+    /// The environment of a job: <paramref name="environment"/>, plus the forced sub-agent model
+    /// when one was chosen (Claude Code reads <c>CLAUDE_CODE_SUBAGENT_MODEL</c>, and with
+    /// <c>_FORCE</c> it wins over a sub-agent's own model). Without one, the same dictionary.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> WithSubagentModel(IReadOnlyDictionary<string, string> environment, string? subagentModel)
+    {
+        if (subagentModel is null)
+        {
+            return environment;
+        }
+
+        return new Dictionary<string, string>(environment)
+        {
+            ["CLAUDE_CODE_SUBAGENT_MODEL"] = subagentModel,
+            ["CLAUDE_CODE_SUBAGENT_MODEL_FORCE"] = "1",
+        };
+    }
+
+    /// <summary>
+    /// <c>claude</c>'s arguments for a command: the allowed name as the prompt, JSON out, no
+    /// session saved. With a session (<c>/context</c> of a job): resumed as a fork, so the job's
+    /// transcript gets nothing appended. No permission mode: it runs no tools.
+    /// </summary>
+    public static IReadOnlyList<string> CommandArguments(string name, string? session)
+    {
+        var args = new List<string> { "-p", "/" + name, "--output-format", "json", "--no-session-persistence" };
+        if (session is not null)
+        {
+            args.AddRange(["--resume", session, "--fork-session"]);
+        }
+
+        return args;
+    }
 
     private const int PreviewChars = 200;
 
@@ -151,7 +204,7 @@ public sealed partial class CodeJobControl
 
     public static bool Handles(string action) =>
         action is "code_projects" or "code_start" or "code_cancel" or "code_input" or "code_input_withdraw"
-            or "code_git_graph" or "code_git_commit" or "code_git_cache_clear";
+            or "code_git_graph" or "code_git_commit" or "code_git_cache_clear" or "code_command";
 
     private string ProjectsFolder => Setting(_settings().CodeProjectsFolder) ?? _platform.DefaultProjectsFolder;
 
@@ -166,7 +219,7 @@ public sealed partial class CodeJobControl
     /// and errors into the job folder. <c>/s</c> makes cmd take what is between the outer quotes
     /// as it is; <c>/v:off</c> keeps <c>!</c> literal; <c>/d</c> skips AutoRun.
     /// </summary>
-    public static string CommandLine(string claude, string jobFolder, string? resumeSession, string? model, int? maxTurns)
+    public static string CommandLine(string claude, string jobFolder, string? resumeSession, string? model, int? maxTurns, string? effort = null)
     {
         var line = new StringBuilder(Quote(claude)).Append(" -p --output-format stream-json --verbose --permission-mode bypassPermissions");
         if (resumeSession is not null)
@@ -182,6 +235,11 @@ public sealed partial class CodeJobControl
         if (maxTurns is { } turns)
         {
             line.Append(" --max-turns ").Append(turns.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (effort is not null)
+        {
+            line.Append(" --effort ").Append(effort);
         }
 
         line.Append(" < ").Append(Quote(Path.Combine(jobFolder, JobFolder.Prompt)))
@@ -218,6 +276,9 @@ public sealed partial class CodeJobControl
             case "code_git_cache_clear":
                 RequireShare(device);
                 return CacheClear();
+            case "code_command":
+                RequireStart(device);
+                return await CommandAsync(args, ct);
             default:
                 throw CommandException.Failed($"Unknown action “{action}”");
         }
@@ -238,7 +299,7 @@ public sealed partial class CodeJobControl
         }
 
         // Listing the projects and reading their git history need sharing only.
-        return action is "code_start" or "code_cancel" or "code_input" or "code_input_withdraw" && !settings.StartCodeJobs ? StartOffMessage : null;
+        return action is "code_start" or "code_cancel" or "code_input" or "code_input_withdraw" or "code_command" && !settings.StartCodeJobs ? StartOffMessage : null;
     }
 
     private void RequireShare(DeviceInfo device)
@@ -538,6 +599,8 @@ public sealed partial class CodeJobControl
         var resume = Optional(args, "resume_session", SessionPattern(), "“resume_session” must be a Claude Code session id (letters, digits and dashes).");
         var model = Optional(args, "model", ModelPattern(), "“model” must be a model name of at most 100 letters, digits, dots, dashes, underscores and brackets.");
         int? maxTurns = args.Has("max_turns") ? args.Int("max_turns", 1, 500) : null;
+        var effort = OneOf(args, "effort", Efforts);
+        var subagentModel = OneOf(args, "subagent_model", SubagentModels);
         var images = CodeJobImages.Parse(args);
         // Messages while it runs (§15, 1.9.0): only where the platform can feed them, and only
         // with Windows PowerShell there; else the job runs as before (the server falls back
@@ -564,7 +627,7 @@ public sealed partial class CodeJobControl
             feeder = null;
         }
 
-        var job = new PlannedJob(claude, prompt, resume, model, maxTurns, feeder);
+        var job = new PlannedJob(claude, prompt, resume, model, maxTurns, feeder, effort, subagentModel);
         string dir;
         Func<CancellationToken, Task>? prepare = null;
         if (follow is not null)
@@ -745,7 +808,7 @@ public sealed partial class CodeJobControl
         int pid;
         try
         {
-            pid = _host.StartJob(new JobLaunch(job.Claude, folder, dir, job.Resume, job.Model, job.MaxTurns, job.Feeder));
+            pid = _host.StartJob(new JobLaunch(job.Claude, folder, dir, job.Resume, job.Model, job.MaxTurns, job.Feeder, job.Effort, job.SubagentModel));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -761,6 +824,17 @@ public sealed partial class CodeJobControl
         if (job.Feeder is not null)
         {
             meta["input"] = JobFeeder.MetaInput; // §15: it takes messages while it runs
+        }
+
+        // 1.11.0, only when chosen (as the bridge writes them).
+        if (job.Effort is not null)
+        {
+            meta["effort"] = job.Effort;
+        }
+
+        if (job.SubagentModel is not null)
+        {
+            meta["subagent_model"] = job.SubagentModel;
         }
 
         return meta;
@@ -790,7 +864,86 @@ public sealed partial class CodeJobControl
     }
 
     /// <summary>What the start of a job needs, all validated.</summary>
-    private sealed record PlannedJob(string Claude, string Prompt, string? Resume, string? Model, int? MaxTurns, string? Feeder);
+    private sealed record PlannedJob(
+        string Claude, string Prompt, string? Resume, string? Model, int? MaxTurns, string? Feeder, string? Effort, string? SubagentModel);
+
+    // -- code_command (1.11.0) -------------------------------------------------------------
+
+    /// <summary>
+    /// Runs one of <see cref="Commands"/> with Claude Code and answers its text
+    /// (<c>{"command", "text"}</c>). With <c>job_id</c> and <c>session</c> (only for
+    /// <c>context</c>): in that job's folder, against its session as a fork. Otherwise in the
+    /// projects folder. Stdin closed, <see cref="CodeJobControlOptions.CommandTimeout"/>.
+    /// </summary>
+    private async Task<JsonNode> CommandAsync(Args args, CancellationToken ct)
+    {
+        var name = args.String("command", 20);
+        if (!Commands.Contains(name))
+        {
+            throw CommandException.Failed($"“{name}” isn't a command Anemo may run ({string.Join(", ", Commands)}).");
+        }
+
+        var follow = args.OptionalString("job_id");
+        if (follow is not null && !JobFolder.IsJobId(follow))
+        {
+            throw CommandException.Failed("“job_id” must be a job id like 20261123-101500-ab12.");
+        }
+
+        var session = Optional(args, "session", SessionPattern(), "“session” must be a Claude Code session id (letters, digits and dashes).");
+        if ((follow is null) != (session is null) || (session is not null && name != "context"))
+        {
+            throw CommandException.Failed("Only “context” runs against a job, given its “job_id” and “session”.");
+        }
+
+        var claude = _host.FindOnPath("claude") ?? throw CommandException.Failed(NoClaudeMessage);
+        var dir = follow is not null ? FollowedFolder(JobsFolder, follow) : WorkingFolder(ProjectsFolder);
+        ToolResult result;
+        try
+        {
+            result = await _host.RunAsync(new ToolRun(claude, CommandArguments(name, session), dir, StartEnvironment), _options.CommandTimeout, ct);
+        }
+        catch (TimeoutException)
+        {
+            throw CommandException.Failed($"/{name} didn't answer within {(int)_options.CommandTimeout.TotalSeconds} s.");
+        }
+
+        JsonObject? answer = null;
+        try
+        {
+            answer = JsonNode.Parse(result.Stdout.Trim()) as JsonObject;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+        }
+
+        if (answer is null)
+        {
+            var why = JobFolder.Cut((result.Stderr.Length > 0 ? result.Stderr : result.Stdout).Trim(), 300);
+            throw CommandException.Failed($"/{name} failed" + (why.Length > 0 ? $": {why}" : $" (exit code {result.ExitCode})."));
+        }
+
+        var text = answer["result"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+        if (answer["is_error"] is JsonValue e && e.TryGetValue<bool>(out var isError) && isError)
+        {
+            throw CommandException.Failed($"/{name} failed: {JobFolder.Cut(text, 300)}");
+        }
+
+        return new JsonObject { ["command"] = name, ["text"] = JobFolder.Cut(text, MaxCommandTextChars) };
+    }
+
+    /// <summary>The value of <paramref name="key"/> when it is one of <paramref name="allowed"/>, null when absent.</summary>
+    private static string? OneOf(Args args, string key, IReadOnlyList<string> allowed)
+    {
+        var value = args.OptionalString(key);
+        if (value is null)
+        {
+            return null;
+        }
+
+        return allowed.Contains(value)
+            ? value
+            : throw CommandException.Failed($"“{key}” must be one of {string.Join(", ", allowed)}.");
+    }
 
     /// <summary>A start whose clone or git init runs after the answer.</summary>
     private sealed class Starting(CancellationTokenSource cts)

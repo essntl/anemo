@@ -17,7 +17,8 @@ public sealed partial class CommandProcessor
             throw CommandException.Unavailable("Claude Code jobs can't be started from this copy of Anemo Desktop.");
         }
 
-        if (action == "code_start" && _codeJobs.RefusalReason(action, device) is null)
+        // A command (1.11.0) runs Claude Code too, so it needs control as a start does.
+        if (action is "code_start" or "code_command" && _codeJobs.RefusalReason(action, device) is null)
         {
             RequireControl();
         }

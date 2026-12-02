@@ -87,7 +87,7 @@ public static class JobFeeder
     /// The command line of a job that takes messages: the script's output piped into Claude
     /// Code (<see cref="CodeJobControl.CommandLine"/> otherwise).
     /// </summary>
-    public static string CommandLine(string powershell, string claude, string jobFolder, string? resumeSession, string? model, int? maxTurns)
+    public static string CommandLine(string powershell, string claude, string jobFolder, string? resumeSession, string? model, int? maxTurns, string? effort = null)
     {
         var line = new StringBuilder(Quote(powershell))
             .Append(" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ")
@@ -107,6 +107,11 @@ public static class JobFeeder
         if (maxTurns is { } turns)
         {
             line.Append(" --max-turns ").Append(turns.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (effort is not null)
+        {
+            line.Append(" --effort ").Append(effort);
         }
 
         line.Append(" > ").Append(Quote(Path.Combine(jobFolder, JobFolder.Out)))
