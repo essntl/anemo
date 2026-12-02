@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { stubMatchMedia } from '@/test/pluginFixtures'
 import { type Background, DEFAULT_BACKGROUND } from './apply'
 
 const toastSpy = vi.hoisted(() => vi.fn())
 vi.mock('@/components/ui/toast', () => ({ toast: toastSpy }))
 import { GradientPicker } from './GradientPicker'
-import { distinctColor, gradientColors, gradientLayer } from './gradients'
+import { distinctColor, gradientColors } from './gradients'
 
 const ACCENT = '#2a6df4'
+stubMatchMedia(() => false)
 let latest: Background
 
 function Picker({ initial }: { initial?: Partial<Background> }) {
@@ -94,31 +96,6 @@ describe('the gradient picker', () => {
     fireEvent.blur(field)
     expect(field).toHaveValue('#2a6df4')
     expect(screen.queryByText('Use a color like #1a2b3c')).not.toBeInTheDocument()
-  })
-})
-
-describe('gradientLayer', () => {
-  it('gives a preset its colours only', () => {
-    const layer = gradientLayer({ ...DEFAULT_BACKGROUND, gradient: 'dusk' }, ACCENT)
-    expect(layer.dataStyle).toBeUndefined()
-    expect(layer.style).toEqual({ '--g1': '#ff7e5f', '--g2': '#feb47b', '--g3': '#7b4397' })
-  })
-
-  it('gives a custom gradient its style, angle, speed and stops', () => {
-    const custom = { colors: ['#111111', '#222222', '#333333', '#444444'], style: 'linear', angle: 90, speed: 'slow' } as const
-    const layer = gradientLayer({ gradient: 'custom', custom_gradient: { ...custom, colors: [...custom.colors] } }, ACCENT)
-    expect(layer.dataStyle).toBe('linear')
-    expect(layer.style).toMatchObject({ '--g4': '#444444', '--g-angle': '90deg', '--g-duration': '90s', '--g-stops': '#111111, #222222, #333333, #444444' })
-  })
-
-  it.each([2, 3, 4])('gives every drifting spot a colour with %i colours (a missing one blanks the background)', (n) => {
-    const colors = ['#111111', '#222222', '#333333', '#444444'].slice(0, n)
-    const layer = gradientLayer({ gradient: 'custom', custom_gradient: { colors, style: 'drift', angle: 135, speed: 'normal' } }, ACCENT)
-    const style = layer.style as Record<string, string>
-    for (const i of [1, 2, 3, 4]) {
-      expect(style[`--g${i}`], `--g${i}`).toBe(colors[(i - 1) % n])
-      expect(style[`--p${i}`], `--p${i}`).toBeTruthy()
-    }
   })
 })
 

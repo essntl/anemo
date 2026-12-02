@@ -20,6 +20,9 @@ async function useRedBackground(page: Page, glass: boolean) {
     localStorage.setItem('aiw.appearance', JSON.stringify({
       mode: 'light',
       glass,
+      // The most see-through glass: tinted glass (no blur, the default) is 82 % opaque at
+      // full strength, so the red shows through less than it did through frosted glass.
+      glass_strength: 100,
       background: { kind: 'gradient', gradient: 'custom', dim: 0, blur: 0, custom_gradient: { colors: ['#ff0000', '#ff0000'], style: 'linear', angle: 135, speed: 'slow' } },
     }))
   }, glass)
@@ -65,12 +68,13 @@ async function pixel(page: Page, at: { x: number; y: number }): Promise<[number,
 }
 
 /** Red shows through: clearly more red than blue (the page colour is a little blue). */
-const reddish = ([r, , b]: [number, number, number]) => r - b > 30
+const reddish = ([r, , b]: [number, number, number], margin: number) => r - b > margin
 
-async function expectBackgroundAt(page: Page, area: string) {
+/** `margin`: how much redder than blue; through glass (a white panel 82 % opaque) less. */
+async function expectBackgroundAt(page: Page, area: string, margin = 30) {
   const at = await emptySpot(page, area)
   const rgb = await pixel(page, at)
-  expect(reddish(rgb), `${area} at ${at.x},${at.y} is rgb(${rgb.join(', ')}), not the background`).toBe(true)
+  expect(reddish(rgb, margin), `${area} at ${at.x},${at.y} is rgb(${rgb.join(', ')}), not the background`).toBe(true)
 }
 
 async function open(page: Page, path: string) {
@@ -96,7 +100,7 @@ test.describe('desktop', () => {
     await login(page)
     await open(page, '/home')
     await expectBackgroundAt(page, 'main.page')
-    await expectBackgroundAt(page, 'nav.glass')
+    await expectBackgroundAt(page, 'nav.glass', 15)
   })
 })
 
