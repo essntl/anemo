@@ -297,6 +297,10 @@ test('the tab bar slides off when a chat opens and back on Back, with the page (
     localStorage.setItem('aiw.appearance', JSON.stringify({
       mode: 'dark',
       glass: true,
+      // Frosted, as in useStripedGlass: since perf/power the blur is its own switch, and a
+      // phone with no battery answer runs in Saver, which would test a different look.
+      glass_blur: true,
+      power_mode: 'full',
       background: { kind: 'gradient', gradient: 'custom', dim: 0, blur: 0, custom_gradient: { colors: ['#4b2fb0', '#4f86c6'], style: 'linear', angle: 135, speed: 'slow' } },
     }))
   })
