@@ -1,5 +1,6 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LazyMotion, MotionConfig } from 'motion/react'
+import { flushSync } from 'react-dom'
 import { RouterProvider } from 'react-router'
 import { TooltipHost } from '@/components/ui/TooltipHost'
 import { useLocaleStore } from '@/lib/i18n'
@@ -16,7 +17,10 @@ export function App({ queryClient }: { queryClient: QueryClient }) {
       {/* Movement follows the system's "reduce motion" setting (see lib/motion.ts). */}
       <MotionConfig reducedMotion="user">
         <LazyMotion features={loadMotionFeatures}>
-          <RouterProvider key={locale} router={router} />
+          {/* flushSync: a page change starts its view transition at once and draws the new page in
+              one go inside it (app/router.tsx), instead of after two passes of effects and in
+              time slices while the screen is frozen. */}
+          <RouterProvider key={locale} router={router} flushSync={flushSync} />
           {/* Names for icon-only buttons on hover and keyboard focus. */}
           <TooltipHost />
         </LazyMotion>
