@@ -7,6 +7,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { Link, useLocation } from 'react-router'
+import { warmPage } from './warmPages'
 import { LayoutGrid, Plus } from 'lucide-react'
 import { useToastLift } from '@/components/ui/useToastLift'
 import { pageAt, type PhoneTab, useNavigation } from '@/features/settings/navigation'
@@ -89,6 +90,8 @@ export function MobileTabBar() {
     const page = pageEntry(id)
     return (
       <Link key={id} to={placeTarget(page.to, pathname, places)} aria-current={on ? 'page' : undefined} title={page.title ?? page.label}
+        // Its code is on its way as the finger lands, before the tap ends (warmPages.ts).
+        onPointerDown={() => warmPage(page.to)}
         className={cn(TAB, on ? 'text-text [&_svg]:text-accent' : 'text-muted')}>
         <TabLabel icon={page.icon} label={page.short ?? page.label} badge={page.badge} />
       </Link>
