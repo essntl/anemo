@@ -63,15 +63,27 @@ person, run a second copy.
   week, day and agenda views.
 - **Projects** group chats, tasks, events, documents and files, with their own
   instructions for the assistant.
-- **Home** with widgets and a daily note, a **focus timer**, **music**, **stats** and the
-  **Dynamic Island**.
+- **Home** with widgets and a daily note, a **focus timer**, **music**, your **Profile**
+  (focus, tasks and day plans over time) and the **Dynamic Island**.
 - **Search everything** with Ctrl+K, and **share links** to read-only copies.
+
+**Your day**
+
+- **Capture anything in two seconds**: N, Ctrl+K, the phone's ＋ or sharing from another
+  app; one line, read without a model ("call the bank fri 14:00 !high").
+- **Plan the day**: a draft that fits your tasks into the free time around your calendar
+  (subscribed calendars included), by deadline, priority and estimate, without a model;
+  apply it, or let the agent start from it. Re-plans move tasks instead of copying them.
+- **Needs you**: what matters now, worked out by rules: deadlines at risk, follow-ups,
+  clashes, meetings to prepare for, approvals. Urgent things are pushed once.
+- **Hand a task to Anemo**: it works on it in the background and brings it back for
+  your review.
 
 **Automation**
 
 - **Automations**: prompts an agent runs on a schedule, or when something happens (a
-  task changes, a job ends, a file arrives, a webhook is called). Approvals are never
-  given automatically.
+  task changes, a job ends, a file arrives, a webhook is called), with ready-made
+  **recipes** to start from. Approvals are never given automatically.
 - **Wake me when…**: a chat can wait for an event and carry on by itself when it comes,
   for example when a Claude Code job is done.
 - **Spend you can see and cap**: tokens and cost per run and per sub-agent, 7 and 30-day
@@ -97,8 +109,10 @@ person, run a second copy.
   approve it, and the assistant can build one for you.
 - **MCP servers**, **web search** through your own SearXNG, **a browser** agents use
   and you can take over, and **shell sandboxes** with no network by default.
-- **Browser extension** and **on your phone** as an installable app with push. In
-  English, Ukrainian and Russian.
+- **Browser extension** and **on your phone and tablet** as an installable app with push:
+  a tab bar and full-screen pages on a phone, a rail with side panels on a tablet, and an
+  opt-in copy on the device that opens at once and reads offline. In English, Ukrainian
+  and Russian.
 
 All the details, area by area: **[docs/features.md](docs/features.md)**.
 
