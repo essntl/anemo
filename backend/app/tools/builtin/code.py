@@ -49,6 +49,7 @@ from app.features.devices.models import Device
 from app.features.runs.models import Run, ToolCall
 from app.policy.models import Action
 from app.tools.base import COMPACTED_AT, Tool, ToolContext, ToolResult
+from app.tools.builtin.code_text import git_summary, one_line
 from app.tools.builtin.computer import device_layer, is_watched, known_device, levels
 from app.tools.untrusted import untrusted, untrusted_note
 
@@ -64,18 +65,12 @@ SESSION = r"^[A-Za-z0-9-]{1,100}$"
 
 ACTIVITIES = 8
 RECENT_EVENTS = 80  # the events looked at for the last activities
-MAX_ACTIVITY = 200
 MAX_RESULT = 4000
 MAX_STDERR = 1000
 MAX_LISTED = 100
 
 FROM_JOB = untrusted_note("written by a Claude Code job")
 FROM_COMPUTER = untrusted_note("sent by the computer")
-
-
-def _one_line(text: Any, limit: int = MAX_ACTIVITY) -> str:
-    line = " ".join(str(text).split())
-    return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
 def _resource(ctx: ToolContext, name: str) -> str:
@@ -241,7 +236,7 @@ class CodeStart(Tool):
                 resource=f"{_resource(ctx, args.device)}/project:{args.project}",
                 risk="moderate",
                 summary=f"Start a Claude Code job on {args.device} in {args.project}: "
-                f"“{_one_line(args.prompt, 120)}”" + _watched_note(ctx, args.device),
+                f"“{one_line(args.prompt, 120)}”" + _watched_note(ctx, args.device),
                 device_decision=_layer(ctx, args.device)[0],
                 device_reason=_layer(ctx, args.device)[1],
             )
@@ -351,13 +346,13 @@ def activities(events: list[dict[str, Any]]) -> list[str]:
                 if block.get("type") == "tool_use":
                     name = str(block.get("name") or "tool")[:60]
                     subject = _subject(name, block.get("input"))
-                    lines.append(_one_line(f"{name}: {subject}" if subject else name))
+                    lines.append(one_line(f"{name}: {subject}" if subject else name))
                 elif block.get("type") == "text" and str(block.get("text") or "").strip():
-                    lines.append("Wrote: " + _one_line(block["text"]))
+                    lines.append("Wrote: " + one_line(block["text"]))
         elif kind == "raw" and event.get("text"):
-            lines.append("Output: " + _one_line(event["text"]))
+            lines.append("Output: " + one_line(event["text"]))
         elif kind == "result":
-            lines.append(f"Result: {_one_line(event.get('subtype') or '?', 60)}")
+            lines.append(f"Result: {one_line(event.get('subtype') or '?', 60)}")
     return lines
 
 
@@ -412,12 +407,12 @@ def _status_text(job: CodeJobOut, recent: list[str], *, show_report: bool = True
 
     body = [
         f"Project: {job.project} ({job.dir or '?'})",
-        f"Task: {_one_line(titles.display_title(job), 120)}",
+        f"Task: {one_line(titles.display_title(job), 120)}",
     ]
     if job.session_id and job.state in TERMINAL:
         # What a follow-up needs: a later turn has nowhere else to get it from.
         body.append(
-            f"Session: {_one_line(job.session_id, 100)} (to follow up: code_start on the same "
+            f"Session: {one_line(job.session_id, 100)} (to follow up: code_start on the same "
             "computer and project with it as resume_session)"
         )
     if job.branch or job.pr_url:
@@ -428,7 +423,7 @@ def _status_text(job: CodeJobOut, recent: list[str], *, show_report: bool = True
         for todo in job.todos[:50]:
             mark = {"completed": "x", "in_progress": ">"}.get(todo.status, " ")
             text = todo.activeForm if todo.status == "in_progress" and todo.activeForm else None
-            body.append(f"- [{mark}] {_one_line(text or todo.content, 200)}")
+            body.append(f"- [{mark}] {one_line(text or todo.content, 200)}")
     body.append("Last activities:" if recent else "No activity received yet.")
     body += [f"- {line}" for line in recent]
     if job.state in TERMINAL and job.result_text and not show_report:
@@ -632,7 +627,6 @@ class CodeCancel(Tool):
 
 GRAPH_COMMITS = 30  # the commits code_git_graph shows by default
 MAX_GRAPH_COMMITS = 200
-MAX_LISTED_REFS = 40
 
 
 class GitGraphInput(git.GitWhere):
@@ -651,78 +645,6 @@ class GitGraphInput(git.GitWhere):
     fetch: bool = Field(
         False, description="git fetch first, so the remote branches are current (slower)"
     )
-
-
-def _short(commit: str | None) -> str:
-    return commit[:7] if commit else "none"
-
-
-def _tracking(branch: git.GitBranch) -> str:
-    if branch.upstream is None:
-        return "no upstream"
-    if branch.ahead == branch.behind == 0:
-        return f"up to date with {branch.upstream}"
-    return f"{branch.ahead} ahead, {branch.behind} behind {branch.upstream}"
-
-
-def _working_tree(status: git.GitStatus | None) -> str:
-    if status is None:
-        return "none (read from a cache on the computer, not cloned there)"
-    if not status.dirty:
-        return "clean"
-    counts = [
-        (status.staged, "staged"),
-        (status.unstaged, "changed, not staged"),
-        (status.untracked, "untracked"),
-        (status.conflicted, "conflicted"),
-    ]
-    return "uncommitted changes: " + ", ".join(f"{n} {what}" for n, what in counts if n)
-
-
-def git_summary(found: git.GitGraph) -> str:
-    """The graph as a model reads it: HEAD, the working tree, branches with ahead/behind,
-    and the commits as a list, newest first, with each merge's parents."""
-    head = found.head
-    if head.commit is None:
-        at = f"on {head.branch or '?'}, no commits yet"
-    elif head.detached:
-        at = f"detached at {_short(head.commit)}"
-    else:
-        at = f"on {head.branch} at {_short(head.commit)}"
-    lines = [f"HEAD: {at}", f"Working tree: {_working_tree(found.status)}"]
-    if found.repo:
-        lines.append(f"GitHub: {found.repo}")
-    if found.fetched_at:
-        lines.append(f"Last fetched: {found.fetched_at}")
-    if found.fetch_error:
-        lines.append(f"Fetch: {found.fetch_error}")
-    if found.remotes:
-        lines.append("Remotes: " + ", ".join(f"{r.name} {r.url}" for r in found.remotes[:5]))
-    local = [b for b in found.branches if not b.remote]
-    lines.append(f"Local branches ({len(local)}):" if local else "No local branches.")
-    for branch in local[:MAX_LISTED_REFS]:
-        mark = "*" if branch.current else "-"
-        pr = branch.pull_request
-        open_pr = f", pull request #{pr.number} “{_one_line(pr.title, 100)}”" if pr else ""
-        lines.append(
-            f"{mark} {branch.name} at {_short(branch.commit)}, {_tracking(branch)}{open_pr}"
-        )
-    remote = [b.name for b in found.branches if b.remote]
-    if remote:
-        shown = ", ".join(remote[:MAX_LISTED_REFS])
-        lines.append(f"Remote branches: {shown}" + (" …" if len(remote) > MAX_LISTED_REFS else ""))
-    if found.tags:
-        lines.append("Tags: " + ", ".join(t.name for t in found.tags[:MAX_LISTED_REFS]))
-    more = " (more before these)" if found.truncated else ""
-    lines.append(f"Commits, newest first{more}:" if found.commits else "No commits.")
-    for c in found.commits:
-        refs = f" ({', '.join(c.refs)})" if c.refs else ""
-        merge = (
-            f" [merge of {', '.join(_short(p) for p in c.parents)}]" if len(c.parents) > 1 else ""
-        )
-        line = f"{_short(c.hash)} {c.date[:10]} {c.author_name}: {c.subject}{refs}{merge}"
-        lines.append(_one_line(line, 300))
-    return "\n".join(lines)
 
 
 class CodeGitGraph(Tool):
