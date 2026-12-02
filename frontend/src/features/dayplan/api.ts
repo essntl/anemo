@@ -55,6 +55,28 @@ export function usePlanToday() {
   })
 }
 
+export type Draft = Schemas['DraftOut']
+export type DraftIn = Schemas['DraftIn']
+
+/** A draft of today's plan without the model (docs/specs/36-planning.md): nothing changes. */
+export function useDraft() {
+  return useMutation({
+    mutationFn: async (body: DraftIn) => unwrap(await api.POST('/api/day-plan/draft', { body })),
+  })
+}
+
+/** Make a draft today's plan as it is, without a planning run. */
+export function useApplyDraft() {
+  const set = useSetPlan()
+  return useMutation({
+    mutationFn: async (draft: Draft) =>
+      unwrap(await api.POST('/api/day-plan/draft/apply', {
+        body: { items: draft.items.map((i) => ({ task_id: i.task_id, start: i.start, end: i.end })) },
+      })),
+    onSuccess: set,
+  })
+}
+
 export function useReplan() {
   const set = useSetPlan()
   return useMutation({

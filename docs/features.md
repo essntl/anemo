@@ -634,6 +634,14 @@ changes**, sets another time or skips it. Every run has a short fixed list of to
 logged with its cost under Automations (in their "Built-in" section); when a run fails, the
 log and the summary are still written from the facts. See `docs/specs/31-day-plan.md`.
 
+Tasks can have an **estimate** and a **do-date** (the day you mean to do it, apart from the
+deadline). **Draft without Anemo** in the "Plan your day" form fits your tasks into the
+free time around your calendar, by deadline, priority and estimate, with breaks and a
+longest block (**Settings → Day plan → Hours and blocks**). It needs no model: apply it as
+it is, or let the agent start from it. A re-plan moves tasks and never copies them ("…
+(continued)" is the same task), and the day document keeps one current timeline plus a
+one-line change log. See `docs/specs/36-planning.md`.
+
 ## Music
 
 **Music** plays what you paste: a YouTube video or playlist, a SoundCloud track or

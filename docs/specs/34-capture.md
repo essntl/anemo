@@ -59,8 +59,8 @@ shows as a chip; removing a chip leaves that text in the title.
 - **"Sort later" with the background model's suggestions** (Inbox → To sort) and the
   **Anemo Desktop hotkey**: they come after the planning work (5.3) adds estimates and
   do-dates, which the suggestions fill in. They stay specced in spec 33 §5.1.
-- **A task's length (`~45m`):** read now and used for events. Tasks get an estimate field
-  in 5.3; until then the chip is shown only for events.
+- **A task's length (`~45m`):** an event's length, and since 5.3 (spec 36) a task's
+  estimate.
 
 ## Data
 

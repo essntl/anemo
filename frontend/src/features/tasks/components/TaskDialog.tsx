@@ -8,6 +8,7 @@ import { confirmDialog, promptDialog } from '@/components/ui/dialogs'
 import { Field, Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { cn } from '@/lib/cn'
+import { formatDuration } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { tidyMarkdown } from '@/features/documents/markdown'
 import { useFocusOnTask } from '@/features/focus/focusOnTask'
@@ -52,6 +53,14 @@ if (typeof window !== 'undefined') {
 const NEW_PROJECT = '__new__'
 
 /** Reminder choices plus the current value when it is not one of them (set by an agent). */
+const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240]
+
+/** How long it takes (day planning fits the task by it; without one it counts as 30 min). */
+function estimateOptions(current: string) {
+  const minutes = current && !ESTIMATES.includes(Number(current)) ? [...ESTIMATES, Number(current)].sort((a, b) => a - b) : ESTIMATES
+  return [{ value: '', label: t('None') }, ...minutes.map((m) => ({ value: String(m), label: formatDuration(m * 60) }))]
+}
+
 function reminderOptions(current: string) {
   const options = REMINDER_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))
   if (REMINDER_OPTIONS.some((o) => o.value === current)) return options
@@ -101,6 +110,8 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
   const [dueTime, setDueTime] = useState(task?.due_time?.slice(0, 5) ?? '')
   const [remind, setRemind] = useState(task?.remind_minutes != null ? String(task.remind_minutes) : '')
   const [repeat, setRepeat] = useState(task?.rrule ?? '')
+  const [doDate, setDoDate] = useState(task?.do_date ?? '')
+  const [estimate, setEstimate] = useState(task?.estimate_minutes != null ? String(task.estimate_minutes) : '')
   const [projectId, setProjectId] = useState(task?.project_id ?? defaults?.project_id ?? '')
   const [tags, setTags] = useState((task?.tags ?? []).join(', '))
   const startValues = withoutTags(task?.properties)
@@ -139,6 +150,8 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
       due_time: dueDate && dueTime ? `${dueTime}:00` : null,
       remind_minutes: dueDate && remind !== '' ? Number(remind) : null,
       rrule: dueDate && repeat ? repeat : null,
+      do_date: doDate || null,
+      estimate_minutes: estimate ? Number(estimate) : null,
       project_id: projectId || null,
       tags: tagList(tags),
       checklist: checklist.filter((i) => i.text.trim()),
@@ -223,6 +236,12 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
           </Field>
           <Field label={t('Repeat')} hint={repeat && dueDate ? t('Finishing it adds the next one') : undefined}>
             <Select value={dueDate ? repeat : ''} onValueChange={setRepeat} disabled={!dueDate} options={repeatOptions(repeat)} />
+          </Field>
+          <Field label={t('Do on')} hint={t('The day you mean to work on it, apart from the deadline')}>
+            <Input type="date" value={doDate} onChange={(e) => setDoDate(e.target.value)} />
+          </Field>
+          <Field label={t('Estimate')}>
+            <Select value={estimate} onValueChange={setEstimate} options={estimateOptions(estimate)} />
           </Field>
           <Field label={t('Project')}>
             <Select value={projectId} onValueChange={(v) => void chooseProject(v)}

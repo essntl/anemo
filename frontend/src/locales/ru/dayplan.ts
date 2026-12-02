@@ -103,6 +103,23 @@ const messages: Messages = {
   "{days}: skipped": "{days}: пропущено",
   "Remove “{change}”": "Убрать «{change}»",
   "Limits of “{name}”": "Ограничения «{name}»",
+  "A longer task gets one block a day.": "Более длинная задача получает один блок в день.",
+  "Break after a block": "Перерыв после блока",
+  "Draft without Anemo": "Черновик без Anemo",
+  "Focus hours": "Часы фокуса",
+  "Hours and blocks": "Часы и блоки",
+  "Important tasks go here first.": "Важные задачи попадают сюда первыми.",
+  "Longest block": "Самый длинный блок",
+  "No estimate: 30 minutes assumed.": "Без оценки: взято 30 минут.",
+  "No room for {n} task | No room for {n} tasks": "Не поместилась {n} задача | Не поместились {n} задачи | Не поместились {n} задач",
+  "Nothing fits in the free time left today.": "В оставшееся сегодня свободное время ничего не помещается.",
+  "Plan with Anemo": "Спланировать с Anemo",
+  "Working hours": "Рабочие часы",
+  "{label}: from": "{label}: с",
+  "{label}: to": "{label}: до",
+  "{planned} planned of {free} free.": "Запланировано {planned} из {free} свободных.",
+  "{rest} left for another day.": "{rest} остаётся на другой день.",
+  "“Draft without Anemo” fits your tasks into these hours around your calendar, by deadline, priority and estimate.": "«Черновик без Anemo» вписывает задачи в эти часы вокруг календаря — по дедлайну, приоритету и оценке.",
 }
 
 export default messages

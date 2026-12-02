@@ -18,8 +18,9 @@ import { Segmented } from '@/components/ui/Segmented'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
-import { type Hours, type PlanForm, useAddNote, usePlanForm, usePlanToday, useReplan } from './api'
+import { type Draft, type Hours, type PlanForm, useAddNote, useApplyDraft, useDraft, usePlanForm, usePlanToday, useReplan } from './api'
 import { openPlanBox, useDayPlanBox } from './dayPlanStore'
+import { DraftPreview } from './DraftPreview'
 import { ScheduleChangeDialog } from './ScheduleChangeDialog'
 
 export function DayPlanBoxes() {
@@ -48,31 +49,47 @@ function PlanDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open
   // The hours start from today's events, once they are there.
   const shownHours = hours ?? form.data?.hours ?? []
 
+  const makeDraft = useDraft()
+  const applyDraft = useApplyDraft()
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const usedHours = shownHours.filter((h) => h.start && h.end)
+  const failed = (err: unknown) => toast({ message: errorMessage(err), level: 'error' })
+
   const submit = () => {
     plan.mutate(
       {
         text: text.trim(),
         priorities: priorities.map((p) => p.trim()).filter(Boolean).slice(0, MAX_PRIORITIES),
-        hours: shownHours.filter((h) => h.start && h.end),
+        hours: usedHours,
         task_ids: [...picked],
       },
-      {
-        onSuccess: () => onOpenChange(false),
-        onError: (err) => toast({ message: errorMessage(err), level: 'error' }),
-      },
+      { onSuccess: () => onOpenChange(false), onError: failed },
     )
+  }
+  const showDraft = () =>
+    makeDraft.mutate({ hours: usedHours, task_ids: [...picked] }, { onSuccess: setDraft, onError: failed })
+  const apply = () => {
+    if (draft) applyDraft.mutate(draft, { onSuccess: () => onOpenChange(false), onError: failed })
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t('Plan your day')}
       description={t('Anemo plans it with your tasks and calendar, and puts it in your tasks at once.')}
       className="md:w-[min(92vw,560px)]"
-      footer={
+      footer={draft ? (
+        <>
+          <Button variant="ghost" onClick={() => setDraft(null)}>{t('Back')}</Button>
+          <Button loading={plan.isPending} onClick={submit}>{t('Plan with Anemo')}</Button>
+          <Button variant="primary" loading={applyDraft.isPending} disabled={draft.items.length === 0} onClick={apply}>{t('Apply')}</Button>
+        </>
+      ) : (
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
+          <Button loading={makeDraft.isPending} onClick={showDraft}>{t('Draft without Anemo')}</Button>
           <Button variant="primary" loading={plan.isPending} onClick={submit}>{t('Plan my day')}</Button>
         </>
-      }>
+      )}>
+      {draft ? <DraftPreview draft={draft} /> : (
       <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); submit() }}>
         <Field label={t('What’s on today?')}>
           <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000} autoFocus
@@ -93,6 +110,7 @@ function PlanDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open
         <HoursField hours={shownHours} onChange={setHours} events={form.data?.events ?? []} />
         <TaskPicker form={form.data} loading={form.isLoading} picked={picked} onChange={setPicked} />
       </form>
+      )}
     </Dialog>
   )
 }

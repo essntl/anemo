@@ -19,6 +19,7 @@ import { toSaved } from '@/features/home/useHomeLayout'
 import { useModels } from '@/features/providers/api'
 import { useSaveSection, useSettings } from '@/features/settings/api'
 import type { DayPlanSettings } from './api'
+import { DraftSettings } from './DraftSettings'
 import { OverrideList, ScheduleChangeDialog } from './ScheduleChangeDialog'
 
 /** Monday first, in the app's language. */
@@ -108,6 +109,7 @@ export function DayPlanSettingsPage() {
               )}
             </SettingRows>
           </Card>
+          <DraftSettings s={s} set={set} />
           <Card>
             <CardHeader title={t('Planning')} />
             <SettingRows>
