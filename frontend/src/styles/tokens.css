@@ -143,8 +143,10 @@
   --t-xl: 18px; /* section and dialog titles */
   --t-2xl: 24px; /* page titles, big numbers */
   --t-display: 56px; /* the focus timer's numerals only */
-  --t-display-sm: 38px;
+  --t-display-sm: 38px; /* the smaller timer, and the Profile page's name on a wide screen */
   --content-max: 960px;
+  /* A page that lays out side by side (Profile) on a wide screen (from 1536 px). */
+  --content-wide-max: 1320px;
   --chat-max: 760px;
 }
 

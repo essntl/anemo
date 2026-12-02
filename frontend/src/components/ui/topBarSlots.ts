@@ -23,11 +23,12 @@ export const topBarEnd = (el: HTMLElement | null) => setSlot('end', el)
 export const getSlots = () => slots
 
 /**
- * The page's content column ('content' 960 px, 'chat' 760 px), set by <PageBody> while it
+ * The page's content column ('content' 960 px, 'wide' 960 px and 1320 px from 2xl, 'chat'
+ * 760 px), set by <PageBody> while it
  * is on the page; null when the page uses the full width or lays itself out. The top bar
  * lines its title and buttons up with that column.
  */
-export type PageColumn = 'content' | 'chat' | null
+export type PageColumn = 'content' | 'wide' | 'chat' | null
 let column: PageColumn = null
 const columnListeners = new Set<() => void>()
 export const subscribeColumn = (listener: () => void) => {

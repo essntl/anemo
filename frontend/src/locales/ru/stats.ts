@@ -62,5 +62,6 @@ const messages: Messages = {
   "Finish a focus session, complete a task or plan a day, and your progress, streaks and heatmap appear here.": "Завершите сессию фокуса, выполните задачу или спланируйте день, и здесь появятся ваш прогресс, серии и тепловая карта.",
   "streak {days}": "серия {days}",
   "of {n} day | of {n} days": "из {n} дня | из {n} дней | из {n} дней",
+  "Complete a task or plan a day, and your progress and streaks appear here.": "Выполните задачу или спланируйте день, и здесь появятся ваш прогресс и серии.",
 }
 export default messages

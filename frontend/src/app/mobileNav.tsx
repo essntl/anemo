@@ -42,7 +42,7 @@ export function TopBar({ phoneHidden }: { phoneHidden?: boolean }) {
     // min-h: a title on two lines makes the bar taller rather than being cut.
     <header data-column={column ?? 'none'}
       className={cn('topbar flex min-h-12 shrink-0 items-center overflow-x-clip px-1.5 md:min-h-14 md:px-8', phoneHidden && 'max-md:hidden')}>
-      <div className={cn('flex min-w-0 flex-1 items-center gap-1 md:gap-3', column === 'content' && 'mx-auto max-w-content', column === 'chat' && 'mx-auto max-w-chat')}>
+      <div className={cn('flex min-w-0 flex-1 items-center gap-1 md:gap-3', column === 'content' && 'mx-auto max-w-content', column === 'wide' && 'mx-auto max-w-content 2xl:max-w-content-wide', column === 'chat' && 'mx-auto max-w-chat')}>
         <div className={cn(half, 'items-center gap-2.5 max-md:pl-2.5')}>
           {/* flex-1: the title's part takes the whole half. Sized by its content it came out
               narrower than the title and count need (the count of "1 running" showed "1"). */}

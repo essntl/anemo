@@ -940,10 +940,10 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
     await expect(upcoming.getByTestId('folded-widget')).toHaveCount(0)
     await page.getByRole('button', { name: 'Done' }).tap()
 
-    // The tab bar: slim, with capture in the middle.
+    // The tab bar: slim, with the new chat in the middle.
     const bar = page.getByRole('navigation', { name: 'Main' })
     expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60)
-    await expect(bar.getByRole('button', { name: 'Capture' })).toBeVisible()
+    await expect(bar.getByRole('link', { name: 'New chat' })).toBeVisible()
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   } finally {
     await page.evaluate(() => localStorage.removeItem('anemo-project'))

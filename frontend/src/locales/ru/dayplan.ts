@@ -65,7 +65,7 @@ const messages: Messages = {
   "Planning streak": "Серия планирования",
   "Days planned": "Спланировано дней",
   "this month": "в этом месяце",
-  "Done vs. planned": "Сделано из запланированного",
+  "Plan done": "План выполнен",
   "{percent}% done": "сделано {percent}%",
   "nothing planned": "ничего не спланировано",
   "Days of the month": "Дни месяца",
@@ -120,6 +120,7 @@ const messages: Messages = {
   "{planned} planned of {free} free.": "Запланировано {planned} из {free} свободных.",
   "{rest} left for another day.": "{rest} остаётся на другой день.",
   "“Draft without Anemo” fits your tasks into these hours around your calendar, by deadline, priority and estimate.": "«Черновик без Anemo» вписывает задачи в эти часы вокруг календаря — по дедлайну, приоритету и оценке.",
+  "{label}: {done} of {planned} done": "{label}: сделано {done} из {planned}",
 }
 
 export default messages

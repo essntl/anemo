@@ -4,8 +4,10 @@ import { usePageColumn } from './topBarSlots'
 
 /**
  * A page's content column: centred, at most 960 px (`max-w-content`) or, for the chat
- * column, 760 px (`max-w-chat`), with the page's padding around it. `full` (the page's
- * Full width, Settings > Appearance) lets it use the whole window instead.
+ * column, 760 px (`max-w-chat`), with the page's padding around it. `wide` is 960 px and,
+ * in windows from 1536 px, 1320 px (`max-w-content-wide`): for a page laid out side by side
+ * (Profile), never stretched further on an ultrawide. `full` (the page's Full width,
+ * Settings > Appearance) lets it use the whole window instead.
  *
  * The padding is outside the width (`box-content`), so the text itself is 960 px wide at
  * most, and the top bar lines the page's title and buttons up with the same column.
@@ -13,7 +15,7 @@ import { usePageColumn } from './topBarSlots'
  * own box (`overflow-x-auto` on that box), never by making the page scroll sideways.
  */
 export function PageBody({ width = 'content', full = false, className, children }: {
-  width?: 'content' | 'chat'
+  width?: 'content' | 'wide' | 'chat'
   full?: boolean
   className?: string
   children?: ReactNode
@@ -21,7 +23,7 @@ export function PageBody({ width = 'content', full = false, className, children 
   usePageColumn(full ? null : width)
   return (
     <div data-page-body={full ? 'full' : width}
-      className={cn('mx-auto box-content px-4 pb-4 pt-1 md:px-8 md:pb-8 md:pt-2', full ? 'max-w-none' : width === 'chat' ? 'max-w-chat' : 'max-w-content', className)}>
+      className={cn('mx-auto box-content px-4 pb-4 pt-1 md:px-8 md:pb-8 md:pt-2', full ? 'max-w-none' : width === 'chat' ? 'max-w-chat' : width === 'wide' ? 'max-w-content 2xl:max-w-content-wide' : 'max-w-content', className)}>
       {children}
     </div>
   )
