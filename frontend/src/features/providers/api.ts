@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
+import { slower } from '@/features/appearance/power'
 import { withReauth } from '@/features/auth/reauthStore'
 import { settingsKey } from '@/features/settings/api'
 
@@ -170,12 +171,15 @@ export function useSaveImageSettings() {
 
 export type ClaudeRunnerStatus = Schemas['ClaudeRunnerStatus']
 
+export const claudeCodeStatusKey = ['claude-code-status'] as const
+
 /** The claude-runner (Claude subscription provider) as a worker last saw it. */
 export function useClaudeCodeStatus(enabled = true) {
   return useQuery({
-    queryKey: ['claude-code-status'],
+    queryKey: claudeCodeStatusKey,
     enabled,
-    refetchInterval: 15_000,
+    // `claude_code.status` on the event stream refreshes it when it changes (useAppEvents).
+    refetchInterval: () => slower(5 * 60_000),
     queryFn: async () => unwrap(await api.GET('/api/providers/claude-code/status')),
   })
 }

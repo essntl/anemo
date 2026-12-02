@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { Download, Info, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Segmented } from '@/components/ui/Segmented'
 import { SettingRow } from '@/components/ui/SettingRow'
 import { SliderField } from '@/components/ui/Slider'
 import { toast } from '@/components/ui/toast'
@@ -11,8 +12,9 @@ import { currentAppearance, resolveMode, useThemeStore } from '@/features/settin
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { t } from '@/lib/i18n'
 import { assetUrl, useAppearanceAssets, useAsset } from './api'
-import { glassLook } from './apply'
+import { type Appearance, glassLook } from './apply'
 import { colorsOf, swatchBackground } from './gradients'
+import { blurAllowed, useCharging, usePower } from './power'
 import { exportJson, parseImport } from './transfer'
 
 /** A small sample of the app in the current look: it changes as you change things. */
@@ -55,17 +57,22 @@ function useBackdrop(): string {
 
 export function GlassCard() {
   const glass = useThemeStore((s) => s.glass)
+  const blur = useThemeStore((s) => s.glass_blur)
   const strength = useThemeStore((s) => s.glass_strength)
+  const powerMode = useThemeStore((s) => s.power_mode)
   const set = useThemeStore((s) => s.set)
   const mode = resolveMode(useThemeStore((s) => s.mode))
   const look = glassLook(strength, mode)
   const backdrop = useBackdrop()
+  const power = usePower(powerMode)
+  // The preview shows what the app's panels show on this device now.
+  const frosted = blurAllowed({ glass, glass_blur: blur }, power)
   // The setting still follows you to other devices; this one just shows solid panels.
   const solidHere = useMediaQuery('(prefers-reduced-transparency: reduce)')
   return (
     <Card>
       <SettingRow heading title={t('Frosted glass')}
-        description={t('The sidebar, cards, dialogs and the message box let the background show through, blurred.')}
+        description={t('The sidebar, cards, dialogs and the message box let the background show through, tinted.')}
         checked={glass} onCheckedChange={(v) => set({ glass: v })}>
         <div className="flex flex-col gap-4">
           {solidHere && (
@@ -76,19 +83,53 @@ export function GlassCard() {
           )}
           <SliderField label={t('Transparency')} min={0} max={100} step={5} value={strength}
             format={(v) => `${v} %`} onChange={(v) => set({ glass_strength: Math.round(v) })} />
+          <SettingRow className="-mx-(--card-x)" title={t('Blur (uses more power)')}
+            description={blur && power === 'saver'
+              ? t('Blurs what is behind the glass. Off on this device now, to save power (see Power use).')
+              : t('Blurs what is behind the glass. Over a moving background this keeps the graphics chip busy and drains the battery.')}
+            checked={blur} onCheckedChange={(v) => set({ glass_blur: v })} />
           {/* A pane of glass at this setting over your background: the same as the app's panels. */}
           <div aria-hidden data-testid="glass-preview" className="relative h-24 overflow-hidden rounded-control border border-border"
             style={{ background: backdrop }}>
             <div className="glass-preview absolute inset-x-6 inset-y-4 flex items-center justify-center rounded-control border border-border px-3 text-center text-sm font-medium shadow-soft"
+              data-frosted={frosted || undefined}
               style={{
-                backgroundColor: `color-mix(in srgb, var(--surface) ${look.opacity}%, transparent)`,
-                backdropFilter: `blur(${look.blur}px) saturate(1.3)`,
+                backgroundColor: `color-mix(in srgb, var(--surface) ${frosted ? look.opacity : look.tint}%, transparent)`,
+                backdropFilter: frosted ? `blur(${look.blur}px) saturate(1.3)` : undefined,
               }}>
               {t('Text on glass stays readable')}
             </div>
           </div>
         </div>
       </SettingRow>
+    </Card>
+  )
+}
+
+const POWER_OPTIONS: Appearance['power_mode'][] = ['auto', 'saver', 'full']
+
+/** Settings > Appearance > Power use: how much power the look may use (power.ts). */
+export function PowerCard() {
+  const setting = useThemeStore((s) => s.power_mode)
+  const set = useThemeStore((s) => s.set)
+  const power = usePower(setting)
+  const charging = useCharging()
+  const label: Record<Appearance['power_mode'], string> = { auto: t('Auto'), saver: t('Saver'), full: t('Full') }
+  const why = setting !== 'auto' ? null
+    : charging === null ? t("This browser can't tell whether it runs on battery, so this device uses the usual choice for it.")
+    : charging ? t('Plugged in.') : t('On battery.')
+  return (
+    <Card>
+      <CardHeader title={t('Power use')}
+        description={t('Saver turns off blur, the moving background and endless animations, and checks for updates less often. Auto saves power on battery.')} />
+      <CardBody className="flex flex-col gap-3">
+        <Segmented<Appearance['power_mode']> label={t('Power use')} value={setting} onChange={(power_mode) => set({ power_mode })}
+          options={POWER_OPTIONS.map((value) => ({ value, label: label[value] }))} />
+        <p className="text-sm text-muted" data-testid="power-now" data-power={power}>
+          {power === 'saver' ? t('This device saves power now.') : t('This device uses full power now.')}
+          {why && <> {why}</>}
+        </p>
+      </CardBody>
     </Card>
   )
 }

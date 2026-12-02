@@ -468,6 +468,8 @@ async def device_socket(ws: WebSocket) -> None:
             await trigger_events.emit_now(
                 "device.online", _device_event(device), subject=str(device.id)
             )
+            # The Devices page listens for this instead of asking every 15 s.
+            await bus.publish_global("devices.changed", {"device_id": str(device.id)})
         if device.kind == "phone":
             cursor = last_id or await _head()
             missed = await _missed(last_id)
@@ -529,4 +531,5 @@ async def device_socket(ws: WebSocket) -> None:
             await trigger_events.emit_now(
                 "device.offline", _device_event(device), subject=str(device.id)
             )
+            await bus.publish_global("devices.changed", {"device_id": str(device.id)})
         log.info("device disconnected", extra={"ctx": {"device_id": str(device.id), "ip": ip}})

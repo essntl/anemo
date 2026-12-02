@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { slower } from '@/features/appearance/power'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { timelineKey } from '@/features/agents/api'
 
@@ -55,7 +56,7 @@ export function useRun(id: string | null, options: { pollWhileActive?: boolean }
     ...runQuery(id ?? 'none'),
     enabled: Boolean(id),
     refetchInterval: (query) =>
-      options.pollWhileActive && !FINISHED.includes(query.state.data?.status ?? '') ? 2000 : false,
+      options.pollWhileActive && !FINISHED.includes(query.state.data?.status ?? '') ? slower(2000) : false,
   })
 }
 
