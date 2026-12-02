@@ -24,6 +24,7 @@ import { formatCost, formatCount, formatDuration, formatSize } from '@/lib/forma
 import { dateLocale, msg, plural, rich, t } from '@/lib/i18n'
 import { type FileChangeView, type Timeline, type ToolCallView, useRevertChange, useTimeline } from '../api'
 import { type EditableStep, planIsValid, toEditable } from '../plan'
+import { LiveCard, liveTarget } from './LiveCard'
 import { ApprovalCard } from './ApprovalCard'
 import { PlanEditor } from './PlanEditor'
 import { PlanReviewCard } from './PlanReviewCard'
@@ -167,6 +168,7 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
   const given = call.tool_name === 'attach_file' ? (call.result_data?.files as GivenFile[] | undefined) : undefined
   const generated = call.tool_name === 'generate_image' ? (call.result_data?.generated as GeneratedImage[] | undefined) : undefined
   const codeJob = codeJobOf(call)
+  const live = liveTarget(call)
   return (
     <div className="py-1">
       <button type="button" onClick={() => setOpen(!open)}
@@ -228,6 +230,7 @@ function ToolRow({ runId, call, docked }: { runId: string; call: ToolCallView; d
           </Link>
         </div>
       )}
+      {live && <LiveCard runId={runId} target={live} />}
       {needsApproval &&
         (call.approval?.kind === 'plan' ? <PlanReviewCard runId={runId} call={call} />
           : call.approval?.kind === 'question' ? <QuestionCard runId={runId} call={call} />

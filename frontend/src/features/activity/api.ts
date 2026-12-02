@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type Schemas, unwrap } from '@/api/client'
+import { t } from '@/lib/i18n'
 
 export type ActivityEntry = Schemas['ActivityOut']
 export type ActorKind = 'user' | 'assistant' | 'automation' | 'script' | 'plugin' | 'trigger'
@@ -66,3 +67,18 @@ export function useUndoGroup() {
 /** The page's address filtered to one item ("History" links from a task, event or document). */
 export const historyLink = (objectType: ObjectType, objectId: string) =>
   `/activity?object_type=${objectType}&object_id=${encodeURIComponent(objectId)}`
+
+/** Undo what a run did to one object (a live card in the chat, spec 33 §5.5): its latest
+ *  entry by that run that is not undone yet. Looked up only when asked. */
+export function useUndoRunChange() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ runId, objectType, objectId }: { runId: string; objectType: ObjectType; objectId: string }) => {
+      const page = unwrap(await api.GET('/api/activity', { params: { query: { limit: PAGE, object_type: objectType, object_id: objectId } } }))
+      const entry = page.items.find((e) => e.run_id === runId && !e.undone_at)
+      if (!entry) throw new Error(t('Nothing to undo: it was undone or changed since.'))
+      return unwrap(await api.POST('/api/activity/{entry_id}/undo', { params: { path: { entry_id: entry.id }, query: { force: false } } }))
+    },
+    onSettled: () => qc.invalidateQueries(),
+  })
+}
