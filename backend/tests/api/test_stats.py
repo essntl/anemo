@@ -1,8 +1,11 @@
 """Stats: grouped by local day in the user's time zone, also across a DST change."""
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
+from app.core.db import get_sessionmaker
+from app.features.day_plan.models import DayPlan, DayPlanItem
 from app.features.stats.service import streaks
+from app.features.tasks.models import Task
 from tests.conftest import requires_db
 
 pytestmark = requires_db
@@ -103,3 +106,32 @@ async def test_stats_by_local_day_across_dst(authed):
 
     bad = await authed.get("/api/stats", params={"from": "2026-10-26", "to": "2026-10-23"})
     assert bad.status_code == 400
+
+
+async def test_the_day_plans_of_the_range(authed):
+    """The Profile page's plan tiles follow the range; the streak is the one now."""
+    today = datetime.now(UTC).date()  # the tests' time zone is UTC
+    async with get_sessionmaker()() as db:
+        for back, (planned, done) in {1: (3, 2), 2: (2, 2), 20: (4, 1)}.items():
+            day = today - timedelta(days=back)
+            plan = DayPlan(day=day, input={}, planned_at=datetime.now(UTC))
+            db.add(plan)
+            await db.flush()
+            for i in range(planned):
+                finished = datetime.combine(day, datetime.min.time(), UTC) if i < done else None
+                task = Task(
+                    title=f"t{back}-{i}",
+                    status="done" if finished else "todo",
+                    completed_at=finished,
+                )
+                db.add(task)
+                await db.flush()
+                db.add(DayPlanItem(plan_id=plan.id, task_id=task.id, position=i))
+        await db.commit()
+    week = {"from": (today - timedelta(days=6)).isoformat(), "to": today.isoformat()}
+    plans = (await authed.get("/api/stats", params=week)).json()["plans"]
+    assert (plans["days_planned"], plans["planned"], plans["done"]) == (2, 5, 4)
+    assert plans["longest_streak"] >= 2
+    month = {"from": (today - timedelta(days=29)).isoformat(), "to": today.isoformat()}
+    plans = (await authed.get("/api/stats", params=month)).json()["plans"]
+    assert (plans["days_planned"], plans["planned"], plans["done"]) == (3, 9, 5)

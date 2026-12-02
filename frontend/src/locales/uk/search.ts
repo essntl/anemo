@@ -58,5 +58,6 @@ const messages: Messages = {
   "notifications reminders alerts approvals needs you": "сповіщення нагадування оповіщення підтвердження потребує уваги",
   "preferences": "параметри вподобання",
   "Settings: {section}": "Налаштування: {section}",
+  "stats statistics avatar name focus time streak heatmap day plans": "статистика профіль аватар ім’я фокус час серія теплова карта плани днів",
 }
 export default messages

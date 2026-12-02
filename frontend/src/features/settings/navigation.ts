@@ -51,7 +51,7 @@ export const PAGE_INFO: Record<PageId, PageInfo> = {
   documents: { to: '/documents', icon: FileText, label: msg('Documents'), short: msg('Docs') },
   files: { to: '/files', icon: FolderOpen, label: msg('Files') },
   projects: { to: '/projects', icon: FolderKanban, label: msg('Projects') },
-  focus: { to: '/focus', icon: Timer, label: msg('Focus'), alsoAt: ['/stats'], hasTools: true },
+  focus: { to: '/focus', icon: Timer, label: msg('Focus'), hasTools: true },
   music: { to: '/music', icon: Music, label: msg('Music'), hasTools: true },
   runs: { to: '/runs', icon: History, label: msg('Runs') },
   code: { to: '/code', icon: SquareTerminal, label: msg('Code'), hasTools: true },

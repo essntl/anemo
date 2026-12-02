@@ -105,7 +105,7 @@ function AccountMenu() {
         <Popover.Content side="right" align="end" sideOffset={10} collisionPadding={12}
           className="pop z-50 w-52 rounded-card border border-border bg-card p-1.5 shadow-float">
           <div role="menu" aria-label={t('Account')}>
-            <Link role="menuitem" to="/settings/profile" onClick={() => setOpen(false)} className={item}><UserRound />{t('Profile')}</Link>
+            <Link role="menuitem" to="/profile" onClick={() => setOpen(false)} className={item}><UserRound />{t('Profile')}</Link>
             <Link role="menuitem" to="/settings" onClick={() => setOpen(false)} className={item}><Settings />{t('Settings')}</Link>
             <div aria-hidden className="mx-1 my-1 h-px bg-border" />
             <button type="button" role="menuitem" onClick={() => logout.mutate()} className={item}><LogOut />{t('Sign out')}</button>

@@ -169,6 +169,37 @@ async def month(db: AsyncSession, value: str) -> HistoryOut:
     )
 
 
+@dataclass(frozen=True)
+class RangePlans:
+    """The day plans of a range of days (the Profile page's plan tiles)."""
+
+    days_planned: int
+    planned: int  # plan tasks on those days (dropped ones don't count)
+    done: int  # of them, done by their day
+    current_streak: int  # the planning streak now
+    longest_streak: int  # the longest streak ever
+
+
+async def range_plans(db: AsyncSession, start: date, end: date) -> RangePlans:
+    """How the day plans of [start, end] went, and the planning streaks."""
+    settings = await settings_service.get_section(db, DayPlanSettings, "day_plan")
+    tz = await settings_service.user_timezone(db)
+    every = await planned_days(db)
+    in_range = {d for d in every if start <= d <= end}
+    counts = await day_counts(db, start, end, tz)
+    today = local_day(datetime.now(UTC), tz)
+    since = min(every, default=None)
+    changes = await overrides.changes(db, since or today, today)
+    current, longest = streaks(every, lambda d: day_on(settings, d, changes), today, since)
+    return RangePlans(
+        days_planned=len(in_range),
+        planned=sum(counts[d].planned for d in in_range if d in counts),
+        done=sum(counts[d].done for d in in_range if d in counts),
+        current_streak=current,
+        longest_streak=longest,
+    )
+
+
 # -- the weekly summary ---------------------------------------------------------------------
 
 

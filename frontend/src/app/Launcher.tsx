@@ -14,11 +14,11 @@
  */
 import type { DragEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ChartColumn, CheckSquare, FileText, MessageSquare, MonitorSmartphone, Pin, Rows3, Search, Settings, SquareTerminal } from 'lucide-react'
+import { CheckSquare, FileText, MessageSquare, MonitorSmartphone, Pin, Rows3, Search, Settings, SquareTerminal, UserRound } from 'lucide-react'
 import { NamedIcon, PluginIcon } from '@/features/plugins/PluginIcon'
 import { pluginPageLink, usePluginUis } from '@/features/plugins/slotData'
 import { usePalette } from '@/features/search/paletteStore'
-import { isOffAddress, PAGE_IDS, type PageId, useNavigation } from '@/features/settings/navigation'
+import { PAGE_IDS, type PageId, useNavigation } from '@/features/settings/navigation'
 import { type KeyCombo, type ShortcutId, SHORTCUTS } from '@/features/shortcuts/registry'
 import { Kbd, ShortcutKeys } from '@/features/shortcuts/ShortcutKeys'
 import { useViews } from '@/features/views/api'
@@ -88,7 +88,7 @@ function useTileGroups(narrow: boolean): { id: string; title: string; tiles: Til
   const groups = LAUNCHER_GROUPS.map((g) => {
     const tiles = [...(g.id === 'work' ? loose : []), ...g.pages].filter(on).map(tile)
     if (g.id === 'you') {
-      if (!isOffAddress('/stats', navigation.off)) tiles.push({ key: 'stats', to: '/stats', label: t('Stats'), icon: <ChartColumn /> })
+      tiles.push({ key: 'profile', to: '/profile', label: t('Profile'), icon: <UserRound /> })
       tiles.push(
         { key: 'devices', to: '/settings/devices', label: t('Devices'), icon: <MonitorSmartphone /> },
         { key: 'settings', to: '/settings', label: t('Settings'), icon: <Settings />, goto: 'goto.settings' },

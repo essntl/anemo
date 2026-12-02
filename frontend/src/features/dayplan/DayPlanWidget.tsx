@@ -30,7 +30,7 @@ export function DayPlanWidget({ item, phone }: { item: WidgetLayout; phone?: boo
   const data = plan.data
   return (
     <>
-      <WidgetHeader title={t('Day plan')} icon={<CalendarCheck />} to="/stats?view=days">
+      <WidgetHeader title={t('Day plan')} icon={<CalendarCheck />} to="/profile#day-plans">
         {data?.state === 'planned' && <PlanMenu plan={data} />}
       </WidgetHeader>
       <div data-day-plan={data?.state ?? 'loading'} className="flex min-h-0 flex-1 flex-col px-2 pb-3">

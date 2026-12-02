@@ -88,7 +88,7 @@ describe('the rail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Account' }))
     const menu = screen.getByRole('menu', { name: 'Account' })
     expect(within(menu).getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Profile', 'Settings', 'Sign out'])
-    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/settings/profile')
+    expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/profile')
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Sign out' }))
     expect(logout).toHaveBeenCalled()
   })

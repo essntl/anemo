@@ -40260,6 +40260,40 @@
         ],
         "title": "PlanItemOut"
       },
+      "PlanStats": {
+        "properties": {
+          "days_planned": {
+            "type": "integer",
+            "title": "Days Planned"
+          },
+          "planned": {
+            "type": "integer",
+            "title": "Planned"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "current_streak": {
+            "type": "integer",
+            "title": "Current Streak"
+          },
+          "longest_streak": {
+            "type": "integer",
+            "title": "Longest Streak"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days_planned",
+          "planned",
+          "done",
+          "current_streak",
+          "longest_streak"
+        ],
+        "title": "PlanStats",
+        "description": "The day plans of the range (docs/specs/31-day-plan.md; the Profile page). Day plans\nbelong to no project: the same with a project chosen."
+      },
       "PlanStepIn": {
         "properties": {
           "title": {
@@ -46893,6 +46927,9 @@
           },
           "agents": {
             "$ref": "#/components/schemas/AgentStats"
+          },
+          "plans": {
+            "$ref": "#/components/schemas/PlanStats"
           }
         },
         "type": "object",
@@ -46903,7 +46940,8 @@
           "focus",
           "tasks",
           "projects",
-          "agents"
+          "agents",
+          "plans"
         ],
         "title": "StatsOut"
       },

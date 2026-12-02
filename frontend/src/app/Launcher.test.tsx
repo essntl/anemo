@@ -37,7 +37,7 @@ describe('the launcher', () => {
     show()
     expect(names('Work')).toEqual(['Tasks', 'Calendar', 'Documents', 'Files', 'Projects'])
     expect(names('Agents')).toEqual(['Code', 'Automations', 'Runs', 'Profiles & Skills', 'Memory', 'Activity'])
-    expect(names('You')).toEqual(['Focus', 'Music', 'Stats', 'Devices', 'Settings'])
+    expect(names('You')).toEqual(['Focus', 'Music', 'Profile', 'Devices', 'Settings'])
     expect(names('Plugins')).toEqual(['Git graph'])
     expect(names('Views')).toEqual(['Reading list'])
     expect(tiles('You').at(-1)).toHaveAttribute('href', '/settings')
@@ -64,7 +64,8 @@ describe('the launcher', () => {
     navigation = movePage(movePage(DEFAULT_NAVIGATION, 'music', 'off'), 'notifications', 'more')
     navigation = movePage(navigation, 'focus', 'off')
     show()
-    expect(names('You')).toEqual(['Devices', 'Settings'])
+    // Profile stays: it is where your name and picture are, whatever is switched off.
+    expect(names('You')).toEqual(['Profile', 'Devices', 'Settings'])
     expect(names('Work')[0]).toBe('Inbox')
   })
 
@@ -114,7 +115,7 @@ describe('the launcher', () => {
     // Home, Chats and Tasks are tabs (and More is the sheet itself); the Inbox, off the rail on a phone, gets a tile.
     expect(names('All pages')).toEqual([
       'Inbox', 'Calendar', 'Documents', 'Files', 'Projects', 'Code', 'Automations', 'Runs', 'Profiles & Skills', 'Memory', 'Activity',
-      'Focus', 'Music', 'Stats', 'Devices', 'Settings', 'Git graph', 'Reading list',
+      'Focus', 'Music', 'Profile', 'Devices', 'Settings', 'Git graph', 'Reading list',
     ])
     expect(all[0].parentElement).toHaveClass('grid-cols-4')
     expect(all[0]).toHaveAttribute('draggable', 'false')
