@@ -73,3 +73,8 @@ and widgets can't show Anemo's events.
 - **Component:** the dialog lists, subscribes and shows the new address.
 - **e2e:** publish, then fetch the address without a login. Subscribing needs an outside
   server, which the test stack doesn't have: the API tests cover it with a fake one.
+
+## Screenshots
+
+The Calendars dialog on phone, tablet and desktop, light and dark:
+`docs/specs/35-calendar-subscriptions/calendars-*.webp`.
