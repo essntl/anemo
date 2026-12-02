@@ -24,7 +24,7 @@ test('a follow-up shows in the Inbox; Later hides it, Done finishes the task', a
     await expect.poll(async () => ((await (await page.request.get('/api/attention')).json()) as { title: string }[])
       .some((s) => s.title === `Hear back from the bank ${stamp}`)).toBe(true)
     await page.goto('/notifications')
-    const section = page.locator('#needs-you')
+    const section = page.getByRole('region', { name: /^Needs you/ })
     const row = (title: string) => section.getByRole('listitem').filter({ hasText: title })
     await expect(row(`Hear back from the bank ${stamp}`)).toContainText('Waiting for someone: time to follow up')
 
