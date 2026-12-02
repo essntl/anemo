@@ -51,7 +51,8 @@ and widgets can't show Anemo's events.
   count, last update or error, "Counts as busy", Refresh and Remove.
   - Below the list is the form to subscribe; below that, Publish.
   - A dialog on desktop and tablet, a bottom sheet on phones.
-- **Subscribed events** show their source badge like other synced events.
+- **Subscribed events** have their calendar's colour and no source badge (it said
+  "calendar-sub" over the title); they open read-only.
 
 ## Data
 
