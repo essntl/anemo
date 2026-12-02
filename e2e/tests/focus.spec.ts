@@ -83,7 +83,8 @@ test('start and pause focus from the search box, edit Home from it', async ({ pa
   await login(page)
   await useStoppedTimer(page)
   await page.goto('/profile')
-  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  // Profile's heading is your name (spec 37); it is there once the page is.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   const run = async (typed: string, option: string) => {
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox', { name: 'Search' }).fill(typed)
