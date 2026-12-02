@@ -37,6 +37,7 @@ import { ScriptDialog } from './components/ScriptDialog'
 import { ScriptsTab } from './components/ScriptsTab'
 import { AutomationTriggers, WaitingChats } from './components/Triggers'
 import { type AutomationTemplate, TEMPLATES } from './templates'
+import { Recipes } from './components/Recipes'
 import { Lingering } from '@/components/ui/Lingering'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -166,22 +167,6 @@ function NewAutomationButton({ label, small, templates, onNew }: {
   )
 }
 
-/** Templates as small buttons, under the empty list's own "New automation". */
-function TemplateChoices({ templates, onPick }: { templates: AutomationTemplate[]; onPick: (tpl: AutomationTemplate) => void }) {
-  return (
-    <section className="mt-5 flex flex-col items-center gap-2" aria-label={t('Templates')}>
-      <h4 className="text-sm text-muted">{t('Or start from a template')}</h4>
-      <div className="flex flex-wrap justify-center gap-2">
-        {templates.map((tpl) => (
-          <Button key={tpl.name} variant="secondary" size="sm" icon={<LayoutTemplate className="h-3.5 w-3.5" />} onClick={() => onPick(tpl)}>
-            {t(tpl.name)}
-          </Button>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 /**
  * The page is one column: the title with the New button (which follows the tab), the
  * description, the tabs, then the list. On a phone the title and the button are in the
@@ -285,7 +270,6 @@ export function AutomationsPage() {
             <EmptyState compact icon={<Clock className="h-5 w-5" />} title={t('No automations yet')}
               description={t('For example: a news briefing every morning, a weekly summary of your open tasks, or a check that tells you when a web page changes.')}
               action={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => newAutomation()}>{t('New automation')}</Button>}>
-              {templates.length > 0 && <TemplateChoices templates={templates} onPick={newAutomation} />}
             </EmptyState>
           )}
           <div className="flex flex-col gap-(--stack-gap)">
@@ -306,6 +290,7 @@ export function AutomationsPage() {
               ))}
             </section>
           )}
+          <Recipes recipes={templates} onPick={newAutomation} />
           <WaitingChats />
         </div>
       )}
