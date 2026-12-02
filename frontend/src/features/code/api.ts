@@ -9,6 +9,7 @@
  * cancelling jobs.
  */
 import { useCallback, useEffect, useRef } from 'react'
+import { slower } from '@/features/appearance/power'
 import { type InfiniteData, type QueryClient, keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, errorMessage, type Schemas, unwrap } from '@/api/client'
 import { t } from '@/lib/i18n'
@@ -193,7 +194,7 @@ export function useCodeUsage() {
   return useQuery({
     queryKey: codeUsageKey,
     // The reset times pass by themselves: look again now and then.
-    refetchInterval: 5 * 60_000,
+    refetchInterval: () => slower(5 * 60_000),
     queryFn: async () => unwrap(await api.GET('/api/code/usage')).usage,
   })
 }

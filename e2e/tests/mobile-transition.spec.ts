@@ -22,6 +22,9 @@ async function useStripedGlass(page: Page) {
     localStorage.setItem('aiw.appearance', JSON.stringify({
       mode: 'dark',
       glass: true,
+      // Frosted glass (since round 5 blur is a choice, and a phone saves power unless told).
+      glass_blur: true,
+      power_mode: 'full',
       background: { kind: 'gradient', gradient: 'custom', dim: 0, blur: 0, custom_gradient: { colors: ['#ff0000', '#0000ff'], style: 'linear', angle: 90, speed: 'slow' } },
     }))
     addEventListener('DOMContentLoaded', () => {

@@ -123,7 +123,6 @@ const messages: Messages = {
   "Use a color like #1a2b3c": "Введіть колір на зразок #1a2b3c",
   "Your custom gradient now starts from {name}.": "Ваш градієнт тепер починається з «{name}».",
   "Customise {name}": "Змінити «{name}» під себе",
-  "The sidebar, cards, dialogs and the message box let the background show through, blurred.": "Крізь бічну панель, картки, діалоги й поле повідомлення видно розмите тло.",
   "Your system asks for less transparency, so panels stay solid on this device. Other devices still use glass.": "Ваша система просить менше прозорості, тож на цьому пристрої панелі лишаються суцільними. Інші пристрої й далі показують скло.",
   "Transparency": "Прозорість",
   "Full width": "На всю ширину",
@@ -132,6 +131,20 @@ const messages: Messages = {
   "Content uses the whole window instead of a centred column: Home becomes a free grid, chats give tables, code and diagrams more room (text keeps a readable line length). Phones are not changed.": "Вміст займає все вікно замість колонки по центру: Головна стає вільною сіткою, у чатах таблиці, код і діаграми отримують більше місця (текст зберігає зручну довжину рядка). На телефонах нічого не змінюється.",
   "{n} page has its own choice, made with the button in its header. | {n} pages have their own choice, made with the button in their header.": "{n} сторінка має власний вибір, зроблений кнопкою в її заголовку. | {n} сторінки мають власний вибір, зроблений кнопкою в їхньому заголовку. | {n} сторінок мають власний вибір, зроблений кнопкою в їхньому заголовку.",
   "Use this setting everywhere": "Застосувати це налаштування всюди",
+  "The sidebar, cards, dialogs and the message box let the background show through, tinted.": "Крізь бічну панель, картки, діалоги й поле повідомлення просвічує тло, трохи затоноване.",
+  "Blur (uses more power)": "Розмиття (витрачає більше енергії)",
+  "Blurs what is behind the glass. Off on this device now, to save power (see Power use).": "Розмиває те, що за склом. Зараз на цьому пристрої вимкнено, щоб заощадити енергію (див. «Енергоспоживання»).",
+  "Blurs what is behind the glass. Over a moving background this keeps the graphics chip busy and drains the battery.": "Розмиває те, що за склом. Над рухомим тлом це постійно навантажує графічний чип і розряджає батарею.",
+  "Power use": "Енергоспоживання",
+  "Auto": "Авто",
+  "Saver": "Економія",
+  "Full": "Повне",
+  "This browser can't tell whether it runs on battery, so this device uses the usual choice for it.": "Цей браузер не повідомляє, чи працює пристрій від батареї, тож тут діє звичний для такого пристрою вибір.",
+  "Plugged in.": "Під'єднано до мережі.",
+  "On battery.": "Від батареї.",
+  "Saver turns off blur, the moving background and endless animations, and checks for updates less often. Auto saves power on battery.": "Економія вимикає розмиття, рухоме тло й нескінченні анімації та рідше перевіряє оновлення. «Авто» заощаджує енергію, коли пристрій працює від батареї.",
+  "This device saves power now.": "Цей пристрій зараз заощаджує енергію.",
+  "This device uses full power now.": "Цей пристрій зараз працює на повну потужність.",
 }
 
 export default messages

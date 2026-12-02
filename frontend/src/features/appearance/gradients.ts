@@ -1,10 +1,8 @@
 /**
- * The animated backgrounds: soft colour spots drifting slowly (`.app-gradient` in
- * styles/appearance.css). "Aurora" is made from your accent colour, "Dusk" and "Lagoon"
+ * The animated backgrounds: soft colour spots drifting slowly (drawn by gradientDraw.ts). "Aurora" is made from your accent colour, "Dusk" and "Lagoon"
  * have colours of their own, and "Custom" is yours: 2–4 colours, drifting spots or
  * sliding bands (at an angle), and a speed.
  */
-import type { CSSProperties } from 'react'
 import { mix, parseHex } from '@/lib/color'
 import { msg } from '@/lib/i18n'
 import type { Background, CustomGradient } from './apply'
@@ -42,33 +40,6 @@ export function gradientColors(id: PresetId, accent: string): [string, string, s
 /** The colours a background gradient shows (a preset's, or the custom ones). */
 export function colorsOf(background: Pick<Background, 'gradient' | 'custom_gradient'>, accent: string): string[] {
   return background.gradient === 'custom' ? background.custom_gradient.colors : gradientColors(background.gradient, accent)
-}
-
-/**
- * What `.app-gradient` needs: the colours as --g1…--g4, and for a custom gradient its
- * style, angle, speed and the stops of the linear style.
- */
-export function gradientLayer(background: Pick<Background, 'gradient' | 'custom_gradient'>, accent: string): {
-  style: CSSProperties
-  dataStyle?: CustomGradient['style']
-} {
-  const colors = colorsOf(background, accent)
-  const vars: Record<string, string> = {}
-  if (background.gradient !== 'custom') {
-    colors.forEach((c, i) => (vars[`--g${i + 1}`] = c))
-    return { style: vars as CSSProperties }
-  }
-  // Every spot gets a colour (the colours repeat when there are fewer than four): a
-  // spot whose colour is missing would make the browser drop the whole background.
-  SPOTS.forEach((at, i) => {
-    vars[`--g${i + 1}`] = colors[i % colors.length]
-    vars[`--p${i + 1}`] = at
-  })
-  const custom = background.custom_gradient
-  vars['--g-angle'] = `${custom.angle}deg`
-  vars['--g-duration'] = `${SPEED_SECONDS[custom.speed]}s`
-  vars['--g-stops'] = colors.join(', ')
-  return { style: vars as CSSProperties, dataStyle: custom.style }
 }
 
 /** A small still picture of a gradient, for a swatch or a preview. */
