@@ -10,6 +10,9 @@ PUBLIC_PATHS = {
     "/api/auth/login",
     # Viewing a share link: a frozen copy, found by a secret token (tests/api/test_shares.py).
     "/api/public/shares/{token}",
+    # The published calendar feed (spec 35): read by phone calendar apps, which can't log in;
+    # found by its secret token, which can be replaced (tests/api/test_calendar_subscriptions.py).
+    "/api/public/calendar/{token}.ics",
     # The one-time approval buttons on push notifications: authenticated by their own
     # single-use token (tests/api/test_push.py).
     "/api/public/push/actions",
