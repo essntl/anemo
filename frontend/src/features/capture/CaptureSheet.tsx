@@ -62,8 +62,8 @@ function CaptureBody() {
   const project = parsed.project
     ? (projects.data ?? []).find((p) => p.name.toLowerCase().startsWith(parsed.project!.toLowerCase()))
     : undefined
-  // A task has no length yet (planning adds estimates): its chip shows only for events.
-  const parts = parsed.parts.filter((p) => kind === 'event' || p.kind !== 'length').filter((p) => kind !== 'note' || p.kind === 'tag')
+  // The length is an event's length, or a task's estimate (spec 36).
+  const parts = parsed.parts.filter((p) => kind !== 'note' || p.kind === 'tag')
   const busy = createTask.isPending || saveEvent.isPending
 
   const done = (message: string) => {
@@ -101,7 +101,7 @@ function CaptureBody() {
     createTask.mutate(
       {
         title, due_date: parsed.date, due_time: parsed.time, priority: parsed.priority, tags: parsed.tags,
-        rrule: parsed.rrule, remind_minutes: parsed.remind, project_id: project?.id ?? null,
+        rrule: parsed.rrule, remind_minutes: parsed.remind, estimate_minutes: parsed.minutes, project_id: project?.id ?? null,
       },
       { onSuccess: () => done(t('Task added.')), onError: (err) => toast({ message: errorMessage(err) }) },
     )

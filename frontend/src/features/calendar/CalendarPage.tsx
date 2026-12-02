@@ -18,7 +18,8 @@ import listPlugin from '@fullcalendar/list'
 import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import { useSearchParams } from 'react-router'
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { CalendarRange, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { CalendarsDialog } from './components/CalendarsDialog'
 import { ItemTrashDialog } from '@/features/trash/ItemTrashDialog'
 import { errorMessage } from '@/api/client'
 import { inScope, useScope } from '@/app/projectStore'
@@ -39,8 +40,9 @@ import { EventDialog, type NewEventDefaults, StoredEventDialog } from './compone
 import { linkedEventDay } from './linkedEvent'
 import { MissingEventNotice } from './components/MissingEventNotice'
 import { useStoredState } from '@/hooks/useStoredState'
+import { showsSource } from './subscribed'
 import { SyncedEventContent } from './components/SyncedEventContent'
-import { isSynced, onSourceLink } from '@/features/provenance/labels'
+import { onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
 import { type CalendarView, defaultView, PORTRAIT_TABLET_QUERY } from './defaultView'
 import { dateMotion, moveCalendar } from './viewMotion'
@@ -102,6 +104,7 @@ export function CalendarPage() {
   const [title, setTitle] = useState('')
   const [open, setOpen] = useState<Open>(null)
   const [trashOpen, setTrashOpen] = useState(false)
+  const [calendarsOpen, setCalendarsOpen] = useState(false)
   // What the sidebar's switcher shows: a project's events and tasks, those of no project, or all.
   const scope = useScope()
   const occurrences = useOccurrencesIn(range, scope)
@@ -300,7 +303,10 @@ export function CalendarPage() {
         primary={desktop && (
           <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent}>{t('New event')}</Button>
         )}
-        menu={[{ label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) }]}
+        menu={[
+          { label: t('Calendars…'), icon: <CalendarRange />, onSelect: () => setCalendarsOpen(true) },
+          { label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) },
+        ]}
         // On a phone the view switch has a line of its own under the project chip and Today:
         // in one line with them it was squeezed, and Today's touch area covered "Agenda".
         chipsClassName="mb-3 flex flex-wrap items-center gap-2"
@@ -391,7 +397,7 @@ export function CalendarPage() {
           }}
           eventContent={(arg) => {
             const occurrence = arg.event.extendedProps.occurrence as Occurrence | undefined
-            return occurrence && isSynced(occurrence) ? <SyncedEventContent arg={arg} occurrence={occurrence} /> : true
+            return occurrence && showsSource(occurrence) ? <SyncedEventContent arg={arg} occurrence={occurrence} /> : true
           }}
           eventDrop={onMoved}
           eventResize={onMoved}
@@ -418,6 +424,7 @@ export function CalendarPage() {
       </Lingering>
       <Lingering value={open?.kind === 'task' && open}>{(shown) => <TaskDialog task={shown.task} onClose={() => setOpen(null)} />}</Lingering>
       <ItemTrashDialog kind="event" open={trashOpen} onOpenChange={setTrashOpen} />
+      {calendarsOpen && <CalendarsDialog onClose={() => setCalendarsOpen(false)} />}
     </div>
   )
 }

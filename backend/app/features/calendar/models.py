@@ -96,3 +96,42 @@ class Reminder(Base, IdMixin):
     target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     occurrence_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CalendarSubscription(Base, IdMixin, TimestampMixin):
+    """An outside calendar (an ICS/webcal address) whose events are mirrored here, read-only
+    (docs/specs/35-calendar-subscriptions.md). Its events are calendar_events with
+    source SUBSCRIPTION_SOURCE and external_key "sub:<this id>:<the event's UID>"."""
+
+    __tablename__ = "calendar_subscriptions"
+
+    name: Mapped[str] = mapped_column(String(100))
+    # The address can hold a private token (Google's secret address): kept encrypted.
+    url_secret_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    # Just the host, to show where it comes from without the token.
+    host: Mapped[str] = mapped_column(String(253), default="")
+    color: Mapped[str | None] = mapped_column(String(7))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL")
+    )
+    # Its events make you busy (the planner leaves that time free; spec 33 §5.3).
+    busy: Mapped[bool] = mapped_column(Boolean, default=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    refresh_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    # Conditional requests: what the server said last time.
+    etag: Mapped[str | None] = mapped_column(String(300))
+    last_modified: Mapped[str | None] = mapped_column(String(100))
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_fetch_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failures: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(String(500))
+    event_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class CalendarFeed(Base, IdMixin, TimestampMixin):
+    """The private address that publishes Anemo's events as ICS. Only a hash of its token
+    is kept; a new address replaces the old one, deleting it stops it."""
+
+    __tablename__ = "calendar_feeds"
+
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)

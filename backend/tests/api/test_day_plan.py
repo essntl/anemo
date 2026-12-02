@@ -266,7 +266,7 @@ async def _emit(kind: str, data: dict) -> None:
 # -- during the day --------------------------------------------------------------------------
 
 
-async def test_a_replan_moves_drops_and_adds_an_update_section(authed):
+async def test_a_replan_moves_drops_and_logs_the_change(authed):
     a, b, c = await plan_two(authed)
     await drive(authed)
     original_due = (await today() + timedelta(days=4)).isoformat()
@@ -292,9 +292,12 @@ async def test_a_replan_moves_drops_and_adds_an_update_section(authed):
         assert row is not None and row.updates == 1
         doc = await db.get(Document, row.document_id)
     text = read_doc(doc.path)
-    assert "## Update " in text and "> The bank is closed today." in text
-    assert text.index("## Plan") < text.index("## Update ")
-    assert "Dropped: Call the bank" in text
+    # One current timeline, and a line in the change log (spec 33 §5.3).
+    assert "## Update " not in text and text.count("## Plan") == 1
+    assert text.index("## Plan") < text.index("## Changes")
+    assert " · The bank is closed today. Dropped: Call the bank." in text
+    timeline = text.split("## Plan")[1].split("## Changes")[0]
+    assert "Call the bank" not in timeline and "Write the report" in timeline
     # The midpoint follows: only "Write the report" (09:00-10:00) is timed now.
     assert plan["midpoint"].startswith(f"{await today()}T09:30")
     del c

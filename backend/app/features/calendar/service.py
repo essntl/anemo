@@ -37,6 +37,19 @@ from app.jobs import queue
 DEFAULT_DURATION = timedelta(hours=1)
 
 
+# Events mirrored from a calendar subscription (subscriptions.py): read-only here, as the
+# next fetch would undo a change anyway.
+SUBSCRIPTION_SOURCE = "calendar-sub"
+
+
+def check_editable(event: CalendarEvent) -> None:
+    if event.source == SUBSCRIPTION_SOURCE:
+        raise Conflict(
+            "This event comes from a subscribed calendar: change it there.",
+            code="event_subscribed",
+        )
+
+
 async def notify() -> None:
     await bus.publish_global("calendar.changed", {})
 
@@ -157,6 +170,7 @@ async def update_event(
     removes one; left out, they stay), validated as on create. Moving it to another
     project drops the values not allowed there; their keys are added to `dropped`.
     `links_add` / `links_remove`: references of items to link it to, or no longer."""
+    check_editable(event)
     logged = activity.snapshot(event, activity.EVENT_FIELDS)  # for the activity log
     before = (event.start_at, event.rrule, event.all_day, event.tz)
     fields = _fields(event)
@@ -210,6 +224,7 @@ async def delete_event(
 ) -> TrashedItem:
     """Move an event (a repeating one: the whole series, with its changed and cancelled
     occurrences) to the trash; restore_event puts it back."""
+    check_editable(event)
     exceptions = await db.scalars(select(EventException).where(EventException.event_id == event.id))
     payload = {
         "event": trash.row_to_json(event),
@@ -314,6 +329,7 @@ async def set_occurrence(
 ) -> None:
     """Cancel or change a single occurrence of a repeating event. A cancelled occurrence
     gets an entry in the trash, so it can be put back."""
+    check_editable(event)
     if not event.rrule:
         raise AppError("This event does not repeat; change the event itself", code="not_recurring")
     if not recurrence.is_occurrence(event.start_at, event.tz, event.rrule, original_start):
@@ -378,6 +394,7 @@ async def set_properties(
 ) -> CalendarEvent:
     """Set (or, with None, remove) some property values of an event, leaving the others
     and everything else as it is (a table or board view edits one cell). Commits."""
+    check_editable(event)
     logged = activity.snapshot(event, activity.EVENT_FIELDS)
     if await item_properties.set_properties(db, event, "event", values, merge=True):
         sources.record_changed(event)

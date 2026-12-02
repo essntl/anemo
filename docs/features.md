@@ -533,6 +533,17 @@ told which ones worked and which didn't (a task that's gone, an event that would
 before it starts); one failing doesn't stop the others. The batch shows up in the
 activity log as one entry. See [spec 20](specs/20-bulk-changes.md).
 
+### Other calendars, and yours on your phone
+
+- **Calendar → ⋯ → Calendars** subscribes to any ICS or webcal address: Google's "secret
+  address", Outlook or Teams, iCloud, a school timetable.
+  - Their events show here, read-only, in their own colour, and count as busy time.
+  - They refresh every 30 minutes (you choose), asking the server only whether anything
+    changed.
+- **Publish your calendar:** a private address with your Anemo events. Add it to your
+  phone's calendar and its widgets. It is shown once; a new one replaces it, and you can
+  stop it at any time.
+
 ## Appearance and profile
 
 **Settings → Appearance** changes the look of the whole app at once, and the change is
@@ -622,6 +633,14 @@ streak and the weeks. For a day that breaks the weekly pattern (a holiday, a lat
 changes**, sets another time or skips it. Every run has a short fixed list of tools and is
 logged with its cost under Automations (in their "Built-in" section); when a run fails, the
 log and the summary are still written from the facts. See `docs/specs/31-day-plan.md`.
+
+Tasks can have an **estimate** and a **do-date** (the day you mean to do it, apart from the
+deadline). **Draft without Anemo** in the "Plan your day" form fits your tasks into the
+free time around your calendar, by deadline, priority and estimate, with breaks and a
+longest block (**Settings → Day plan → Hours and blocks**). It needs no model: apply it as
+it is, or let the agent start from it. A re-plan moves tasks and never copies them ("…
+(continued)" is the same task), and the day document keeps one current timeline plus a
+one-line change log. See `docs/specs/36-planning.md`.
 
 ## Music
 

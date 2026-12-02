@@ -56,6 +56,11 @@ def default_handlers() -> dict[str, Handler]:
 
         await memory.reindex_all()
 
+    async def calendar_subscription_fetch(payload: dict[str, Any]) -> None:
+        from app.features.calendar import subscriptions
+
+        await subscriptions.fetch(uuid.UUID(payload["id"]))
+
     async def document_index(payload: dict[str, Any]) -> None:
         from app.core.db import get_sessionmaker as sessionmaker
         from app.features.documents import service as documents
@@ -159,6 +164,7 @@ def default_handlers() -> dict[str, Handler]:
         "code.title": code_title,
         "code.titles": code_titles_backfill,
         "document.index": document_index,
+        "calendar.subscription_fetch": calendar_subscription_fetch,
         "chats.index": chats_index,
         "sketch.transcribe": sketch_transcribe,
         "run.execute": run_execute,

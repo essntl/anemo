@@ -2,7 +2,8 @@
 documents/plans/weekly/YYYY-Www.md (docs/specs/31-day-plan.md §5).
 
 Plain Markdown the user may edit. Each part of the feature writes only its own section
-("## Input", "## Plan", "## Update HH:MM", "## Log", "## Note") and leaves the rest of
+("## Input", "## Plan", "## Changes", "## Log", "## Note"; days before spec 36 have
+"## Update HH:MM" sections instead of "## Changes") and leaves the rest of
 the text as it is, so edits elsewhere survive. The sections keep this order; a section
 that is missing is put in its place.
 """
@@ -18,6 +19,7 @@ FOLDER = f"{DOCS_DIR}/plans"
 WEEK_FOLDER = f"{FOLDER}/weekly"
 DAY_TYPE = "day-plan"
 WEEK_TYPE = "week-review"
+CHANGES = "Changes"  # the change log: a line per re-plan (docs/specs/36-planning.md)
 _SECTION = re.compile(r"^## (.+?)\s*$")
 _FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
@@ -49,8 +51,9 @@ def new_week(day: date, body: str) -> str:
 
 
 def _rank(name: str) -> int:
-    """Where a section goes: Input, Plan, the updates, Log, Note; others after."""
-    if name.startswith("Update "):
+    """Where a section goes: Input, Plan, the change log (and the "Update HH:MM" sections
+    of older days), Log, Note; others after."""
+    if name.startswith("Update ") or name == CHANGES:
         return 2
     return {"Input": 0, "Plan": 1, "Log": 3, "Note": 4}.get(name, 5)
 

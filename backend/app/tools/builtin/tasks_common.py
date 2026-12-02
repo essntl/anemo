@@ -41,6 +41,10 @@ def task_line(task: Task, projects: dict[uuid.UUID, str], waits_on: int = 0) -> 
     if task.due_date:
         when = task.due_date.isoformat() + (f" {task.due_time:%H:%M}" if task.due_time else "")
         facts.append(f"due {when}")
+    if task.do_date:
+        facts.append(f"do on {task.do_date.isoformat()}")
+    if task.estimate_minutes:
+        facts.append(f"takes {task.estimate_minutes} min")
     if task.project_id in projects:
         facts.append(f"project {projects[task.project_id]}")
     if task.rrule:
@@ -112,6 +116,7 @@ SUBTASKS = (
 )
 
 
+DO_DATE = "Day to work on it; not the deadline"
 REPEAT = (
     "Repeat rule (RFC 5545), e.g. FREQ=DAILY, FREQ=WEEKLY;BYDAY=MO,TH or "
     "FREQ=MONTHLY;BYMONTHDAY=1. Needs a due date; finishing the task adds the next one."
@@ -130,6 +135,8 @@ class UpdateTaskInput(BaseModel):
     project: str | None = None
     tags: list[str] | None = Field(None, max_length=20)
     remind_minutes: int | None = Field(None, ge=0, le=40_320)
+    estimate_minutes: int | None = Field(None, ge=1, le=1440)
+    do_date: date | None = None
     rrule: str | None = Field(None, max_length=500, description=REPEAT + " Empty: stop repeating.")
     parent_id: str | None = Field(None, description="Make it a subtask of this task")
     clear_parent: bool = Field(False, description="Make a subtask an ordinary task again")

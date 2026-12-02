@@ -162,5 +162,8 @@ const messages: Messages = {
   "Capture ({keys})": "Записати ({keys})",
   "new add event meeting appointment capture": "нова додати подія зустріч записати",
   "new add todo capture remember": "нове додати справа записати запам'ятати",
+  "Do on": "Зробити",
+  "Estimate": "Оцінка",
+  "The day you mean to work on it, apart from the deadline": "День, коли ви збираєтеся над нею працювати, окремо від дедлайну",
 }
 export default messages

@@ -23,6 +23,7 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.automations import removal as automation_removal
     from app.features.automations import service as automations
     from app.features.calendar import reminders
+    from app.features.calendar import subscriptions as calendar_subscriptions
     from app.features.code_sessions import autocontinue as code_continue
     from app.features.code_sessions import messages as code_messages
     from app.features.code_sessions import service as code_sessions
@@ -41,6 +42,8 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
 
     return [
         ("reminders", reminders.fire_due),
+        # Subscribed calendars whose refresh is due get a fetch job (spec 35).
+        ("calendar.subscriptions", calendar_subscriptions.queue_due),
         ("automations", automations.fire_due),
         # Day plan's morning notification, check-in, evening log and weekly summary.
         ("day_plan", day_plan.fire_due),

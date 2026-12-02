@@ -26,7 +26,7 @@ from app.core.db import get_sessionmaker
 from app.features.automations import service as automations
 from app.features.automations.models import Automation
 from app.features.calendar.models import Reminder
-from app.features.day_plan import history, overrides, runs, service
+from app.features.day_plan import history, overrides, review, runs, service
 from app.features.day_plan.models import DayPlan
 from app.features.day_plan.timing import (
     due,
@@ -111,31 +111,31 @@ async def _log(db: AsyncSession, plan: DayPlan, paused: bool) -> str:
     """The evening log's run; without the model while automations are paused, or when the
     run can't be started."""
     if paused:
-        await service.write_log(db, plan, None, run_id=None, missing=PAUSED)
+        await review.write_log(db, plan, None, run_id=None, missing=PAUSED)
         return "log-facts"
     plan_id = plan.id
     try:
-        await service.start_log(db, plan)
+        await review.start_log(db, plan)
     except Exception:  # noqa: BLE001 - the facts still go in
         log.warning("day plan log run not started", exc_info=True)
         await db.rollback()
         fresh = await db.get(DayPlan, plan_id)
         if fresh is not None:
-            await service.write_log(db, fresh, None, run_id=None, missing=NOT_STARTED)
+            await review.write_log(db, fresh, None, run_id=None, missing=NOT_STARTED)
         return "log-facts"
     return "log"
 
 
 async def _week(db: AsyncSession, day: date, paused: bool) -> str:
     if paused:
-        await service.write_week(db, day, None, run_id=None, missing=PAUSED)
+        await review.write_week(db, day, None, run_id=None, missing=PAUSED)
         return "week-facts"
     try:
-        await service.start_week(db, day)
+        await review.start_week(db, day)
     except Exception:  # noqa: BLE001 - the facts still go in
         log.warning("day plan week run not started", exc_info=True)
         await db.rollback()
-        await service.write_week(db, day, None, run_id=None, missing=NOT_STARTED)
+        await review.write_week(db, day, None, run_id=None, missing=NOT_STARTED)
         return "week-facts"
     return "week"
 
@@ -182,10 +182,10 @@ async def fill_gaps(db: AsyncSession) -> list[str]:
             plan = await service.get_plan(db, day)
             if plan is None or plan.log_at is not None or plan.run_id != run.id:
                 continue
-            await service.write_log(db, plan, None, run_id=None, missing=why(run))
+            await review.write_log(db, plan, None, run_id=None, missing=why(run))
             done.append("log-facts")
         elif not await _wrote_week(db, run):
-            await service.write_week(db, day, None, run_id=None, missing=why(run))
+            await review.write_week(db, day, None, run_id=None, missing=why(run))
             await db.execute(
                 sql_update(Run)
                 .where(Run.id == run.id)

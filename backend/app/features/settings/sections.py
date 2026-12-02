@@ -492,6 +492,14 @@ class DayPlanSettings(BaseModel):
     model_id: uuid.UUID | None = None
     # A document the planning agent reads first (a timetable, preferences).
     instructions_document_id: uuid.UUID | None = None
+    # The draft without a model (docs/specs/36-planning.md): working hours, the hours
+    # for the important tasks, the longest block of one task and the break after it.
+    work_start: HHMM = "09:00"
+    work_end: HHMM = "17:00"
+    focus_start: HHMM | None = "09:00"
+    focus_end: HHMM | None = "12:00"
+    max_block_minutes: int = Field(90, ge=15, le=240)
+    break_minutes: int = Field(10, ge=0, le=60)
 
 
 class DeviceSettings(BaseModel):
