@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Date, Integer, and_, cast, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.features.day_plan import history as day_plans
 from app.features.documents.models import DocumentRevision
 from app.features.focus.models import FocusSession
 from app.features.runs.models import Run
@@ -21,6 +22,7 @@ from app.features.stats.schemas import (
     AgentStats,
     DayValue,
     FocusStats,
+    PlanStats,
     ProjectStats,
     StatsOut,
     TaskRef,
@@ -246,6 +248,7 @@ async def compute(
     )
 
     days = (end - start).days + 1
+    plans = await day_plans.range_plans(db, start, end)
     return StatsOut(
         start=start,
         end=end,
@@ -276,4 +279,5 @@ async def compute(
             documents_by_agents=int(revisions.get("agent", 0)),
             documents_by_you=int(revisions.get("user", 0)),
         ),
+        plans=PlanStats(**vars(plans)),
     )

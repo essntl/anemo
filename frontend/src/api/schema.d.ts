@@ -11691,6 +11691,23 @@ export interface components {
             /** Remind Minutes */
             remind_minutes?: number | null;
         };
+        /**
+         * PlanStats
+         * @description The day plans of the range (docs/specs/31-day-plan.md; the Profile page). Day plans
+         *     belong to no project: the same with a project chosen.
+         */
+        PlanStats: {
+            /** Days Planned */
+            days_planned: number;
+            /** Planned */
+            planned: number;
+            /** Done */
+            done: number;
+            /** Current Streak */
+            current_streak: number;
+            /** Longest Streak */
+            longest_streak: number;
+        };
         /** PlanStepIn */
         PlanStepIn: {
             /** Title */
@@ -14261,6 +14278,7 @@ export interface components {
             /** Projects */
             projects: components["schemas"]["ProjectStats"][];
             agents: components["schemas"]["AgentStats"];
+            plans: components["schemas"]["PlanStats"];
         };
         /**
          * Stroke
