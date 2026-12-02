@@ -1,4 +1,3 @@
-import { useCapture } from '@/features/capture/captureStore'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -16,8 +15,8 @@ const { MobileTabBar, activeTab } = await import('./MobileTabBar')
 
 const show = (at = '/home') => render(<MemoryRouter initialEntries={[at]}><MobileTabBar /></MemoryRouter>)
 const bar = () => within(screen.getByRole('navigation', { name: 'Main' }))
-/** The bar's items from left to right: a tab's label, or "+" for capture. */
-const items = () => [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a, button')].map((el) => el.getAttribute('aria-label') === 'Capture' ? '+' : el.textContent)
+/** The bar's items from left to right: a tab's label, or "+" for the new chat. */
+const items = () => [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a, button')].map((el) => el.getAttribute('aria-label') === 'New chat' ? '+' : el.textContent)
 const current = () => bar().queryAllByRole('link').concat(bar().queryAllByRole('button')).filter((el) => el.getAttribute('aria-current') === 'page').map((el) => el.getAttribute('aria-label') ?? el.textContent)
 
 beforeEach(() => {
@@ -25,11 +24,11 @@ beforeEach(() => {
 })
 
 describe('the phone tab bar', () => {
-  it('shows the default tabs with capture in the middle (spec 34: its sheet also starts a new chat)', async () => {
+  it('shows the default tabs with the new chat in the middle (not capture: Artem, 2 Dec)', () => {
     show()
     expect(items()).toEqual(['Home', 'Chats', '+', 'Tasks', 'More'])
-    await userEvent.click(bar().getByRole('button', { name: 'Capture' }))
-    expect(useCapture.getState().open).toBe(true)
+    expect(bar().getByRole('link', { name: 'New chat' })).toHaveAttribute('href', '/')
+    expect(bar().queryByRole('button', { name: 'Capture' })).toBeNull()
     expect(bar().getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/tasks')
   })
 
@@ -53,8 +52,7 @@ describe('the phone tab bar', () => {
     expect(current()).toEqual(['Chats'])
     unmount()
     const second = show('/')
-    expect(current()).toEqual([])
-    expect(bar().getByRole('button', { name: 'Capture' })).toHaveAttribute('data-new-chat', 'true')
+    expect(current()).toEqual(['New chat'])
     second.unmount()
     show('/files')
     expect(current()).toEqual(['More'])

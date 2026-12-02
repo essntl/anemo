@@ -4,7 +4,8 @@
  * week's planned vs. done and focus time, with its summary. A day opens its day document.
  * The month arrows move like the calendar's (the old month leaves to one side, the new one
  * comes in from the other: features/calendar/viewMotion.ts). Every number comes from the
- * server (the plans, tasks and focus sessions).
+ * server (the plans, tasks and focus sessions). `focus={false}` (Focus switched off in
+ * Settings → Pages) leaves the focus time out of the days and the weeks.
  */
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
@@ -38,7 +39,7 @@ const shift = (month: string, by: number) => {
   return monthKey(new Date(d.getFullYear(), d.getMonth() + by, 15))
 }
 
-export function DayPlanMonth({ month, onMonth, note }: { month: string; onMonth: (month: string) => void; note?: string }) {
+export function DayPlanMonth({ month, onMonth, note, focus = true }: { month: string; onMonth: (month: string) => void; note?: string; focus?: boolean }) {
   const today = dayOf(new Date(useToday()))
   const history = useDayHistory(month)
   const qc = useQueryClient()
@@ -70,9 +71,11 @@ export function DayPlanMonth({ month, onMonth, note }: { month: string; onMonth:
           const inMonth = day.slice(0, 7) === month
           const level = d ? levelOf(d.done, d.planned) : -1
           const label = new Date(`${day}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
-          const summary = d && d.planned > 0
-            ? t('{label}: {done} of {planned} done, {focus} focus', { label, done: d.done, planned: d.planned, focus: formatMinutes(d.focus_minutes) })
-            : t('{label}: not planned', { label })
+          const summary = !d || d.planned === 0
+            ? t('{label}: not planned', { label })
+            : focus
+              ? t('{label}: {done} of {planned} done, {focus} focus', { label, done: d.done, planned: d.planned, focus: formatMinutes(d.focus_minutes) })
+              : t('{label}: {done} of {planned} done', { label, done: d.done, planned: d.planned })
           return (
             <button key={day} type="button" role="gridcell" data-day={day} data-level={level} aria-label={summary} title={summary}
               disabled={!d?.document_id}
@@ -96,8 +99,11 @@ export function DayPlanMonth({ month, onMonth, note }: { month: string; onMonth:
   )
 }
 
-/** Each week of the month: days planned, done vs. planned, focus time and its summary. */
-export function PlanWeeks({ month }: { month: string }) {
+/**
+ * Each week of the month up to this one (the server lists no week that hasn't begun): days
+ * planned, done vs. planned, focus time (unless `focus={false}`) and its summary.
+ */
+export function PlanWeeks({ month, focus = true }: { month: string; focus?: boolean }) {
   const weeks = useDayHistory(month).data?.weeks ?? []
   return (
     <Section title={t('Weeks')} icon={<FileText />}>
@@ -107,7 +113,7 @@ export function PlanWeeks({ month }: { month: string }) {
             <th className="pb-1.5 font-medium">{t('Week')}</th>
             <th className="pb-1.5 text-right font-medium">{t('Days planned')}</th>
             <th className="pb-1.5 text-right font-medium">{t('Done')}</th>
-            <th className="pb-1.5 text-right font-medium max-sm:hidden">{t('Focused')}</th>
+            {focus && <th className="pb-1.5 text-right font-medium max-sm:hidden">{t('Focused')}</th>}
             <th className="pb-1.5 text-right font-medium"><span className="sr-only">{t('Summary')}</span></th>
           </tr>
         </thead>
@@ -117,7 +123,7 @@ export function PlanWeeks({ month }: { month: string }) {
               <td className="py-1.5">{new Date(`${w.start}T12:00:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}</td>
               <td className="py-1.5 text-right tabular-nums">{w.days_planned}</td>
               <td className="py-1.5 text-right tabular-nums">{w.planned ? `${w.done} / ${w.planned}` : '–'}</td>
-              <td className="py-1.5 text-right tabular-nums max-sm:hidden">{formatMinutes(w.focus_minutes)}</td>
+              {focus && <td className="py-1.5 text-right tabular-nums max-sm:hidden">{formatMinutes(w.focus_minutes)}</td>}
               <td className="py-1.5 text-right">
                 {w.review_document_id ? (
                   <Link to={`/documents/${w.review_document_id}`} className="font-medium text-accent hover:underline">{t('Summary')}</Link>

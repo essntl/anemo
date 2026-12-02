@@ -39,10 +39,14 @@ shows as a chip; removing a chip leaves that text in the title.
 - **Opening it:**
   - its own shortcut, `N` (not in a text field);
   - Ctrl+K, which gets the actions "New task…" and "Capture…" (with what was typed);
-  - the phone's ＋ tab, which opens the sheet. The sheet's "Ask Anemo" keeps the old way
-    (a new chat);
+  - on a phone: the app icon's shortcuts, the share target, Ctrl+K and Save… on messages
+    (not the ＋ tab: see the decision below);
   - on desktop and tablet, a "Capture" button on the rail, above Search. Tablets have no
     `N` key and no ＋ tab.
+- **Decision (Artem, 2 Dec 2026): the phone's ＋ tab starts a new chat again,** as it did
+  before this feature (the same destination, `/`, and the same page transition). Capture
+  stays reachable everywhere else: `N`, Ctrl+K, the rail's Capture button, the app icon's
+  shortcuts, the share target and Save… on messages.
 - **PWA:**
   - `shortcuts` (long-press the icon): New task, Capture, Today, New chat;
   - a `share_target` (GET) for text and links. It opens `/capture?…`, which opens the sheet

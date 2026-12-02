@@ -80,6 +80,7 @@
   --text-display-sm: var(--t-display-sm);
 
   --container-content: var(--content-max);
+  --container-content-wide: var(--content-wide-max);
   --container-chat: var(--chat-max);
 
   --radius-control: 10px;

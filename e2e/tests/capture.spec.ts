@@ -3,7 +3,8 @@ import { ignoreAppEvents, login, signOutAfterEach } from './helpers'
 
 /*
  * Capture (spec 34): a shortcut, one line, Enter, and the task is there, with its day,
- * time and priority read from the line, without the model. On a phone the ＋ opens it.
+ * time and priority read from the line, without the model. On a phone the app icon's
+ * Capture shortcut opens it; the tab bar's ＋ is a new chat (Artem, 2 Dec).
  */
 
 signOutAfterEach()
@@ -34,10 +35,16 @@ test('desktop: N, a line, Enter: the task is saved in under 2 s, read as typed',
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('the ＋ opens capture; a line goes onto today’s note', async ({ page }) => {
+  test('the ＋ starts a new chat; the icon’s Capture shortcut opens capture; a line goes onto today’s note', async ({ page }) => {
     await login(page)
     await page.goto('/home')
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Capture' }).tap()
+    const bar = page.getByRole('navigation', { name: 'Main' })
+    await expect(bar.getByRole('button', { name: 'Capture' })).toHaveCount(0)
+    await bar.getByRole('link', { name: 'New chat' }).tap()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    // Where the app icon's "Capture" shortcut lands (manifest.webmanifest).
+    await page.goto('/capture')
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('radio', { name: 'Daily note' }).tap()
     const line = `Noted on the go ${Date.now()}`

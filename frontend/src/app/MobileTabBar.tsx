@@ -14,7 +14,6 @@ import { pageAt, type PhoneTab, useNavigation } from '@/features/settings/naviga
 import { cn } from '@/lib/cn'
 import { placeTarget, useLastPlaces } from './lastPlaces'
 import { t } from '@/lib/i18n'
-import { openCapture } from '@/features/capture/captureStore'
 import { LauncherContent } from './Launcher'
 import { pageEntry } from './pageList'
 
@@ -103,16 +102,15 @@ export function MobileTabBar() {
       <nav ref={bar} aria-label={t('Main')} className="tabbar shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="flex h-14 items-stretch px-1">
           {tabs.slice(0, 2).map(tab)}
-          {/* Capture, always in the middle: a modest accent button (spec 34). The sheet's
-              "Ask Anemo" starts a new chat, with what was typed or empty. */}
-          <button type="button" aria-label={t('Capture')} title={t('Capture: a task, an event, a note, or ask Anemo')}
-            onClick={() => openCapture()} data-new-chat={active === 'new' || undefined}
+          {/* A new chat, always in the middle: a modest accent button. (Capture has N, Ctrl+K,
+              the app icon's shortcuts and Save… on answers: spec 34, Artem's decision 2 Dec.) */}
+          <Link to="/" aria-label={t('New chat')} title={t('New chat')} aria-current={active === 'new' ? 'page' : undefined}
             className="flex h-full min-w-0 flex-1 items-center justify-center">
             <span aria-hidden className={cn('flex h-10 w-14 items-center justify-center rounded-card bg-accent text-accent-contrast shadow-soft press',
               active === 'new' && 'ring-2 ring-accent-soft ring-offset-2 ring-offset-surface')}>
               <Plus className="h-5.5 w-5.5" strokeWidth={2.25} />
             </span>
-          </button>
+          </Link>
           {tabs.slice(2).map(tab)}
         </div>
       </nav>
