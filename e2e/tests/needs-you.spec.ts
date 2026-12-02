@@ -12,13 +12,17 @@ signOutAfterEach()
 test('a follow-up shows in the Inbox; Later hides it, Done finishes the task', async ({ page }) => {
   await ignoreAppEvents(page)
   await login(page)
-  const today = new Date().toISOString().slice(0, 10)
+  // Two days back: due in any time zone the shared user may have (another test can set one).
+  const due = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10)
   const make = async (title: string) =>
-    ((await (await page.request.post('/api/tasks', { data: { title, status: 'waiting', do_date: today } })).json()) as { id: string })
+    ((await (await page.request.post('/api/tasks', { data: { title, status: 'waiting', do_date: due } })).json()) as { id: string })
   const stamp = Date.now()
   const later = await make(`Hear back from the bank ${stamp}`)
   const finish = await make(`Chase the invoice ${stamp}`)
   try {
+    // The feed has it (so a failure below is the page's, not the rules').
+    await expect.poll(async () => ((await (await page.request.get('/api/attention')).json()) as { title: string }[])
+      .some((s) => s.title === `Hear back from the bank ${stamp}`)).toBe(true)
     await page.goto('/notifications')
     const section = page.locator('#needs-you')
     const row = (title: string) => section.getByRole('listitem').filter({ hasText: title })
