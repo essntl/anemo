@@ -130,5 +130,13 @@ const messages: Messages = {
   "Nothing running.": "Нічого не виконується.",
   "Running for": "Виконується вже",
   "Progress of “{title}”": "Поступ «{title}»",
+  "{left} left, {free} free before {day}": "Лишилося {left}, вільно {free} до {day}",
+  "Waiting for someone: time to follow up": "Чекаєте на когось: час нагадати",
+  "High priority, untouched for {n} day | High priority, untouched for {n} days": "Високий пріоритет, без змін {n} день | Високий пріоритет, без змін {n} дні | Високий пріоритет, без змін {n} днів",
+  "Overlaps “{other}” at {time}": "Перетинається з «{other}» о {time}",
+  "A pull request is ready for review": "Pull request чекає на перегляд",
+  "Offline: not seen for {hours} h": "Офлайн: не видно {hours} год",
+  "{n} to look at": "{n} до уваги",
+  "Until tomorrow morning": "До завтрашнього ранку",
 }
 export default messages

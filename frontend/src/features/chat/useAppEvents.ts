@@ -7,6 +7,7 @@ import { approvalsKey } from '@/features/agents/api'
 import { automationsKey } from '@/features/automations/api'
 import { codeKey, codeUsageKey } from '@/features/code/api'
 import { dayPlanKey } from '@/features/dayplan/api'
+import { attentionKey } from '@/features/attention/api'
 import { type CodeJobNotice, noticeCodeJob } from '@/features/code/codeJobNotices'
 import { mcpKey } from '@/features/mcp/api'
 import { notificationsKey } from '@/features/notifications/api'
@@ -109,7 +110,11 @@ export function useAppEvents() {
       void qc.invalidateQueries({ queryKey: ['projects'] })
       // A plan's tasks (ticked off, moved) show in the Day plan widget.
       void qc.invalidateQueries({ queryKey: dayPlanKey })
+      // Deadlines, follow-ups and stale tasks come from the tasks (Needs you).
+      void qc.invalidateQueries({ queryKey: attentionKey })
     })
+    // The attention feed changed (a signal snoozed or finished elsewhere).
+    source.addEventListener('attention.changed', () => void qc.invalidateQueries({ queryKey: attentionKey }))
     // Day plan: a run planned or logged the day, a check-in went out (features/dayplan).
     source.addEventListener('day_plan.changed', () => void qc.invalidateQueries({ queryKey: dayPlanKey }))
     // Focus sessions were recorded (this or another device).
@@ -121,7 +126,10 @@ export function useAppEvents() {
     source.addEventListener('focus.timer', ((e: MessageEvent<string>) => receiveTimer(JSON.parse(e.data) as TimerOut)) as EventListener)
     // Playlists or the music library changed (this or another device).
     source.addEventListener('music.changed', () => void qc.invalidateQueries({ queryKey: ['music'] }))
-    source.addEventListener('calendar.changed', () => void qc.invalidateQueries({ queryKey: ['calendar'] }))
+    source.addEventListener('calendar.changed', () => {
+      void qc.invalidateQueries({ queryKey: ['calendar'] })
+      void qc.invalidateQueries({ queryKey: attentionKey }) // clashes
+    })
     // An MCP server was checked, or its tools changed.
     source.addEventListener('mcp.changed', () => void qc.invalidateQueries({ queryKey: mcpKey }))
     source.addEventListener('automations.changed', () => void qc.invalidateQueries({ queryKey: automationsKey }))

@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { AlarmClock, Brain, Clock, FileCheck2, Inbox, MessageCircleQuestion, Pin, PinOff, ShieldQuestion, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
+import { levelTone, signalIcon } from '@/features/attention/SignalIcon'
 import { t } from '@/lib/i18n'
 import type { WidgetLayout } from '../layout'
 import { needsChips } from '../needsChips'
@@ -10,6 +11,8 @@ import { ROWS } from './rows'
 import { MoreLink, WidgetHeader } from './parts'
 
 const tone = (kind: NeedsRow['kind']) => (kind === 'overdue' || kind === 'automation' ? 'text-error' : kind === 'update' ? 'text-accent' : 'text-warning')
+const rowTone = (r: NeedsRow) => (r.signal ? levelTone(r.signal) : tone(r.kind))
+const rowIcon = (r: NeedsRow) => (r.signal ? signalIcon(r.signal) : ICON[r.kind])
 
 const ICON: Record<NeedsRow['kind'], ReactNode> = {
   approval: <ShieldQuestion />,
@@ -19,6 +22,7 @@ const ICON: Record<NeedsRow['kind'], ReactNode> = {
   automation: <Clock />,
   overdue: <AlarmClock />,
   update: <Sparkles />,
+  signal: <Inbox />,
 }
 
 /**
@@ -47,7 +51,7 @@ export function NeedsYouWidget({ item, onPin, phone = false }: { item: WidgetLay
           {rows.slice(0, n).map((r) => (
             <li key={r.key}>
               <Link to={r.to} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 press-row">
-                <span className={cn('shrink-0 [&>svg]:h-4 [&>svg]:w-4', tone(r.kind))}>{ICON[r.kind]}</span>
+                <span className={cn('shrink-0 [&>svg]:h-4 [&>svg]:w-4', rowTone(r))}>{rowIcon(r)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-medium">{r.title}</span>
                   {r.detail && <span className="block truncate text-xs text-muted">{r.detail}</span>}

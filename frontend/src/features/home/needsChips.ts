@@ -17,7 +17,7 @@ export interface NeedsChip {
 }
 
 /** The order of the chips: decisions first, then reminders. */
-const ORDER: readonly NeedsRow['kind'][] = ['approval', 'question', 'review', 'automation', 'overdue', 'memory', 'update']
+const ORDER: readonly NeedsRow['kind'][] = ['approval', 'question', 'review', 'automation', 'signal', 'overdue', 'memory', 'update']
 
 /** What a row stands for: a row about "9 memory suggestions" is nine. */
 export const rowCount = (row: NeedsRow) => row.count ?? 1
@@ -32,6 +32,8 @@ function label(kind: NeedsRow['kind'], count: number, rows: NeedsRow[]): string 
     case 'memory': return plural(count, '{n} memory', '{n} memories')
     // After an update, what's new; before one, that there is one.
     case 'update': return rows.some((r) => r.key === 'whats-new') ? t('Updated') : t('Update available')
+    // Deadlines at risk, follow-ups, clashes… (the attention feed).
+    case 'signal': return t('{n} to look at', { n: count })
   }
 }
 

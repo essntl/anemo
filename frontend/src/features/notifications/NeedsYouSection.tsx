@@ -5,6 +5,8 @@ import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { toast } from '@/components/ui/toast'
 import { useDecide } from '@/features/agents/api'
+import { type Signal, tomorrowMorning, useFinishSignal, useSnoozeSignal } from '@/features/attention/api'
+import { levelBadge, signalIcon } from '@/features/attention/SignalIcon'
 import type { NeedsRow } from '@/features/home/useNeedsYou'
 import { cn } from '@/lib/cn'
 import { formatAge } from '@/lib/format'
@@ -20,6 +22,7 @@ const ICON: Record<Kind, ReactNode> = {
   automation: <Clock />,
   overdue: <AlarmClock />,
   update: <Sparkles />,
+  signal: <AlarmClock />,
 }
 const TONE: Record<Kind, string> = {
   approval: 'bg-warning/12 text-warning',
@@ -28,6 +31,7 @@ const TONE: Record<Kind, string> = {
   automation: 'bg-error/12 text-error',
   overdue: 'bg-error/12 text-error',
   update: 'bg-accent-soft text-accent',
+  signal: 'bg-warning/12 text-warning',
 }
 /** The button that opens where it is handled, by kind. */
 const OPEN_LABEL: Partial<Record<Kind, string>> = { review: msg('Review'), automation: msg('Open history') }
@@ -50,6 +54,23 @@ function DecideButtons({ approval }: { approval: NonNullable<NeedsRow['approval'
       <Button size="sm" variant="primary" disabled={decide.isPending} loading={decide.isPending && choice === 'approve'} onClick={() => send('approve')}>
         {t('Allow once')}
       </Button>
+    </>
+  )
+}
+
+/** A signal's actions in place: finish its task, or put it off until tomorrow morning. */
+function SignalButtons({ signal }: { signal: Signal }) {
+  const finish = useFinishSignal()
+  const snooze = useSnoozeSignal()
+  return (
+    <>
+      {signal.actions.includes('done') && (
+        <Button size="sm" variant="secondary" loading={finish.isPending} onClick={() => finish.mutate(signal.key, { onError: fail })}>{t('Done')}</Button>
+      )}
+      {signal.actions.includes('snooze') && (
+        <Button size="sm" variant="secondary" loading={snooze.isPending} title={t('Until tomorrow morning')}
+          onClick={() => snooze.mutate({ key: signal.key, until: tomorrowMorning() }, { onError: fail })}>{t('Later')}</Button>
+      )}
     </>
   )
 }
@@ -117,7 +138,7 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
             const kind = r.kind as Kind
             return (
               <li key={r.key} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0">
-                <span aria-hidden className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4', TONE[kind])}>{ICON[kind]}</span>
+                <span aria-hidden className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4', r.signal ? levelBadge(r.signal) : TONE[kind])}>{r.signal ? signalIcon(r.signal) : ICON[kind]}</span>
                 <div className="min-w-0 flex-1 basis-48">
                   <Link to={r.to} className="block hover:text-accent">
                     <span className={cn('block text-base font-medium', r.question ? 'whitespace-pre-wrap break-words' : 'truncate')}>{r.title}</span>
@@ -132,6 +153,7 @@ export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
                 {/* On a phone the buttons wrap: in some languages they don't fit side by side. */}
                 <div className="ml-11 flex min-w-0 flex-wrap items-center gap-1.5 sm:ml-0 sm:shrink-0">
                   {r.approval && <DecideButtons approval={r.approval} />}
+                  {r.signal && <SignalButtons signal={r.signal} />}
                   <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium press-row pointer-coarse:h-10">
                     {r.question ? t('Open chat') : t(OPEN_LABEL[kind] ?? 'Open')}
                   </Link>

@@ -130,5 +130,13 @@ const messages: Messages = {
   "Nothing running.": "Ничего не выполняется.",
   "Running for": "Выполняется уже",
   "Progress of “{title}”": "Прогресс «{title}»",
+  "{left} left, {free} free before {day}": "Осталось {left}, свободно {free} до {day}",
+  "Waiting for someone: time to follow up": "Ждёте кого-то: пора напомнить",
+  "High priority, untouched for {n} day | High priority, untouched for {n} days": "Высокий приоритет, без изменений {n} день | Высокий приоритет, без изменений {n} дня | Высокий приоритет, без изменений {n} дней",
+  "Overlaps “{other}” at {time}": "Пересекается с «{other}» в {time}",
+  "A pull request is ready for review": "Pull request ждёт проверки",
+  "Offline: not seen for {hours} h": "Офлайн: не виден {hours} ч",
+  "{n} to look at": "{n} к вниманию",
+  "Until tomorrow morning": "До завтрашнего утра",
 }
 export default messages
