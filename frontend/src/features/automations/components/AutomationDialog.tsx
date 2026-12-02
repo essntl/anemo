@@ -61,7 +61,11 @@ export function AutomationDialog({ automation, template, onClose }: { automation
   const [destinationIds, setDestinationIds] = useState<string[] | null>(automation?.destination_ids ?? null)
   const [documentPath, setDocumentPath] = useState(automation?.document_path ?? '')
   const [retries, setRetries] = useState(String(automation?.max_retries ?? 1))
-  const [runSettings, setRunSettings] = useState(() => runSettingsFrom(automation))
+  // A recipe brings its tool list and change check (templates.ts).
+  const [runSettings, setRunSettings] = useState(() => {
+    const form = runSettingsFrom(automation)
+    return automation || !template ? form : { ...form, tools: template.tools ?? form.tools, checks: template.checks ?? form.checks }
+  })
 
   // Repeating schedules keep the time zone they were made in. A one-time run is
   // entered in this browser's time zone, so it is also described in it.

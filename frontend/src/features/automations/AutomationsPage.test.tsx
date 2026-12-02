@@ -232,14 +232,25 @@ describe('the automations page', () => {
     expect(screen.getByText('scripts: Booking sync')).toBeInTheDocument()
   })
 
-  it('keeps an empty page compact: one New button, with the templates under it', async () => {
+  it('keeps an empty page compact: one New button, and the recipes below (spec 42)', async () => {
     state.automations = []
     show()
     expect(screen.getByText('No automations yet')).toBeInTheDocument()
     // Only the empty state's button: the header has none while the list is empty.
     expect(screen.getAllByRole('button', { name: /New automation/ })).toHaveLength(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Daily summary' }))
+    const recipe = screen.getAllByTestId('recipe').find((r) => within(r).queryByText('Daily summary'))!
+    await userEvent.click(within(recipe).getByRole('button', { name: 'Set up' }))
     expect(screen.getByText('automation dialog: Daily summary')).toBeInTheDocument()
+  })
+
+  it('a recipe says when it runs, its tools and about what a run costs; set-up ones are left out', () => {
+    show()
+    const recipes = screen.getAllByTestId('recipe')
+    expect(recipes.length).toBeGreaterThanOrEqual(8)
+    const watch = recipes.find((r) => within(r).queryByText('Watch a web page'))!
+    expect(watch).toHaveTextContent('Every hour, only when the page changed')
+    expect(watch).toHaveTextContent('read_web_page')
+    expect(watch).toHaveTextContent("about 9.0k tokens a run · ≈ $0.0072–$0.13")
   })
 
   it('moves the templates into the New menu once there are automations', async () => {

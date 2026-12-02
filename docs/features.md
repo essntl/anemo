@@ -606,6 +606,12 @@ edit, the whole text that would be written, the shell command, or a message in f
 (answer in its chat) or finished; then its chat and what it made are linked to the task, the
 task waits for your review and you are told. See `docs/specs/40-handoff.md`.
 
+**Recipes** on the Automations page are ready-made automations in plain words: a weekly
+review reminder, a stale-task sweep, sorting captures, birthdays, a summary when a Code job
+ends, watching a web page, a daily journal prompt, monthly bills and the daily summary. Each
+says when it runs, which tools it uses and about what a run costs; *Set up* fills in the
+dialog for you to check and save. See `docs/specs/42-recipes.md`.
+
 The **Daily note** is for today's important short notes: a number to call back, a
 thought to pick up later, the three things that must not slip. Type a line and press
 Enter; tick notes off, click one to edit it, drag it by its grip (or focus the grip and
