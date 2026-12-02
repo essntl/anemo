@@ -1,4 +1,5 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { slower } from '@/features/appearance/power'
 import { api, type Schemas, unwrap } from '@/api/client'
 import { withReauth } from '@/features/auth/reauthStore'
 import { settingsKey } from '@/features/settings/api'
@@ -36,7 +37,7 @@ export function useTimeline(runId: string | null, poll = false) {
   return useQuery({
     ...timelineQuery(runId ?? 'none'),
     enabled: Boolean(runId),
-    refetchInterval: poll ? 2000 : false,
+    refetchInterval: () => (poll ? slower(2000) : false),
   })
 }
 

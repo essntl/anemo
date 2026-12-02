@@ -5,7 +5,7 @@ import { SettingRow, SettingRows } from '@/components/ui/SettingRow'
 import { BackgroundCard } from '@/features/appearance/BackgroundCard'
 import { AccentCard, TintCard } from '@/features/appearance/ColorCards'
 import { FontCard } from '@/features/appearance/FontCard'
-import { DeviceCard, GlassCard, PreviewCard } from '@/features/appearance/MoreCards'
+import { DeviceCard, GlassCard, PowerCard, PreviewCard } from '@/features/appearance/MoreCards'
 import { type Density, type ThemeMode, useThemeStore } from '../theme'
 import { plural, t } from '@/lib/i18n'
 
@@ -64,6 +64,7 @@ export function AppearancePage() {
       <FontCard />
       <BackgroundCard />
       <GlassCard />
+      <PowerCard />
       <DeviceCard />
     </div>
   )

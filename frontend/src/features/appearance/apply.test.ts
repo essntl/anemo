@@ -113,8 +113,17 @@ describe('applying a look', () => {
 
 describe('frosted glass strength', () => {
   it('looks as it always did at the default strength', () => {
-    expect(glassLook(50, 'light')).toEqual({ blur: 18, opacity: 72 })
-    expect(glassLook(50, 'dark')).toEqual({ blur: 18, opacity: 66 })
+    expect(glassLook(50, 'light')).toMatchObject({ blur: 18, opacity: 72 })
+    expect(glassLook(50, 'dark')).toMatchObject({ blur: 18, opacity: 66 })
+  })
+
+  it('keeps tinted glass (without blur) between 96 and 82 % opaque, a little less in dark', () => {
+    expect(glassLook(0, 'light').tint).toBe(96)
+    expect(glassLook(100, 'light').tint).toBe(82)
+    for (let s = 0; s <= 100; s += 5) {
+      expect(glassLook(s, 'light').tint).toBeGreaterThan(glassLook(s, 'light').opacity)
+      expect(glassLook(s, 'dark').tint).toBeLessThanOrEqual(glassLook(s, 'light').tint)
+    }
   })
 
   it('never lets a panel get more see-through than 70 % (65 % in dark)', () => {

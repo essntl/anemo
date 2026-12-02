@@ -123,7 +123,6 @@ const messages: Messages = {
   "Use a color like #1a2b3c": "Введите цвет вроде #1a2b3c",
   "Your custom gradient now starts from {name}.": "Ваш градиент теперь начинается с «{name}».",
   "Customise {name}": "Изменить «{name}» под себя",
-  "The sidebar, cards, dialogs and the message box let the background show through, blurred.": "Сквозь боковую панель, карточки, диалоги и поле сообщения виден размытый фон.",
   "Your system asks for less transparency, so panels stay solid on this device. Other devices still use glass.": "Ваша система просит меньше прозрачности, поэтому на этом устройстве панели остаются сплошными. Другие устройства по-прежнему показывают стекло.",
   "Transparency": "Прозрачность",
   "Full width": "На всю ширину",
@@ -132,6 +131,20 @@ const messages: Messages = {
   "Content uses the whole window instead of a centred column: Home becomes a free grid, chats give tables, code and diagrams more room (text keeps a readable line length). Phones are not changed.": "Содержимое занимает всё окно вместо колонки по центру: Главная становится свободной сеткой, в чатах таблицы, код и диаграммы получают больше места (текст сохраняет удобную длину строки). На телефонах ничего не меняется.",
   "{n} page has its own choice, made with the button in its header. | {n} pages have their own choice, made with the button in their header.": "{n} страница имеет собственный выбор, сделанный кнопкой в её заголовке. | {n} страницы имеют собственный выбор, сделанный кнопкой в их заголовке. | {n} страниц имеют собственный выбор, сделанный кнопкой в их заголовке.",
   "Use this setting everywhere": "Применить эту настройку везде",
+  "The sidebar, cards, dialogs and the message box let the background show through, tinted.": "Сквозь боковую панель, карточки, диалоги и поле сообщения просвечивает фон, слегка затонированный.",
+  "Blur (uses more power)": "Размытие (расходует больше энергии)",
+  "Blurs what is behind the glass. Off on this device now, to save power (see Power use).": "Размывает то, что за стеклом. Сейчас на этом устройстве выключено ради экономии энергии (см. «Энергопотребление»).",
+  "Blurs what is behind the glass. Over a moving background this keeps the graphics chip busy and drains the battery.": "Размывает то, что за стеклом. Над движущимся фоном это постоянно нагружает графический чип и разряжает батарею.",
+  "Power use": "Энергопотребление",
+  "Auto": "Авто",
+  "Saver": "Экономия",
+  "Full": "Полное",
+  "This browser can't tell whether it runs on battery, so this device uses the usual choice for it.": "Этот браузер не сообщает, работает ли устройство от батареи, поэтому здесь действует обычный для такого устройства выбор.",
+  "Plugged in.": "Подключено к сети.",
+  "On battery.": "От батареи.",
+  "Saver turns off blur, the moving background and endless animations, and checks for updates less often. Auto saves power on battery.": "Экономия выключает размытие, движущийся фон и бесконечные анимации и реже проверяет обновления. «Авто» экономит энергию, когда устройство работает от батареи.",
+  "This device saves power now.": "Это устройство сейчас экономит энергию.",
+  "This device uses full power now.": "Это устройство сейчас работает на полную мощность.",
 }
 
 export default messages

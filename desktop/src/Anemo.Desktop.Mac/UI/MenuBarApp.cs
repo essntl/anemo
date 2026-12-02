@@ -32,7 +32,8 @@ internal sealed class MenuBarApp : IDisposable
     private readonly HotKeys _hotKeys = new();
     private readonly IndicatorWindow _indicator;
     private readonly DispatcherTimer _hideIndicator = new() { Interval = IndicatorLinger };
-    private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(5) };
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(15);
+    private readonly DispatcherTimer _refresh = new() { Interval = RefreshEvery };
     private readonly NativeMenuItem _status = new() { IsEnabled = false };
     private readonly NativeMenuItem _share = new("Share this screen with Anemo");
     private readonly NativeMenuItem _pause = new("Pause control for 1 hour");
@@ -75,7 +76,12 @@ internal sealed class MenuBarApp : IDisposable
             _hideIndicator.Stop();
             _indicator.Hide();
         };
-        _refresh.Tick += (_, _) => Refresh();
+        _refresh.Tick += (_, _) =>
+        {
+            Refresh();
+            // A minute instead of 15 s on battery (it was 5 s): this only catches a pause running out.
+            _refresh.Interval = Core.Platform.PowerSource.Relaxed(RefreshEvery);
+        };
 
         _tray = new TrayIcon { Icon = Icons.Tray(Core.TrayIcon.Grey), ToolTipText = "Anemo Desktop", Menu = BuildMenu() };
         TrayIcon.SetIcons(app, [_tray]);

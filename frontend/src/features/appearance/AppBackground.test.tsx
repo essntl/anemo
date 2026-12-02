@@ -22,7 +22,7 @@ const asset = (id: string, media: AppearanceAsset['media'], poster = false): App
 const ASSETS = [asset('pic', 'image'), asset('loop', 'animated', true), asset('clip', 'video')]
 
 function show(background: Partial<typeof DEFAULT_BACKGROUND>) {
-  useThemeStore.setState({ ...DEFAULT_APPEARANCE, background: { ...DEFAULT_BACKGROUND, ...background } })
+  useThemeStore.setState({ background: { ...DEFAULT_BACKGROUND, ...background } })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
   qc.setQueryData(['appearance', 'assets'], ASSETS)
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>
@@ -36,6 +36,7 @@ function setHidden(hidden: boolean) {
 
 describe('AppBackground', () => {
   beforeEach(() => {
+    useThemeStore.setState({ ...DEFAULT_APPEARANCE })
     media.reduced = false
     media.phone = false
     setHidden(false)
@@ -46,14 +47,35 @@ describe('AppBackground', () => {
     expect(screen.queryByTestId('app-background')).not.toBeInTheDocument()
   })
 
-  it('applies blur and dim, and the fit of a picture', () => {
-    show({ kind: 'upload', asset_id: 'pic', blur: 12, dim: 40, fit: 'tile' })
+  it('applies the dim, and the fit of a picture', () => {
+    show({ kind: 'upload', asset_id: 'pic', dim: 40, fit: 'tile' })
     const layer = screen.getByTestId('app-background')
-    expect(layer.style.getPropertyValue('--bg-blur')).toBe('12px')
     expect(layer.style.getPropertyValue('--bg-dim')).toBe('0.4')
     const image = screen.getByTestId('app-background-image')
     expect(image.style.backgroundImage).toContain('/api/appearance/assets/pic/content')
     expect(image.style.backgroundRepeat).toBe('repeat')
+  })
+
+  it('blurs a picture once into a canvas, never with a CSS filter', () => {
+    show({ kind: 'upload', asset_id: 'pic', blur: 12 })
+    const image = screen.getByTestId('app-background-image')
+    expect(image.tagName).toBe('CANVAS')
+    expect(image).toHaveAttribute('data-src', '/api/appearance/assets/pic/content')
+    expect(screen.getByTestId('app-background').innerHTML).not.toContain('filter')
+  })
+
+  it('draws the gradient on a canvas, standing still in power Saver', () => {
+    useThemeStore.setState({ power_mode: 'saver' })
+    show({ kind: 'gradient' })
+    expect(screen.getByTestId('app-gradient').tagName).toBe('CANVAS')
+    expect(screen.getByTestId('app-background')).toHaveAttribute('data-still')
+    expect(screen.getByTestId('app-gradient')).not.toHaveAttribute('data-moving')
+    expect(document.documentElement.dataset.power).toBe('saver')
+  })
+
+  it('moves the gradient with full power', () => {
+    show({ kind: 'gradient' })
+    expect(screen.getByTestId('app-gradient')).toHaveAttribute('data-moving')
   })
 
   it('shows the still of an animated picture with reduced motion', () => {

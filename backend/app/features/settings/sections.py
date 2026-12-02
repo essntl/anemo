@@ -301,6 +301,16 @@ class AppearanceSettings(BaseModel):
     # How strong the glass is: more blur and more see-through (the panel never drops
     # under 70 % opaque, 65 % in dark; frontend/src/features/appearance/apply.ts).
     glass_strength: int = Field(50, ge=0, le=100)
+    # Blur what is behind the glass (the frosted look). Off by default: a blur over a
+    # moving background makes the browser redraw it every frame, which costs a laptop's
+    # GPU and battery. Without it the panels are tinted and a little more opaque. Even
+    # when on, the power mode can turn it off on a device (docs/perf/power.md).
+    glass_blur: bool = False
+    # How much power the look may use, worked out on each device in the browser: "auto"
+    # saves power on battery (and on phones and tablets when the browser can't tell),
+    # "saver" always does, "full" never does. Saver turns off blur, the moving
+    # background, endless animations, and slows down background refreshes.
+    power_mode: Literal["auto", "saver", "full"] = "auto"
     # Content uses the whole window width instead of the centred column (Home gets its
     # free grid). `full_width_pages`: pages switched with their own button, which keep
     # that choice whatever this says.

@@ -81,8 +81,9 @@ export function applyAppearance(a: Appearance): void {
 
 /** The appearance fields of the store, without its methods. */
 export function currentAppearance(): Appearance {
-  const { mode, accent, density, tint, tint_strength, ui_font, code_font, background, glass, glass_strength, full_width, full_width_pages } = useThemeStore.getState()
-  return { mode, accent, density, tint, tint_strength, ui_font, code_font, background, glass, glass_strength, full_width, full_width_pages }
+  const s = useThemeStore.getState()
+  const { mode, accent, density, tint, tint_strength, ui_font, code_font, background, glass, glass_strength, glass_blur, power_mode, full_width, full_width_pages } = s
+  return { mode, accent, density, tint, tint_strength, ui_font, code_font, background, glass, glass_strength, glass_blur, power_mode, full_width, full_width_pages }
 }
 
 interface ThemeStore extends Appearance {

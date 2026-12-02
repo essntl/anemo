@@ -2,7 +2,7 @@
  * The Focus tab: Anemo's focus timer (the same one as in every Anemo tab), the sites
  * blocked while a focus phase runs, and the music player in your Anemo tab.
  */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, ListTodo, Pause, Play, Plus, RotateCcw, ShieldBan, StepForward, X } from 'lucide-react'
 import { unwrap } from '@/shared/api'
@@ -17,17 +17,16 @@ import { useAnemoSettings } from '../chat/api'
 import { cn } from '../lib/cn'
 import { usePreferences } from '../state/preferences'
 import { useSession } from '../state/useSession'
+import { useVisibleInterval } from '../state/useNow'
 import { useStored } from '../state/useStored'
 import { MusicCard } from './MusicCard'
 
 /** Now, once a second while `running`. */
 function useTick(running: boolean): number {
   const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!running) return
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [running])
+  const tick = useCallback(() => setNow(Date.now()), [])
+  // Only while the panel is shown: a hidden one has nobody to count down for.
+  useVisibleInterval(tick, 1000, running)
   // Stopped or paused, the time left doesn't depend on the clock.
   return now
 }

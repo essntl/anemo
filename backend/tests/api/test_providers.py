@@ -188,3 +188,35 @@ async def test_testing_a_subscription_model_reports_the_runner_not_a_missing_con
     await get_redis().delete(claude_runner_client.STATUS_KEY)
     result = (await authed.post(url)).json()
     assert result["ok"] is False and "not running" in result["message"]
+
+
+async def test_the_runner_status_is_announced_only_when_it_changes(monkeypatch):
+    """Settings refreshes on claude_code.status instead of asking every 15 s."""
+    from app import claude_runner_client as runner
+    from app.core.redis import get_redis
+
+    sent: list[str] = []
+
+    async def spy(event_type: str, data: object) -> None:
+        sent.append(event_type)
+
+    status = {"logged_in": True, "auth_method": "oauth", "cli_version": "2.0"}
+
+    async def health() -> dict:
+        return dict(status)
+
+    monkeypatch.setattr("app.events.bus.publish_global", spy)
+    monkeypatch.setattr(runner, "available", lambda: True)
+    monkeypatch.setattr(runner, "health", health)
+    await get_redis().delete(runner.STATUS_KEY)
+
+    await runner.publish_status()
+    await runner.publish_status()  # the same: nothing new to say
+    assert sent == ["claude_code.status"]
+    status["logged_in"] = False
+    await runner.publish_status()
+    assert sent == ["claude_code.status", "claude_code.status"]
+    monkeypatch.setattr(runner, "available", lambda: False)
+    await runner.publish_status()
+    await runner.publish_status()
+    assert len(sent) == 3
