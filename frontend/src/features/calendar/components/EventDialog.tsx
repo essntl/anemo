@@ -43,6 +43,7 @@ import {
   useSaveEvent,
 } from '../api'
 import { fromRRule, type Repeat, REPEAT_OPTIONS, toRRule } from '../recurrence'
+import { isSubscribed } from '../subscribed'
 
 export interface NewEventDefaults {
   date: string // YYYY-MM-DD
@@ -72,7 +73,7 @@ function EventForm({ mode, source, defaults, occurrence, onClose }: {
   const detach = useDetachEventSource()
   // The source fields as they are now (detaching clears them while the dialog is open).
   const [synced, setSynced] = useState<Synced>(source ?? {})
-  const subscribed = synced.source === 'calendar-sub'
+  const subscribed = isSubscribed(synced)
   const eventId = mode === 'occurrence' ? occurrence?.event_id : source?.id
   const start = source && !source.all_day ? new Date(source.start_at) : null
   const end = source && !source.all_day ? new Date(source.end_at) : null
