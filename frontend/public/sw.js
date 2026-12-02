@@ -6,7 +6,10 @@
  *  - Built JS/CSS (/assets/*, content-hashed file names) and icons are cached, so
  *    the app starts quickly.
  *  - Pages are fetched from the network; if the server can't be reached, a small
- *    offline page is shown instead of the browser's error.
+ *    offline page is shown instead of the browser's error. With "Keep a copy on this
+ *    device" switched on (lib/offlineCopy.ts tells this worker), the last app page is
+ *    shown instead, and the app opens with the data it kept. The network is always asked
+ *    first, so a new version of the app is never hidden behind a kept page.
  *  - Push notifications (Settings > Notifications > Push): shows them while the app
  *    is closed, opens what they are about when tapped, and sends the one-time
  *    "Allow once" / "Deny" buttons of an approval request to the server.
@@ -16,9 +19,27 @@
  * here, in index.html, offline.html and manifest.webmanifest: browsers hold on to
  * tab icons for a long time otherwise.
  */
-const VERSION = 'v3'
+const VERSION = 'v4'
 const CACHE = `anemo-shell-${VERSION}`
 const PRECACHE = ['/offline.html', '/favicon.svg?v=2', '/icons/icon-192.png?v=2']
+// The opt-in flag and the last app page, kept apart from the shell cache.
+const KEPT = 'anemo-kept'
+const FLAG_URL = '/__offline-copy'
+const PAGE_URL = '/__app-page'
+
+async function keepingCopy() {
+  const hit = await (await caches.open(KEPT)).match(FLAG_URL)
+  return hit ? (await hit.text()) === 'on' : false
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'offline-copy') return
+  event.waitUntil(
+    event.data.on
+      ? caches.open(KEPT).then((c) => c.put(FLAG_URL, new Response('on')))
+      : caches.delete(KEPT),
+  )
+})
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)))
@@ -29,7 +50,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== KEPT).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })
@@ -41,7 +62,18 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return // always the network, never cached
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/offline.html')))
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          // The newest app page is kept (only while the copy is on), for when the server is away.
+          if (response.ok) {
+            const copy = response.clone()
+            event.waitUntil(keepingCopy().then((on) => on && caches.open(KEPT).then((c) => c.put(PAGE_URL, copy))))
+          }
+          return response
+        })
+        .catch(async () => ((await keepingCopy()) && (await (await caches.open(KEPT)).match(PAGE_URL))) || caches.match('/offline.html')),
+    )
     return
   }
 

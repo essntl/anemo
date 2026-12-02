@@ -89,5 +89,16 @@ const messages: Messages = {
   "The four tabs along the bottom of a phone, around the button for a new chat. More is always one of them: it opens every other page.": "Чотири вкладки внизу екрана телефона, обабіч кнопки нового чату. «Ще» завжди серед них: там усі інші сторінки.",
   "The page leaves the rail, the launcher, the phone tabs and the search box, its widgets leave Home, and its address leads Home. Nothing is deleted: turn it back on and everything is as you left it.": "Сторінка зникає з панелі ліворуч, зі списку всіх сторінок, із вкладок телефона й з пошуку, її віджети зникають з Головної, а її адреса веде на Головну. Нічого не видаляється: увімкніть її знову — і все буде так, як ви залишили.",
   "Home, the Inbox and Chats stay on: the app opens on Home, approvals wait in the Inbox, and your conversations are in Chats.": "Головна, Вхідні й Чати завжди увімкнені: застосунок відкривається на Головній, схвалення чекають у Вхідних, а ваші розмови — у Чатах.",
+  "Offline: showing what this device kept at {time}": "Офлайн: показано те, що пристрій зберіг о {time}",
+  "Saved on this device: it is sent when you are back online.": "Збережено на цьому пристрої: надішлеться, коли знову буде з’єднання.",
+  "Sent {n} capture made offline. | Sent {n} captures made offline.": "Надіслано {n} запис, зроблений офлайн. | Надіслано {n} записи, зроблені офлайн. | Надіслано {n} записів, зроблених офлайн.",
+  "Offline copy": "Копія для роботи офлайн",
+  "Off by default: your data stays on your server. On, this device keeps what the pages showed, so Anemo opens at once and can be read without a connection; captures made offline are sent when you are back.": "Типово вимкнено: ваші дані лишаються на вашому сервері. Увімкнено — цей пристрій зберігає те, що показували сторінки, тож Anemo відкривається одразу і його можна читати без з’єднання; записи, зроблені офлайн, надсилаються, коли з’єднання повернеться.",
+  "Keep a copy on this device": "Зберігати копію на цьому пристрої",
+  "Last saved {when}.": "Востаннє збережено {when}.",
+  "Only this device. Signing out deletes the copy.": "Лише цей пристрій. Вихід з облікового запису видаляє копію.",
+  "Delete the copy now": "Видалити копію зараз",
+  "It is kept again from the next page you open.": "Вона зберігатиметься знову з наступної сторінки, яку ви відкриєте.",
+  "The copy on this device is deleted.": "Копію на цьому пристрої видалено.",
 }
 export default messages

@@ -89,5 +89,16 @@ const messages: Messages = {
   "The four tabs along the bottom of a phone, around the button for a new chat. More is always one of them: it opens every other page.": "Четыре вкладки внизу экрана телефона, по обе стороны от кнопки нового чата. «Ещё» всегда среди них: там все остальные страницы.",
   "The page leaves the rail, the launcher, the phone tabs and the search box, its widgets leave Home, and its address leads Home. Nothing is deleted: turn it back on and everything is as you left it.": "Страница пропадает с панели слева, из списка всех страниц, из вкладок телефона и из поиска, её виджеты пропадают с Главной, а её адрес ведёт на Главную. Ничего не удаляется: включите её снова — и всё будет так, как вы оставили.",
   "Home, the Inbox and Chats stay on: the app opens on Home, approvals wait in the Inbox, and your conversations are in Chats.": "Главная, Входящие и Чаты всегда включены: приложение открывается на Главной, одобрения ждут во Входящих, а ваши разговоры — в Чатах.",
+  "Offline: showing what this device kept at {time}": "Офлайн: показано то, что устройство сохранило в {time}",
+  "Saved on this device: it is sent when you are back online.": "Сохранено на этом устройстве: отправится, когда снова будет соединение.",
+  "Sent {n} capture made offline. | Sent {n} captures made offline.": "Отправлена {n} запись, сделанная офлайн. | Отправлены {n} записи, сделанные офлайн. | Отправлено {n} записей, сделанных офлайн.",
+  "Offline copy": "Копия для работы офлайн",
+  "Off by default: your data stays on your server. On, this device keeps what the pages showed, so Anemo opens at once and can be read without a connection; captures made offline are sent when you are back.": "По умолчанию выключено: ваши данные остаются на вашем сервере. Включено — это устройство хранит то, что показывали страницы, поэтому Anemo открывается сразу и его можно читать без соединения; записи, сделанные офлайн, отправляются, когда соединение вернётся.",
+  "Keep a copy on this device": "Хранить копию на этом устройстве",
+  "Last saved {when}.": "Последнее сохранение {when}.",
+  "Only this device. Signing out deletes the copy.": "Только это устройство. Выход из аккаунта удаляет копию.",
+  "Delete the copy now": "Удалить копию сейчас",
+  "It is kept again from the next page you open.": "Она снова будет сохраняться со следующей открытой страницы.",
+  "The copy on this device is deleted.": "Копия на этом устройстве удалена.",
 }
 export default messages

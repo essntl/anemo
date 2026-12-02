@@ -43,6 +43,25 @@ docs/          architecture.md (the design and why, by section letter), security
 refactor/      history of the 2026 refactor (audit, decisions, bugs); not needed for new work
 ```
 
+### Added in round 5 (specs 34–43)
+
+- **Capture** (spec 34): `frontend/src/features/capture/` (`parse.ts` reads the end of a line;
+  `CaptureSheet`); backend `features/capture/`.
+- **Calendar subscriptions and the feed** (spec 35): `features/calendar/ics.py` (read/write
+  ICS), `subscriptions.py` (fetch, mirror, feed), `subscriptions_router.py`.
+- **Planning** (spec 36): `features/day_plan/draft.py` (the scheduler without a model),
+  `apply.py` (applying a plan, the "(continued)" matching); task `estimate_minutes`/`do_date`.
+- **Profile** (spec 37): `frontend/src/features/profile/ProfilePage.tsx`; the plans of a range
+  in `/api/stats` (`day_plan/history.range_plans`).
+- **Needs you** (spec 38): `features/attention/signals.py` (the rules; `register(provider)` for
+  more), `service.py` (feed, snooze, push). A provider module must be imported to register:
+  `calendar/meetings.py` (spec 41) is imported in `api/router.py`.
+- **Live cards and exact approvals** (spec 39): `agents/components/LiveCard.tsx`,
+  `ApprovalPreview.tsx`, `agents/lineDiff.ts`.
+- **Hand to Anemo** (spec 40): `features/handoff/`; its end hook is in `runtime/agent_finalize.py`.
+- **Recipes** (spec 42): `frontend/src/features/automations/templates.ts`.
+- **Offline copy** (spec 43): `frontend/src/lib/offlineCopy.ts`, `public/sw.js`.
+
 ## How to test
 
 | what | command | notes |
@@ -137,6 +156,14 @@ its seams, moves only, in a commit of its own:
 - A private helper another module now needs becomes public (no `_` imports across modules).
 
 ## Gotchas that cost jobs time
+
+- **Two e2e tests are timing-sensitive on busy runners:** `mobile-transition.spec`'s tab-bar
+  slide (its first frame against a limit of a few frames) and `focus.spec`'s "start focus from
+  the search box" (the timer is shared by every worker). If one of them fails alone, run it
+  again before looking for a cause (`ci-remote.sh … e2e -- tests/x.spec.ts --repeat-each=6`).
+- **A Literal type equal as a set to another one is the same object** (typing's cache), so
+  the OpenAPI enum order can depend on import order. Reuse one alias (`ToolPermission =
+  Decision`) instead of writing the same Literal twice.
 
 - **Migration numbers collide across branches.** Several branches take "the next number" at
   once; CI tests the PR merged with main, and the backend job then dies at

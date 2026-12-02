@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { setOfflineCopy } from '@/lib/offlineCopy'
 import { api, ApiError, unwrap } from '@/api/client'
 import { withReauth } from './reauthStore'
 
@@ -39,8 +40,10 @@ export function useLogout() {
     // A fresh page load at the login page: nothing of the session stays in memory
     // (cached data, live streams). Only clearing the cache left the page open but
     // empty, as the app still watched the "who am I" entry the clear had dropped.
-    onSettled: () => {
+    onSettled: async () => {
       qc.clear()
+      // The device's offline copy and queue go with the session (lib/offlineCopy.ts).
+      await setOfflineCopy(false).catch(() => undefined)
       window.location.replace('/login')
     },
   })
