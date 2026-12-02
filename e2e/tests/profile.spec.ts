@@ -27,7 +27,7 @@ test('the avatar opens Profile; the name is changed in place; the range stays in
     await expect(page.getByRole('button', { name: `Change your name (${name})` })).toBeVisible()
     await expect.poll(async () => ((await (await page.request.get('/api/settings')).json()) as { profile: { display_name: string } }).profile.display_name).toBe(name)
 
-    await page.getByRole('radio', { name: 'Month' }).click()
+    await page.getByRole('radio', { name: 'Month', exact: true }).click()
     await expect(page).toHaveURL(/range=month/)
     await expect(page.getByText('Day plans', { exact: true }).or(page.getByText('Nothing to count yet'))).toBeVisible()
   } finally {
