@@ -223,7 +223,11 @@ PLAN_RULES = """How to plan:
 
 
 async def plan_prompt(
-    db: AsyncSession, plan: DayPlan, picked: list[Task], draft_lines: list[str] | None = None
+    db: AsyncSession,
+    plan: DayPlan,
+    picked: list[Task],
+    draft_lines: list[str] | None = None,
+    needs: list[str] | None = None,
 ) -> str:
     tz = await settings_service.user_timezone(db)
     projects = await _projects(db)
@@ -251,6 +255,12 @@ async def plan_prompt(
     lines += [task_line(t, projects) for t in picked] or ["(none)"]
     if draft_lines:
         lines += ["", "Draft:", *draft_lines]
+    if needs:
+        lines += [
+            "",
+            "Needs you (deadlines at risk, follow-ups, clashes; mention what matters):",
+            *needs,
+        ]
     if projects:
         lines += ["", "Projects: " + ", ".join(sorted(projects.values()))]
     lines += ["", PLAN_RULES]

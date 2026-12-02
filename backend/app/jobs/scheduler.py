@@ -19,6 +19,7 @@ TASK_TIMEOUT_S = 300.0
 
 def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.activity import service as activity
+    from app.features.attention import service as attention
     from app.features.auth import service as auth
     from app.features.automations import removal as automation_removal
     from app.features.automations import service as automations
@@ -45,6 +46,8 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
         # Subscribed calendars whose refresh is due get a fetch job (spec 35).
         ("calendar.subscriptions", calendar_subscriptions.queue_due),
         ("automations", automations.fire_due),
+        # Urgent Needs-you signals are pushed once each (spec 38), at most every 5 minutes.
+        ("attention.push", attention.push_urgent_if_due),
         # Day plan's morning notification, check-in, evening log and weekly summary.
         ("day_plan", day_plan.fire_due),
         # Events whose dispatch job was lost, and firings whose debounce window closed or

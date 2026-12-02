@@ -140,11 +140,11 @@ def schedule(
 # -- the draft for today -------------------------------------------------------------------
 
 
-def _span(start: str, end: str) -> Span:
+def span_of(start: str, end: str) -> Span:
     return minutes(time.fromisoformat(start)), minutes(time.fromisoformat(end))
 
 
-async def _busy_events(db: AsyncSession, day: date, tz: str) -> list[Span]:
+async def busy_events(db: AsyncSession, day: date, tz: str) -> list[Span]:
     """Today's timed events that make you busy (a subscribed calendar can be set not to)."""
     zone = ZoneInfo(tz)
     lo = datetime.combine(day, time(0), zone).astimezone(UTC)
@@ -213,15 +213,15 @@ async def draft(db: AsyncSession, body: DraftIn) -> DraftOut:
     day = local_day(now, tz)
     free_hours = [h for h in body.hours if not h.busy]
     if free_hours:
-        windows = [_span(h.start, h.end) for h in free_hours]
+        windows = [span_of(h.start, h.end) for h in free_hours]
     else:
-        windows = [_span(settings.work_start, settings.work_end)]
-    busy = [_span(h.start, h.end) for h in body.hours if h.busy]
-    busy += await _busy_events(db, day, tz)
+        windows = [span_of(settings.work_start, settings.work_end)]
+    busy = [span_of(h.start, h.end) for h in body.hours if h.busy]
+    busy += await busy_events(db, day, tz)
     busy.append((0, minutes(now.time()) + 1))  # the past
     free = [gap for window in windows for gap in free_time(window, busy)]
     focus = (
-        _span(settings.focus_start, settings.focus_end)
+        span_of(settings.focus_start, settings.focus_end)
         if settings.focus_start and settings.focus_end
         else None
     )

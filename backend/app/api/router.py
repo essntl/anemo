@@ -17,6 +17,7 @@ from app.api.deps import require_session
 from app.features.activity.router import router as activity_router
 from app.features.appearance.router import router as appearance_router
 from app.features.attachments.router import router as attachments_router
+from app.features.attention.router import router as attention_router
 from app.features.audit.router import router as audit_router
 from app.features.auth.router import router as auth_router
 from app.features.automations.router import router as automations_router
@@ -115,6 +116,7 @@ protected.include_router(projects_router)
 protected.include_router(shares_router)
 protected.include_router(calendar_router)
 protected.include_router(calendar_subscriptions_router)
+protected.include_router(attention_router)
 protected.include_router(focus_router)
 protected.include_router(music_router)
 protected.include_router(notifications_router)
