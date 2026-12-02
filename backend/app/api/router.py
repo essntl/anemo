@@ -40,6 +40,7 @@ from app.features.extension.http_router import router as extension_http_router
 from app.features.extension.router import router as extension_router
 from app.features.files.router import router as files_router
 from app.features.focus.router import router as focus_router
+from app.features.handoff.router import router as handoff_router
 from app.features.inline.router import router as inline_router
 from app.features.links.router import router as links_router
 from app.features.mcp.router import router as mcp_router
@@ -117,6 +118,7 @@ protected.include_router(shares_router)
 protected.include_router(calendar_router)
 protected.include_router(calendar_subscriptions_router)
 protected.include_router(attention_router)
+protected.include_router(handoff_router)
 protected.include_router(focus_router)
 protected.include_router(music_router)
 protected.include_router(notifications_router)

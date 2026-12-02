@@ -14,6 +14,7 @@ from app.events import bus
 from app.features.automations import service as automations
 from app.features.conversations import compaction
 from app.features.conversations.models import ChatMessage, Conversation
+from app.features.handoff import service as handoff
 from app.features.notifications import service as notifications
 from app.features.runs import service as runs
 from app.features.runs.models import TERMINAL_STATUSES, Approval, Run, ToolCall
@@ -115,6 +116,12 @@ async def finalize(
             await automations.on_run_finished(db, run, status, error)
         except Exception:  # noqa: BLE001 - delivering the result must not break the run
             log.exception("automation follow-up failed", extra={"ctx": {"run_id": str(run.id)}})
+            await db.rollback()
+    if (run.options or {}).get("handoff"):
+        try:
+            await handoff.on_run_finished(db, run, status)
+        except Exception:  # noqa: BLE001 - the task's follow-up must not break the run
+            log.exception("handoff follow-up failed", extra={"ctx": {"run_id": str(run.id)}})
             await db.rollback()
     await _stop_subagents(db, run)
     if run.parent_run_id is not None:

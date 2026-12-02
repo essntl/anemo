@@ -9,6 +9,7 @@ import { Field, Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { cn } from '@/lib/cn'
 import { formatDuration } from '@/lib/format'
+import { HandoffPanel } from '@/features/handoff/HandoffPanel'
 import { plural, t } from '@/lib/i18n'
 import { tidyMarkdown } from '@/features/documents/markdown'
 import { useFocusOnTask } from '@/features/focus/focusOnTask'
@@ -288,6 +289,7 @@ export function TaskDialog({ task, defaults, onClose, onOpenTask, panel }: TaskD
             <SubtaskList task={task} all={all} projectId={projectId || null} tags={tagList(tags)} onOpen={openTask} />
           )}
           <BlockedByEditor task={task} all={all} blockedBy={blockedBy} onChange={setBlockedBy} onOpen={openTask} />
+          {task && <HandoffPanel taskId={task.id} open={status !== 'done' && status !== 'cancelled'} />}
           <TaskAttachments taskId={task?.id ?? null} projectId={projectId || null} />
           {task && <LinksPanel type="task" id={task.id} editable onOpen={openLink} />}
           {task && <PluginPanels type="task" id={task.id} revision={task.updated_at} />}

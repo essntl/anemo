@@ -601,6 +601,11 @@ the list of a bulk change. An **approval** shows exactly what would happen: the 
 edit, the whole text that would be written, the shell command, or a message in full. See
 `docs/specs/39-live-cards.md`.
 
+**Hand to Anemo**, on any open task, starts a background run with the task as its brief
+(notes, checklist, files, links). The task shows whether Anemo is working, waiting for you
+(answer in its chat) or finished; then its chat and what it made are linked to the task, the
+task waits for your review and you are told. See `docs/specs/40-handoff.md`.
+
 The **Daily note** is for today's important short notes: a number to call back, a
 thought to pick up later, the three things that must not slip. Type a line and press
 Enter; tick notes off, click one to edit it, drag it by its grip (or focus the grip and
