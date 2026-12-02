@@ -3,8 +3,8 @@ import { CalendarDays } from 'lucide-react'
 import { formatDay } from '@/features/tasks/dates'
 import { cn } from '@/lib/cn'
 import { dateLocale, t } from '@/lib/i18n'
-import { isSynced } from '@/features/provenance/labels'
 import { SourceBadge } from '@/features/provenance/Provenance'
+import { showsSource } from '../subscribed'
 import type { Occurrence } from '../api'
 import { colorOf, daysOf } from '../entries'
 
@@ -32,7 +32,7 @@ export function DayList({ day, entries, onOpen }: { day: string; entries: EventI
             const task = e.extendedProps?.task as { status: string } | undefined
             const done = task && (task.status === 'done' || task.status === 'cancelled')
             const occurrence = e.extendedProps?.occurrence as Occurrence | undefined
-            const synced = occurrence && isSynced(occurrence) ? occurrence : null
+            const synced = occurrence && showsSource(occurrence) ? occurrence : null
             return (
               // A synced event's badge sits beside the button, not in it: it is a link of its own.
               <li key={String(e.id)} className="relative">

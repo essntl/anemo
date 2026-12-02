@@ -40,8 +40,9 @@ import { EventDialog, type NewEventDefaults, StoredEventDialog } from './compone
 import { linkedEventDay } from './linkedEvent'
 import { MissingEventNotice } from './components/MissingEventNotice'
 import { useStoredState } from '@/hooks/useStoredState'
+import { showsSource } from './subscribed'
 import { SyncedEventContent } from './components/SyncedEventContent'
-import { isSynced, onSourceLink } from '@/features/provenance/labels'
+import { onSourceLink } from '@/features/provenance/labels'
 import { Lingering } from '@/components/ui/Lingering'
 import { type CalendarView, defaultView, PORTRAIT_TABLET_QUERY } from './defaultView'
 import { dateMotion, moveCalendar } from './viewMotion'
@@ -396,7 +397,7 @@ export function CalendarPage() {
           }}
           eventContent={(arg) => {
             const occurrence = arg.event.extendedProps.occurrence as Occurrence | undefined
-            return occurrence && isSynced(occurrence) ? <SyncedEventContent arg={arg} occurrence={occurrence} /> : true
+            return occurrence && showsSource(occurrence) ? <SyncedEventContent arg={arg} occurrence={occurrence} /> : true
           }}
           eventDrop={onMoved}
           eventResize={onMoved}
