@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { OfflineCopyCard } from './OfflineCopyCard'
 import { Keyboard, LogOut, Monitor } from 'lucide-react'
 import { errorMessage, type Schemas } from '@/api/client'
 import { Button } from '@/components/ui/Button'
@@ -190,6 +191,7 @@ export function GeneralPage() {
         <LongChatsForm key={JSON.stringify(settings.data.chat)} initial={settings.data.chat} />
       )}
       <ShortcutsCard />
+      <OfflineCopyCard />
       <SessionsCard />
       <TokensCard />
     </div>

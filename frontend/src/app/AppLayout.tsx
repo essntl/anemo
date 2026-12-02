@@ -15,6 +15,7 @@ import { Island } from '@/features/island/Island'
 import { PluginOverlays } from '@/features/plugins/overlays'
 import { PluginFences } from '@/features/plugins/slots'
 import { CaptureSheet } from '@/features/capture/CaptureSheet'
+import { useOfflineSync } from '@/features/capture/offlineSync'
 import { openCapture } from '@/features/capture/captureStore'
 import { CommandPalette } from '@/features/search/CommandPalette'
 import { isOffAddress, useOffPages } from '@/features/settings/navigation'
@@ -27,6 +28,7 @@ import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { useHistoryTrail } from '@/hooks/historyTrail'
 import { useShortcut } from '@/hooks/useShortcut'
 import { ContextPanel } from './ContextPanel'
+import { OfflineStatus } from './OfflineStatus'
 import { TopBar } from './mobileNav'
 import { placeTarget, useLastPlaces, useRememberPlace } from './lastPlaces'
 import { MobileTabBar } from './MobileTabBar'
@@ -49,6 +51,7 @@ export function AppLayout() {
   useLanguageSync()
   useAppEvents()
   useAttentionAlerts()
+  useOfflineSync()
   useServiceWorkerLinks()
   // Where each history entry is, for the back buttons of list → detail (hooks/historyTrail.ts).
   useHistoryTrail()
@@ -119,6 +122,7 @@ export function AppLayout() {
       <MoveChatsDialog />
       <ShareDialog />
       <ToastHost />
+      <OfflineStatus />
       <CodeQueueRunner />
       <CommandPalette placeOf={(to) => placeTarget(to, window.location.pathname, useLastPlaces.getState().places)} />
       <CaptureSheet />

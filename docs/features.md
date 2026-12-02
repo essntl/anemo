@@ -612,6 +612,12 @@ ends, watching a web page, a daily journal prompt, monthly bills and the daily s
 says when it runs, which tools it uses and about what a run costs; *Set up* fills in the
 dialog for you to check and save. See `docs/specs/42-recipes.md`.
 
+**Keep a copy on this device** (Settings → General → Offline copy) is off by default, so your
+data stays on your server. Switched on, the device keeps what the pages showed, so Anemo
+opens at once and can be read without a connection, and tasks you capture offline are sent
+when you are back. Switching it off or signing out deletes the copy. See
+`docs/specs/43-offline-copy.md`.
+
 The **Daily note** is for today's important short notes: a number to call back, a
 thought to pick up later, the three things that must not slip. Type a line and press
 Enter; tick notes off, click one to edit it, drag it by its grip (or focus the grip and

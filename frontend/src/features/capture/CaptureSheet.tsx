@@ -8,6 +8,7 @@ import { type KeyboardEvent, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { MessageSquarePlus, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
+import { offlineCopyOn, queueCapture } from '@/lib/offlineCopy'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Segmented } from '@/components/ui/Segmented'
@@ -98,13 +99,21 @@ function CaptureBody() {
       )
       return
     }
-    createTask.mutate(
-      {
-        title, due_date: parsed.date, due_time: parsed.time, priority: parsed.priority, tags: parsed.tags,
-        rrule: parsed.rrule, remind_minutes: parsed.remind, estimate_minutes: parsed.minutes, project_id: project?.id ?? null,
-      },
-      { onSuccess: () => done(t('Task added.')), onError: (err) => toast({ message: errorMessage(err) }) },
-    )
+    const body = {
+      title, due_date: parsed.date, due_time: parsed.time, priority: parsed.priority, tags: parsed.tags,
+      rrule: parsed.rrule, remind_minutes: parsed.remind, estimate_minutes: parsed.minutes, project_id: project?.id ?? null,
+    }
+    // Offline, with "Keep a copy on this device": it waits on the device and goes when the
+    // connection is back (useOfflineSync), instead of being lost.
+    const keep = () => void queueCapture('task', body).then(() => done(t('Saved on this device: it is sent when you are back online.')))
+    if (!navigator.onLine && offlineCopyOn()) {
+      keep()
+      return
+    }
+    createTask.mutate(body, {
+      onSuccess: () => done(t('Task added.')),
+      onError: (err) => (!navigator.onLine && offlineCopyOn() ? keep() : toast({ message: errorMessage(err) })),
+    })
   }
 
   const askAnemo = () => {
