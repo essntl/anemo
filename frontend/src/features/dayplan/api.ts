@@ -32,11 +32,14 @@ export function usePlanForm(enabled: boolean) {
   })
 }
 
+/** A month of day plans ("2026-11"): the days, the weeks and the planning streaks. */
+export const dayHistoryQuery = (month: string) => ({
+  queryKey: [...dayPlanKey, 'history', month],
+  queryFn: async () => unwrap(await api.GET('/api/day-plan/history', { params: { query: { month } } })),
+})
+
 export function useDayHistory(month: string) {
-  return useQuery({
-    queryKey: [...dayPlanKey, 'history', month],
-    queryFn: async () => unwrap(await api.GET('/api/day-plan/history', { params: { query: { month } } })),
-  })
+  return useQuery(dayHistoryQuery(month))
 }
 
 function useSetPlan() {

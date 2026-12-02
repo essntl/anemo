@@ -51,7 +51,7 @@ describe('the shared page transition', () => {
     })
     try {
       await router.navigate('/projects')
-      await router.navigate('/stats')
+      await router.navigate('/profile')
       expect(seen.at(-1)).toEqual({ transition: true, nav: 'fade' })
 
       // A phone: a list and its item take turns on the screen, so the item is pushed in.
@@ -83,7 +83,7 @@ describe('the shared page transition', () => {
     })
     try {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 404 }))
-      await router.navigate('/stats')
+      await router.navigate('/profile')
       await router.navigate('/c/abc')
       expect(seen.at(-1)).toEqual({ transition: true, nav: 'fade' })
       vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1023px') }))
@@ -97,13 +97,13 @@ describe('the shared page transition', () => {
   })
 
   it('a tab or a filter of the same page stays still', async () => {
-    await router.navigate('/stats')
+    await router.navigate('/profile')
     let transition: boolean | undefined
     const stop = router.subscribe((_state, opts) => {
       transition = Boolean(opts.viewTransitionOpts)
     })
     try {
-      await router.navigate('/stats?range=week')
+      await router.navigate('/profile?range=month')
       expect(transition).toBe(false)
     } finally {
       stop()
@@ -149,5 +149,16 @@ describe('the shared page transition', () => {
     // What the CSS does with it: each picture in its own box, and no name otherwise.
     expect(appCss).toMatch(/html\[data-vt-nav='old'\] \.page \{ view-transition-name: page-old; \}/)
     expect(appCss).not.toMatch(/^\.page \{ view-transition-name/m)
+  })
+})
+
+describe('Stats and Settings → Profile are the Profile page (spec 33 §5.3b)', () => {
+  it('the old addresses land on /profile, the Days view at its day plans', async () => {
+    await router.navigate('/stats')
+    expect(router.state.location.pathname).toBe('/profile')
+    await router.navigate('/stats?view=days')
+    expect(router.state.location.pathname + router.state.location.hash).toBe('/profile#day-plans')
+    await router.navigate('/settings/profile')
+    expect(router.state.location.pathname).toBe('/profile')
   })
 })

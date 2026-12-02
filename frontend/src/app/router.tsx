@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, type To } from 'react-router'
+import { createBrowserRouter, redirect, type To } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { ConversationPage } from '@/features/chat/pages/ConversationPage'
@@ -75,7 +75,9 @@ export const router = createBrowserRouter([
           { path: 'calendar', ...page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage') },
           { path: 'focus', ...page(() => import('@/features/focus/FocusPage'), 'FocusPage') },
           { path: 'music', ...page(() => import('@/features/music/MusicPage'), 'MusicPage') },
-          { path: 'stats', ...page(() => import('@/features/stats/StatsPage'), 'StatsPage') },
+          { path: 'profile', ...page(() => import('@/features/profile/ProfilePage'), 'ProfilePage') },
+          // Stats and Settings → Profile are one page now (spec 33 §5.3b); old links land there.
+          { path: 'stats', loader: ({ request }) => redirect(new URL(request.url).searchParams.get('view') === 'days' ? '/profile#day-plans' : '/profile') },
           { path: 'runs', ...page(() => import('@/features/runs/pages/RunsPage'), 'RunsPage') },
           { path: 'runs/:runId', ...page(() => import('@/features/runs/pages/RunDetailPage'), 'RunDetailPage') },
           { path: 'code', ...page(() => import('@/features/code/CodePage'), 'CodePage') },
@@ -96,7 +98,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <SettingsIndex /> },
               { path: 'general', ...page(() => import('@/features/settings/pages/GeneralPage'), 'GeneralPage') },
-              { path: 'profile', ...page(() => import('@/features/profile/ProfilePage'), 'ProfilePage') },
+              { path: 'profile', loader: () => redirect('/profile') },
               { path: 'appearance', ...page(() => import('@/features/settings/pages/AppearancePage'), 'AppearancePage') },
               { path: 'pages', ...page(() => import('@/features/settings/pages/PagesPage'), 'PagesPage') },
               { path: 'focus', ...page(() => import('@/features/focus/FocusSettingsPage'), 'FocusSettingsPage') },

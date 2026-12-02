@@ -73,7 +73,7 @@ export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = 
   daily: { name: msg('Daily note'), path: '/documents' },
   music: { name: msg('Music'), path: '/music' },
   needs: { name: msg('Needs you'), path: '/notifications' },
-  week: { name: msg('This week'), path: '/stats' },
+  week: { name: msg('This week'), path: '/profile' },
   tasks: { name: msg('Tasks'), path: '/tasks' },
   ask: { name: msg('Ask Anemo'), path: '/' },
   documents: { name: msg('Recent documents'), path: '/documents' },
@@ -82,7 +82,7 @@ export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = 
   board: { name: msg('Task board'), path: '/tasks?view=board' },
   running: { name: msg('Running'), path: '/code' },
   continue: { name: msg('Continue'), path: '/chats' },
-  plan: { name: msg('Day plan'), path: '/stats?view=days' },
+  plan: { name: msg('Day plan'), path: '/profile#day-plans' },
 }
 
 /** The pages a widget shows something of: it leaves Home once all of them are turned off (Settings > Pages). */

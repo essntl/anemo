@@ -5,8 +5,8 @@
 /** The pages swept at phone widths. */
 export const PHONE_PAGES = [
   '/', '/home', '/chats', '/chats?all=1', '/tasks', '/tasks?view=board', '/calendar', '/documents', '/files', '/code',
-  '/notifications', '/focus', '/stats', '/music', '/runs', '/automations', '/agents', '/memory', '/activity',
-  '/projects', '/settings', '/settings/general', '/settings/profile', '/settings/appearance', '/settings/pages',
+  '/notifications', '/focus', '/profile', '/music', '/runs', '/automations', '/agents', '/memory', '/activity',
+  '/projects', '/settings', '/settings/general', '/settings/appearance', '/settings/pages',
   '/settings/providers', '/settings/permissions', '/settings/notifications', '/settings/usage', '/settings/advanced',
 ]
 

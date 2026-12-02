@@ -42,7 +42,7 @@ export function WeekWidget({ item }: { item: WidgetLayout }) {
   const total = bars.reduce((s, b) => s + b.value, 0)
   return (
     <>
-      <WidgetHeader title={t('This week')} icon={<ChartColumn />} to="/stats">
+      <WidgetHeader title={t('This week')} icon={<ChartColumn />} to="/profile">
         <span className="text-xs text-muted tabular-nums">
           {goal > 0
             ? rich('<b>{done}</b> of {goal}', { b: (c) => <span className="font-semibold text-text">{c}</span> }, { done: formatMinutes(total), goal: formatMinutes(goal * 7) })

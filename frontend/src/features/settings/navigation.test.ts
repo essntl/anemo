@@ -85,14 +85,15 @@ describe('addresses', () => {
   it('knows which page an address belongs to', () => {
     expect(pageAt('/runs/abc')).toBe('runs')
     expect(pageAt('/code/0195a0c4-7b1e-7000-8000-000000000001')).toBe('code')
-    expect(pageAt('/stats')).toBe('focus')
+    expect(pageAt('/profile')).toBeUndefined() // your own page, of no switchable page
     expect(pageAt('/settings/focus')).toBeUndefined()
     expect(pageAt('/musical')).toBeUndefined()
   })
 
   it('says when an address is of a page that is off', () => {
     expect(isOffAddress('/music', ['music'])).toBe(true)
-    expect(isOffAddress('/stats?range=week', ['focus'])).toBe(true)
+    expect(isOffAddress('/focus?x=1', ['focus'])).toBe(true)
+    expect(isOffAddress('/profile?range=week', ['focus'])).toBe(false)
     expect(isOffAddress('/tasks', ['music'])).toBe(false)
     expect(isOffAddress('/c/123', ['music'])).toBe(false)
   })

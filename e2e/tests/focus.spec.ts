@@ -82,8 +82,8 @@ test('start and pause focus from the search box, edit Home from it', async ({ pa
   await ignoreAppEvents(page)
   await login(page)
   await useStoppedTimer(page)
-  await page.goto('/stats')
-  await expect(page.getByRole('heading', { name: 'Stats' })).toBeVisible()
+  await page.goto('/profile')
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
   const run = async (typed: string, option: string) => {
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox', { name: 'Search' }).fill(typed)
@@ -95,7 +95,7 @@ test('start and pause focus from the search box, edit Home from it', async ({ pa
   // Running, shown in the Island; the page stays where it was.
   await expect.poll(status).toBe('running')
   await expect(page.getByRole('button', { name: /Show controls/ })).toBeVisible()
-  await expect(page).toHaveURL(/\/stats/)
+  await expect(page).toHaveURL(/\/profile/)
   await run('pause timer', 'Pause or resume the timer')
   await expect.poll(status).toBe('paused')
 

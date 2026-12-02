@@ -107,7 +107,7 @@ export function FocusPage() {
 
   return (
     <PageBody>
-      <PageHeader title={t('Focus')} menu={[{ label: t('Stats'), icon: <BarChart3 />, onSelect: () => void navigate('/stats') }]} />
+      <PageHeader title={t('Focus')} menu={[{ label: t('Your progress'), icon: <BarChart3 />, onSelect: () => void navigate('/profile') }]} />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="flex flex-col items-center bg-linear-to-b from-accent-soft/60 to-card to-55% px-4 py-6 lg:min-h-[34rem] lg:justify-center">

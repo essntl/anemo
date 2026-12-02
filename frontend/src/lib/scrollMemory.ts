@@ -104,3 +104,32 @@ export function useRememberedScroll<T extends HTMLElement>(key: string | undefin
   }, [key])
   return ref
 }
+
+/**
+ * A page that scrolls with the app's main area (not an element of its own): its ref goes on
+ * an element inside the page; coming back to it (`key`, e.g. `page:profile`) puts the main
+ * area where it was, once the page is tall enough.
+ */
+export function usePageScrollMemory<T extends HTMLElement>(key: string): RefObject<T | null> {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const el = ref.current?.closest('main')
+    if (!el) return
+    const restorer = scrollRestorer(key)
+    const onScroll = () => {
+      if (!restorer.pending) rememberScroll(key, el.scrollTop > 0 ? el.scrollTop : null)
+    }
+    const tryRestore = () => {
+      if (restorer.pending && restorer.restore(el)) observer?.disconnect()
+    }
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(tryRestore)
+    if (ref.current) observer?.observe(ref.current)
+    tryRestore()
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      observer?.disconnect()
+    }
+  }, [key])
+  return ref
+}

@@ -49,5 +49,18 @@ const messages: Messages = {
   "{n} day | {n} days": "{n} день | {n} дні | {n} днів",
   "{n} session | {n} sessions": "{n} сеанс | {n} сеанси | {n} сеансів",
   "Week of {date}": "Тиждень від {date}",
+  "Day plans": "Плани днів",
+  "Your progress": "Ваш поступ",
+  "Change your picture": "Змінити фото",
+  "Change picture": "Змінити фото",
+  "Add a picture": "Додати фото",
+  "Remove picture": "Прибрати фото",
+  "Your name": "Ваше ім’я",
+  "Change your name ({name})": "Змінити ім’я ({name})",
+  "Change your name": "Змінити ім’я",
+  "Day plans belong to no project: these are all of them.": "Плани днів не належать до проєктів: тут усі.",
+  "Finish a focus session, complete a task or plan a day, and your progress, streaks and heatmap appear here.": "Завершіть сесію фокусу, виконайте задачу або сплануйте день, і тут з’являться ваш поступ, серії та теплова карта.",
+  "streak {days}": "серія {days}",
+  "of {n} day | of {n} days": "з {n} дня | з {n} днів | з {n} днів",
 }
 export default messages

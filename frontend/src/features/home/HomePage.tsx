@@ -66,7 +66,7 @@ function PhoneHeaderButtons({ onEdit }: { onEdit: () => void }) {
       <ActionMenu label={t('Account')} icon={<Avatar size={30} />} className="h-11 w-11 rounded-full"
         actions={[
           { label: t('Edit layout'), icon: <LayoutGrid />, onSelect: onEdit },
-          { label: t('Profile'), icon: <UserRound />, onSelect: () => void navigate('/settings/profile') },
+          { label: t('Profile'), icon: <UserRound />, onSelect: () => void navigate('/profile') },
           { label: t('Settings'), icon: <Settings />, onSelect: () => void navigate('/settings') },
         ]} />
     </div>
