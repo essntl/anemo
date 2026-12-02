@@ -1,4 +1,4 @@
-import { Bell, CalendarX2, Flag, GitPullRequest, Hourglass, Reply, WifiOff } from 'lucide-react'
+import { Bell, CalendarClock, CalendarX2, Flag, GitPullRequest, Hourglass, Reply, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Signal } from './api'
 
@@ -9,6 +9,7 @@ const ICONS: Record<string, ReactNode> = {
   conflict: <CalendarX2 />,
   review: <GitPullRequest />,
   offline: <WifiOff />,
+  prep: <CalendarClock />,
 }
 
 /** A signal's icon by its kind (a provider's own: a bell). */
