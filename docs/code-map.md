@@ -111,7 +111,7 @@ Reference: `FocusSettings` in `backend/app/features/settings/sections.py`.
    (`features/settings/api.ts`).
 
 ### A page in the app
-Reference: `frontend/src/features/stats/`.
+Reference: `frontend/src/features/profile/` (the page) with `features/stats/` (its API hook and charts).
 1. `features/<area>/<Area>Page.tsx` and `api.ts` (`useQuery` with an exported query key
    constant; `useMutation`, then update or invalidate those keys).
 2. The route in `app/router.tsx` with `page(() => import(...), 'AreaPage')`, the entry in
