@@ -1115,7 +1115,8 @@ To install it like an app, open Anemo in your phone's browser over **HTTPS**
 (for example through Nginx Proxy Manager) and choose *Add to Home Screen*
 (Safari: Share menu; Chrome: ⋮ menu → *Install app*). It then opens full-screen.
 Only the app's own files are cached on the phone, never your chats, files or
-settings. If your server can't be reached you get a short offline page. Over
+settings (unless you switch on *Keep a copy on this device*, see above). If your server
+can't be reached you get a short offline page. Over
 plain HTTP on your LAN it still works, as a normal website.
 
 ## Browser extension
