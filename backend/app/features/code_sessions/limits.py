@@ -20,6 +20,11 @@ LIMIT_TEXT = re.compile(
     r"|\busage limit\b|\blimit reached\b",
     re.IGNORECASE,
 )
+AGY_LIMIT_TEXT = re.compile(
+    r"resource_exhausted|individual quota|exhausted your quota|weekly quota"
+    r"|credits balance is too low|spend-cap|prepaid-balance|quota reached",
+    re.IGNORECASE,
+)
 _RESETS = re.compile(
     r"\bresets?\b\s*(?:at\s+|on\s+)?(?P<when>[^()\n·]{1,60}?)\s*(?:\((?P<tz>[^()\n]{1,60})\))?\s*$",
     re.IGNORECASE,
@@ -52,14 +57,25 @@ _WHEN = re.compile(
 )
 
 
+def is_agy_limit(text: str | None) -> bool:
+    """Whether an Antigravity error message says the account quota or credits ran out."""
+    return isinstance(text, str) and bool(
+        AGY_LIMIT_TEXT.search(text[:500]) or LIMIT_TEXT.search(text[:500])
+    )
+
+
 def is_limit_result(event: dict[str, Any]) -> bool:
     """Whether a `result` event says the job stopped at the usage limit."""
-    if event.get("type") != "result" or event.get("is_error") is not True:
-        return False
-    if event.get("api_error_status") == 429:
-        return True
-    text = event.get("result")
-    return isinstance(text, str) and bool(LIMIT_TEXT.search(text[:500]))
+    if event.get("type") == "result" and event.get("is_error") is True:
+        if event.get("api_error_status") == 429:
+            return True
+        text = event.get("result")
+        return isinstance(text, str) and bool(LIMIT_TEXT.search(text[:500]))
+    if event.get("event") == "result" and isinstance(event.get("result"), dict):
+        res = event["result"]
+        if res.get("status") != "SUCCESS":
+            return is_agy_limit(res.get("error") or res.get("response"))
+    return False
 
 
 def zone(name: str | None) -> ZoneInfo:

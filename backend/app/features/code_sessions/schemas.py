@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.features.code_sessions.images import MAX_IMAGES
-from app.features.code_sessions.models import EventKind, MessageState, State
+from app.features.code_sessions.models import CodeEngine, EventKind, MessageState, State
 
 
 class CodeDeviceOut(BaseModel):
@@ -23,10 +23,12 @@ class CodeDeviceOut(BaseModel):
     share: bool = False
     start: bool = False
     cancel: bool = False
-    # Anemo Desktop 1.11.0 (spec 45): it runs allowlisted Claude Code commands (/usage,
-    # /context, /mcp), and takes effort and the sub-agent model for a job.
+    # Anemo Desktop 1.11.0 (spec 45): it runs allowlisted commands and takes job options.
     commands: bool = False
     options: bool = False
+    # Anemo Desktop 1.12.0 (`code.engines`): which coding CLIs are found on PATH.
+    engines: list[CodeEngine] = []
+    engines_known: bool = False
 
 
 class CodeTodoOut(BaseModel):
@@ -51,6 +53,7 @@ class CodeTokensOut(BaseModel):
 class CodeJobOut(BaseModel):
     id: uuid.UUID
     job_key: str  # the job's folder name on its computer
+    engine: CodeEngine = "claude"
     device: CodeDeviceOut
     project: str
     dir: str
@@ -109,7 +112,7 @@ class CodeJobOut(BaseModel):
 
 
 class CodeUsageWindowOut(BaseModel):
-    # five_hour | seven_day | seven_day_opus | … (as Claude Code names them)
+    # five_hour | seven_day | seven_day_opus | gemini-5h | gemini-weekly | …
     name: str
     utilization: float | None  # 0.49 = 49 % used; past 1 once the limit was hit
     resets_at: datetime | None
@@ -117,11 +120,11 @@ class CodeUsageWindowOut(BaseModel):
 
 
 class CodeUsageOut(BaseModel):
-    """The usage of the Claude subscription a computer's jobs run on, as its newest
-    `rate_limit_event` said (§14)."""
+    """The subscription usage a computer's jobs run on (per computer and engine)."""
 
     device_id: uuid.UUID
     device_name: str
+    engine: CodeEngine = "claude"
     status: str | None  # of the window that decides (limit_type)
     limit_type: str | None
     resets_at: datetime | None  # when that window resets
@@ -265,16 +268,19 @@ class CodeProjectsOut(BaseModel):
 
 class CodeJobIn(BaseModel):
     device_id: uuid.UUID
+    engine: CodeEngine | None = Field(
+        None, description="Coding engine (claude or antigravity; omitted: user's default)"
+    )
     project: ProjectName = Field(description="A folder name in the projects folder")
     prompt: str = Field(min_length=1, max_length=100_000)
     new: bool = Field(False, description="Make an empty project when there is none")
     model: str | None = Field(None, pattern=MODEL_IN)
     max_turns: int | None = Field(None, ge=1, le=500)
     effort: EffortIn | None = Field(
-        None, description="Claude Code's --effort; empty: its default; omitted: the computer's"
+        None, description="Reasoning effort; empty: engine default; omitted: computer default"
     )
     subagent_model: SubagentModelIn | None = Field(
-        None, description="The sub-agents' model; empty: the computer's own settings"
+        None, description="The sub-agents' model (Claude Code only); empty: computer settings"
     )
     image_ids: list[uuid.UUID] = Field(
         default_factory=list,
@@ -301,10 +307,10 @@ class CodeMessageIn(BaseModel):
     # stopped and its session resumed with them, the message as its prompt.
     model: str | None = Field(None, pattern=MODEL_IN)
     effort: EffortIn | None = Field(
-        None, description="Claude Code's --effort; empty: its default; omitted: the computer's"
+        None, description="Reasoning effort; empty: engine default; omitted: computer default"
     )
     subagent_model: SubagentModelIn | None = Field(
-        None, description="The sub-agents' model; empty: the computer's own settings"
+        None, description="The sub-agents' model (Claude Code only); empty: computer settings"
     )
 
 
@@ -313,10 +319,10 @@ class CodeFollowUpIn(BaseModel):
     model: str | None = Field(None, pattern=MODEL_IN)
     max_turns: int | None = Field(None, ge=1, le=500)
     effort: EffortIn | None = Field(
-        None, description="Claude Code's --effort; empty: its default; omitted: the computer's"
+        None, description="Reasoning effort; empty: engine default; omitted: computer default"
     )
     subagent_model: SubagentModelIn | None = Field(
-        None, description="The sub-agents' model; empty: the computer's own settings"
+        None, description="The sub-agents' model (Claude Code only); empty: computer settings"
     )
     image_ids: list[uuid.UUID] = Field(
         default_factory=list,
@@ -325,15 +331,17 @@ class CodeFollowUpIn(BaseModel):
     )
 
 
-# -- spec 45: Claude Code commands and cache hit rates ----------------------------------------
+# -- spec 45: coding CLI commands and cache hit rates -----------------------------------------
 
-# Commands that make no model call and change nothing (§1); the computer checks the same list.
-CodeCommand = Literal["usage", "context", "mcp"]
+# Commands that make no model call and change nothing; the computer checks the same list.
+CodeCommand = Literal["usage", "context", "mcp", "models"]
 COMMANDS: tuple[str, ...] = ("usage", "context", "mcp")
+AGY_COMMANDS: tuple[str, ...] = ("usage", "models")
 
 
 class CodeCommandIn(BaseModel):
     command: CodeCommand
+    engine: CodeEngine = "claude"
     device_id: uuid.UUID | None = Field(
         None, description="The computer (default: the job's, else the first that can)"
     )
@@ -349,9 +357,10 @@ class CodeContributingOut(BaseModel):
 
 class CodeCommandOut(BaseModel):
     command: CodeCommand
+    engine: CodeEngine = "claude"
     device_id: uuid.UUID
     device_name: str
-    text: str  # what Claude Code printed (Markdown)
+    text: str  # what the CLI printed
     # /usage, read: the computer's usage as now (also kept for the usage meter)
     usage: CodeUsageOut | None = None
     contributing: list[CodeContributingOut] = []

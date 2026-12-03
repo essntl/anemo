@@ -16,14 +16,14 @@ ALLOWED: dict[str, int] = {
     "policy/shell_risk.py": 870,
     "features/activity/service.py": 853,
     "features/tasks/service.py": 784,
-    "features/code_sessions/ingest.py": 692,
+    "features/code_sessions/ingest.py": 690,
     "tools/builtin/code.py": 692,
     "providers/adapters/claude_code.py": 737,
     "tools/builtin/plugins.py": 691,
     "features/documents/service.py": 680,
     "tools/builtin/events.py": 658,
     "tools/builtin/triggers.py": 630,
-    "features/devices/relay.py": 619,
+    "features/devices/relay.py": 618,
 }
 
 

@@ -22,9 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, Conflict
 from app.events import bus
 from app.features.code_sessions import control, limits, service, usage
-from app.features.code_sessions.models import CodeJob
+from app.features.code_sessions.models import CodeEngine, CodeJob
 from app.features.code_sessions.parse import RateLimit, UsageWindow
 from app.features.code_sessions.schemas import (
+    AGY_COMMANDS,
+    COMMANDS,
     CodeCommand,
     CodeCommandOut,
     CodeContributingOut,
@@ -132,11 +134,22 @@ def parse_usage(
 # -- running one -----------------------------------------------------------------------------
 
 
-async def _default_computer(db: AsyncSession) -> uuid.UUID:
+async def _default_computer(db: AsyncSession, engine: CodeEngine = "claude") -> uuid.UUID:
     """The computer a command runs on when none is named: the one that can, or of several
     the one whose job started last."""
-    able = [d for d in await control.devices(db) if d.start and d.commands]
+    able = [
+        d
+        for d in await control.devices(db)
+        if d.start
+        and d.commands
+        and (engine == "claude" or (d.engines_known and engine in d.engines))
+    ]
     if not able:
+        if engine == "antigravity":
+            raise NoComputer(
+                "No computer can run Antigravity commands now: one needs Anemo Desktop 1.12.0 "
+                "with Antigravity CLI (agy) installed, online, and job starting enabled."
+            )
         raise NoComputer(
             "No computer can run Claude Code commands now: one needs Anemo Desktop 1.11.0, "
             "online, with “Let Anemo start Claude Code jobs” on."
@@ -146,7 +159,7 @@ async def _default_computer(db: AsyncSession) -> uuid.UUID:
     ids = [d.id for d in able]
     newest = await db.scalar(
         select(CodeJob.device_id)
-        .where(CodeJob.device_id.in_(ids))
+        .where(CodeJob.device_id.in_(ids), CodeJob.engine == engine)
         .order_by(CodeJob.started_at.desc())
         .limit(1)
     )
@@ -157,28 +170,37 @@ async def run(
     db: AsyncSession,
     command: CodeCommand,
     *,
+    engine: CodeEngine = "claude",
     device_id: uuid.UUID | None = None,
     job_id: uuid.UUID | None = None,
 ) -> CodeCommandOut:
-    """Run an allowlisted command on a computer and answer its text. `job_id`: `/context`
-    of that job's session, on its computer. `/usage` also updates the computer's usage."""
+    """Run an allowlisted command on a computer and answer its text."""
+    allowed = AGY_COMMANDS if engine == "antigravity" else COMMANDS
+    if command not in allowed:
+        raise CommandNeedsJob(
+            f"/{command} is not available for "
+            f"{'Antigravity' if engine == 'antigravity' else 'Claude Code'}."
+        )
     job: CodeJob | None = None
     if job_id is not None:
-        if command != "context":
-            raise CommandNeedsJob("Only /context runs against a job.")
+        if engine != "claude" or command != "context":
+            raise CommandNeedsJob("Only Claude Code /context runs against a job.")
         job = await service.get(db, job_id)
         if not job.session_id:
-            raise control.NoSession("This job has no Claude Code session yet.")
+            raise control.NoSession("This job has no session yet.")
         device_id = job.device_id
     if device_id is None:
-        device_id = await _default_computer(db)
+        device_id = await _default_computer(db, engine)
     device, offer = await control.checked_computer(db, device_id, need="start")
     if "code.commands" not in offer.capabilities:
         raise CommandsUnsupported(
-            f"Anemo Desktop on “{device.name}” can't run Claude Code commands yet: update it "
+            f"Anemo Desktop on “{device.name}” can't run commands yet: update it "
             "to 1.11.0 or later."
         )
+    control.check_engine(device, offer, engine)
     fields: dict[str, str] = {"command": command}
+    if engine != "claude":
+        fields["engine"] = engine
     if job is not None and job.session_id:
         fields["job_id"] = job.job_key
         fields["session"] = job.session_id
@@ -187,16 +209,31 @@ async def run(
     await db.close()  # nothing is held while the computer answers
     state = await control.send_command(device, "code_command", fields, COMMAND_TIMEOUT_S)
     text = str(state.get("text") or "")[:MAX_TEXT]
-    log.info("code command run", extra={"ctx": {"device_id": str(device_id), "command": command}})
-    out = CodeCommandOut(command=command, device_id=device_id, device_name=device_name, text=text)
+    log.info(
+        "code command run",
+        extra={"ctx": {"device_id": str(device_id), "command": command, "engine": engine}},
+    )
+    out = CodeCommandOut(
+        command=command, engine=engine, device_id=device_id, device_name=device_name, text=text
+    )
     if command != "usage":
         return out
-    limit, blocks = parse_usage(text, datetime.now(UTC), zone)
+    if engine == "antigravity":
+        from app.features.code_sessions import parse_agy
+
+        limit = parse_agy.parse_agy_usage(text)
+        blocks: list[CodeContributingOut] = []
+    else:
+        limit, blocks = parse_usage(text, datetime.now(UTC), zone)
     out.contributing = blocks
     if limit is not None:
-        if await usage.keep(db, device_id, limit, observed=datetime.now(UTC)):
+        if await usage.keep(db, device_id, limit, observed=datetime.now(UTC), engine=engine):
             await db.commit()
-            await bus.publish_global("code.usage", {"device_id": str(device_id)})
-        found = [u for u in (await usage.list_usage(db)).usage if u.device_id == device_id]
+            await bus.publish_global("code.usage", {"device_id": str(device_id), "engine": engine})
+        found = [
+            u
+            for u in (await usage.list_usage(db)).usage
+            if u.device_id == device_id and u.engine == engine
+        ]
         out.usage = found[0] if found else None
     return out

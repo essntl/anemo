@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.code_sessions.models import CodeJob, CodeUsage
+from app.features.code_sessions.models import CodeEngine, CodeJob, CodeUsage
 from app.features.code_sessions.parse import RateLimit
 from app.features.code_sessions.schemas import CodeUsageListOut, CodeUsageOut, CodeUsageWindowOut
 from app.features.devices.models import Device
@@ -44,7 +44,12 @@ async def record(db: AsyncSession, job: CodeJob, limit: RateLimit) -> bool:
     """Keep `limit` as the computer's usage unless a newer one is stored. Part of the
     events' change: doesn't commit. True when it was kept."""
     return await keep(
-        db, job.device_id, limit, observed=_observed_at(job, datetime.now(UTC)), job_id=job.id
+        db,
+        job.device_id,
+        limit,
+        observed=_observed_at(job, datetime.now(UTC)),
+        job_id=job.id,
+        engine=job.engine,
     )
 
 
@@ -55,9 +60,10 @@ async def keep(
     *,
     observed: datetime,
     job_id: uuid.UUID | None = None,
+    engine: CodeEngine = "claude",
 ) -> bool:
-    """Keep `limit`, true as of `observed`, as the computer's usage unless a newer one is
-    stored (also what /usage said: commands.py). Doesn't commit. True when it was kept."""
+    """Keep `limit`, true as of `observed`, as the computer's usage for `engine` unless a
+    newer one is stored. Doesn't commit. True when it was kept."""
     values = {
         "status": limit.status,
         "limit_type": limit.limit_type,
@@ -66,9 +72,9 @@ async def keep(
         "observed_at": observed,
         "job_id": job_id,
     }
-    insert = pg_insert(CodeUsage).values(device_id=device_id, **values)
+    insert = pg_insert(CodeUsage).values(device_id=device_id, engine=engine, **values)
     upsert = insert.on_conflict_do_update(
-        index_elements=["device_id"],
+        index_elements=["device_id", "engine"],
         set_={**values, "updated_at": datetime.now(UTC)},
         where=CodeUsage.observed_at <= observed,
     ).returning(CodeUsage.id)
@@ -93,7 +99,7 @@ def _window_out(raw: object) -> CodeUsageWindowOut | None:
 
 
 async def list_usage(db: AsyncSession) -> CodeUsageListOut:
-    """The latest known usage of every computer that reported one, newest first."""
+    """The latest known usage of every computer and engine, newest first."""
     rows = await db.execute(
         select(CodeUsage, Device.name)
         .join(Device, Device.id == CodeUsage.device_id)
@@ -106,6 +112,7 @@ async def list_usage(db: AsyncSession) -> CodeUsageListOut:
             CodeUsageOut(
                 device_id=row.device_id,
                 device_name=name,
+                engine=row.engine,
                 status=row.status,
                 limit_type=row.limit_type,
                 resets_at=row.resets_at,

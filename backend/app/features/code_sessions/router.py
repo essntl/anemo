@@ -105,10 +105,10 @@ async def code_cache(db: Db) -> CodeCacheOut:
 
 @router.post("/commands", response_model=CodeCommandOut)
 async def run_command(body: CodeCommandIn, db: Db) -> CodeCommandOut:
-    """Run an allowlisted Claude Code command (/usage, /context, /mcp: no model call, no
-    change) on a computer and answer its text; no job starts. `job_id`: /context of that
-    job's session. /usage also updates the computer's usage (`code.usage`)."""
-    return await commands.run(db, body.command, device_id=body.device_id, job_id=body.job_id)
+    """Run an allowlisted CLI command on a computer and answer its text; no job starts."""
+    return await commands.run(
+        db, body.command, engine=body.engine, device_id=body.device_id, job_id=body.job_id
+    )
 
 
 @router.get("/jobs/{job_id}", response_model=CodeJobDetailOut)
@@ -212,6 +212,7 @@ async def start_job(body: CodeJobIn, db: Db) -> CodeJobOut:
         device_id=body.device_id,
         project=body.project,
         prompt=body.prompt,
+        engine=body.engine,
         new=body.new,
         model=body.model,
         max_turns=body.max_turns,

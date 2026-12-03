@@ -9,7 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.features.code_sessions import trim
-from app.features.code_sessions.models import State
+from app.features.code_sessions.models import CodeEngine, State
 
 JOB_ID = r"^\d{8}-\d{6}-[A-Za-z0-9]{4}$"
 MAX_EVENTS = 200
@@ -26,6 +26,7 @@ class JobIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     id: str = Field(max_length=40, pattern=JOB_ID)
+    engine: CodeEngine = "claude"
     device_job_dir: str = Field(max_length=1000)
     project: str = Field(max_length=200)
     dir: str = Field(max_length=1000)

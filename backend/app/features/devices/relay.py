@@ -97,10 +97,9 @@ class Offer:
     # The jobs it starts take messages while they run (code-sessions.md §15, Anemo Desktop
     # 1.9.0): `code_start` takes `input`, and `code_input`, `code_input_withdraw` are there.
     code_input: bool = False
-    # Permission profiles (docs/specs/25-device-permission-profiles.md, Anemo Desktop 1.10.0):
-    # what `hello.capabilities` named ("profiles", "shell.analyze"), the version of the profile
-    # the device enforces and whether a loosening waits for a click there. Older clients: none.
+    # Capabilities from `hello` (profiles, code.commands, code.options, code.engines).
     capabilities: tuple[str, ...] = ()
+    code_engines: tuple[str, ...] = ()
     profile_version: int | None = None
     profile_pending: bool = False
     # From `hello` (older clients: Windows) and the offer (older clients: Windows PowerShell).
@@ -270,10 +269,10 @@ def _fresh_offer(entry: dict[str, str]) -> Offer | None:
         code_git_remote=entry.get("code_git_remote") == "1",
         files=entry.get("files") == "1",
         code_input=entry.get("code_input") == "1",
-        # A hash an older server wrote has neither field: Windows PowerShell, as it was.
         platform=platform_of(entry.get("platform")),
         shell_kind=shell_kind_of(entry.get("shell_kind")),
         capabilities=tuple(c for c in (entry.get("caps") or "").split(",") if c),
+        code_engines=tuple(e for e in (entry.get("code_engines") or "").split(",") if e),
         profile_version=_int_or_none(entry.get("profile_version")),
         profile_pending=entry.get("profile_pending") == "1",
     )

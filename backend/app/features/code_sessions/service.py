@@ -77,6 +77,7 @@ def job_out(
     return CodeJobOut(
         id=job.id,
         job_key=job.job_key,
+        engine=job.engine,
         device=device,
         project=job.project,
         dir=job.dir,
@@ -158,6 +159,19 @@ def can(offer: relay.Offer, need: Need) -> bool:
     return offer.code and offer.code_start and offer.control
 
 
+def _engines_of(
+    offer: relay.Offer | None,
+) -> tuple[list[Literal["claude", "antigravity"]], bool]:
+    if offer is None:
+        return [], False
+    if "code.engines" in offer.capabilities:
+        found: list[Literal["claude", "antigravity"]] = [
+            e for e in ("claude", "antigravity") if e in offer.code_engines
+        ]
+        return found, True
+    return (["claude"] if (offer.code or offer.code_start) else []), False
+
+
 async def devices_out(
     db: AsyncSession, device_ids: Iterable[uuid.UUID], *, online: set[uuid.UUID] | None = None
 ) -> dict[uuid.UUID, CodeDeviceOut]:
@@ -175,6 +189,7 @@ async def devices_out(
     out: dict[uuid.UUID, CodeDeviceOut] = {}
     for row in rows:
         offer = offers.get(row.id) if row.id in online else None
+        engines, engines_known = _engines_of(offer)
         out[row.id] = CodeDeviceOut(
             id=row.id,
             name=row.name,
@@ -185,6 +200,8 @@ async def devices_out(
             cancel=bool(offer and can(offer, "cancel")),
             commands=bool(offer and "code.commands" in offer.capabilities),
             options=bool(offer and "code.options" in offer.capabilities),
+            engines=engines,
+            engines_known=engines_known,
         )
     return out
 

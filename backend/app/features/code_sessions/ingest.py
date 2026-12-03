@@ -34,7 +34,7 @@ from app.features.code_sessions import (
     usage,
 )
 from app.features.code_sessions.frames import EventItem, EventsFrame, JobFrame, JobIn, ack
-from app.features.code_sessions.models import TERMINAL, CodeJob, CodeJobEvent, State
+from app.features.code_sessions.models import TERMINAL, CodeEngine, CodeJob, CodeJobEvent, State
 from app.features.notifications import service as notifications
 from app.features.settings import service as settings_service
 
@@ -166,14 +166,14 @@ async def _job(db: AsyncSession, device_id: uuid.UUID, data: JobIn) -> tuple[Cod
     changes = _Changes(old_state=job.state if job is not None else None)
     if job is None:
         new_id = uuid7()
-        # Two connections of one device at once (one replacing the other) could both
-        # see no row: the unique constraint keeps one, and both go on with it.
+        # Concurrent device connections can both see no row; unique constraint keeps one.
         await db.execute(
             pg_insert(CodeJob)
             .values(
                 id=new_id,
                 device_id=device_id,
                 job_key=data.id,
+                engine=data.engine,
                 job_dir=data.device_job_dir,
                 project=data.project,
                 dir=data.dir,
@@ -440,10 +440,10 @@ def duration_text(ms: int) -> str:
 
 
 def notification_text(job: CodeJob) -> tuple[str, str, str]:
-    """(title, body, level) of the notification for a job that ended."""
     name = titles.display_title(job)
+    eng = "Antigravity" if job.engine == "antigravity" else "Claude Code"
     if job.limit_hit and job.state != "cancelled":
-        title, level = f"Claude Code job stopped at the usage limit: {name}", "warning"
+        title, level = f"{eng} job stopped at the usage limit: {name}", "warning"
         parts = [job.project]
         if job.resume_state == "scheduled" and job.resume_at is not None:
             parts.append(f"continues by itself at {job.resume_at:%H:%M} UTC")
@@ -451,9 +451,9 @@ def notification_text(job: CodeJob) -> tuple[str, str, str]:
             parts.append(f"the limit resets at {job.limit_resets_at:%H:%M} UTC")
         return title, " · ".join(parts), level
     if job.state == "done":
-        title, level = f"Claude Code job finished: {name}", "success"
+        title, level = f"{eng} job finished: {name}", "success"
     else:
-        title, level = f"Claude Code job failed: {name}", "error"
+        title, level = f"{eng} job failed: {name}", "error"
     parts = [job.project]
     if job.num_turns is not None:
         parts.append(f"{job.num_turns} turn" + ("" if job.num_turns == 1 else "s"))
@@ -618,11 +618,11 @@ class Started:
     images: list[dict[str, str]] = field(default_factory=list)  # [{id, name}]
     effort: str | None = None  # spec 45 §3
     subagent_model: str | None = None
+    engine: CodeEngine = "claude"
 
 
 async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
-    """Make (or complete) the job's row at once, running and seen running, before the
-    client's own code.job fills in the rest. Commits and publishes, as ingestion does."""
+    """Make (or complete) the job's row at once, running and seen running. Commits and publishes."""
     async with get_sessionmaker()() as db:
         job = await _locked(db, device_id, start.job_key)
         changes = _Changes(old_state=job.state if job is not None else None)
@@ -634,6 +634,7 @@ async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
                     id=new_id,
                     device_id=device_id,
                     job_key=start.job_key,
+                    engine=start.engine,
                     job_dir="",  # the client's code.job says
                     project=start.project[:200],
                     dir=start.dir[:1000],
@@ -653,17 +654,14 @@ async def started(device_id: uuid.UUID, start: Started) -> CodeJob:
             if job is None:
                 raise RuntimeError("the job row just made is gone")
             await titles.enqueue(db, job.id)
-        # The client's code.job may have come first (its scan found the folder before
-        # this answer arrived): it keeps what it said; the starter is added. Anemo
-        # started it, so it was running: its end notifies even if that came first.
+        # If code.job arrived first, keep its fields and attach starter metadata.
         job.seen_running = True
         job.conversation_id = job.conversation_id or start.conversation_id
         job.run_id = job.run_id or start.run_id
         job.effort = start.effort
         job.subagent_model = start.subagent_model
         if start.images:
-            # The computer's code.job may have come first, with its prompt.txt (which
-            # lists the images' paths): the prompt as Anemo sent it wins.
+            # Prompt as Anemo sent it wins over prompt.txt (which lists image paths).
             job.images = start.images
             job.prompt = start.prompt[:20_000]
             job.title = _title(start.prompt, start.job_key)
