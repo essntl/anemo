@@ -67,3 +67,17 @@ class ClaudeCodeSession(Base, TimestampMixin):
     claude_session_id: Mapped[str | None] = mapped_column(String(64))
     model: Mapped[str] = mapped_column(String(200))  # full model id the session is pinned to
     state: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+
+
+class AgySession(Base, TimestampMixin):
+    """What one Antigravity ACP session (in the agy-runner container) has already seen,
+    so each request sends only what is new. See providers/adapters/antigravity.py.
+
+    Holds no credentials: the Google login lives only in the runner's own volume."""
+
+    __tablename__ = "agy_sessions"
+
+    session_key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    agy_session_id: Mapped[str | None] = mapped_column(String(100))
+    model: Mapped[str] = mapped_column(String(200))
+    state: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)

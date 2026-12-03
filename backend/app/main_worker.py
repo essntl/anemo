@@ -11,7 +11,7 @@ import signal
 import socket
 from pathlib import Path
 
-from app import claude_runner_client
+from app import agy_runner_client, claude_runner_client
 from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.logging import configure_logging
@@ -55,13 +55,17 @@ RUNNER_STATUS_INTERVAL_S = 30
 
 
 async def runner_status_loop(stop: asyncio.Event) -> None:
-    """The app cannot reach the claude-runner (only workers can), so a worker puts
-    its status into Redis for Settings > Providers & Models."""
+    """The app cannot reach the subscription runners (only workers can), so a worker puts
+    their status into Redis for Settings > Providers & Models."""
     while not stop.is_set():
         try:
             await claude_runner_client.publish_status()
         except Exception:  # noqa: BLE001 - try again next time
             log.debug("claude-runner status not published", exc_info=True)
+        try:
+            await agy_runner_client.publish_status()
+        except Exception:  # noqa: BLE001 - try again next time
+            log.debug("agy-runner status not published", exc_info=True)
         try:
             await parts.publish()  # which optional containers run (Settings > Advanced)
         except Exception:  # noqa: BLE001 - try again next time

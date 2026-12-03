@@ -219,7 +219,7 @@ async def compact(
     conv = await _lock_idle_conversation(db, conversation_id)
     mode = conv.default_mode or "chat"
     if await compaction.compacts_itself(db, conv, mode):
-        raise Conflict("Claude Code compacts this chat by itself.", code="compacts_itself")
+        raise Conflict("This provider compacts this chat by itself.", code="compacts_itself")
     has_messages = await db.scalar(
         select(ChatMessage.id)
         .where(ChatMessage.conversation_id == conv.id, ChatMessage.role != compaction.ROLE)

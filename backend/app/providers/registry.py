@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.features.providers.models import Provider
 from app.features.secrets import service as secrets
 from app.providers.adapters.anthropic import AnthropicAdapter
+from app.providers.adapters.antigravity import AntigravityAdapter
 from app.providers.adapters.claude_code import ClaudeCodeAdapter
 from app.providers.adapters.fake import FakeAdapter
 from app.providers.adapters.openai_chat import OpenAIChatAdapter
@@ -62,6 +63,18 @@ PROVIDER_TYPES: dict[str, dict[str, Any]] = {
         "holds_session": True,
         "subscription": True,
     },
+    # Your own Google AI subscription, through the Antigravity CLI over ACP in the
+    # optional agy-runner container (docs/antigravity.md). Strictly session-backed:
+    # chat, agent and automation runs only (no stateless one-off background inference).
+    "antigravity": {
+        "label": "Google AI subscription (Antigravity)",
+        "adapter": AntigravityAdapter,
+        "base_url": None,
+        "needs_key": False,
+        "holds_session": True,
+        "subscription": True,
+        "allowed_tasks": frozenset({"chat", "agent", "automation"}),
+    },
     "fake": {
         "label": "Fake provider (testing)",
         "adapter": FakeAdapter,
@@ -79,6 +92,12 @@ def holds_session(provider_type: str | None) -> bool:
 def is_subscription(provider_type: str | None) -> bool:
     """Whether the provider bills a flat subscription (no per-token price, no API key)."""
     return bool(PROVIDER_TYPES.get(provider_type or "", {}).get("subscription"))
+
+
+def allowed_tasks(provider_type: str | None) -> frozenset[str] | None:
+    """Tasks this provider may handle, or None when any task is allowed."""
+    val = PROVIDER_TYPES.get(provider_type or "", {}).get("allowed_tasks")
+    return val if isinstance(val, frozenset) else None
 
 
 def fake_enabled() -> bool:

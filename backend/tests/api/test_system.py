@@ -34,6 +34,7 @@ async def test_system_status_says_what_works(authed):
         "Browser for agents",
         "MCP host (local MCP servers)",
         "Claude subscription runner",
+        "Antigravity subscription runner",
         "Web search (SearXNG)",
     ]
     assert status["commit"] is None and status["install"] == "source"
@@ -48,7 +49,9 @@ async def test_system_status_says_what_works(authed):
     # The sandboxes, MCP host and runner are seen by a worker, which hasn't reported.
     assert "hasn't reported" in checks["Shell sandbox"]["detail"]
     assert (
-        not checks["Shell sandbox"]["optional"] and checks["Claude subscription runner"]["optional"]
+        not checks["Shell sandbox"]["optional"]
+        and checks["Claude subscription runner"]["optional"]
+        and checks["Antigravity subscription runner"]["optional"]
     )
     assert "SEARXNG_URL" in checks["Web search (SearXNG)"]["detail"]
 
@@ -56,7 +59,13 @@ async def test_system_status_says_what_works(authed):
     await get_redis().set(
         parts.PARTS_KEY,
         json.dumps(
-            {"sandbox": True, "sandbox_net": True, "mcp_host": False, "claude_runner": False}
+            {
+                "sandbox": True,
+                "sandbox_net": True,
+                "mcp_host": False,
+                "claude_runner": False,
+                "agy_runner": False,
+            }
         ),
         ex=60,
     )
