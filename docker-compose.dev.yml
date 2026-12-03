@@ -51,6 +51,7 @@ services:
       - mcp-host-token:/run/mcp-host-token:ro
       - browser-token:/run/browser-token:ro
       - claude-runner-token:/run/claude-runner-token:ro
+      - agy-runner-token:/run/agy-runner-token:ro
 
   postgres:
     ports:

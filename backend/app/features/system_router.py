@@ -157,6 +157,13 @@ _PARTS: list[tuple[str, str, bool, str, str]] = [
         "the Claude subscription can't be used as a model",
         "docker compose --profile claude up -d",
     ),
+    (
+        "agy_runner",
+        "Antigravity subscription runner",
+        True,
+        "the Google AI subscription can't be used as a model",
+        "docker compose --profile antigravity up -d",
+    ),
 ]
 
 

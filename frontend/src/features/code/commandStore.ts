@@ -5,10 +5,12 @@
  * shows (they come only from /usage).
  */
 import { create } from 'zustand'
-import type { CodeCommandName, CodeCommandResult } from './api'
+import type { CodeCommandName, CodeCommandResult, CodeEngine } from './api'
 
 export interface CodeCommandRequest {
   command: CodeCommandName
+  /** Which coding CLI to run the command against (default: claude). */
+  engine?: CodeEngine
   /** The computer (null: the default one, or the one picked in the panel). */
   deviceId?: string | null
   /** /context of this job's session. */

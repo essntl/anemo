@@ -271,16 +271,19 @@ class Connection:
             )
             if not await relay.renew(self.device_id, self.conn, offer):
                 raise _Closed(CLOSE_REPLACED, "replaced by a newer connection")
+            extra: dict[str, str] = {}
             version = message.get("profile_version")
             if isinstance(version, int) and not isinstance(version, bool):
                 # The profile the device enforces (spec 25 §10): the settings page shows
                 # "waiting for confirmation" while it is older than the server's.
-                await relay.annotate(
-                    self.device_id,
-                    self.conn,
-                    profile_version=str(version),
-                    profile_pending="1" if message.get("profile_pending") is True else "0",
-                )
+                extra["profile_version"] = str(version)
+                extra["profile_pending"] = "1" if message.get("profile_pending") is True else "0"
+            raw_engines = message.get("code_engines")
+            if isinstance(raw_engines, list):
+                known = [e for e in ("claude", "antigravity") if e in raw_engines]
+                extra["code_engines"] = ",".join(known)
+            if extra:
+                await relay.annotate(self.device_id, self.conn, **extra)
         elif kind in ("code.job", "code.events"):
             if not self.takes_code:
                 return  # a phone, or a computer that isn't trusted: nothing stored, no ack
@@ -405,9 +408,14 @@ async def _hello(ws: WebSocket) -> dict[str, Any] | None:
     return hello
 
 
-# 1.10.0: profiles, shell.analyze; 1.11.0: code.commands (`code_command`) and code.options
-# (`code_start`'s effort and subagent_model; docs/specs/45-code-commands.md).
-KNOWN_CAPABILITIES = ("profiles", "shell.analyze", "code.commands", "code.options")
+# 1.10.0: profiles, shell.analyze; 1.11.0: code.commands, code.options; 1.12.0: code.engines.
+KNOWN_CAPABILITIES = (
+    "profiles",
+    "shell.analyze",
+    "code.commands",
+    "code.options",
+    "code.engines",
+)
 
 
 def _capabilities(hello: dict[str, Any]) -> tuple[str, ...]:

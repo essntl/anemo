@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_sessionmaker
 from app.core.errors import AppError
 from app.features.code_sessions import control, git, ingest, service, titles, wait
-from app.features.code_sessions.models import TERMINAL, CodeJob, CodeJobEvent
+from app.features.code_sessions.models import TERMINAL, CodeEngine, CodeJob, CodeJobEvent
 from app.features.code_sessions.schemas import (
     MODEL,
     CodeJobOut,
@@ -200,16 +200,14 @@ class CodeProjects(Tool):
 
 class StartInput(BaseModel):
     device: str = Field(min_length=1, max_length=100, description=DEVICE_DESCRIPTION)
-    project: ProjectName = Field(
-        description="The project's folder name (see code_projects); a GitHub repository "
-        "not cloned yet is cloned first",
-    )
-    prompt: str = Field(min_length=1, max_length=100_000, description="What Claude Code does")
+    project: ProjectName = Field(description="Folder name in projects (clones GitHub repo if new)")
+    prompt: str = Field(min_length=1, max_length=100_000, description="What the coding agent does")
+    engine: CodeEngine | None = Field(None, description="claude or antigravity (default: settings)")
     new: bool = Field(False, description="Make an empty project (git init) when none exists")
     resume_session: str | None = Field(
-        None, pattern=SESSION, description="Continue this Claude Code session (a follow-up)"
+        None, pattern=SESSION, description="Continue this session (a follow-up)"
     )
-    model: str | None = Field(None, pattern=MODEL, description="e.g. opus, sonnet, haiku")
+    model: str | None = Field(None, pattern=MODEL, description="Model name or slug")
     max_turns: int | None = Field(None, ge=1, le=500)
     effort: Effort | None = Field(None, description="low: quick edits; xhigh: hard bugs")
     subagent_model: SubagentModel | None = None
@@ -218,11 +216,10 @@ class StartInput(BaseModel):
 class CodeStart(Tool):
     name = "code_start"
     description = (
-        "Start a Claude Code job (claude -p, with bypassPermissions) in a project on a trusted "
-        "computer that lets Anemo start jobs (Anemo Desktop). It runs on its own: follow it "
-        "with code_status (wait_s waits for it to end), the user sees it live on the Code "
-        "page. For a long job, if a create_trigger tool is offered, ask to be woken in this "
-        "chat by code_job.ended instead. Use this instead of computer_shell with a script."
+        "Start a coding job (Claude Code or Antigravity) in a project on a trusted computer "
+        "(Anemo Desktop). Follow with code_status (wait_s waits for it to end); the user sees "
+        "it live on the Code page. For long jobs, ask to be woken by code_job.ended if "
+        "create_trigger is offered. Use this instead of computer_shell with a script."
     )
     capability = RUN
     Input = StartInput
@@ -230,12 +227,13 @@ class CodeStart(Tool):
     timeout_s = control.START_TIMEOUT_S + 30
 
     def actions(self, args: StartInput, ctx: ToolContext) -> list[Action]:
+        eng = "Antigravity" if args.engine == "antigravity" else "Claude Code"
         return [
             Action(
                 capability=RUN,
                 resource=f"{_resource(ctx, args.device)}/project:{args.project}",
                 risk="moderate",
-                summary=f"Start a Claude Code job on {args.device} in {args.project}: "
+                summary=f"Start a {eng} job on {args.device} in {args.project}: "
                 f"“{one_line(args.prompt, 120)}”" + _watched_note(ctx, args.device),
                 device_decision=_layer(ctx, args.device)[0],
                 device_reason=_layer(ctx, args.device)[1],
@@ -255,6 +253,7 @@ class CodeStart(Tool):
                     device_id=device.id,
                     project=args.project,
                     prompt=args.prompt,
+                    engine=args.engine,
                     new=args.new,
                     resume_session=args.resume_session,
                     model=args.model,
@@ -266,15 +265,16 @@ class CodeStart(Tool):
                 )
         except AppError as exc:
             return _error(exc)
+        label = "Antigravity" if job.engine == "antigravity" else "Claude Code"
         await device_log.record(
             device_id=device.id,
             device_name=device.name,
             action="device.code_start",
-            summary=f"Started a Claude Code job on {device.name} in {args.project}",
+            summary=f"Started a {label} job on {device.name} in {args.project}",
             details={"project": args.project, "prompt": args.prompt[:2000], "job_id": str(job.id)},
         )
         return ToolResult(
-            content=f"Started Claude Code job {job.id} on {device.name} (the computer's job id "
+            content=f"Started {label} job {job.id} on {device.name} (the computer's job id "
             f"{job.job_key}) in {job.dir or job.project}. It runs on its own: check it with "
             f"code_status (job_id {job.id}); the user can follow it live on the Code page "
             f"(/code/{job.id}).",

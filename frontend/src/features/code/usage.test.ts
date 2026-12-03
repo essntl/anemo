@@ -5,7 +5,7 @@ const NOW = new Date('2026-11-26T12:00:00Z')
 
 function usage(windows: CodeUsage['windows'], more: Partial<CodeUsage> = {}): CodeUsage {
   return {
-    device_id: 'dev-1', device_name: 'Desk PC', status: 'allowed', limit_type: 'five_hour', resets_at: null,
+    device_id: 'dev-1', device_name: 'Desk PC', engine: 'claude', status: 'allowed', limit_type: 'five_hour', resets_at: null,
     windows, observed_at: '2026-11-26T11:50:00Z', job_id: null, ...more,
   }
 }

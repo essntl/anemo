@@ -74,6 +74,7 @@ public sealed partial class CodeJobControl
     public const string ShareOffMessage = "Sharing Claude Code jobs is switched off in Anemo Desktop on this computer.";
     public const string StartOffMessage = "Starting Claude Code jobs is switched off in Anemo Desktop on this computer.";
     public const string NoClaudeMessage = "Claude Code (claude) isn't on this computer's PATH.";
+    public const string NoAgyMessage = "Antigravity CLI (agy) isn't on this computer's PATH.";
 
     public const string NoOwnerNote =
         "Sign in to GitHub's command line tool (gh auth login) or set a GitHub owner in Anemo Desktop's settings to list the repositories not cloned yet.";
@@ -92,6 +93,13 @@ public sealed partial class CodeJobControl
         ["NoDefaultCurrentDirectoryInExePath"] = "1",
     };
 
+    /// <summary>Environment for Antigravity (<c>agy</c>) jobs and commands: disables auto-updates and bare-name lookup in the project folder.</summary>
+    public static readonly IReadOnlyDictionary<string, string> AgyStartEnvironment = new Dictionary<string, string>
+    {
+        ["NoDefaultCurrentDirectoryInExePath"] = "1",
+        ["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true",
+    };
+
     /// <summary>Claude Code's <c>--effort</c> levels (1.11.0); none: Claude Code's own default.</summary>
     public static readonly IReadOnlyList<string> Efforts = ["low", "medium", "high", "xhigh", "max"];
 
@@ -103,6 +111,9 @@ public sealed partial class CodeJobControl
     /// at once without a model call and change nothing. Only these names reach the command line.
     /// </summary>
     public static readonly IReadOnlyList<string> Commands = ["usage", "context", "mcp"];
+
+    /// <summary>The read-only commands <c>code_command</c> runs against Antigravity (<c>agy</c>) (1.12.0).</summary>
+    public static readonly IReadOnlyList<string> AgyCommands = ["usage", "models"];
 
     /// <summary>The longest command output sent back.</summary>
     private const int MaxCommandTextChars = 100_000;
@@ -127,6 +138,24 @@ public sealed partial class CodeJobControl
     }
 
     /// <summary>
+    /// The environment for a <see cref="JobLaunch"/> on top of <paramref name="environment"/>:
+    /// Antigravity sets <c>AGY_CLI_DISABLE_AUTO_UPDATE=true</c> (no sub-agent model); Claude Code
+    /// delegates to <see cref="WithSubagentModel"/>.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> EnvironmentFor(JobLaunch launch, IReadOnlyDictionary<string, string> environment)
+    {
+        if (launch.IsAntigravity)
+        {
+            return new Dictionary<string, string>(environment)
+            {
+                ["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true",
+            };
+        }
+
+        return WithSubagentModel(environment, launch.SubagentModel);
+    }
+
+    /// <summary>
     /// <c>claude</c>'s arguments for a command: the allowed name as the prompt, JSON out, no
     /// session saved. With a session (<c>/context</c> of a job): resumed as a fork, so the job's
     /// transcript gets nothing appended. No permission mode: it runs no tools.
@@ -141,6 +170,21 @@ public sealed partial class CodeJobControl
 
         return args;
     }
+
+    /// <summary><c>agy</c>'s arguments for an allowlisted command (<see cref="AgyCommands"/>).</summary>
+    public static IReadOnlyList<string> AgyCommandArguments(string name) => name switch
+    {
+        "usage" => ["usage", "--output-format", "json"],
+        "models" => ["models"],
+        _ => throw CommandException.Failed($"“{name}” isn't a command Anemo may run for Antigravity ({string.Join(", ", AgyCommands)})."),
+    };
+
+    /// <summary>A user prompt line as Antigravity CLI (<c>agy</c>)'s stream-json input reads it.</summary>
+    public static string AgyPromptLine(string content) => Wire.Json(new JsonObject
+    {
+        ["event"] = "user",
+        ["message"] = new JsonObject { ["content"] = content },
+    });
 
     private const int PreviewChars = 200;
 
@@ -206,6 +250,9 @@ public sealed partial class CodeJobControl
         action is "code_projects" or "code_start" or "code_cancel" or "code_input" or "code_input_withdraw"
             or "code_git_graph" or "code_git_commit" or "code_git_cache_clear" or "code_command";
 
+    /// <summary>The coding CLI engines currently on this computer's PATH (1.12.0).</summary>
+    public IReadOnlyList<string> AvailableEngines() => CodeEngines.Available(_host);
+
     private string ProjectsFolder => Setting(_settings().CodeProjectsFolder) ?? _platform.DefaultProjectsFolder;
 
     /// <summary>The owner set in Settings, or null when none is.</summary>
@@ -243,6 +290,35 @@ public sealed partial class CodeJobControl
         }
 
         line.Append(" < ").Append(Quote(Path.Combine(jobFolder, JobFolder.Prompt)))
+            .Append(" > ").Append(Quote(Path.Combine(jobFolder, JobFolder.Out)))
+            .Append(" 2> ").Append(Quote(Path.Combine(jobFolder, JobFolder.Err)));
+        return "/d /v:off /s /c \"" + line + "\"";
+    }
+
+    /// <summary>
+    /// The command line of an Antigravity (<c>agy</c>) job's <c>cmd.exe</c> (1.12.0): <c>agy</c> by
+    /// the full path found on PATH, headless stream-json, with the prompt on stdin from
+    /// <c>prompt.jsonl</c> and its output and errors into the job folder.
+    /// </summary>
+    public static string AgyCommandLine(string agy, string jobFolder, string? resumeSession, string? model, string? effort = null)
+    {
+        var line = new StringBuilder(Quote(agy)).Append(" --input-format stream-json --output-format stream-json --dangerously-skip-permissions");
+        if (resumeSession is not null)
+        {
+            line.Append(" --conversation ").Append(resumeSession);
+        }
+
+        if (model is not null)
+        {
+            line.Append(" --model ").Append(model);
+        }
+
+        if (effort is not null)
+        {
+            line.Append(" --effort ").Append(effort);
+        }
+
+        line.Append(" < ").Append(Quote(Path.Combine(jobFolder, JobFolder.PromptJsonl)))
             .Append(" > ").Append(Quote(Path.Combine(jobFolder, JobFolder.Out)))
             .Append(" 2> ").Append(Quote(Path.Combine(jobFolder, JobFolder.Err)));
         return "/d /v:off /s /c \"" + line + "\"";
@@ -581,6 +657,8 @@ public sealed partial class CodeJobControl
     private JsonNode Start(Args args)
     {
         // 1. Validate. A follow-up names its earlier job and runs in its folder: project is ignored.
+        var engine = EngineOf(args);
+        var isAgy = engine == CodeEngines.Antigravity;
         var follow = args.OptionalString("follow_job_id");
         if (follow is not null && !JobFolder.IsJobId(follow))
         {
@@ -600,18 +678,31 @@ public sealed partial class CodeJobControl
         var model = Optional(args, "model", ModelPattern(), "“model” must be a model name of at most 100 letters, digits, dots, dashes, underscores and brackets.");
         int? maxTurns = args.Has("max_turns") ? args.Int("max_turns", 1, 500) : null;
         var effort = OneOf(args, "effort", Efforts);
-        var subagentModel = OneOf(args, "subagent_model", SubagentModels);
-        var images = CodeJobImages.Parse(args);
-        // Messages while it runs (§15, 1.9.0): only where the platform can feed them, and only
-        // with Windows PowerShell there; else the job runs as before (the server falls back
-        // to a follow-up after it).
-        var feeder = args.Bool("input", false) && _platform.JobsTakeInput ? _host.WindowsPowerShell() : null;
-
-        // The full path, so a claude.cmd in the project folder (a cloned repository's) never runs.
-        var claude = _host.FindOnPath("claude") ?? throw CommandException.Failed(NoClaudeMessage);
-        if (_platform.JobsThroughCmdExe && !CommandLineSafe(claude))
+        if (isAgy && args.Has("subagent_model"))
         {
-            throw CommandException.Failed("The path of Claude Code (claude) has a \" or % in it, which a command line can't carry.");
+            throw CommandException.Failed("“subagent_model” isn't supported by Antigravity.");
+        }
+
+        var subagentModel = isAgy ? null : OneOf(args, "subagent_model", SubagentModels);
+        if (isAgy)
+        {
+            maxTurns = null;
+        }
+
+        var images = CodeJobImages.Parse(args);
+        // Messages while it runs (§15, 1.9.0): only for Claude Code, where the platform can feed
+        // them, and only with Windows PowerShell there; else the job runs as before (the server
+        // falls back to a follow-up after it). Ignored for Antigravity (1.12.0).
+        var feeder = !isAgy && args.Bool("input", false) && _platform.JobsTakeInput ? _host.WindowsPowerShell() : null;
+
+        // The full path, so a claude.cmd / agy.cmd in the project folder (a cloned repository's) never runs.
+        var program = isAgy
+            ? _host.FindOnPath("agy") ?? throw CommandException.Failed(NoAgyMessage)
+            : _host.FindOnPath("claude") ?? throw CommandException.Failed(NoClaudeMessage);
+        if (_platform.JobsThroughCmdExe && !CommandLineSafe(program))
+        {
+            var label = isAgy ? "Antigravity CLI (agy)" : "Claude Code (claude)";
+            throw CommandException.Failed($"The path of {label} has a \" or % in it, which a command line can't carry.");
         }
 
         var jobs = JobsFolder;
@@ -627,7 +718,7 @@ public sealed partial class CodeJobControl
             feeder = null;
         }
 
-        var job = new PlannedJob(claude, prompt, resume, model, maxTurns, feeder, effort, subagentModel);
+        var job = new PlannedJob(program, prompt, resume, model, maxTurns, feeder, effort, subagentModel, engine);
         string dir;
         Func<CancellationToken, Task>? prepare = null;
         if (follow is not null)
@@ -645,7 +736,7 @@ public sealed partial class CodeJobControl
         }
 
         // 3. The job folder and its prompt. Images go into the folder's images\, and the prompt
-        // Claude Code reads lists their full paths after the user's text (1.3.0).
+        // lists their full paths after the user's text (1.3.0).
         var started = _time.GetLocalNow();
         var (id, folder) = NewJobFolder(jobs, started);
         string fullPrompt;
@@ -660,7 +751,11 @@ public sealed partial class CodeJobControl
         }
 
         File.WriteAllText(Path.Combine(folder, JobFolder.Prompt), fullPrompt, new UTF8Encoding(false));
-        if (feeder is not null)
+        if (isAgy)
+        {
+            File.WriteAllText(Path.Combine(folder, JobFolder.PromptJsonl), AgyPromptLine(fullPrompt) + "\n", new UTF8Encoding(false));
+        }
+        else if (feeder is not null)
         {
             // The script and the first message, the prompt (prompt.txt stays the prompt as text).
             File.WriteAllText(Path.Combine(folder, JobFeeder.ScriptName), JobFeeder.Script, new UTF8Encoding(true));
@@ -808,7 +903,7 @@ public sealed partial class CodeJobControl
         int pid;
         try
         {
-            pid = _host.StartJob(new JobLaunch(job.Claude, folder, dir, job.Resume, job.Model, job.MaxTurns, job.Feeder, job.Effort, job.SubagentModel));
+            pid = _host.StartJob(new JobLaunch(job.Program, folder, dir, job.Resume, job.Model, job.MaxTurns, job.Feeder, job.Effort, job.SubagentModel, job.Engine));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -835,6 +930,12 @@ public sealed partial class CodeJobControl
         if (job.SubagentModel is not null)
         {
             meta["subagent_model"] = job.SubagentModel;
+        }
+
+        // 1.12.0, written for non-default engines (missing means "claude").
+        if (job.Engine != CodeEngines.Claude)
+        {
+            meta["engine"] = job.Engine;
         }
 
         return meta;
@@ -865,19 +966,26 @@ public sealed partial class CodeJobControl
 
     /// <summary>What the start of a job needs, all validated.</summary>
     private sealed record PlannedJob(
-        string Claude, string Prompt, string? Resume, string? Model, int? MaxTurns, string? Feeder, string? Effort, string? SubagentModel);
+        string Program, string Prompt, string? Resume, string? Model, int? MaxTurns, string? Feeder, string? Effort, string? SubagentModel, string Engine = CodeEngines.Claude);
 
-    // -- code_command (1.11.0) -------------------------------------------------------------
+    // -- code_command (1.11.0, Antigravity 1.12.0) -----------------------------------------
 
     /// <summary>
-    /// Runs one of <see cref="Commands"/> with Claude Code and answers its text
-    /// (<c>{"command", "text"}</c>). With <c>job_id</c> and <c>session</c> (only for
-    /// <c>context</c>): in that job's folder, against its session as a fork. Otherwise in the
-    /// projects folder. Stdin closed, <see cref="CodeJobControlOptions.CommandTimeout"/>.
+    /// Runs one of <see cref="Commands"/> with Claude Code (or one of <see cref="AgyCommands"/>
+    /// with Antigravity) and answers its text (<c>{"command", "text"}</c>). With <c>job_id</c>
+    /// and <c>session</c> (only for Claude Code's <c>context</c>): in that job's folder, against
+    /// its session as a fork. Otherwise in the projects folder. Stdin closed,
+    /// <see cref="CodeJobControlOptions.CommandTimeout"/>.
     /// </summary>
     private async Task<JsonNode> CommandAsync(Args args, CancellationToken ct)
     {
+        var engine = EngineOf(args);
         var name = args.String("command", 20);
+        if (engine == CodeEngines.Antigravity)
+        {
+            return await AgyCommandAsync(name, args, ct);
+        }
+
         if (!Commands.Contains(name))
         {
             throw CommandException.Failed($"“{name}” isn't a command Anemo may run ({string.Join(", ", Commands)}).");
@@ -929,6 +1037,53 @@ public sealed partial class CodeJobControl
         }
 
         return new JsonObject { ["command"] = name, ["text"] = JobFolder.Cut(text, MaxCommandTextChars) };
+    }
+
+    private async Task<JsonNode> AgyCommandAsync(string name, Args args, CancellationToken ct)
+    {
+        if (!AgyCommands.Contains(name))
+        {
+            throw CommandException.Failed($"“{name}” isn't a command Anemo may run for Antigravity ({string.Join(", ", AgyCommands)}).");
+        }
+
+        if (args.Has("job_id") || args.Has("session"))
+        {
+            throw CommandException.Failed("Antigravity commands don't run against a job or session.");
+        }
+
+        var agy = _host.FindOnPath("agy") ?? throw CommandException.Failed(NoAgyMessage);
+        var dir = WorkingFolder(ProjectsFolder);
+        ToolResult result;
+        try
+        {
+            result = await _host.RunAsync(new ToolRun(agy, AgyCommandArguments(name), dir, AgyStartEnvironment), _options.CommandTimeout, ct);
+        }
+        catch (TimeoutException)
+        {
+            throw CommandException.Failed($"agy {name} didn't answer within {(int)_options.CommandTimeout.TotalSeconds} s.");
+        }
+
+        if (result.ExitCode != 0)
+        {
+            var why = JobFolder.Cut((!string.IsNullOrWhiteSpace(result.Stderr) ? result.Stderr : result.Stdout).Trim(), 300);
+            throw CommandException.Failed($"agy {name} failed" + (why.Length > 0 ? $": {why}" : $" (exit code {result.ExitCode})."));
+        }
+
+        return new JsonObject { ["command"] = name, ["text"] = JobFolder.Cut(result.Stdout.Trim(), MaxCommandTextChars) };
+    }
+
+    /// <summary>The engine of a command: <c>claude</c> by default; any unknown engine is <c>refused</c>.</summary>
+    private static string EngineOf(Args args)
+    {
+        var value = args.OptionalString("engine");
+        if (value is null)
+        {
+            return CodeEngines.Claude;
+        }
+
+        return CodeEngines.All.Contains(value)
+            ? value
+            : throw CommandException.Refused($"“engine” must be one of {string.Join(", ", CodeEngines.All)}.");
     }
 
     /// <summary>The value of <paramref name="key"/> when it is one of <paramref name="allowed"/>, null when absent.</summary>

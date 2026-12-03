@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.features.code_sessions import images, ingest, resume, service
-from app.features.code_sessions.models import STATES, TERMINAL, CodeJob, State
+from app.features.code_sessions.models import STATES, TERMINAL, CodeEngine, CodeJob, State
 from app.features.code_sessions.schemas import (
     CodeDeviceOut,
     CodeJobOut,
@@ -86,6 +86,10 @@ class ImagesUnsupported(Conflict):
 
 class OptionsUnsupported(Conflict):
     code = "options_unsupported"
+
+
+class EngineUnsupported(Conflict):
+    code = "engine_unsupported"
 
 
 class DeviceUnauthenticated(Conflict):
@@ -239,22 +243,35 @@ class Options:
         return cls(**{k: v for k, v in raw.items() if k in OPTION_KEYS and isinstance(v, str)})
 
 
-async def computer_defaults(db: AsyncSession, device_id: uuid.UUID) -> Options:
-    """The computer's defaults for jobs (Settings → Code); one not set is "" (Claude
-    Code's own)."""
+async def computer_defaults(
+    db: AsyncSession, device_id: uuid.UUID, engine: CodeEngine = "claude"
+) -> Options:
+    """The computer's defaults for jobs (Settings → Code); one not set is ""."""
     code = await settings_service.get_section(db, CodeSettings, "code")
-    found = code.defaults.get(str(device_id))
+    table = code.agy_defaults if engine == "antigravity" else code.defaults
+    found = table.get(str(device_id))
     if found is None:
         return Options(model="", effort="", subagent_model="")
-    return Options(model=found.model, effort=found.effort, subagent_model=found.subagent_model)
+    return Options(
+        model=found.model,
+        effort=found.effort,
+        subagent_model="" if engine == "antigravity" else found.subagent_model,
+    )
 
 
 def _checked_options(
-    device: Device, offer: relay.Offer, wanted: Options, asked: Options
+    device: Device,
+    offer: relay.Offer,
+    wanted: Options,
+    asked: Options,
+    engine: CodeEngine = "claude",
 ) -> Options:
     """`wanted` as the computer can take it: effort and the sub-agent model need Anemo
-    Desktop 1.11.0 (`code.options`). Asked for on an older one: an error; from the
-    computer's defaults or the thread: left out (the job runs with its own settings)."""
+    Desktop 1.11.0 (`code.options`); Antigravity has no sub-agent model."""
+    if engine == "antigravity":
+        if asked.subagent_model:
+            raise OptionsUnsupported("Antigravity jobs do not support a separate sub-agent model.")
+        wanted = Options(model=wanted.model, effort=wanted.effort, subagent_model="")
     if "code.options" in offer.capabilities:
         return wanted
     if asked.effort or asked.subagent_model:
@@ -265,12 +282,33 @@ def _checked_options(
     return Options(model=wanted.model)
 
 
+def check_engine(device: Device, offer: relay.Offer, engine: CodeEngine) -> None:
+    """Verify the computer supports `engine` (Anemo Desktop 1.12.0 + CLI on PATH)."""
+    if engine == "claude":
+        if "code.engines" in offer.capabilities and "claude" not in offer.code_engines:
+            raise EngineUnsupported(f"Claude Code (claude) isn't installed on “{device.name}”.")
+        return
+    if "code.engines" not in offer.capabilities:
+        raise EngineUnsupported(
+            f"Anemo Desktop on “{device.name}” can't run Antigravity jobs yet: "
+            "update it to 1.12.0 or later."
+        )
+    if "antigravity" not in offer.code_engines:
+        raise EngineUnsupported(f"Antigravity CLI (agy) isn't installed on “{device.name}”.")
+
+
+async def default_engine(db: AsyncSession) -> CodeEngine:
+    code = await settings_service.get_section(db, CodeSettings, "code")
+    return "antigravity" if code.engine == "antigravity" else "claude"
+
+
 async def start_job(
     db: AsyncSession,
     *,
     device_id: uuid.UUID,
     project: str,
     prompt: str,
+    engine: CodeEngine | None = None,
     new: bool = False,
     resume_session: str | None = None,
     model: str | None = None,
@@ -284,12 +322,7 @@ async def start_job(
     inherited: Options | None = None,
 ) -> CodeJobOut:
     """Start a job on the computer and make its row at once (running, with the chat and
-    run that started it). `follow_job_id`: the job (its key) whose folder the new one
-    runs in, the project then being ignored by the computer; when not given and
-    `resume_session` is, the computer's job that had that session. `image_ids`: uploaded
-    images to send with the prompt (images.py). `model`, `effort`, `subagent_model`: see
-    Options; what isn't given comes from `inherited` (a follow-up's thread), then the
-    computer's defaults."""
+    run that started it)."""
     device, offer = await checked_computer(db, device_id, need="start")
     ready = await images.ready(db, image_ids or [])
     if ready and not offer.code_images:
@@ -297,10 +330,11 @@ async def start_job(
             f"Anemo Desktop on “{device.name}” can't take images yet: update it to 1.3.0 "
             "or later, or send the message without them."
         )
+    resumed_engine: CodeEngine | None = None
     if follow_job_id is None and resume_session:
         resumed = (
             await db.execute(
-                select(CodeJob.job_key, CodeJob.effort, CodeJob.subagent_model)
+                select(CodeJob.job_key, CodeJob.effort, CodeJob.subagent_model, CodeJob.engine)
                 .where(CodeJob.device_id == device.id, CodeJob.session_id == resume_session)
                 .order_by(CodeJob.started_at.desc(), CodeJob.id.desc())
                 .limit(1)
@@ -308,29 +342,34 @@ async def start_job(
         ).first()
         if resumed is not None:
             follow_job_id = resumed.job_key
-            if inherited is None:  # code_start with a session: the session's job's options
+            resumed_engine = resumed.engine
+            if inherited is None:
                 inherited = Options(effort=resumed.effort, subagent_model=resumed.subagent_model)
+    chosen: CodeEngine = engine or resumed_engine or await default_engine(db)
+    check_engine(device, offer, chosen)
     asked = Options(model=model, effort=effort, subagent_model=subagent_model)
-    base = (inherited or Options()).over(await computer_defaults(db, device.id))
-    options = _checked_options(device, offer, asked.over(base), asked)
+    base = (inherited or Options()).over(await computer_defaults(db, device.id, chosen))
+    options = _checked_options(device, offer, asked.over(base), asked, chosen)
     fields: dict[str, Any] = {
         "project": project,
         "prompt": prompt,
         "new": new,
         "resume_session": resume_session,
         "model": options.model or None,
-        "max_turns": max_turns,
+        "max_turns": None if chosen == "antigravity" else max_turns,
     }
+    if chosen != "claude":
+        fields["engine"] = chosen
     if options.effort:
         fields["effort"] = options.effort
-    if options.subagent_model:
+    if options.subagent_model and chosen == "claude":
         fields["subagent_model"] = options.subagent_model
     if follow_job_id is not None:
         fields["follow_job_id"] = follow_job_id
     if ready:
         fields["images"] = [image.command() for image in ready]
-    if offer.code_input:
-        # It takes messages while it runs (§15): Anemo Desktop 1.9.0 on Windows.
+    if offer.code_input and chosen == "claude":
+        # Live messages while running (§15) are Claude Code only.
         fields["input"] = True
     await db.close()  # nothing is held while the computer answers
     state = await send_command(device, "code_start", fields, START_TIMEOUT_S)
@@ -341,6 +380,7 @@ async def start_job(
         device.id,
         ingest.Started(
             job_key=job_key,
+            engine=chosen,
             dir=_text(state.get("dir")) or "",
             project=_text(state.get("project"), 200) or project,
             prompt=prompt,
@@ -355,11 +395,11 @@ async def start_job(
     )
     log.info(
         "code job started",
-        extra={"ctx": {"device_id": str(device.id), "job_id": str(job.id)}},
+        extra={"ctx": {"device_id": str(device.id), "job_id": str(job.id), "engine": chosen}},
     )
     shaped = await service.one_out(db, job.id)
     if shaped is None:
-        raise NotFound("Claude Code job not found")
+        raise NotFound("Code job not found")
     return shaped
 
 
@@ -381,22 +421,20 @@ async def follow_up(
     effort: str | None = None,
     subagent_model: str | None = None,
 ) -> CodeJobOut:
-    """Resume the session of the thread's last job, in its project on its computer: the
-    new job joins the thread. Effort and the sub-agent model not given stay the last
-    job's (when Anemo started it with them); a model not given is the computer's
-    default, as for a new job."""
+    """Resume the session of the thread's last job, in its project on its computer."""
     last = await last_of_thread(db, await service.get(db, job_id))
     if last.state not in TERMINAL:
         raise JobRunning("The thread's last job is still running.")
     if resume.cancel(last, "You continued the thread yourself."):
         await db.commit()  # an auto continue (§16) that waited is no longer wanted
     if not last.session_id:
-        raise NoSession("The thread's last job has no Claude Code session to resume.")
+        raise NoSession("The thread's last job has no session to resume.")
     return await start_job(
         db,
         device_id=last.device_id,
         project=last.project,
         prompt=prompt,
+        engine=last.engine,
         resume_session=last.session_id,
         model=model,
         max_turns=max_turns,

@@ -22,13 +22,24 @@ PATH = "/api/devices/ws"
 
 
 async def hello(
-    token: str, kind: str = "computer", version: str = "1.0.0", last_id: str | None = None
+    token: str,
+    kind: str = "computer",
+    version: str = "1.0.0",
+    last_id: str | None = None,
+    capabilities: list[str] | None = None,
 ) -> WsClient:
     ws = WsClient(PATH, {})
     await ws.connect()
-    await ws.send(
-        {"type": "hello", "token": token, "kind": kind, "version": version, "last_id": last_id}
-    )
+    frame: dict[str, Any] = {
+        "type": "hello",
+        "token": token,
+        "kind": kind,
+        "version": version,
+        "last_id": last_id,
+    }
+    if capabilities is not None:
+        frame["capabilities"] = capabilities
+    await ws.send(frame)
     return ws
 
 

@@ -2823,6 +2823,56 @@
         }
       }
     },
+    "/api/providers/antigravity/status": {
+      "get": {
+        "tags": [
+          "providers"
+        ],
+        "summary": "Antigravity Status",
+        "description": "Whether agy-runner is running and signed in with a Google AI subscription.",
+        "operationId": "antigravity_status_api_providers_antigravity_status_get",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AntigravityRunnerStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/providers": {
       "get": {
         "tags": [
@@ -18580,7 +18630,7 @@
           "code"
         ],
         "summary": "Run Command",
-        "description": "Run an allowlisted Claude Code command (/usage, /context, /mcp: no model call, no\nchange) on a computer and answer its text; no job starts. `job_id`: /context of that\njob's session. /usage also updates the computer's usage (`code.usage`).",
+        "description": "Run an allowlisted CLI command on a computer and answer its text; no job starts.",
         "operationId": "run_command_api_code_commands_post",
         "parameters": [
           {
@@ -26822,6 +26872,98 @@
         ],
         "title": "AgentStats"
       },
+      "AgyQuota": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AgyQuotaGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "title": "AgyQuota"
+      },
+      "AgyQuotaBucket": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "window": {
+            "type": "string",
+            "title": "Window",
+            "default": ""
+          },
+          "remaining_fraction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Fraction"
+          },
+          "reset_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reset Time"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "AgyQuotaBucket"
+      },
+      "AgyQuotaGroup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/AgyQuotaBucket"
+            },
+            "type": "array",
+            "title": "Buckets"
+          }
+        },
+        "type": "object",
+        "title": "AgyQuotaGroup"
+      },
       "AllSettings": {
         "properties": {
           "general": {
@@ -26933,6 +27075,56 @@
           "day_plan"
         ],
         "title": "AllSettings"
+      },
+      "AntigravityRunnerStatus": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "signed_in",
+              "not_signed_in",
+              "not_running"
+            ],
+            "title": "State"
+          },
+          "cli_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cli Version"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgyQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_command": {
+            "type": "string",
+            "title": "Login Command"
+          },
+          "start_command": {
+            "type": "string",
+            "title": "Start Command"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "login_command",
+          "start_command"
+        ],
+        "title": "AntigravityRunnerStatus",
+        "description": "The agy-runner as the worker last saw it (the app cannot reach it)."
       },
       "AppearanceAssetOut": {
         "properties": {
@@ -29961,9 +30153,19 @@
             "enum": [
               "usage",
               "context",
-              "mcp"
+              "mcp",
+              "models"
             ],
             "title": "Command"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "antigravity"
+            ],
+            "title": "Engine",
+            "default": "claude"
           },
           "device_id": {
             "anyOf": [
@@ -30005,9 +30207,19 @@
             "enum": [
               "usage",
               "context",
-              "mcp"
+              "mcp",
+              "models"
             ],
             "title": "Command"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "antigravity"
+            ],
+            "title": "Engine",
+            "default": "claude"
           },
           "device_id": {
             "type": "string",
@@ -30076,12 +30288,8 @@
         "properties": {
           "model": {
             "type": "string",
-            "enum": [
-              "",
-              "opus",
-              "sonnet",
-              "haiku"
-            ],
+            "maxLength": 100,
+            "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$",
             "title": "Model",
             "default": ""
           },
@@ -30164,6 +30372,23 @@
           "options": {
             "type": "boolean",
             "title": "Options",
+            "default": false
+          },
+          "engines": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "claude",
+                "antigravity"
+              ]
+            },
+            "type": "array",
+            "title": "Engines",
+            "default": []
+          },
+          "engines_known": {
+            "type": "boolean",
+            "title": "Engines Known",
             "default": false
           }
         },
@@ -30301,7 +30526,7 @@
               }
             ],
             "title": "Effort",
-            "description": "Claude Code's --effort; empty: its default; omitted: the computer's"
+            "description": "Reasoning effort; empty: engine default; omitted: computer default"
           },
           "subagent_model": {
             "anyOf": [
@@ -30319,7 +30544,7 @@
               }
             ],
             "title": "Subagent Model",
-            "description": "The sub-agents' model; empty: the computer's own settings"
+            "description": "The sub-agents' model (Claude Code only); empty: computer settings"
           },
           "image_ids": {
             "items": {
@@ -30483,6 +30708,22 @@
             "format": "uuid",
             "title": "Device Id"
           },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude",
+                  "antigravity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine",
+            "description": "Coding engine (claude or antigravity; omitted: user's default)"
+          },
           "project": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,100}$",
@@ -30544,7 +30785,7 @@
               }
             ],
             "title": "Effort",
-            "description": "Claude Code's --effort; empty: its default; omitted: the computer's"
+            "description": "Reasoning effort; empty: engine default; omitted: computer default"
           },
           "subagent_model": {
             "anyOf": [
@@ -30562,7 +30803,7 @@
               }
             ],
             "title": "Subagent Model",
-            "description": "The sub-agents' model; empty: the computer's own settings"
+            "description": "The sub-agents' model (Claude Code only); empty: computer settings"
           },
           "image_ids": {
             "items": {
@@ -30622,6 +30863,15 @@
           "job_key": {
             "type": "string",
             "title": "Job Key"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "antigravity"
+            ],
+            "title": "Engine",
+            "default": "claude"
           },
           "device": {
             "$ref": "#/components/schemas/CodeDeviceOut"
@@ -31101,7 +31351,7 @@
               }
             ],
             "title": "Effort",
-            "description": "Claude Code's --effort; empty: its default; omitted: the computer's"
+            "description": "Reasoning effort; empty: engine default; omitted: computer default"
           },
           "subagent_model": {
             "anyOf": [
@@ -31119,7 +31369,7 @@
               }
             ],
             "title": "Subagent Model",
-            "description": "The sub-agents' model; empty: the computer's own settings"
+            "description": "The sub-agents' model (Claude Code only); empty: computer settings"
           }
         },
         "type": "object",
@@ -31367,6 +31617,16 @@
       },
       "CodeSettings": {
         "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "",
+              "claude",
+              "antigravity"
+            ],
+            "title": "Engine",
+            "default": ""
+          },
           "keep_days": {
             "type": "integer",
             "maximum": 365.0,
@@ -31386,11 +31646,19 @@
             "type": "object",
             "maxProperties": 50,
             "title": "Defaults"
+          },
+          "agy_defaults": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CodeDeviceDefaults"
+            },
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Agy Defaults"
           }
         },
         "type": "object",
         "title": "CodeSettings",
-        "description": "The Code page: Claude Code jobs that computers share (features/code_sessions)."
+        "description": "The Code page: coding jobs that computers share (features/code_sessions)."
       },
       "CodeTodoOut": {
         "properties": {
@@ -31479,6 +31747,15 @@
             "type": "string",
             "title": "Device Name"
           },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "antigravity"
+            ],
+            "title": "Engine",
+            "default": "claude"
+          },
           "status": {
             "anyOf": [
               {
@@ -31550,7 +31827,7 @@
           "job_id"
         ],
         "title": "CodeUsageOut",
-        "description": "The usage of the Claude subscription a computer's jobs run on, as its newest\n`rate_limit_event` said (\u00a714)."
+        "description": "The subscription usage a computer's jobs run on (per computer and engine)."
       },
       "CodeUsageWindowOut": {
         "properties": {
@@ -43201,6 +43478,7 @@
               "google",
               "openai_compatible",
               "claude_code",
+              "antigravity",
               "fake"
             ],
             "title": "Type"
@@ -43272,6 +43550,7 @@
               "google",
               "openai_compatible",
               "claude_code",
+              "antigravity",
               "fake"
             ],
             "title": "Type"
@@ -43425,6 +43704,7 @@
               "google",
               "openai_compatible",
               "claude_code",
+              "antigravity",
               "fake"
             ],
             "title": "Type"

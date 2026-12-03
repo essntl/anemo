@@ -5,7 +5,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 ProviderType = Literal[
-    "openai", "anthropic", "openrouter", "google", "openai_compatible", "claude_code", "fake"
+    "openai",
+    "anthropic",
+    "openrouter",
+    "google",
+    "openai_compatible",
+    "claude_code",
+    "antigravity",
+    "fake",
 ]
 
 
@@ -65,6 +72,35 @@ class ClaudeRunnerStatus(BaseModel):
     state: Literal["signed_in", "not_signed_in", "not_running"]
     auth_method: str | None = None
     cli_version: str | None = None
+    login_command: str
+    start_command: str
+
+
+class AgyQuotaBucket(BaseModel):
+    id: str
+    name: str = ""
+    window: str = ""
+    remaining_fraction: float | None = None
+    reset_time: str | None = None
+    description: str | None = None
+
+
+class AgyQuotaGroup(BaseModel):
+    id: str = ""
+    name: str = ""
+    buckets: list[AgyQuotaBucket] = Field(default_factory=list)
+
+
+class AgyQuota(BaseModel):
+    groups: list[AgyQuotaGroup] = Field(default_factory=list)
+
+
+class AntigravityRunnerStatus(BaseModel):
+    """The agy-runner as the worker last saw it (the app cannot reach it)."""
+
+    state: Literal["signed_in", "not_signed_in", "not_running"]
+    cli_version: str | None = None
+    quota: AgyQuota | None = None
     login_command: str
     start_command: str
 

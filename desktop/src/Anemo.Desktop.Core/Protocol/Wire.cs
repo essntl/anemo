@@ -71,7 +71,18 @@ public static class Wire
     /// </summary>
     /// <param name="profileVersion">The version of the permission profile in force (§9, 1.10.0); null: no profiles here.</param>
     /// <param name="profilePending">A loosening waits for the user's confirmation on this computer.</param>
-    public static string Offer(bool control, bool shell, bool code, bool codeStart, string shellKind = "powershell", bool files = false, bool codeInput = false, int? profileVersion = null, bool profilePending = false) => Json(WithProfile(profileVersion, profilePending, new JsonObject
+    /// <param name="codeEngines">Available coding CLI engines (1.12.0, subset of <c>["claude", "antigravity"]</c>); included when <paramref name="code"/> or <paramref name="codeStart"/> is true.</param>
+    public static string Offer(
+        bool control,
+        bool shell,
+        bool code,
+        bool codeStart,
+        string shellKind = "powershell",
+        bool files = false,
+        bool codeInput = false,
+        int? profileVersion = null,
+        bool profilePending = false,
+        IReadOnlyList<string>? codeEngines = null) => Json(WithOptional(profileVersion, profilePending, code || codeStart ? codeEngines : null, new JsonObject
     {
         ["type"] = "device.offer",
         ["control"] = control,
@@ -86,12 +97,17 @@ public static class Wire
         ["code_input"] = codeStart && codeInput,
     }));
 
-    private static JsonObject WithProfile(int? version, bool pending, JsonObject offer)
+    private static JsonObject WithOptional(int? version, bool pending, IReadOnlyList<string>? codeEngines, JsonObject offer)
     {
         if (version is { } v)
         {
             offer["profile_version"] = v;
             offer["profile_pending"] = pending;
+        }
+
+        if (codeEngines is not null)
+        {
+            offer["code_engines"] = new JsonArray(codeEngines.Select(e => (JsonNode)JsonValue.Create(e)!).ToArray());
         }
 
         return offer;

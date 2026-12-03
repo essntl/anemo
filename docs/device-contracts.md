@@ -269,6 +269,9 @@ fields `profile_version`, `auto` and `approval`, and the `profile_stale` result 
 1.11.0 adds Claude Code commands and job options (§7.4: `hello.capabilities`
 `code.commands` with the `code_command` action, and `code.options` with `code_start`'s
 `effort` and `subagent_model`; `docs/specs/45-code-commands.md`).
+1.12.0 adds multi-engine coding support (§7.7: `hello.capabilities` `code.engines`,
+`code_engines` offer field, `engine` on `code.job`/`code_start`/`code_command`, and
+Antigravity headless jobs & commands).
 The server still supports 1.0.0: an older client simply sends no `code.*`. The server sends
 `{"type": "notice", "text": "…"}` once per connection when a client is older than the
 oldest version it supports; it keeps working where it can. A client that gets an action it
@@ -533,6 +536,31 @@ says `"code_git_remote": true` in its offer (with `code_git`); the server sends 
   on GitHub, a timeout. The server attaches them to the branches by `head_ref`.
 - In a bare cache, `branches` are the remote's branches (`remote: false`, no upstream),
   `head.branch` its default branch; nothing returns file contents or diffs here either.
+
+### 7.7 Coding engines (Anemo Desktop 1.12.0)
+
+Anemo Desktop 1.12.0 supports running both **Claude Code** (`claude`) and **Antigravity**
+(`antigravity`) coding jobs on the same computer.
+
+- **Capability & discovery:** Clients that detect installed engines include `"code.engines"`
+  in `hello.capabilities` and send `"code_engines": ["claude", "antigravity"]` (whichever
+  CLIs were found on the computer) in `device.offer`. Clients without `"code.engines"` are
+  assumed to support `["claude"]` only (`engines_known: false` in `GET /api/code/devices`).
+- **Job metadata & announcements:** `meta.json` and `code.job` carry an optional `"engine"`
+  field (`"claude"` | `"antigravity"`, default `"claude"` when absent).
+- **`code_start`:** Accepts optional `"engine"` (`"claude"` | `"antigravity"`, default
+  `"claude"`). When `"engine": "antigravity"`:
+  - The client writes the prompt as a single JSON line (`{"event":"user","message":{"content":"…"}}`)
+    to `prompt.jsonl` (keeping `prompt.txt` for job sharing) and spawns
+    `agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions [--model <m>] [--effort <e>] [--conversation <id>]`
+    with `prompt.jsonl` on stdin, `out.jsonl` on stdout, `err.txt` on stderr, and
+    `AGY_CLI_DISABLE_AUTO_UPDATE=true` in the environment.
+  - `subagent_model` and live `input` (stdin streaming messages while running) are refused.
+  - Job state parses Antigravity `{"event":"result","result":{"status":"SUCCESS"|…}}` lines;
+    `conversation_id` acts as the session id for follow-ups (`--conversation`).
+- **`code_command`:** Accepts optional `"engine"` (`"claude"` | `"antigravity"`, default
+  `"claude"`). For `"antigravity"`, only `"usage"` (`agy usage --output-format json`) and
+  `"models"` (`agy models`) are allowed (never starting a turn, 30 s timeout).
 
 ## 8. Files between the computer and the workspace (Anemo Desktop 1.7.0)
 

@@ -13,6 +13,7 @@ from app.api.deps import Db, RecentAuth, client_ip
 from app.features.audit import service as audit
 from app.features.providers import service
 from app.features.providers.schemas import (
+    AntigravityRunnerStatus,
     ClaudeRunnerStatus,
     DiscoveredModelOut,
     ImportModelsIn,
@@ -53,6 +54,14 @@ async def claude_code_status() -> ClaudeRunnerStatus:
     from app import claude_runner_client
 
     return ClaudeRunnerStatus.model_validate(await claude_runner_client.read_status())
+
+
+@router.get("/providers/antigravity/status", response_model=AntigravityRunnerStatus)
+async def antigravity_status() -> AntigravityRunnerStatus:
+    """Whether agy-runner is running and signed in with a Google AI subscription."""
+    from app import agy_runner_client
+
+    return AntigravityRunnerStatus.model_validate(await agy_runner_client.read_status())
 
 
 @router.get("/providers", response_model=list[ProviderOut])

@@ -48,9 +48,10 @@ message box stays disabled and tells you so.
 | Browser | `docker compose --profile browser up -d` | Agents can open pages, click and type in a real browser. About 1.3 GB image. |
 | MCP host | `docker compose --profile mcp up -d` | Runs local MCP servers (`npx …`, `uvx …`). Remote MCP servers by URL do not need it. |
 | Claude runner | `docker compose --profile claude up -d` | Your Claude subscription (Pro or Max) as a model provider. See [claude-code.md](claude-code.md). |
+| Antigravity runner | `docker compose --profile antigravity up -d` | Your Google AI subscription (Pro or Ultra) as a model provider via `agy acp`. See [antigravity.md](antigravity.md). |
 
 To keep them on after every `docker compose up -d`, put `COMPOSE_PROFILES=browser,mcp`
-in `.env` (add `claude` for the Claude runner).
+in `.env` (add `claude` and/or `antigravity` for the subscription runners).
 
 Web search needs a SearXNG instance of your own with the JSON format enabled; set
 its address in **Settings → Web & Search**.
@@ -60,13 +61,13 @@ its address in **Settings → Web & Search**.
 The first time you log in, a short **setup** opens:
 
 1. **Model provider**: add one (OpenAI, Anthropic, OpenRouter, any OpenAI-compatible
-   server such as Ollama, or your Claude subscription), use **Add models** to pick its
+   server such as Ollama, your Claude subscription, or your Google AI subscription via Antigravity), use **Add models** to pick its
    models, and choose the model for chats.
 2. **Helper models** (optional): Summaries, Memory and Embeddings, with suggestions
    from the models you added (a small model for the first two).
 3. **You**: your time zone, and whether Anemo opens on Home or a new chat.
 4. **Optional parts**: whether the sandboxes, the browser, the MCP host, the Claude
-   runner and SearXNG are running, and for each one that isn't, the command that
+   runner, the Antigravity runner and SearXNG are running, and for each one that isn't, the command that
    starts it.
 5. **Notifications** (optional): push on this device, or a Discord channel.
 
@@ -91,8 +92,8 @@ Images for 64-bit Intel/AMD and ARM machines (x86-64 and ARM64: Apple Silicon,
 Raspberry Pi 4/5, ARM servers) are built from `main` on every change and published to
 GitHub's registry: `ghcr.io/essntl/anemo:latest` (app and worker),
 `ghcr.io/essntl/anemo-sandbox` (the shell sandbox), `-browser` (the agents' browser),
-`-mcp-host` (local MCP servers) and `-claude-runner` (the Claude subscription
-provider). Older builds are also on Docker Hub (`essntl/anemo`).
+`-mcp-host` (local MCP servers), `-claude-runner` (the Claude subscription
+provider) and `-agy-runner` (the Google AI / Antigravity subscription provider). Older builds are also on Docker Hub (`essntl/anemo`).
 
 ### Prebuilt images, no build
 
@@ -416,6 +417,7 @@ version after the database was upgraded means restoring that backup.
 | `browser`  | Optional (`--profile browser`): a browser agents can drive |
 | `mcp-host` | Optional (`--profile mcp`): runs local MCP servers   |
 | `claude-runner` | Optional (`--profile claude`): Claude Code sessions for the Claude subscription provider |
+| `agy-runner` | Optional (`--profile antigravity`): Antigravity ACP sessions for the Google AI subscription provider |
 
 ## Where the data lives
 

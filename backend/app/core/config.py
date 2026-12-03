@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     claude_runner_url: str = "http://claude-runner:7100"
     claude_runner_token_file: str = "/run/claude-runner-token/token"  # noqa: S105 (a path)
 
+    # The optional agy-runner (worker only): Google AI subscription through Antigravity ACP.
+    agy_runner_url: str = "http://agy-runner:7200"
+    agy_runner_token_file: str = "/run/agy-runner-token/token"  # noqa: S105 (a path)
+
     # Automation scripts run in Deno, a child process of the worker (in the image).
     deno_path: str = "deno"
 

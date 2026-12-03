@@ -19,6 +19,7 @@ import { CapabilityChips } from './CapabilityChips'
 import { CapabilityDialog } from './CapabilityDialog'
 import { DiscoverDialog } from './DiscoverDialog'
 import { ProviderDialog } from './ProviderDialog'
+import { AntigravityStatus } from './AntigravityStatus'
 import { ClaudeCodeStatus } from './ClaudeCodeStatus'
 import { confirmDialog } from '@/components/ui/dialogs'
 import { Lingering } from '@/components/ui/Lingering'
@@ -105,6 +106,8 @@ export function ProviderCard({ provider, models }: { provider: Provider; models:
           </div>
           {provider.type === 'claude_code' ? (
             <div className="mt-1"><ClaudeCodeStatus /></div>
+          ) : provider.type === 'antigravity' ? (
+            <div className="mt-1"><AntigravityStatus /></div>
           ) : (
             <div className="mt-0.5 truncate text-xs text-muted">
               {t('{url} · key {key}', { url: provider.effective_base_url ?? t('built-in'), key: provider.api_key_masked ?? t('not set') })}

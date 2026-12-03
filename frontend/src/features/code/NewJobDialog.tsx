@@ -21,9 +21,9 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/api'
 import {
-  type CodeDevice, type CodeEffort, type CodeModel, type CodeSubagentModel, startErrorMessage, useCodeDevices, useCodeProjects, useStartJob,
+  type CodeDevice, type CodeEffort, type CodeEngine, type CodeModel, type CodeSubagentModel, startErrorMessage, useCodeDevices, useCodeProjects, useStartJob,
 } from './api'
-import { slashCommand } from './codeCommands'
+import { ENGINE_LABELS, slashCommand } from './codeCommands'
 import { type CodeImage, imageIds, useCodeImages, useImageDrop } from './codeImages'
 import { openCodeCommand } from './commandStore'
 import { CodeOptionFields } from './CodeOptionFields'
@@ -35,8 +35,27 @@ import { knownProject, validProjectName } from './projects'
 
 const refuse = (message: string) => toast({ message })
 
-export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function supportsEngine(d: CodeDevice | undefined, engine: CodeEngine): boolean {
+  if (!d) return false
+  if (engine === 'antigravity') return Boolean(d.engines_known && d.engines?.includes('antigravity'))
+  return !d.engines_known || Boolean(d.engines?.includes('claude'))
+}
+
+export function NewJobDialog({
+  open,
+  onOpenChange,
+  defaultEngine,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  defaultEngine?: CodeEngine
+}) {
   const navigate = useNavigate()
+  const codeSettings = useSettings().data?.code
+  const initialEngine: CodeEngine = defaultEngine ?? (codeSettings?.engine === 'antigravity' ? 'antigravity' : 'claude')
+  const [engine, setEngine] = useState<CodeEngine>(initialEngine)
+  const isAgy = engine === 'antigravity'
+
   const devices = useCodeDevices(open)
   const usable = useMemo(() => (devices.data ?? []).filter((d) => d.online && d.start), [devices.data])
   // The computer picked in the list (kept as it was, should it leave the list).
@@ -47,9 +66,8 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [prompt, setPromptState] = useState(newJobDraft.prompt)
   const setProject = (v: string) => { newJobDraft.project = v; setProjectState(v) }
   const setPrompt = (v: string) => { newJobDraft.prompt = v; setPromptState(v) }
-  // What was chosen for one computer; another computer starts from its own defaults.
-  const [picks, setPicks] = useState<{ deviceId?: string; model?: '' | CodeModel; effort?: '' | CodeEffort; subagents?: '' | CodeSubagentModel }>({})
-  const defaults = useSettings().data?.code?.defaults
+  // What was chosen for one (computer, engine); changing either resets to its defaults.
+  const [picks, setPicks] = useState<{ key?: string; model?: '' | CodeModel; effort?: '' | CodeEffort; subagents?: '' | CodeSubagentModel }>({})
   // The images: kept with the draft too (uploaded at once; their ids go with the start).
   const [images, setImagesState] = useState<CodeImage[]>(newJobDraft.images)
   const setImages = useCallback((update: (images: CodeImage[]) => CodeImage[]) => {
@@ -63,31 +81,38 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   // On a phone the sheet is short: the prompt leaves room for Start.
   useAutosize(promptField, prompt, Math.min(320, Math.round(window.innerHeight * 0.3)))
 
-  // The first computer that can start jobs, until one is chosen.
-  // The list is fetched again on every code.job notice: a picked computer that stops
-  // being usable stays picked (Start is off, one line says why); never another one.
+  // Prefer the first usable computer that supports the chosen engine, until one is picked.
   const current = picked ? (devices.data ?? []).find((d) => d.id === picked.id) : undefined
-  const device = picked ? (current ?? picked) : usable[0]
+  const device = picked ? (current ?? picked) : (usable.find((d) => supportsEngine(d, engine)) ?? usable[0])
   const usableNow = Boolean(device && usable.some((d) => d.id === device.id))
+  const hasEngine = supportsEngine(device, engine)
   const why = !picked || usableNow ? null
     : !current ? t('{device} is no longer one of your trusted computers.', { device: picked.name })
       : !current.online ? t('{device} is offline now.', { device: current.name })
         : t('{device} doesn’t let Anemo start jobs right now.', { device: current.name })
+  const engineWhy = !device || !usableNow || hasEngine ? null
+    : isAgy && !device.engines_known
+      ? t('{device} needs Anemo Desktop 1.12.0 or later for Antigravity.', { device: device.name })
+      : isAgy
+        ? t('Antigravity CLI (agy) wasn’t found on {device}. Install it and sign in with agy.', { device: device.name })
+        : t('Claude Code wasn’t found on {device}.', { device: device.name })
   const projects = useCodeProjects(open && device && usableNow ? device.id : null)
-  // The options start as the computer's defaults (Settings → Devices), again for another computer.
-  const deviceDefaults = device ? defaults?.[device.id] : undefined
-  const own = picks.deviceId === device?.id ? picks : {}
+  // The options start as the computer's defaults for this engine (Settings → Devices).
+  const defaultsMap = isAgy ? codeSettings?.agy_defaults : codeSettings?.defaults
+  const deviceDefaults = device ? defaultsMap?.[device.id] : undefined
+  const pickKey = `${device?.id ?? ''}:${engine}`
+  const own = picks.key === pickKey ? picks : {}
   const model = own.model ?? ((deviceDefaults?.model ?? '') as '' | CodeModel)
   const effort = own.effort ?? ((deviceDefaults?.effort ?? '') as '' | CodeEffort)
   const subagents = own.subagents ?? ((deviceDefaults?.subagent_model ?? '') as '' | CodeSubagentModel)
-  const pick = (change: Omit<typeof picks, 'deviceId'>) => setPicks({ ...own, ...change, deviceId: device?.id })
+  const pick = (change: Omit<typeof picks, 'key'>) => setPicks({ ...own, ...change, key: pickKey })
   const options = Boolean(device?.options)
   // "/usage" and the others run on the computer picked (no job starts).
   const runCommand = (command: ReturnType<typeof slashCommand> & string) => {
     setPrompt('')
-    openCodeCommand({ command, deviceId: device && usableNow ? device.id : null })
+    openCodeCommand({ command, ...(isAgy ? { engine: 'antigravity' as const } : {}), deviceId: device && usableNow ? device.id : null })
   }
-  const slash = useSlashMenu(prompt, runCommand, Boolean(device?.commands))
+  const slash = useSlashMenu(prompt, runCommand, Boolean(device?.commands && hasEngine), engine)
   // The usable computers, and the picked one wherever it went.
   const choices = picked && !usable.some((d) => d.id === picked.id) ? [...usable, device ?? picked] : usable
 
@@ -95,21 +120,27 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   // "New project" only means something for a name the computer can't resolve (§12.1, §12.5).
   const offerNew = name !== '' && validProjectName(name) && projects.isSuccess && !knownProject(projects.data, name)
   const badName = name !== '' && !validProjectName(name)
-  const ready = Boolean(device) && usableNow && validProjectName(name) && prompt.trim() !== '' && !start.isPending && !pictures.uploading
+  const ready = Boolean(device) && usableNow && hasEngine && validProjectName(name) && prompt.trim() !== '' && !start.isPending && !pictures.uploading
 
   const submit = () => {
-    const command = device?.commands ? slashCommand(prompt) : null
+    const command = device?.commands && hasEngine ? slashCommand(prompt, engine) : null
     if (command) {
       runCommand(command)
       return
     }
     if (!ready || !device) return
+    const sendEngine = isAgy || codeSettings?.engine === 'antigravity'
     start.mutate(
       {
         // "Default" is sent as '' only to override the computer's own default; else null / left out.
-        device_id: device.id, project: name, prompt, new: offerNew && isNew, model: model || (deviceDefaults?.model ? '' : null),
+        device_id: device.id,
+        ...(sendEngine ? { engine } : {}),
+        project: name,
+        prompt,
+        new: offerNew && isNew,
+        model: model || (deviceDefaults?.model ? '' : null),
         ...(options && (effort || deviceDefaults?.effort) ? { effort } : {}),
-        ...(options && (subagents || deviceDefaults?.subagent_model) ? { subagent_model: subagents } : {}),
+        ...(!isAgy && options && (subagents || deviceDefaults?.subagent_model) ? { subagent_model: subagents } : {}),
         ...imageIds(images),
       },
       {
@@ -129,10 +160,16 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t('New Claude Code job')} className="md:w-[min(92vw,560px)]"
+    <Dialog open={open} onOpenChange={onOpenChange}
+      title={isAgy ? t('New Antigravity job') : t('New Claude Code job')}
+      className="md:w-[min(92vw,560px)]"
       // Into the form, not onto Close: the project first, the prompt when a project is there.
       onOpenAutoFocus={(e) => { e.preventDefault(); (project.trim() ? promptField.current : projectField.current)?.focus() }}
-      description={t('Claude Code runs on the computer with every permission (bypassPermissions), in the project’s folder.')}
+      description={
+        isAgy
+          ? t('Antigravity runs on the computer without permission prompts (--dangerously-skip-permissions), in the project’s folder.')
+          : t('Claude Code runs on the computer with every permission (bypassPermissions), in the project’s folder.')
+      }
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
@@ -149,12 +186,19 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             {t('No computer lets Anemo start jobs now. In Anemo Desktop on a trusted computer, turn on “Share Claude Code jobs with Anemo” and “Let Anemo start Claude Code jobs”.')}
           </p>
         ) : (
-          <Field label={t('Computer')} error={why ?? undefined}>
-            <Select aria-label={t('Computer')} value={device?.id ?? ''}
-              onValueChange={(v) => { if (v === device?.id) return; setPicked(choices.find((d) => d.id === v) ?? null); setProject('') }}
-              placeholder={devices.isPending ? t('Loading…') : undefined}
-              options={choices.map((d) => ({ value: d.id, label: d.name }))} />
-          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t('Computer')} error={why ?? undefined}>
+              <Select aria-label={t('Computer')} value={device?.id ?? ''}
+                onValueChange={(v) => { if (v === device?.id) return; setPicked(choices.find((d) => d.id === v) ?? null); setProject('') }}
+                placeholder={devices.isPending ? t('Loading…') : undefined}
+                options={choices.map((d) => ({ value: d.id, label: d.name }))} />
+            </Field>
+            <Field label={t('Engine')} error={engineWhy ?? undefined}>
+              <Select aria-label={t('Engine')} value={engine}
+                onValueChange={(v) => setEngine(v as CodeEngine)}
+                options={(['claude', 'antigravity'] as const).map((eng) => ({ value: eng, label: ENGINE_LABELS[eng] }))} />
+            </Field>
+          </div>
         )}
 
         <Field label={t('Project')}
@@ -176,7 +220,12 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <>
             {slash.menu}
             <Textarea ref={promptField} value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5} maxLength={100_000} className="resize-none"
-              placeholder={drop.dragging ? t('Drop images to add them') : device?.commands ? t('What should Claude Code do? (/ for commands)') : t('What should Claude Code do?')}
+              placeholder={
+                drop.dragging ? t('Drop images to add them')
+                  : isAgy
+                    ? (device?.commands ? t('What should Antigravity do? (/ for commands)') : t('What should Antigravity do?'))
+                    : (device?.commands ? t('What should Claude Code do? (/ for commands)') : t('What should Claude Code do?'))
+              }
               onPaste={drop.onPaste} {...slash.aria}
               onKeyDown={(e) => {
                 if (slash.onKeyDown(e)) return
@@ -192,7 +241,7 @@ export function NewJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <ImageChips images={images} pending={pictures.pending} onRemove={pictures.remove} />
         </div>
 
-        <CodeOptionFields model={model} onModel={(v) => pick({ model: v })} effort={effort} onEffort={(v) => pick({ effort: v })}
+        <CodeOptionFields engine={engine} model={model} onModel={(v) => pick({ model: v })} effort={effort} onEffort={(v) => pick({ effort: v })}
           subagents={subagents} onSubagents={(v) => pick({ subagents: v })} options={options} deviceName={device?.name} />
         {start.isPending && <p className="text-sm text-muted">{t('Starting… Cloning a repository can take a few minutes.')}</p>}
       </form>

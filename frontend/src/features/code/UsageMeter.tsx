@@ -119,14 +119,16 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
   const [hovered, setHovered] = useState(false)
   const open = pinned || hovered
   const popupId = useId()
-  const cache = useCodeCache(open)
+  const isAgy = usage.engine === 'antigravity'
+  const cache = useCodeCache(open && !isAgy)
   const refresh = useRunCodeCommand()
   const setContributing = useCodeCommand((s) => s.setContributing)
   const device = useCodeDevices(open).data?.find((d) => d.id === usage.device_id)
   const canRefresh = Boolean(device?.online && device.start && device.commands)
-  const runRefresh = () => refresh.mutate({ command: 'usage', device_id: usage.device_id }, {
-    onSuccess: (out) => setContributing(out.device_id, out.contributing ?? []),
-  })
+  const runRefresh = () => refresh.mutate(
+    { command: 'usage', device_id: usage.device_id, ...(isAgy ? { engine: 'antigravity' as const } : {}) },
+    { onSuccess: (out) => { if (!isAgy) setContributing(out.device_id, out.contributing ?? []) } },
+  )
   // Focus moving into the popup (its Refresh) keeps it open; leaving the whole meter closes it.
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPinned(false)
@@ -141,6 +143,7 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
   const hover = (on: boolean) => (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse') setHovered(on)
   }
+  const heading = isAgy ? t('Google AI subscription quota') : t('Claude subscription usage')
   return (
     <div data-testid="code-usage" className={cn('relative min-w-0', className)}
       onPointerEnter={hover(true)} onPointerLeave={hover(false)} onBlur={onBlur}>
@@ -154,11 +157,11 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
         {main.map((v) => <Window key={v.name} v={v} />)}
       </button>
       {open && (
-        <div id={popupId} role="group" aria-label={t('Claude subscription usage')}
+        <div id={popupId} role="group" aria-label={heading}
           className="absolute left-0 top-full z-20 mt-1 max-h-[min(70vh,32rem)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border bg-surface p-2.5 text-xs text-text shadow-float">
           <div className="mb-1.5 flex items-center gap-2">
             <p className="min-w-0 flex-1 truncate font-medium">
-              {name ? usage.device_name : t('Claude subscription usage')}
+              {name ? usage.device_name : heading}
             </p>
             {canRefresh && (
               <button type="button" onClick={runRefresh} disabled={refresh.isPending}
@@ -173,8 +176,8 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
             {[...main, ...other].map((v) => <Detail key={v.name} v={v} />)}
           </dl>
-          <Contributing deviceId={usage.device_id} />
-          {cache.data && <CacheStats windows={cache.data} />}
+          {!isAgy && <Contributing deviceId={usage.device_id} />}
+          {!isAgy && cache.data && <CacheStats windows={cache.data} />}
           <p className="mt-2 border-t border-border pt-1.5 text-xs text-muted">
             {usage.job_id
               ? t('Measured {ago} ({when}), when a job last reported it.', { ago: formatAgo(usage.observed_at), when: formatDateTime(usage.observed_at) })
@@ -186,20 +189,20 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
   )
 }
 
-/** Every computer's usage, for the top of the job list; nothing while none has reported one. */
-export function CodeUsageBar() {
+/** Every computer's usage for the chosen engine, for the top of the job list; nothing while none has reported one. */
+export function CodeUsageBar({ engine = 'claude' }: { engine?: 'claude' | 'antigravity' }) {
   const usage = useCodeUsage()
-  const all = usage.data ?? []
+  const all = (usage.data ?? []).filter((u) => (u.engine ?? 'claude') === engine)
   if (!all.length) return null
   return (
     <div className="flex flex-col gap-1 px-1 pt-2">
-      {all.map((u) => <UsageMeter key={u.device_id} usage={u} name={all.length > 1} />)}
+      {all.map((u) => <UsageMeter key={`${u.device_id}:${u.engine ?? 'claude'}`} usage={u} name={all.length > 1} />)}
     </div>
   )
 }
 
 /** The usage of the job's computer, for the thread's header. */
-export function JobUsage({ deviceId }: { deviceId: string }) {
-  const usage = usageOf(useCodeUsage().data, deviceId)
+export function JobUsage({ deviceId, engine = 'claude' }: { deviceId: string; engine?: 'claude' | 'antigravity' }) {
+  const usage = usageOf(useCodeUsage().data, deviceId, engine)
   return usage ? <UsageMeter usage={usage} className="mt-2" /> : null
 }

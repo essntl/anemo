@@ -8,7 +8,7 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from 'react'
 import { Terminal } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
-import type { CodeCommandName } from './api'
+import type { CodeCommandName, CodeEngine } from './api'
 import { slashMatches } from './codeCommands'
 
 export interface SlashMenu {
@@ -20,11 +20,16 @@ export interface SlashMenu {
   aria: { 'aria-controls'?: string; 'aria-activedescendant'?: string; 'aria-autocomplete': 'list' }
 }
 
-export function useSlashMenu(text: string, onRun: (command: CodeCommandName) => void, enabled = true): SlashMenu {
+export function useSlashMenu(
+  text: string,
+  onRun: (command: CodeCommandName) => void,
+  enabled = true,
+  engine: CodeEngine = 'claude',
+): SlashMenu {
   const id = useId()
   const [active, setActive] = useState(0)
   const [hiddenFor, setHiddenFor] = useState<string | null>(null)
-  const matches = enabled && hiddenFor !== text ? slashMatches(text) : []
+  const matches = enabled && hiddenFor !== text ? slashMatches(text, engine) : []
   const current = Math.min(active, Math.max(matches.length - 1, 0))
   const pick = (name: CodeCommandName) => {
     setActive(0)
@@ -54,7 +59,7 @@ export function useSlashMenu(text: string, onRun: (command: CodeCommandName) => 
   }
 
   const menu = matches.length ? (
-    <div id={id} role="listbox" aria-label={t('Claude Code commands')} data-testid="code-slash-menu"
+    <div id={id} role="listbox" aria-label={engine === 'antigravity' ? t('Antigravity commands') : t('Claude Code commands')} data-testid="code-slash-menu"
       className="pop mb-1.5 max-h-56 overflow-y-auto rounded-card border border-border bg-card p-1 shadow-float">
       {matches.map((c, i) => (
         <div key={c.name} id={`${id}-${c.name}`} role="option" aria-selected={i === current}

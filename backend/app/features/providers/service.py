@@ -89,12 +89,18 @@ async def list_providers(db: AsyncSession) -> list[ProviderOut]:
 
 
 def _no_credentials(type_: str, base_url: str | None, api_key: str | None, headers: object) -> None:
-    """A Claude subscription signs in inside the claude-runner container: Anemo takes
-    no key, token or address for it (and must never hold one)."""
+    """Subscription providers sign in inside their runner container: Anemo takes
+    no key, token or address for them (and must never hold one)."""
     if type_ == "claude_code" and (base_url or api_key or headers):
         raise AppError(
             "The Claude subscription provider takes no URL, key or headers: Claude Code "
             "signs in inside the claude-runner container (docs/claude-code.md).",
+            code="no_credentials_here",
+        )
+    if type_ == "antigravity" and (base_url or api_key or headers):
+        raise AppError(
+            "The Google AI subscription (Antigravity) provider takes no URL, key or headers: "
+            "Antigravity signs in inside the agy-runner container (docs/antigravity.md).",
             code="no_credentials_here",
         )
 
@@ -178,6 +184,8 @@ async def test_provider(db: AsyncSession, provider: Provider) -> TestResult:
     """Checks connectivity and credentials by listing models."""
     if provider.type == "claude_code":
         return await _test_claude_code()
+    if provider.type == "antigravity":
+        return await _test_antigravity()
     started = time.monotonic()
     try:
         models = await discover(db, provider)
@@ -328,11 +336,14 @@ async def _test_transcription(adapter: ProviderAdapter, model: Model) -> TestRes
 
 async def test_model(db: AsyncSession, model: Model) -> tuple[TestResult, Usage | None]:
     """Runs a tiny streamed completion. Returns the result and the Usage (if any)."""
-    if model.provider.type == "claude_code":
-        # Only the worker can reach the claude-runner, so no request can be made from
-        # here (trying used to report "the container is not running", whatever its
-        # state). What can be said is the runner's own status.
-        status = await _test_claude_code()
+    if model.provider.type in ("claude_code", "antigravity"):
+        # Only the worker can reach the runner containers, so no request can be made from
+        # here. Report the runner's own status.
+        status = (
+            await _test_claude_code()
+            if model.provider.type == "claude_code"
+            else await _test_antigravity()
+        )
         if status.ok:
             status.detail = (
                 "A subscription model can't be tried from here. Send it a message in a "
@@ -410,5 +421,26 @@ async def _test_claude_code() -> TestResult:
     return TestResult(
         ok=False,
         message="The claude-runner container is not running.",
+        detail=f"Start it with: {status['start_command']}",
+    )
+
+
+async def _test_antigravity() -> TestResult:
+    """Report the agy-runner status (signed in, not signed in, or not running)."""
+    from app import agy_runner_client
+
+    status = await agy_runner_client.read_status()
+    if status["state"] == "signed_in":
+        version = f" (Antigravity CLI {status['cli_version']})" if status["cli_version"] else ""
+        return TestResult(ok=True, message=f"Signed in with a Google AI subscription{version}.")
+    if status["state"] == "not_signed_in":
+        return TestResult(
+            ok=False,
+            message="Antigravity CLI is not signed in with a Google account.",
+            detail=f"Run: {status['login_command']}",
+        )
+    return TestResult(
+        ok=False,
+        message="The agy-runner container is not running.",
         detail=f"Start it with: {status['start_command']}",
     )

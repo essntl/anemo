@@ -28,7 +28,14 @@ export function CodeCommandPanel() {
   const setContributing = useCodeCommand((s) => s.setContributing)
   const desktop = useMediaQuery(DESKTOP)
   const devices = useCodeDevices(Boolean(request))
-  const able = useMemo(() => (devices.data ?? []).filter((d) => d.online && d.start && d.commands), [devices.data])
+  const engine = request?.engine ?? 'claude'
+  const able = useMemo(
+    () =>
+      (devices.data ?? []).filter(
+        (d) => d.online && d.start && d.commands && (engine === 'antigravity' ? Boolean(d.engines_known && d.engines?.includes('antigravity')) : !d.engines_known || d.engines?.includes('claude')),
+      ),
+    [devices.data, engine],
+  )
   const [picked, setPicked] = useState<string | null>(null)
   const run = useRunCodeCommand()
   const [result, setResult] = useState<CodeCommandResult | null>(null)
@@ -43,11 +50,16 @@ export function CodeCommandPanel() {
     last.current = attempt
     setResult(null)
     run.mutate(
-      { command: request.command, device_id: deviceId, job_id: request.jobId ?? null },
+      {
+        command: request.command,
+        ...(request.engine && request.engine !== 'claude' ? { engine: request.engine } : {}),
+        device_id: deviceId,
+        job_id: request.jobId ?? null,
+      },
       {
         onSuccess: (out) => {
           setResult(out)
-          if (out.command === 'usage') setContributing(out.device_id, out.contributing ?? [])
+          if (out.command === 'usage' && out.engine !== 'antigravity') setContributing(out.device_id, out.contributing ?? [])
         },
       },
     )
@@ -65,7 +77,7 @@ export function CodeCommandPanel() {
   const again = () => {
     if (!request) return
     last.current = ''
-    useCodeCommand.getState().open({ command: request.command, deviceId: request.deviceId, jobId: request.jobId })
+    useCodeCommand.getState().open({ command: request.command, engine: request.engine, deviceId: request.deviceId, jobId: request.jobId })
   }
 
   const body = (
@@ -91,7 +103,9 @@ export function CodeCommandPanel() {
         <p className="text-sm text-error" role="alert">{errorMessage(run.error)}</p>
       ) : result ? (
         <div className="min-w-0 break-words text-sm [overflow-wrap:anywhere]">
-          {result.text.trim() ? <Markdown text={asMarkdown(result.text)} /> : <p className="text-muted">{t('Claude Code printed nothing.')}</p>}
+          {result.text.trim() ? <Markdown text={asMarkdown(result.text)} /> : (
+            <p className="text-muted">{engine === 'antigravity' ? t('Antigravity printed nothing.') : t('Claude Code printed nothing.')}</p>
+          )}
         </div>
       ) : null}
     </div>

@@ -39,7 +39,7 @@ from app.providers.base import (
     TextDelta,
     Usage,
 )
-from app.providers.registry import make_adapter
+from app.providers.registry import holds_session, make_adapter
 from app.providers.router import NoModelAvailable, ResolvedModel, RouteRequest, resolve
 from app.runtime import chat_compaction, citations, memory_context, turn_context
 from app.runtime.history import (
@@ -103,9 +103,9 @@ def build_request(
     return ChatRequest(
         model=model.model_key,
         system=system,
-        # Claude Code keeps (and compacts) the conversation itself.
+        # Session-holding providers keep (and compact) the conversation themselves.
         messages=history
-        if model.provider_type == "claude_code"
+        if holds_session(model.provider_type)
         else trim_to_budget(history, max_tokens=int((context - reserve) * 0.9)),
         reasoning=bool(model.capabilities.get("reasoning")),
         reasoning_effort=reasoning_effort,
@@ -397,8 +397,8 @@ async def _compact_first(
         row = await db.get(ChatMessage, row_id)
         if row is None or row.status != "streaming":
             return None  # already done (or given up) before a restart
-        if candidates[0].provider_type == "claude_code":
-            await db.delete(row)  # Claude Code compacts the chat itself
+        if holds_session(candidates[0].provider_type):
+            await db.delete(row)  # the session provider compacts the chat itself
             await db.commit()
             return None
         before = await compaction.context_tokens(db, row.conversation_id, row.seq)

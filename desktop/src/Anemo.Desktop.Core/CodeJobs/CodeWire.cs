@@ -32,7 +32,8 @@ public sealed record JobSnapshot(
     DateTimeOffset? Ended,
     string? Branch,
     string? StderrTail,
-    bool Input = false); // it takes messages now (§15): running, and its feeder hasn't closed its stdin
+    bool Input = false, // it takes messages now (§15): running, and its feeder hasn't closed its stdin
+    string Engine = CodeEngines.Claude); // "claude" or "antigravity" (1.12.0)
 
 /// <summary>One item of a <c>code.events</c> frame, already serialized.</summary>
 public sealed record EventItem(long Seq, string Json, long EndOffset);
@@ -71,6 +72,7 @@ public static class CodeWire
                     ["branch"] = Text(job.Branch, CodeJobLimits.MaxBranchChars),
                     ["stderr_tail"] = stderr,
                     ["input"] = job.Input,
+                    ["engine"] = job.Engine,
                 },
             });
             if (text.Length <= CodeJobLimits.MaxJobMessageChars || (prompt.Length == 0 && string.IsNullOrEmpty(stderr)))

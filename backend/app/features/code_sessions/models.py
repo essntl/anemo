@@ -26,11 +26,13 @@ from app.db.base import Base, IdMixin, TimestampMixin
 State = Literal["running", "done", "failed", "cancelled", "exited_without_result"]
 STATES: tuple[str, ...] = ("running", "done", "failed", "cancelled", "exited_without_result")
 TERMINAL: frozenset[str] = frozenset(STATES) - {"running"}
+CodeEngine = Literal["claude", "antigravity"]
+CODE_ENGINES: tuple[str, ...] = ("claude", "antigravity")
 
 
 class CodeJob(Base, IdMixin, TimestampMixin):
-    """One Claude Code job (a `claude -p` run) on one computer, as its client reported
-    it. `job_key` is the job's folder name on that computer."""
+    """One coding job (Claude Code or Antigravity) on one computer, as its client
+    reported it. `job_key` is the job's folder name on that computer."""
 
     __tablename__ = "code_jobs"
     __table_args__ = (
@@ -38,6 +40,10 @@ class CodeJob(Base, IdMixin, TimestampMixin):
         CheckConstraint(
             "state IN ('running', 'done', 'failed', 'cancelled', 'exited_without_result')",
             name="state",
+        ),
+        CheckConstraint(
+            "engine IN ('claude', 'antigravity')",
+            name="engine",
         ),
         Index("ix_code_jobs_started_at", "started_at"),
         Index("ix_code_jobs_thread_id", "thread_id"),
@@ -52,6 +58,9 @@ class CodeJob(Base, IdMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("devices.id", ondelete="CASCADE")
     )
     job_key: Mapped[str] = mapped_column(String(40))
+    engine: Mapped[CodeEngine] = mapped_column(
+        String(20), default="claude", server_default="claude"
+    )
     job_dir: Mapped[str] = mapped_column(String(1000))
     project: Mapped[str] = mapped_column(String(200))
     dir: Mapped[str] = mapped_column(String(1000))
@@ -150,15 +159,17 @@ class CodeJob(Base, IdMixin, TimestampMixin):
 
 
 class CodeUsage(Base, IdMixin, TimestampMixin):
-    """The latest usage of the Claude subscription a computer's jobs run on, from the
-    newest `rate_limit_event` any of its jobs wrote (docs/specs/code-sessions.md §14).
-    One row per computer: it stays when no job runs, with the time it was seen."""
+    """The latest subscription usage a computer's jobs run on (one row per computer and
+    engine): it stays when no job runs, with the time it was seen."""
 
     __tablename__ = "code_usage"
-    __table_args__ = (UniqueConstraint("device_id"),)
+    __table_args__ = (UniqueConstraint("device_id", "engine"),)
 
     device_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("devices.id", ondelete="CASCADE")
+    )
+    engine: Mapped[CodeEngine] = mapped_column(
+        String(20), default="claude", server_default="claude"
     )
     status: Mapped[str | None] = mapped_column(String(40))  # of the deciding window
     limit_type: Mapped[str | None] = mapped_column(String(40))  # that window's name

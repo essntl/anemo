@@ -320,3 +320,51 @@ describe('what Claude Code itself puts in as a user turn', () => {
     expect(injectedText('Fix the bug')).toBeNull()
   })
 })
+
+describe('Antigravity stream-json timeline', () => {
+  it('merges text deltas per step_index, updates tools in place, and extracts result', () => {
+    at = 0
+    const items = buildTimeline([
+      ev({ event: 'init', conversation_id: 'agy-1', init: { model: 'gemini-4-neon-high', cwd: '/repo' } }),
+      ev({ event: 'user', message: { content: 'Fix bug' } }),
+      ev({ event: 'step_update', step_update: { step_index: 1, agent_response: { text_delta: 'Checking ' } } }),
+      ev({ event: 'step_update', step_update: { step_index: 1, agent_response: { text_delta: 'the files.' } } }),
+      ev({
+        event: 'step_update',
+        step_update: {
+          step_index: 2,
+          tool: { tool_name: 'run_command', parameters: { command: 'pytest -q' }, status: 'RUNNING' },
+        },
+      }),
+      ev({
+        event: 'step_update',
+        step_update: {
+          step_index: 2,
+          tool: { tool_name: 'run_command', output: '3 passed', status: 'DONE' },
+        },
+      }),
+      ev({
+        event: 'step_update',
+        step_update: {
+          step_index: 3,
+          subagent_info: { task: 'Review diff', summary: 'Looks clean', status: 'DONE' },
+        },
+      }),
+      ev({
+        event: 'result',
+        result: { status: 'SUCCESS', response: 'All fixed.', duration_seconds: 4.5, num_turns: 2 },
+      }),
+    ])
+    expect(items.map((i) => i.kind)).toEqual(['init', 'text', 'tool', 'tool', 'result'])
+    expect(items[0]).toMatchObject({ kind: 'init', engine: 'antigravity', model: 'gemini-4-neon-high', cwd: '/repo' })
+    expect(items[1]).toMatchObject({ kind: 'text', text: 'Checking the files.' })
+    const cmd = items[2].kind === 'tool' ? items[2].call : undefined
+    expect(cmd?.name).toBe('run_command')
+    expect(subjectOf(cmd!)).toBe('pytest -q')
+    expect(cmd?.result).toMatchObject({ text: '3 passed', isError: false })
+    const sub = items[3].kind === 'tool' ? items[3].call : undefined
+    expect(sub?.name).toBe('Agent')
+    expect(sub?.result).toMatchObject({ text: 'Looks clean', isError: false })
+    expect(resultOf(items)).toMatchObject({ subtype: 'success', isError: false, text: 'All fixed.', durationMs: 4500, numTurns: 2 })
+  })
+})

@@ -17,7 +17,7 @@ vi.mock('./api', () => ({
     mutate: (body: { command: string; device_id?: string | null }, cb: { onSuccess?: (v: CodeCommandResult) => void }) => {
       runs.push(body)
       cb.onSuccess?.({
-        command: 'usage', device_id: 'd1', device_name: 'Desk PC', text: '', usage: null,
+        command: 'usage', engine: 'claude', device_id: 'd1', device_name: 'Desk PC', text: '', usage: null,
         contributing: [{ title: 'Last 24h · 798 requests · 3 sessions', lines: ['96% Check which models your subagents use'] }],
       })
     },
@@ -28,7 +28,7 @@ const { UsageMeter } = await import('./UsageMeter')
 const { useCodeCommand } = await import('./commandStore')
 
 const usage: CodeUsage = {
-  device_id: 'd1', device_name: 'Desk PC', status: 'allowed', limit_type: 'five_hour', resets_at: null, job_id: 'job-1',
+  device_id: 'd1', device_name: 'Desk PC', engine: 'claude', status: 'allowed', limit_type: 'five_hour', resets_at: null, job_id: 'job-1',
   observed_at: new Date().toISOString(),
   windows: [{ name: 'five_hour', utilization: 0.25, resets_at: null, status: 'allowed' }, { name: 'seven_day', utilization: 0.72, resets_at: null, status: 'allowed' }],
 }
@@ -38,7 +38,7 @@ const window = (name: '24h' | '7d', more: Partial<CodeCache['windows'][number]> 
 
 beforeEach(() => {
   runs.length = 0
-  devices = [{ id: 'd1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: true, options: true }]
+  devices = [{ id: 'd1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: true, options: true, engines: ['claude'], engines_known: true }]
   cache = [window('24h'), window('7d', { input: 400_000, cache_read: 100_000, cache_creation: 0, hit_rate: 0.2, avg_context: 50_000 })]
   useCodeCommand.setState({ request: null, contributing: {} })
 })

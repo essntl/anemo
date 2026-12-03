@@ -149,7 +149,8 @@ anemo/
 ├─ sandbox/            # execd: runs agent shell commands (sandbox, sandbox-net)
 ├─ mcp-host/           # hostd: runs local (stdio) MCP servers
 ├─ browser/            # browserd: the agents' Chromium, with a network guard
-└─ claude-runner/      # runnerd: the Claude subscription through the Claude Code CLI
+├─ claude-runner/      # runnerd: the Claude subscription through the Claude Code CLI
+└─ agy-runner/         # runnerd: the Google AI subscription through the Antigravity CLI (ACP)
 ```
 
 Import direction (checked by `lint-imports` and `npm run lint:imports`): `core` and `policy`
@@ -390,6 +391,7 @@ class ProviderAdapter(Protocol):
   - `openai_chat` (Chat Completions): OpenAI-compatible, Ollama, vLLM, LM Studio, llama.cpp, and **OpenRouter** as a subtype that adds attribution headers, `usage.include` for provider-reported cost, and `reasoning` fields.
   - `anthropic` (Messages; thinking blocks; prompt caching of system + tools).
   - `claude_code` (a Claude subscription through the Claude Code CLI in the `claude-runner` container). Claude Code acts as the model only: its tool calls are parked in the runner's in-process MCP bridge and come back to the worker as normal ToolCall events, so ToolExecutor and PolicyEngine stay in charge. The adapter keeps a per-session ledger (`claude_code_sessions`) and sends only what is new. See `docs/claude-code.md`.
+  - `antigravity` (a Google AI subscription through the official `agy` CLI over ACP in the `agy-runner` container). Tool calls go through the runner's local Streamable HTTP MCP bridge and come back to the worker as normal ToolCall events, with instructions written to `AGENTS.md` / `.agents/rules/` and a per-session ledger (`agy_sessions`). Restricted to interactive `chat`, `agent`, and `automation` tasks. See `docs/antigravity.md`.
   - `fake` (scripted; tests/E2E only, enabled by env flag).
 - Tool-call JSON is repaired (one lenient parse); on failure the invalid call goes back to the model as an error, never executed.
 - **Attachments**: a normalization layer maps each attachment kind to the model's capabilities.
@@ -546,6 +548,7 @@ Settings is a full-page route with a left sub-nav: General, Appearance, Provider
 | `browser` | browser | sandbox_int, egress | – | Compose profile `browser` |
 | `mcp-host` | mcp-host | sandbox_int, egress | – | Compose profile `mcp` |
 | `claude-runner` | claude-runner | claude_int (internal), egress | – | Compose profile `claude`; Claude Code sessions for the `claude_code` provider; volume `claude-config` (the CLI's login) mounted here only. See `docs/claude-code.md` |
+| `agy-runner` | agy-runner | agy_int (internal), egress | – | Compose profile `antigravity`; Antigravity ACP sessions (`agy acp`) for the `antigravity` provider; volume `agy-config` (the CLI's login) mounted here only. See `docs/antigravity.md` |
 
 - **Volumes**: `pgdata`, `valkey-data`, `appdata` (`/data`: uploads, tool outputs, run backups, screenshots), `sandbox-home`, and bind `${WORKSPACE_PATH:-/srv/anemo}` → `/workspace` (app, worker, sandbox\*). Owned by `PUID:PGID` so files created by agents belong to the host user.
 - **Policies**: `restart: unless-stopped` everywhere. Healthchecks with `depends_on: condition: service_healthy`.

@@ -19,7 +19,7 @@ from app.features.providers.models import Model
 from app.features.settings import service as settings_service
 from app.features.settings.sections import ModelDefaults, TaskType
 from app.providers.base import ProviderConfig
-from app.providers.registry import build_config
+from app.providers.registry import allowed_tasks, build_config
 
 
 class NoModelAvailable(AppError):
@@ -80,11 +80,14 @@ def candidate_ids(req: RouteRequest, defaults: ModelDefaults) -> list[uuid.UUID]
 
 
 def unusable_reason(model: Model, req: RouteRequest) -> str | None:
-    """Rule 2 - filter: skip disabled models and those missing a required capability."""
+    """Rule 2 - filter: skip disabled models, disallowed task types, and missing capabilities."""
     if not model.provider.enabled:
         return f"{model.display_name} is disabled (provider {model.provider.name} is turned off)"
     if not model.enabled:
         return f"{model.display_name} is disabled"
+    allowed = allowed_tasks(model.provider.type)
+    if allowed is not None and req.task not in allowed:
+        return f"{model.display_name} is not available for {req.task} tasks"
     missing = sorted(c for c in req.required_capabilities if not model.capabilities.get(c))
     if missing:
         return f"{model.display_name} does not support {', '.join(missing)}"

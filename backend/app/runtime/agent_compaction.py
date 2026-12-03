@@ -16,6 +16,7 @@ from app.providers.base import (
     ProviderError,
     TextBlock,
 )
+from app.providers.registry import holds_session
 from app.runtime import (
     chat_compaction,
     compaction,
@@ -48,8 +49,8 @@ class AgentCompaction(AgentRequests):
     async def _compact_only(self) -> str:
         """A `/compact` run: the chat's summary goes into the run's message (its
         compaction row), read with this chat's system prompt and tools (cached prefix)."""
-        if self.candidates[0].provider_type == "claude_code":
-            raise ProviderError("Claude Code compacts this chat by itself.", retryable=False)
+        if holds_session(self.candidates[0].provider_type):
+            raise ProviderError("This provider compacts this chat by itself.", retryable=False)
         async with get_sessionmaker()() as db:
             run = await get_run(db, self.run_id)
             row = await db.get(ChatMessage, run.assistant_message_id)
@@ -88,8 +89,8 @@ class AgentCompaction(AgentRequests):
             row = await db.get(ChatMessage, row_id)
             if row is None or row.status != "streaming":
                 return  # already done (or given up) before a restart
-            if self.candidates[0].provider_type == "claude_code":
-                await db.delete(row)  # Claude Code compacts the chat itself
+            if holds_session(self.candidates[0].provider_type):
+                await db.delete(row)  # the session provider compacts the chat itself
                 await db.commit()
                 return
             before = await conv_compaction.context_tokens(db, row.conversation_id, row.seq)
@@ -135,8 +136,8 @@ class AgentCompaction(AgentRequests):
         *,
         force: bool = False,
     ) -> list[Message]:
-        if self.candidates[0].provider_type == "claude_code":
-            return transcript  # Claude Code compacts its own context
+        if holds_session(self.candidates[0].provider_type):
+            return transcript  # the session provider compacts its own context
         budget = context_budget(self.candidates[0])
         used = estimate_tokens(transcript) + len(self.system) // 4
         # Near the model's limit, or at the auto-compact setting if that comes first

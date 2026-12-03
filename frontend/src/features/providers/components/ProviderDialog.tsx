@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { Field, Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { type Provider, type ProviderIn, useCreateProvider, useProviderTypes, useUpdateProvider } from '../api'
+import { AntigravityStatus } from './AntigravityStatus'
 import { ClaudeCodeStatus } from './ClaudeCodeStatus'
 import { t } from '@/lib/i18n'
 
@@ -48,8 +49,9 @@ export function ProviderDialog({
 
   const typeInfo = types.data?.find((t) => t.type === type)
   const pending = create.isPending || update.isPending
-  // A Claude subscription signs in inside the claude-runner container: no URL, no key.
-  const subscription = type === 'claude_code'
+  // Subscription runners sign in inside their own container: no URL, no key.
+  const isAgy = type === 'antigravity'
+  const subscription = type === 'claude_code' || isAgy
 
   const submit = async () => {
     setError(null)
@@ -88,9 +90,11 @@ export function ProviderDialog({
       onOpenChange={onOpenChange}
       title={editing ? t('Edit {name}', { name: String(provider?.name) }) : t('Add provider')}
       description={
-        subscription
-          ? t('Uses your Claude subscription through Claude Code. Every tool call still goes through Agent Permissions.')
-          : t('API keys are encrypted on the server and never shown again.')
+        isAgy
+          ? t('Uses your Google AI subscription through the official Antigravity CLI over ACP. Anemo’s tools still go through Agent Permissions; Antigravity keeps its built-in web search.')
+          : subscription
+            ? t('Uses your Claude subscription through Claude Code. Every tool call still goes through Agent Permissions.')
+            : t('API keys are encrypted on the server and never shown again.')
       }
       className="md:w-[min(92vw,520px)]"
       footer={
@@ -114,9 +118,11 @@ export function ProviderDialog({
         </Field>
         {subscription ? (
           <div className="flex flex-col gap-2 rounded-control border border-border p-3">
-            <ClaudeCodeStatus />
+            {isAgy ? <AntigravityStatus /> : <ClaudeCodeStatus />}
             <p className="text-xs text-muted">
-              {t("No key is needed or stored: Claude Code keeps its own login in the claude-runner container. Chat and agent runs on these models (automations too) count against your subscription's usage limits. See docs/claude-code.md.")}
+              {isAgy
+                ? t('No key is needed or stored: Antigravity keeps its own login in the agy-runner container. Available for chats, agent runs and automations (one-off background tasks need another provider). Runs count against your subscription’s quota. See docs/antigravity.md.')
+                : t("No key is needed or stored: Claude Code keeps its own login in the claude-runner container. Chat and agent runs on these models (automations too) count against your subscription's usage limits. See docs/claude-code.md.")}
             </p>
           </div>
         ) : (

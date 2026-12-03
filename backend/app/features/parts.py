@@ -28,6 +28,7 @@ def local_parts() -> dict[str, bool]:
         "mcp_host": s.mcp_host_token_file,
         "browser": s.browser_token_file,
         "claude_runner": s.claude_runner_token_file,
+        "agy_runner": s.agy_runner_token_file,
     }
     return {name: Path(path).is_file() for name, path in files.items()}
 

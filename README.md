@@ -169,7 +169,7 @@ Then: [HTTPS behind Nginx Proxy Manager](docs/deployment.md#behind-nginx-proxy-m
 - [Deployment](docs/deployment.md): install, first-time setup, proxy, updates, services
 - [Backup and restore](docs/backup.md)
 - [Security and permissions](docs/security.md)
-- [Claude subscription](docs/claude-code.md)
+- [Claude subscription](docs/claude-code.md) · [Google AI subscription (Antigravity)](docs/antigravity.md)
 - [Browser extension](extension/README.md) · [Desktop client](desktop/README.md) ·
   [Android app](android/README.md)
 - [Architecture](docs/architecture.md) · [Development](docs/development.md) ·

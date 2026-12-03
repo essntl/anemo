@@ -80,6 +80,10 @@ def main(argv: list[str]) -> int:
         from app.claude_code_check import main as check
 
         return check(argv[2:])
+    if cmd == "antigravity-check":
+        from app.antigravity_check import main as agy_check
+
+        return agy_check(argv[2:])
     if cmd == "usage-report":
         from app.features.usage.report import main as usage_report
 

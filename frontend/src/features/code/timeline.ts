@@ -22,6 +22,8 @@
  */
 import type { Schemas } from '@/api/client'
 import { t } from '@/lib/i18n'
+import { applyAgyEvent, createAgyState } from './timelineAgy'
+import type { ResultInfo, TimelineItem, ToolCall, ToolResult } from './timelineTypes'
 
 /** The text inside <tag>…</tag> (the first one), trimmed; null when it isn't there. */
 function tagText(text: string, tag: string): string | null {
@@ -130,68 +132,7 @@ export const todoProgress = (todos: readonly Todo[]): string => `${todos.filter(
 
 // ---- The timeline ----
 
-export interface ToolResult {
-  seq: number
-  /** The text the model got back (text blocks joined). */
-  text: string
-  isError: boolean
-  /** Claude Code's own details of the result (`tool_use_result`): stdout/stderr, a patch, … */
-  data?: Json
-  /** Image blocks in the result: never loaded, only counted. */
-  images: number
-  trimmed: boolean
-}
-
-export interface ToolCall {
-  id: string
-  name: string
-  input: Json
-  seq: number
-  result?: ToolResult
-  /** A Task/Agent call: the sub-agent's own events. */
-  children: TimelineItem[]
-  /** The call's event was trimmed (or only its stub was stored). */
-  trimmed: boolean
-}
-
-export interface ResultInfo {
-  subtype?: string
-  isError: boolean
-  text?: string
-  numTurns?: number
-  durationMs?: number
-  costUsd?: number
-}
-
-interface Base {
-  /** Unique within the timeline (one event can give several items). */
-  key: string
-  seq: number
-  /** The event was trimmed (§6): something in it was cut. */
-  trimmed: boolean
-}
-
-export type TimelineItem =
-  | (Base & { kind: 'init'; model?: string; cwd?: string })
-  | (Base & { kind: 'system'; subtype: string })
-  | (Base & { kind: 'text'; text: string })
-  | (Base & { kind: 'thinking'; text: string })
-  /** A user message's own text: a sub-agent's prompt, "[Request interrupted by user]". */
-  | (Base & { kind: 'user'; text: string })
-  /** A message sent while the job ran, taken in here (`at`: when its echo arrived). */
-  | (Base & { kind: 'message'; text: string; at: string })
-  // Something Claude Code itself put in as a user turn (a background command finished, a
-  // local command's output): a quiet line, never the user's own message.
-  | (Base & { kind: 'notice'; text: string })
-  | (Base & { kind: 'tool'; call: ToolCall })
-  | (Base & { kind: 'raw'; text: string })
-  /** An event too large to keep, of which only its type is left (§6 step 4). */
-  | (Base & { kind: 'too_large'; type: string })
-  /** Events stored as stubs once the job held 5 MB: `count` of them, `seq`…`toSeq`. */
-  | (Base & { kind: 'dropped'; toSeq: number; count: number })
-  | (Base & { kind: 'result'; result: ResultInfo })
-  /** An event of a type this page doesn't know. */
-  | (Base & { kind: 'other'; type: string; event: Json })
+export type { ResultInfo, TimelineItem, ToolCall, ToolResult } from './timelineTypes'
 
 type Dropped = Extract<TimelineItem, { kind: 'dropped' }>
 
@@ -225,6 +166,7 @@ export const HIDDEN_EVENT_TYPES: ReadonlySet<string> = new Set(['rate_limit_even
 export function buildTimeline(events: readonly CodeEvent[]): TimelineItem[] {
   const top: TimelineItem[] = []
   const calls = new Map<string, ToolCall>()
+  const agy = createAgyState()
   let dropped: Dropped | null = null
   let replays = 0
 
@@ -248,12 +190,22 @@ export function buildTimeline(events: readonly CodeEvent[]): TimelineItem[] {
     if (HIDDEN_EVENT_TYPES.has(type)) continue
     dropped = null
 
-    const parent = str(e.parent_tool_use_id)
-    // A sub-agent's events go inside its Task call (at the top when that call isn't known).
-    const into = (parent && calls.get(parent)?.children) || top
     const tooLarge = e.anemo_trimmed !== undefined
     let index = 0
     const key = () => `${seq}:${index++}`
+    // Antigravity stream-json lines key on `"event"` instead of Claude Code's `"type"`.
+    if (!type && typeof e.event === 'string') {
+      const before = top.length
+      if (!tooLarge) applyAgyEvent(e, seq, trimmed, key, top, agy)
+      if (tooLarge && top.length === before && e.event !== 'result') {
+        top.push({ kind: 'too_large', key: key(), seq, trimmed: true, type: e.event || '?' })
+      }
+      continue
+    }
+
+    const parent = str(e.parent_tool_use_id)
+    // A sub-agent's events go inside its Task call (at the top when that call isn't known).
+    const into = (parent && calls.get(parent)?.children) || top
     const before = into.length
 
     switch (type) {
@@ -361,7 +313,15 @@ export const EDIT_TOOLS = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit']
 /** The file a call is about. */
 export function pathOf(call: ToolCall): string | undefined {
   const i = call.input
-  return str(i.file_path) ?? str(i.notebook_path) ?? str(call.result?.data?.filePath) ?? str(obj(call.result?.data?.file)?.filePath)
+  return (
+    str(i.file_path)
+    ?? str(i.notebook_path)
+    ?? str(i.path)
+    ?? str(i.AbsolutePath)
+    ?? str(i.TargetFile)
+    ?? str(call.result?.data?.filePath)
+    ?? str(obj(call.result?.data?.file)?.filePath)
+  )
 }
 
 /** One line that says what the call is about: the command, the path, the pattern, … */
@@ -370,17 +330,22 @@ export function subjectOf(call: ToolCall): string {
   const firstLine = (s: string | undefined) => (s ?? '').split('\n').find((l) => l.trim())?.trim() ?? ''
   switch (call.name) {
     case 'Bash':
-      return firstLine(str(i.command))
+    case 'run_command':
+      return firstLine(str(i.command) ?? str(i.CommandLine))
     case 'Grep':
-    case 'Glob': {
-      const pattern = str(i.pattern) ?? ''
-      const where = str(i.path) ?? str(i.glob)
+    case 'Glob':
+    case 'grep_search':
+    case 'find_by_name': {
+      const pattern = str(i.pattern) ?? str(i.query) ?? str(i.Query) ?? str(i.Pattern) ?? ''
+      const where = str(i.path) ?? str(i.glob) ?? str(i.SearchPath) ?? str(i.SearchDirectory)
       return where ? `${pattern}  ·  ${where}` : pattern
     }
     case 'WebFetch':
-      return str(i.url) ?? ''
+    case 'read_url':
+      return str(i.url) ?? str(i.Url) ?? ''
     case 'WebSearch':
-      return str(i.query) ?? ''
+    case 'search_web':
+      return str(i.query) ?? str(i.Query) ?? ''
     case 'Task':
     case 'Agent':
       return firstLine(str(i.description) ?? str(i.prompt))

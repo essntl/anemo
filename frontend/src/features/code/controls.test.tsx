@@ -85,7 +85,7 @@ const { useCodeCommand } = await import('./commandStore')
 // Radix Select scrolls to the chosen option, which jsdom can't do.
 Element.prototype.scrollIntoView ??= () => {}
 
-const device = (more: object = {}) => ({ id: 'dev-1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false, ...more })
+const device = (more: object = {}) => ({ id: 'dev-1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false, engines: ['claude' as const], engines_known: true, ...more })
 const client = new QueryClient()
 const wrap = (ui: ReactNode) => <QueryClientProvider client={client}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 const show = (ui: ReactNode) => render(wrap(ui))

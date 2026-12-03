@@ -142,6 +142,10 @@ class PullOuts:
 
 
 def kind(event: dict[str, Any]) -> Kind:
+    if isinstance(event.get("event"), str) and "type" not in event:
+        from app.features.code_sessions import parse_agy
+
+        return parse_agy.kind(event)
     value = event.get("type")
     if value == "system":
         return "system"
@@ -413,6 +417,10 @@ def pull_outs(event: dict[str, Any]) -> PullOuts:
     session also from `result`), the todo list of its last TodoWrite call, the last
     GitHub pull request URL in its text, tool results or result, the branch it made or
     pushed (D12) and the result's fields."""
+    if isinstance(event.get("event"), str) and "type" not in event:
+        from app.features.code_sessions import parse_agy
+
+        return parse_agy.pull_outs(event)
     out = PullOuts()
     kind_ = kind(event)
     texts: list[str] = []

@@ -15,6 +15,7 @@ from app.features.conversations.models import ChatMessage, Conversation
 from app.features.providers.models import Model, Provider
 from app.features.settings import service as settings_service
 from app.features.settings.sections import ChatSettings, ModelDefaults
+from app.providers.registry import holds_session
 
 ROLE = "compaction"
 CHARS_PER_TOKEN = 4  # as runtime/history.py estimates
@@ -127,9 +128,9 @@ async def settings(db: AsyncSession) -> ChatSettings:
 
 
 async def compacts_itself(db: AsyncSession, conv: Conversation, mode: str) -> bool:
-    """Whether the chat's model is on the Claude subscription, which compacts its own
-    conversation (best effort: the chat's model, else the default for its mode; the
-    worker checks the model it really uses)."""
+    """Whether the chat's model is on a session-holding subscription provider, which
+    compacts its own conversation (best effort: the chat's model, else the default for
+    its mode; the worker checks the model it really uses)."""
     model_id = conv.model_id
     if model_id is None:
         defaults = await settings_service.get_section(db, ModelDefaults, "models")
@@ -141,4 +142,4 @@ async def compacts_itself(db: AsyncSession, conv: Conversation, mode: str) -> bo
         .join(Model, Model.provider_id == Provider.id)
         .where(Model.id == model_id)
     )
-    return kind == "claude_code"
+    return holds_session(kind)

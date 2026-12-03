@@ -10,6 +10,8 @@ type TaskKey = Exclude<keyof ModelDefaults, 'fallbacks' | 'reasoning_effort'>
 
 /** Tasks that need a model of their own kind: never the chat model. */
 const OWN_KIND = new Set<TaskKey>(['embeddings', 'transcription', 'image'])
+/** Tasks the Antigravity subscription provider permits (matches backend registry). */
+const AGY_TASKS = new Set<TaskKey>(['chat', 'agent', 'automation'])
 
 const TASKS: { key: TaskKey; label: string; hint: string; needs?: string }[] = [
   { key: 'chat', label: msg('Chat'), hint: msg('Normal conversations. Other tasks fall back to this.') },
@@ -32,6 +34,7 @@ export function ModelDefaultsCard({ initial, models }: { initial: ModelDefaults;
   const [form, setForm] = useState<ModelDefaults>(initial)
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
   const enabled = models.filter((m) => m.enabled)
+  const chatIsAgy = Boolean(form.chat && enabled.some((m) => m.id === form.chat && m.provider_type === 'antigravity'))
 
   return (
     <Card>
@@ -40,12 +43,18 @@ export function ModelDefaultsCard({ initial, models }: { initial: ModelDefaults;
         description={t('Choose which model handles each kind of work. Leave a task on “Use chat model” to share it.')}
       />
       <CardBody className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        {chatIsAgy && (
+          <p className="rounded-control bg-surface-2 px-3 py-2 text-xs text-muted sm:col-span-2">
+            {t('Google AI subscription (Antigravity) models are only used for chat, agent runs and automations. Choose another provider’s model for background tasks (titles, summaries, memory) if you want those.')}
+          </p>
+        )}
         {TASKS.map((task) => {
-          const options = enabled.filter((m) =>
-            OWN_KIND.has(task.key)
+          const options = enabled.filter((m) => {
+            if (m.provider_type === 'antigravity' && !AGY_TASKS.has(task.key)) return false
+            return OWN_KIND.has(task.key)
               ? m.capabilities[task.needs ?? task.key]
-              : m.capabilities.chat !== false && (!task.needs || m.capabilities[task.needs]),
-          )
+              : m.capabilities.chat !== false && (!task.needs || m.capabilities[task.needs])
+          })
           return (
             <div key={task.key}>
               <span className="mb-1 block text-sm font-medium">{t(task.label)}</span>

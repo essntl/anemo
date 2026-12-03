@@ -99,6 +99,7 @@ const lastEvents = [
 
 test('a shared Claude Code job shows on the Code page and updates live', async ({ page, baseURL }) => {
   await login(page)
+  await page.request.put('/api/settings/code', { data: { engine: 'claude' } })
   const s = suffix()
   const project = `e2e-calc-${s}`
   const title = `Fix the add bug ${s}`
@@ -160,6 +161,7 @@ test('a shared Claude Code job shows on the Code page and updates live', async (
 
 test('the usage indicator, and a message for a running job delivered at its next step', async ({ page, baseURL }) => {
   await login(page)
+  await page.request.put('/api/settings/code', { data: { engine: 'claude' } })
   const s = suffix()
   const project = `e2e-queue-${s}`
   const title = `Refactor the parser ${s}`
@@ -223,6 +225,7 @@ test('the usage indicator, and a message for a running job delivered at its next
 
 test('a Claude Code command from the new-job box, and a job started with effort and a sub-agent model (spec 45)', async ({ page, baseURL }) => {
   await login(page)
+  await page.request.put('/api/settings/code', { data: { engine: 'claude' } })
   const s = suffix()
   const project = `e2e-cmd-${s}`
   const name = `E2E Command PC ${s}`
@@ -233,11 +236,11 @@ test('a Claude Code command from the new-job box, and a job started with effort 
     computer.offer({ control: true, code_start: true })
     const started = jobId()
     computer.answer = (command) => {
-      if (command.action === 'code_projects') return { projects: [{ name: project, dir: `C:\dev\${project}`, remote: null }], remote: [], note: null }
+      if (command.action === 'code_projects') return { projects: [{ name: project, dir: `C:\\dev\\${project}`, remote: null }], remote: [], note: null }
       if (command.action === 'code_command') {
         return { command: command.command, text: 'Current session: 25% used · resets 6pm (UTC)\nCurrent week (all models): 40% used\n\nWhat\'s contributing to your usage?\n\nLast 24h · 12 requests · 1 sessions\n  80%  Start fresh when you switch tasks · run /clear' }
       }
-      if (command.action === 'code_start') return { job_id: started, dir: `C:\dev\${project}`, project }
+      if (command.action === 'code_start') return { job_id: started, dir: `C:\\dev\\${project}`, project }
       throw new Error(`unexpected ${command.action}`)
     }
 
@@ -271,6 +274,96 @@ test('a Claude Code command from the new-job box, and a job started with effort 
     await expect(page).toHaveURL(/\/code\/[0-9a-f-]{36}/)
     await expect(page.getByText('Extra high', { exact: true }).first()).toBeVisible()
   } finally {
+    await computer?.remove()
+  }
+})
+
+test('first-run setup prompt, switching to Antigravity, and running an Antigravity job live', async ({ page, baseURL }) => {
+  await login(page)
+  const s = suffix()
+  const project = `e2e-agy-${s}`
+  const name = `E2E Agy PC ${s}`
+  let computer: FakeComputer | undefined
+  try {
+    computer = await FakeComputer.connect(page.request, baseURL!, name, 'trusted', {
+      version: '1.12.0',
+      capabilities: ['code.commands', 'code.options', 'code.engines'],
+    })
+    computer.offer({ control: true, code_start: true, code_engines: ['claude', 'antigravity'] })
+    const started = jobId()
+    computer.answer = (command) => {
+      if (command.action === 'code_projects') return { projects: [{ name: project, dir: `/dev/${project}`, remote: null }], remote: [], note: null }
+      if (command.action === 'code_start') return { job_id: started, dir: `/dev/${project}`, project }
+      throw new Error(`unexpected ${command.action}`)
+    }
+
+    // Present an unconfigured default engine to this tab only, so parallel E2E workers
+    // visiting /code don't get intercepted by the first-run setup modal.
+    let picked = false
+    await page.route('**/api/settings', async (route) => {
+      const response = await route.fetch()
+      if (picked) {
+        await route.fulfill({ response })
+        return
+      }
+      const data = (await response.json()) as { code: Record<string, unknown> }
+      await route.fulfill({ response, json: { ...data, code: { ...data.code, engine: '' } } })
+    })
+
+    await page.goto('/code')
+    // First-run setup dialog opens automatically when no engine has been picked yet.
+    const setup = page.getByRole('dialog', { name: 'Set up coding' })
+    await expect(setup).toBeVisible()
+    await expect(setup.getByTestId('setup-card-antigravity')).toContainText(name)
+    picked = true
+    await setup.getByRole('button', { name: 'Use Antigravity' }).click()
+    await expect(setup).toHaveCount(0)
+
+    // Segmented engine switcher shows Antigravity active (persisted via PUT /api/settings/code).
+    const switcher = page.getByTestId('code-engine-switch')
+    await expect(switcher.getByRole('radio', { name: 'Antigravity' })).toHaveAttribute('aria-checked', 'true')
+
+    // Start an Antigravity job.
+    await page.getByRole('button', { name: 'New job' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New Antigravity job' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Sub-agents’ model' })).toHaveCount(0)
+    await dialog.getByRole('combobox', { name: 'Computer', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await dialog.getByRole('combobox', { name: /^Project/ }).fill(project)
+    await dialog.getByRole('textbox', { name: 'Prompt' }).fill('Add Antigravity tests')
+    await dialog.getByRole('button', { name: 'Start job' }).click()
+    expect(await computer.command('code_start')).toMatchObject({
+      engine: 'antigravity',
+      project,
+      prompt: 'Add Antigravity tests',
+    })
+    await expect(page).toHaveURL(/\/code\/[0-9a-f-]{36}/)
+
+    // Live message box is hidden while an Antigravity job is running.
+    await expect(page.getByRole('textbox', { name: 'Message for this job' })).toHaveCount(0)
+
+    // Stream Antigravity init, step_update deltas, tool, and result events live.
+    computer.events(started, 1, [
+      { event: 'init', conversation_id: 'agy-conv-1', init: { model: 'gemini-4-neon-high', cwd: `/dev/${project}` } },
+      { event: 'step_update', step_update: { step_index: 1, agent_response: { text_delta: 'Running ' } } },
+      { event: 'step_update', step_update: { step_index: 1, agent_response: { text_delta: 'checks now.' } } },
+      { event: 'step_update', step_update: { step_index: 2, tool: { tool_name: 'run_command', parameters: { command: 'pytest -q' }, output: '12 passed', status: 'DONE' } } },
+      { event: 'result', result: { conversation_id: 'agy-conv-1', status: 'SUCCESS', response: 'All 12 tests pass.', duration_seconds: 2.5, num_turns: 1 } },
+    ])
+    expect(await computer.ackAtLeast(started, 5)).toBe(5)
+    computer.job({ ...job(started, project, 'Add Antigravity tests', 'done'), engine: 'antigravity' })
+    await expect(page.getByText('Running checks now.').first()).toBeVisible()
+    await expect(page.getByText('pytest -q').first()).toBeVisible()
+    await expect(page.getByText('All 12 tests pass.').first()).toBeVisible()
+    // Follow-up box appears once done with a conversation_id.
+    await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible()
+
+    // Switch back to Claude Code via header toggle.
+    await switcher.getByRole('radio', { name: 'Claude Code' }).click()
+    await expect(switcher.getByRole('radio', { name: 'Claude Code' })).toHaveAttribute('aria-checked', 'true')
+  } finally {
+    await page.request.put('/api/settings/code', { data: { engine: 'claude' } }).catch(() => undefined)
     await computer?.remove()
   }
 })

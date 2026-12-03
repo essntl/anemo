@@ -5,6 +5,7 @@
 #   ghcr.io/essntl/anemo-browser        a browser agents can drive
 #   ghcr.io/essntl/anemo-mcp-host       runs local MCP servers (`npx ...`, `uvx ...`)
 #   ghcr.io/essntl/anemo-claude-runner  your Claude subscription as a model
+#   ghcr.io/essntl/anemo-agy-runner     your Google AI subscription (Antigravity) as a model
 #
 # HOW TO USE IT
 #  1. Make a folder for Anemo (on ZimaOS: /DATA/AppData/anemo) and save this file
@@ -25,10 +26,12 @@
 #  4. Open http://<server>:8484 and log in. For your Claude subscription (optional):
 #       docker exec -it anemo-claude-runner claude auth login
 #     then add a provider of type "Claude subscription (Claude Code)" in
-#     Settings > Providers & Models.
+#     Settings > Providers & Models. For your Google AI subscription (optional):
+#       docker exec -it anemo-agy-runner agy acp --login
+#     then add a provider of type "Google AI subscription (Antigravity)".
 #
 # Update later:  docker compose pull && docker compose up -d
-# Logs:          docker logs anemo-worker   (or anemo-app, anemo-claude-runner, ...)
+# Logs:          docker logs anemo-worker   (or anemo-app, anemo-claude-runner, anemo-agy-runner, ...)
 
 name: anemo
 
@@ -81,6 +84,8 @@ services:
       - browser-token:/own/browser-token
       - claude-config:/own/claude-config
       - claude-runner-token:/own/claude-runner-token
+      - agy-config:/own/agy-config
+      - agy-runner-token:/own/agy-runner-token
     network_mode: none
 
   postgres:
@@ -177,6 +182,7 @@ services:
       - mcp-host-token:/run/mcp-host-token:ro
       - browser-token:/run/browser-token:ro
       - claude-runner-token:/run/claude-runner-token:ro
+      - agy-runner-token:/run/agy-runner-token:ro
     stop_grace_period: 30s
     depends_on:
       init:
@@ -193,7 +199,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
-    networks: [core, sandbox_int, sandbox_net_int, mcp_int, browser_int, claude_int]
+    networks: [core, sandbox_int, sandbox_net_int, mcp_int, browser_int, claude_int, agy_int]
 
   sandbox:
     container_name: anemo-sandbox
@@ -341,6 +347,41 @@ services:
       start_period: 20s
     networks: [claude_int, egress]
 
+  # Your Google AI subscription as a model, through the official Antigravity CLI over ACP.
+  # Only the worker can reach it; no workspace, no database, none of the app's secrets.
+  # The login stays in the agy-config volume (mounted here only).
+  agy-runner:
+    container_name: anemo-agy-runner
+    image: ghcr.io/essntl/anemo-agy-runner:latest
+    restart: unless-stopped
+    labels: *icon
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 2g
+    cpus: 2
+    stop_grace_period: 30s
+    environment:
+      LOG_LEVEL: INFO
+      RUNNER_IDLE_S: "900"
+      RUNNER_MAX_PROCESSES: "4"
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    volumes:
+      - agy-config:/home/agy/.gemini
+      - agy-runner-token:/run/agy-runner
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/opt/runnerd/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7200/health', timeout=25)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 20s
+    networks: [agy_int, egress]
+
 volumes:
   browser-token:
   mcp-host-home:
@@ -353,6 +394,9 @@ volumes:
   # The Claude Code login (a credential; keep it out of shared backups).
   claude-config:
   claude-runner-token:
+  # The Antigravity CLI login (a credential; keep it out of shared backups).
+  agy-config:
+  agy-runner-token:
 
 networks:
   core:
@@ -365,5 +409,7 @@ networks:
   browser_int:
     internal: true
   claude_int:
+    internal: true
+  agy_int:
     internal: true
   egress:

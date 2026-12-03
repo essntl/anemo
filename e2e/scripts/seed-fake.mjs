@@ -28,5 +28,6 @@ await call('POST', `/api/providers/${provider.id}/models/import`, { model_keys: 
 const models = await call('GET', '/api/models')
 const echo = models.find((m) => m.provider_id === provider.id && m.model_key === 'echo')
 await call('PUT', '/api/settings/models', { chat: echo.id })
+await call('PUT', '/api/settings/code', { engine: 'claude' })
 await call('POST', '/api/auth/logout')
 console.log('Test install is set up: fake provider, default chat model "echo".')

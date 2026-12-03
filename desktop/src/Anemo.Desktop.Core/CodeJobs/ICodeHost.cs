@@ -25,9 +25,10 @@ public sealed record DetachedStart(
     IReadOnlyDictionary<string, string> Environment);
 
 /// <summary>
-/// A Claude Code job to start, the same on every system: Claude Code (its full path) with
-/// <see cref="Arguments"/>, its stdin from <c>prompt.txt</c>, its stdout and stderr into
-/// <c>out.jsonl</c> and <c>err.txt</c> of <paramref name="JobFolder"/>, in the project folder
+/// A coding CLI job to start, the same on every system: Claude Code or Antigravity (its full path)
+/// with <see cref="Arguments"/>, its stdin from <see cref="PromptPath"/> (<c>prompt.txt</c> for
+/// Claude Code, <c>prompt.jsonl</c> for Antigravity), its stdout and stderr into <c>out.jsonl</c>
+/// and <c>err.txt</c> of <paramref name="JobFolder"/>, in the project folder
 /// <paramref name="WorkingDirectory"/>, detached, outliving Anemo Desktop
 /// (device-contracts.md §7.4). Each host starts it its own way.
 /// </summary>
@@ -40,20 +41,45 @@ public sealed record JobLaunch(
     int? MaxTurns,
     string? Feeder = null,
     string? Effort = null,
-    string? SubagentModel = null)
+    string? SubagentModel = null,
+    string Engine = CodeEngines.Claude)
 {
+    /// <summary>True when this job launches the Antigravity CLI (<c>agy</c>) instead of Claude Code.</summary>
+    public bool IsAntigravity => Engine == CodeEngines.Antigravity;
+
     /// <summary>
     /// The job takes messages while it runs (§15): its stdin comes from
     /// <see cref="JobFeeder"/>'s script, run by <see cref="Feeder"/> (Windows PowerShell), instead
-    /// of <c>prompt.txt</c>.
+    /// of <c>prompt.txt</c>. Never enabled for Antigravity.
     /// </summary>
-    public bool Input => Feeder is not null;
+    public bool Input => !IsAntigravity && Feeder is not null;
 
-    /// <summary><c>claude</c>'s arguments, each as it is (no quoting).</summary>
+    /// <summary>The CLI's arguments, each as it is (no quoting).</summary>
     public IReadOnlyList<string> Arguments
     {
         get
         {
+            if (IsAntigravity)
+            {
+                var agyArgs = new List<string> { "--input-format", "stream-json", "--output-format", "stream-json", "--dangerously-skip-permissions" };
+                if (Resume is not null)
+                {
+                    agyArgs.AddRange(["--conversation", Resume]);
+                }
+
+                if (Model is not null)
+                {
+                    agyArgs.AddRange(["--model", Model]);
+                }
+
+                if (Effort is not null)
+                {
+                    agyArgs.AddRange(["--effort", Effort]);
+                }
+
+                return agyArgs;
+            }
+
             var args = new List<string> { "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions" };
             if (Resume is not null)
             {
@@ -79,7 +105,7 @@ public sealed record JobLaunch(
         }
     }
 
-    public string PromptPath => System.IO.Path.Combine(JobFolder, CodeJobs.JobFolder.Prompt);
+    public string PromptPath => System.IO.Path.Combine(JobFolder, IsAntigravity ? CodeJobs.JobFolder.PromptJsonl : CodeJobs.JobFolder.Prompt);
 
     public string OutPath => System.IO.Path.Combine(JobFolder, CodeJobs.JobFolder.Out);
 
@@ -89,13 +115,19 @@ public sealed record JobLaunch(
 /// <summary>How Windows starts a <see cref="JobLaunch"/>: through <c>cmd.exe</c>, as <c>cc.ps1</c> does.</summary>
 public static class WindowsJobCommand
 {
-    public static DetachedStart For(JobLaunch launch) => new(
-        "cmd.exe",
-        launch.Feeder is { } feeder
-            ? JobFeeder.CommandLine(feeder, launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns, launch.Effort)
-            : CodeJobControl.CommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns, launch.Effort),
-        launch.WorkingDirectory,
-        CodeJobControl.WithSubagentModel(CodeJobControl.StartEnvironment, launch.SubagentModel));
+    public static DetachedStart For(JobLaunch launch) => launch.IsAntigravity
+        ? new(
+            "cmd.exe",
+            CodeJobControl.AgyCommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.Effort),
+            launch.WorkingDirectory,
+            CodeJobControl.AgyStartEnvironment)
+        : new(
+            "cmd.exe",
+            launch.Feeder is { } feeder
+                ? JobFeeder.CommandLine(feeder, launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns, launch.Effort)
+                : CodeJobControl.CommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.MaxTurns, launch.Effort),
+            launch.WorkingDirectory,
+            CodeJobControl.WithSubagentModel(CodeJobControl.StartEnvironment, launch.SubagentModel));
 }
 
 /// <summary>The processes the <c>code_*</c> actions need (System.Diagnostics.Process in the app).</summary>
