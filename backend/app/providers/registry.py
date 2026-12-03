@@ -59,6 +59,8 @@ PROVIDER_TYPES: dict[str, dict[str, Any]] = {
         "adapter": ClaudeCodeAdapter,
         "base_url": None,
         "needs_key": False,
+        "holds_session": True,
+        "subscription": True,
     },
     "fake": {
         "label": "Fake provider (testing)",
@@ -67,6 +69,16 @@ PROVIDER_TYPES: dict[str, dict[str, Any]] = {
         "needs_key": False,
     },
 }
+
+
+def holds_session(provider_type: str | None) -> bool:
+    """Whether the provider holds and compacts its own conversation session."""
+    return bool(PROVIDER_TYPES.get(provider_type or "", {}).get("holds_session"))
+
+
+def is_subscription(provider_type: str | None) -> bool:
+    """Whether the provider bills a flat subscription (no per-token price, no API key)."""
+    return bool(PROVIDER_TYPES.get(provider_type or "", {}).get("subscription"))
 
 
 def fake_enabled() -> bool:

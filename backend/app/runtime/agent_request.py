@@ -18,6 +18,7 @@ from app.providers.base import (
     ToolSpec,
     ToolUseBlock,
 )
+from app.providers.registry import holds_session
 from app.providers.router import ResolvedModel
 from app.runtime.agent_base import AgentBase
 from app.runtime.agent_common import INVALID_JSON_KEY, LARGE_REQUEST_TOKENS, context_budget, get_run
@@ -95,10 +96,10 @@ class AgentRequests(AgentBase):
             return ChatRequest(
                 model=model.model_key,
                 system=self.system,
-                # Claude Code keeps (and compacts) the conversation itself; trimming
-                # here would make every request look like an edited history.
+                # Session-holding providers keep (and compact) the conversation themselves;
+                # trimming here would make every request look like an edited history.
                 messages=history
-                if model.provider_type == "claude_code"
+                if holds_session(model.provider_type)
                 else trim_to_budget(history, context_budget(model)),
                 tools=specs,
                 reasoning=bool(model.capabilities.get("reasoning")),

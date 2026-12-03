@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.usage.models import UsageRecord
 from app.providers.base import Usage
+from app.providers.registry import is_subscription
 from app.providers.router import ResolvedModel
 
 
@@ -30,9 +31,9 @@ def record(
     automation_id: uuid.UUID | None = None,
 ) -> UsageRecord:
     cost: float | None
-    if model.provider_type == "claude_code":
-        # A Claude subscription has no per-token price: the cost is unknown (NULL),
-        # never 0. The CLI's API-equivalent figure is kept in the run totals only.
+    if is_subscription(model.provider_type):
+        # A subscription has no per-token price: the cost is unknown (NULL),
+        # never 0. Any API-equivalent figure is kept in the run totals only.
         cost, source = None, "unknown"
     elif usage.cost_usd is not None:
         cost, source = usage.cost_usd, "provider"

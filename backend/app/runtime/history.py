@@ -69,9 +69,11 @@ async def history_cap(db: AsyncSession) -> int:
 
 
 def needs_whole_history(candidates: list[ResolvedModel]) -> bool:
-    """Claude Code matches the whole conversation against what its session has seen
-    (providers/adapters/claude_code.py), so it is never given a shortened one."""
-    return any(c.provider_type == "claude_code" for c in candidates)
+    """Session-holding providers match the whole conversation against what their
+    session has seen, so they are never given a shortened one."""
+    from app.providers.registry import holds_session
+
+    return any(holds_session(c.provider_type) for c in candidates)
 
 
 async def load_history(

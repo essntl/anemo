@@ -31,6 +31,7 @@ from app.providers.base import (
     ToolUseBlock,
 )
 from app.providers.catalog import rejects_tools
+from app.providers.registry import holds_session
 from app.runtime import (
     compaction,
 )
@@ -135,7 +136,7 @@ class AgentRun(AgentToolCalls):
                 if (
                     forced_compaction
                     or not compaction.is_context_error(exc)
-                    or self.candidates[0].provider_type == "claude_code"
+                    or holds_session(self.candidates[0].provider_type)
                 ):
                     raise
                 forced_compaction = True
