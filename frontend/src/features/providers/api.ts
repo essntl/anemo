@@ -183,3 +183,18 @@ export function useClaudeCodeStatus(enabled = true) {
     queryFn: async () => unwrap(await api.GET('/api/providers/claude-code/status')),
   })
 }
+
+export type AntigravityRunnerStatus = Schemas['AntigravityRunnerStatus']
+
+export const antigravityStatusKey = ['antigravity-status'] as const
+
+/** The agy-runner (Google AI subscription provider) as a worker last saw it. */
+export function useAntigravityStatus(enabled = true) {
+  return useQuery({
+    queryKey: antigravityStatusKey,
+    enabled,
+    // `antigravity.status` on the event stream refreshes it when it changes (useAppEvents).
+    refetchInterval: () => slower(5 * 60_000),
+    queryFn: async () => unwrap(await api.GET('/api/providers/antigravity/status')),
+  })
+}

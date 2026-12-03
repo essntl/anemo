@@ -311,6 +311,7 @@ function Header({ thread }: { thread: CodeJob[] }) {
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2">
+        <Stat label={t('Engine')}>{latest.engine === 'antigravity' ? 'Antigravity' : 'Claude Code'}</Stat>
         {latest.model && <Stat label={t('Model')}><span title={latest.model}>{shortModel(latest.model)}</span></Stat>}
         {latest.effort && <Stat label={t('Effort')}>{t(EFFORT_LABELS[latest.effort] ?? latest.effort)}</Stat>}
         {latest.subagent_model && <Stat label={t('Sub-agents')}>{MODEL_LABELS[latest.subagent_model] ?? latest.subagent_model}</Stat>}
@@ -329,7 +330,7 @@ function Header({ thread }: { thread: CodeJob[] }) {
           </Stat>
         )}
       </div>
-      <JobUsage deviceId={device.id} />
+      <JobUsage deviceId={device.id} engine={latest.engine} />
     </header>
   )
 }

@@ -849,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/providers/antigravity/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Antigravity Status
+         * @description Whether agy-runner is running and signed in with a Google AI subscription.
+         */
+        get: operations["antigravity_status_api_providers_antigravity_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/providers": {
         parameters: {
             query?: never;
@@ -4548,9 +4568,7 @@ export interface paths {
         put?: never;
         /**
          * Run Command
-         * @description Run an allowlisted Claude Code command (/usage, /context, /mcp: no model call, no
-         *     change) on a computer and answer its text; no job starts. `job_id`: /context of that
-         *     job's session. /usage also updates the computer's usage (`code.usage`).
+         * @description Run an allowlisted CLI command on a computer and answer its text; no job starts.
          */
         post: operations["run_command_api_code_commands_post"];
         delete?: never;
@@ -6627,6 +6645,47 @@ export interface components {
             /** Documents By You */
             documents_by_you: number;
         };
+        /** AgyQuota */
+        AgyQuota: {
+            /** Groups */
+            groups?: components["schemas"]["AgyQuotaGroup"][];
+        };
+        /** AgyQuotaBucket */
+        AgyQuotaBucket: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Window
+             * @default
+             */
+            window: string;
+            /** Remaining Fraction */
+            remaining_fraction?: number | null;
+            /** Reset Time */
+            reset_time?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** AgyQuotaGroup */
+        AgyQuotaGroup: {
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Buckets */
+            buckets?: components["schemas"]["AgyQuotaBucket"][];
+        };
         /** AllSettings */
         AllSettings: {
             general: components["schemas"]["GeneralSettings"];
@@ -6655,6 +6714,24 @@ export interface components {
             island: components["schemas"]["IslandSettings"];
             devices: components["schemas"]["DeviceSettings"];
             day_plan: components["schemas"]["DayPlanSettings"];
+        };
+        /**
+         * AntigravityRunnerStatus
+         * @description The agy-runner as the worker last saw it (the app cannot reach it).
+         */
+        AntigravityRunnerStatus: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "signed_in" | "not_signed_in" | "not_running";
+            /** Cli Version */
+            cli_version?: string | null;
+            quota?: components["schemas"]["AgyQuota"] | null;
+            /** Login Command */
+            login_command: string;
+            /** Start Command */
+            start_command: string;
         };
         /** AppearanceAssetOut */
         AppearanceAssetOut: {
@@ -7778,7 +7855,13 @@ export interface components {
              * Command
              * @enum {string}
              */
-            command: "usage" | "context" | "mcp";
+            command: "usage" | "context" | "mcp" | "models";
+            /**
+             * Engine
+             * @default claude
+             * @enum {string}
+             */
+            engine: "claude" | "antigravity";
             /**
              * Device Id
              * @description The computer (default: the job's, else the first that can)
@@ -7796,7 +7879,13 @@ export interface components {
              * Command
              * @enum {string}
              */
-            command: "usage" | "context" | "mcp";
+            command: "usage" | "context" | "mcp" | "models";
+            /**
+             * Engine
+             * @default claude
+             * @enum {string}
+             */
+            engine: "claude" | "antigravity";
             /**
              * Device Id
              * Format: uuid
@@ -7831,9 +7920,8 @@ export interface components {
             /**
              * Model
              * @default
-             * @enum {string}
              */
-            model: "" | "opus" | "sonnet" | "haiku";
+            model: string;
             /**
              * Effort
              * @default
@@ -7885,6 +7973,16 @@ export interface components {
              * @default false
              */
             options: boolean;
+            /**
+             * Engines
+             * @default []
+             */
+            engines: ("claude" | "antigravity")[];
+            /**
+             * Engines Known
+             * @default false
+             */
+            engines_known: boolean;
         };
         /** CodeEventOut */
         CodeEventOut: {
@@ -7928,12 +8026,12 @@ export interface components {
             max_turns?: number | null;
             /**
              * Effort
-             * @description Claude Code's --effort; empty: its default; omitted: the computer's
+             * @description Reasoning effort; empty: engine default; omitted: computer default
              */
             effort?: ("" | "low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * Subagent Model
-             * @description The sub-agents' model; empty: the computer's own settings
+             * @description The sub-agents' model (Claude Code only); empty: computer settings
              */
             subagent_model?: ("" | "haiku" | "sonnet" | "opus") | null;
             /**
@@ -8016,6 +8114,11 @@ export interface components {
              */
             device_id: string;
             /**
+             * Engine
+             * @description Coding engine (claude or antigravity; omitted: user's default)
+             */
+            engine?: ("claude" | "antigravity") | null;
+            /**
              * Project
              * @description A folder name in the projects folder
              */
@@ -8034,12 +8137,12 @@ export interface components {
             max_turns?: number | null;
             /**
              * Effort
-             * @description Claude Code's --effort; empty: its default; omitted: the computer's
+             * @description Reasoning effort; empty: engine default; omitted: computer default
              */
             effort?: ("" | "low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * Subagent Model
-             * @description The sub-agents' model; empty: the computer's own settings
+             * @description The sub-agents' model (Claude Code only); empty: computer settings
              */
             subagent_model?: ("" | "haiku" | "sonnet" | "opus") | null;
             /**
@@ -8066,6 +8169,12 @@ export interface components {
             id: string;
             /** Job Key */
             job_key: string;
+            /**
+             * Engine
+             * @default claude
+             * @enum {string}
+             */
+            engine: "claude" | "antigravity";
             device: components["schemas"]["CodeDeviceOut"];
             /** Project */
             project: string;
@@ -8192,12 +8301,12 @@ export interface components {
             model?: string | null;
             /**
              * Effort
-             * @description Claude Code's --effort; empty: its default; omitted: the computer's
+             * @description Reasoning effort; empty: engine default; omitted: computer default
              */
             effort?: ("" | "low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * Subagent Model
-             * @description The sub-agents' model; empty: the computer's own settings
+             * @description The sub-agents' model (Claude Code only); empty: computer settings
              */
             subagent_model?: ("" | "haiku" | "sonnet" | "opus") | null;
         };
@@ -8285,9 +8394,15 @@ export interface components {
         };
         /**
          * CodeSettings
-         * @description The Code page: Claude Code jobs that computers share (features/code_sessions).
+         * @description The Code page: coding jobs that computers share (features/code_sessions).
          */
         CodeSettings: {
+            /**
+             * Engine
+             * @default
+             * @enum {string}
+             */
+            engine: "" | "claude" | "antigravity";
             /**
              * Keep Days
              * @default 30
@@ -8300,6 +8415,10 @@ export interface components {
             auto_continue: boolean;
             /** Defaults */
             defaults?: {
+                [key: string]: components["schemas"]["CodeDeviceDefaults"];
+            };
+            /** Agy Defaults */
+            agy_defaults?: {
                 [key: string]: components["schemas"]["CodeDeviceDefaults"];
             };
         };
@@ -8347,8 +8466,7 @@ export interface components {
         };
         /**
          * CodeUsageOut
-         * @description The usage of the Claude subscription a computer's jobs run on, as its newest
-         *     `rate_limit_event` said (§14).
+         * @description The subscription usage a computer's jobs run on (per computer and engine).
          */
         CodeUsageOut: {
             /**
@@ -8358,6 +8476,12 @@ export interface components {
             device_id: string;
             /** Device Name */
             device_name: string;
+            /**
+             * Engine
+             * @default claude
+             * @enum {string}
+             */
+            engine: "claude" | "antigravity";
             /** Status */
             status: string | null;
             /** Limit Type */
@@ -12820,7 +12944,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "openai" | "anthropic" | "openrouter" | "google" | "openai_compatible" | "claude_code" | "fake";
+            type: "openai" | "anthropic" | "openrouter" | "google" | "openai_compatible" | "claude_code" | "antigravity" | "fake";
             /** Base Url */
             base_url?: string | null;
             /**
@@ -12854,7 +12978,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "openai" | "anthropic" | "openrouter" | "google" | "openai_compatible" | "claude_code" | "fake";
+            type: "openai" | "anthropic" | "openrouter" | "google" | "openai_compatible" | "claude_code" | "antigravity" | "fake";
             /** Base Url */
             base_url: string | null;
             /** Effective Base Url */
@@ -12894,7 +13018,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "openai" | "anthropic" | "openrouter" | "google" | "openai_compatible" | "claude_code" | "fake";
+            type: "openai" | "anthropic" | "openrouter" | "google" | "openai_compatible" | "claude_code" | "antigravity" | "fake";
             /** Label */
             label: string;
             /** Default Base Url */
@@ -17988,6 +18112,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaudeRunnerStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    antigravity_status_api_providers_antigravity_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AntigravityRunnerStatus"];
                 };
             };
             /** @description Validation Error */

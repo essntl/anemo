@@ -19,14 +19,14 @@ const LABELS: Record<string, string> = {
   seven_day_sonnet: msg('Weekly (Sonnet)'),
 }
 
-/** The label of a window: a known one translated, another as Claude Code names it ("seven_day_x" → "seven day x"). */
+/** The label of a window: a known one translated, another formatted cleanly. */
 export function windowLabel(name: string): string {
   const known = LABELS[name]
   if (known) return t(known)
   // A week of one model family ("seven_day_fable", from /usage) → "Weekly (Fable)".
   const family = /^seven_day_([a-z]+)$/.exec(name)?.[1]
   if (family) return t('Weekly ({model})', { model: family[0].toUpperCase() + family.slice(1) })
-  return name.replace(/_/g, ' ')
+  return name.replace(/[_-]+/g, ' ')
 }
 
 export interface UsageView {
@@ -36,9 +36,9 @@ export interface UsageView {
   resetsAt: Date | null
   /** The reset time has passed since this was seen: what is used now isn't known (probably little). */
   reset: boolean
-  /** The limit was hit (Claude Code said `rejected`) and it hasn't reset yet. */
+  /** The limit was hit (CLI said `rejected`) and it hasn't reset yet. */
   limited: boolean
-  /** Over 80 %, or Claude Code warned. */
+  /** Over 80 %, or CLI warned. */
   warning: boolean
 }
 
@@ -61,6 +61,9 @@ function view(window: CodeUsageWindow, now: Date): UsageView {
 /** The 5-hour and weekly windows (those it has), then the others. */
 export function usageWindows(usage: CodeUsage, now = new Date()): { main: UsageView[]; other: UsageView[] } {
   const views = usage.windows.map((w) => view(w, now))
+  if (usage.engine === 'antigravity') {
+    return { main: views.slice(0, 2), other: views.slice(2) }
+  }
   const main = MAIN_WINDOWS.map((name) => views.find((v) => v.name === name)).filter((v): v is UsageView => Boolean(v))
   // seven_day_overage_included repeats the weekly window for plans with extra usage.
   const other = views.filter((v) => !main.includes(v) && !v.name.endsWith('_overage_included'))
@@ -72,6 +75,10 @@ export function usageWindows(usage: CodeUsage, now = new Date()): { main: UsageV
 /** "49 %": a share as a whole percent. */
 export const percent = (used: number): string => `${Math.round(used * 100)}%`
 
-/** The usage of the computer with this id, if it reported one. */
-export const usageOf = (all: readonly CodeUsage[] | undefined, deviceId: string | undefined): CodeUsage | undefined =>
-  deviceId ? all?.find((u) => u.device_id === deviceId) : undefined
+/** The usage of the computer with this id (and engine), if it reported one. */
+export const usageOf = (
+  all: readonly CodeUsage[] | undefined,
+  deviceId: string | undefined,
+  engine: 'claude' | 'antigravity' = 'claude',
+): CodeUsage | undefined =>
+  deviceId ? all?.find((u) => u.device_id === deviceId && (u.engine ?? 'claude') === engine) : undefined

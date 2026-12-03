@@ -40,7 +40,9 @@ export function useCancelJobAction(job: CodeJob | undefined): { available: boole
   const run = async () => {
     if (!job) return
     // Messages waiting for this job go out when it stops: say so before it does.
-    const stops = t('Claude Code stops on {device}. What it changed so far stays.', { device: job.device.name })
+    const stops = job.engine === 'antigravity'
+      ? t('Antigravity stops on {device}. What it changed so far stays.', { device: job.device.name })
+      : t('Claude Code stops on {device}. What it changed so far stays.', { device: job.device.name })
     const ok = await confirmDialog({
       title: t('Cancel this job?'),
       message: waiting.length ? `${stops} ${t('Your queued message is then sent as a follow-up; remove it first to only stop.')}` : stops,
@@ -129,17 +131,8 @@ const refuse = (message: string) => toast({ message })
  * line that grows with the text, the round button at its right end, Enter to send and
  * Shift+Enter for a new line (on a touch screen Enter adds a line). After the last job has
  * ended (with a session to resume, on a computer that lets Anemo start jobs) it sends a
- * follow-up. While the job runs it sends a message for the job (§15): queued, Claude Code
- * takes it in after its current step; or, with "Send now", at once, stopping that step. A
- * job that can't take messages gets it as its next follow-up (the server sends it when the
- * job ends). Images can be added with the button, dropped or pasted; they wait with the text
- * as the draft. The thread's waiting messages are shown over the box, to send now, edit or
- * remove. `onSent`: a message was sent or queued (the thread goes to its end, where it shows).
- *
- * Spec 45: the options button shows the model, effort and sub-agents' model for what is sent
- * next ("as before" keeps the thread's); a change while the job runs restarts it, resumed,
- * with the message. "/" lists the Claude Code commands, which run without starting a job
- * (/context against this thread's session).
+ * follow-up. While a Claude Code job runs it sends a message for the job (§15); for
+ * Antigravity jobs live messages aren't offered while running (follow-ups work once done).
  */
 export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | null; onSent?: () => void }) {
   const followUp = useFollowUp(job.id)
@@ -162,6 +155,8 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
   // Touch screens: the on-screen keyboard's Enter adds a line, as in the chat.
   const touch = useMediaQuery('(pointer: coarse)')
   const phone = !useMediaQuery(DESKTOP)
+  const engine = job.engine === 'antigravity' ? 'antigravity' : 'claude'
+  const isAgy = engine === 'antigravity'
   const running = job.state === 'running'
   const canStart = job.device.online && job.device.start
   // The options for what is sent next (spec 45 §3); undefined keeps the thread's.
@@ -170,10 +165,11 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
   const changed = choiceGiven(choice)
   const runCommand = (command: NonNullable<ReturnType<typeof slashCommand>>) => {
     setText('')
-    openCodeCommand(command === 'context' && job.session_id ? { command, jobId: job.id } : { command, deviceId: job.device.id })
+    if (isAgy) openCodeCommand({ command, engine: 'antigravity', deviceId: job.device.id })
+    else openCodeCommand(command === 'context' && job.session_id ? { command, jobId: job.id } : { command, deviceId: job.device.id })
   }
   const commands = Boolean(job.device.commands && job.device.online && job.device.start)
-  const slash = useSlashMenu(text, runCommand, commands)
+  const slash = useSlashMenu(text, runCommand, commands, engine)
 
   // Sent as typed; only a blank one is refused.
   const blank = text.trim() === ''
@@ -209,6 +205,11 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
     </div>
   )
 
+  // Live stdin messages are not supported for Antigravity jobs; hide the box while running.
+  if (running && isAgy) {
+    return cards ? <Dock>{cards}</Dock> : null
+  }
+
   if (running ? !job.device.start : !sendable) {
     // Nothing can be sent from here; messages that wait are still shown, to copy or drop.
     const why = running ? null
@@ -235,7 +236,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
     onSent?.()
   }
   const submit = (urgent = false) => {
-    const command = commands ? slashCommand(text) : null
+    const command = commands ? slashCommand(text, engine) : null
     if (command) {
       runCommand(command)
       return
@@ -301,7 +302,7 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
         </div>
         {(showOptions || changed) && (
           <div className="space-y-1 px-1 pb-0.5 pt-1.5">
-            <CodeOptionPills value={choice} onChange={setChoice} options={Boolean(job.device.options)} disabled={pending} />
+            <CodeOptionPills engine={engine} value={choice} onChange={setChoice} options={Boolean(job.device.options)} disabled={pending} />
             {running && changed && (
               <p className="text-xs text-muted">{t('Changing these stops Claude Code and resumes the session with them and your message.')}</p>
             )}

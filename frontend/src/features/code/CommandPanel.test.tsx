@@ -42,7 +42,7 @@ beforeEach(() => {
   devices = [pc('d1', 'Desk PC')]
   useCodeCommand.setState({ request: null, contributing: {} })
   answer = (body) => ({
-    command: body.command as CodeCommandResult['command'], device_id: body.device_id ?? 'd1', device_name: body.device_id === 'd2' ? 'Laptop' : 'Desk PC',
+    command: body.command as CodeCommandResult['command'], engine: 'claude', device_id: body.device_id ?? 'd1', device_name: body.device_id === 'd2' ? 'Laptop' : 'Desk PC',
     text: 'Current session: 25% used\nCurrent week (all models): 72% used', usage: null,
     contributing: [{ title: 'Last 24h · 798 requests', lines: ['92% Start fresh when you switch tasks'] }],
   })

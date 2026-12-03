@@ -56,7 +56,7 @@ function show(url = '/code', jobId?: string) {
 const JOBS = [
   codeJob({ id: 'a1', title: 'Bump the version', project: 'anemo', started_at: '2026-11-23T08:00:00Z', num_turns: 10, cost_usd: 1.25, branch: 'feat/version' }),
   codeJob({ id: 'a2', thread_id: 'a1', title: 'Also the changelog', project: 'anemo', started_at: '2026-11-23T09:00:00Z', num_turns: 2, cost_usd: 0.25, state: 'running', pr_url: 'https://github.com/essntl/anemo/pull/68' }),
-  codeJob({ id: 's1', title: 'Fix the footer', project: 'site', started_at: '2026-11-23T07:00:00Z', state: 'failed', device: { id: 'd2', name: 'Laptop', online: false, last_seen_at: null, share: false, start: false, cancel: false, commands: false, options: false } }),
+  codeJob({ id: 's1', title: 'Fix the footer', project: 'site', started_at: '2026-11-23T07:00:00Z', state: 'failed', device: { id: 'd2', name: 'Laptop', online: false, last_seen_at: null, share: false, start: false, cancel: false, commands: false, options: false, engines: ['claude'], engines_known: true } }),
   codeJob({ id: 'a3', title: 'Old cleanup', project: 'anemo', started_at: '2026-11-20T07:00:00Z' }),
 ]
 
@@ -155,7 +155,7 @@ describe('the Code list', () => {
   it('says how to start sharing when there are no jobs', () => {
     state = { jobs: [] }
     show()
-    expect(screen.getByText('No Claude Code jobs yet')).toBeInTheDocument()
+    expect(screen.getByText('No coding jobs yet')).toBeInTheDocument()
     expect(screen.getByText(/Share Claude Code jobs with Anemo/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open Devices' })).toHaveAttribute('href', '/settings/devices')
   })
@@ -190,7 +190,7 @@ describe('the usage indicator', () => {
   it('shows each window’s share, the reset of a window near its limit, and when it was seen', () => {
     const soon = new Date(Date.now() + 2 * 3600_000).toISOString()
     state.usage = [{
-      device_id: 'dev-1', device_name: 'Desk PC', status: 'allowed_warning', limit_type: 'five_hour', resets_at: soon,
+      device_id: 'dev-1', device_name: 'Desk PC', engine: 'claude', status: 'allowed_warning', limit_type: 'five_hour', resets_at: soon,
       windows: [
         { name: 'five_hour', utilization: 0.91, resets_at: soon, status: 'allowed_warning' },
         { name: 'seven_day', utilization: 0.25, resets_at: new Date(Date.now() + 3 * 86400_000).toISOString(), status: 'allowed' },
@@ -217,6 +217,20 @@ describe('the usage indicator', () => {
     expect(screen.queryByRole('group', { name: 'Claude subscription usage' })).toBeNull()
     // One computer: its name isn't repeated.
     expect(within(bar).queryByText('Desk PC')).toBeNull()
+  })
+
+  it('switches between Claude Code and Antigravity and badges Antigravity jobs', async () => {
+    const onEngine = vi.fn()
+    state = { jobs: [codeJob({ id: 'agy-1', engine: 'antigravity', title: 'Add tests', project: 'anemo' })], projects: ['anemo'] }
+    render(
+      <MemoryRouter initialEntries={['/code']}>
+        <Routes><Route path="*" element={<CodeJobList engine="claude" onEngine={onEngine} />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId('code-thread')).toHaveTextContent('Antigravity')
+    const switcher = screen.getByTestId('code-engine-switch')
+    await userEvent.click(within(switcher).getByRole('radio', { name: 'Antigravity' }))
+    expect(onEngine).toHaveBeenCalledWith('antigravity')
   })
 })
 

@@ -33,4 +33,19 @@ describe('the image generation default', () => {
     const chat = within(screen.getByRole('list', { name: 'Chat' }))
     expect(chat.queryByText('gpt-image-1.5 — P')).not.toBeInTheDocument()
   })
+
+  it('offers Antigravity models only for chat, agent and automations', () => {
+    const models = [
+      { ...model('m1', 'GPT-5', { chat: true, tools: true }), provider_type: 'openai' },
+      { ...model('m2', 'Gemini 4 Neon', { chat: true, tools: true }), provider_type: 'antigravity', provider_name: 'Google AI' },
+    ]
+    render(<ModelDefaultsCard initial={{ chat: 'm2', fallbacks: {} } as unknown as ModelDefaults} models={models} />)
+    for (const allowed of ['Chat', 'Agent', 'Automations']) {
+      expect(within(screen.getByRole('list', { name: allowed })).getByText('Gemini 4 Neon — Google AI')).toBeInTheDocument()
+    }
+    for (const blocked of ['Titles', 'Summaries', 'Memory', 'Background tasks', 'Inline & formatting', 'Dictation clean-up']) {
+      expect(within(screen.getByRole('list', { name: blocked })).queryByText('Gemini 4 Neon — Google AI')).not.toBeInTheDocument()
+    }
+    expect(screen.getByText(/only used for chat, agent runs and automations/)).toBeInTheDocument()
+  })
 })

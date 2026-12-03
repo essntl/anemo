@@ -164,16 +164,16 @@ const fetchProjects = async (deviceId: string) =>
 export type CodeDevice = Awaited<ReturnType<typeof fetchDevices>>[number]
 /** A computer's projects: local folders, its owner's repositories not cloned yet, and why that list is missing. */
 export type CodeProjects = Awaited<ReturnType<typeof fetchProjects>>
-export type CodeModel = 'opus' | 'sonnet' | 'haiku'
-/** Claude Code's --effort (spec 45 §3). */
+export type CodeEngine = Schemas['CodeJobOut']['engine']
+export type CodeModel = string
+/** Reasoning effort (--effort, spec 45 §3). */
 export type CodeEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
-/** The sub-agents' model (CLAUDE_CODE_SUBAGENT_MODEL). */
+/** The sub-agents' model (Claude Code CLAUDE_CODE_SUBAGENT_MODEL). */
 export type CodeSubagentModel = 'haiku' | 'sonnet' | 'opus'
 
 /**
  * What a job runs with (spec 45 §3). Not given (undefined): the thread's last job's (for
- * a follow-up), else the computer's default (Settings → Devices → Claude Code); '' Claude
- * Code's own default.
+ * a follow-up), else the computer's default (Settings → Devices); '' the engine's own default.
  */
 export interface CodeOptions {
   model?: '' | CodeModel
@@ -210,7 +210,7 @@ export function useCodeProjects(deviceId: string | null) {
 /** Not under `codeKey`: refreshed by its own app-wide notice (`code.usage`), not by every job's. */
 export const codeUsageKey = ['code-usage'] as const
 
-/** The latest known usage of each computer's Claude subscription (§14), kept while no job runs. */
+/** The latest known usage of each computer's coding subscription (§14), kept while no job runs. */
 export function useCodeUsage() {
   return useQuery({
     queryKey: codeUsageKey,
@@ -235,14 +235,15 @@ export function useCodeCache(enabled = true) {
 }
 
 /**
- * Runs an allowlisted Claude Code command (/usage, /context, /mcp) on a computer: no job
- * starts, no model is called. `/usage` also brings the computer's usage up to date.
+ * Runs an allowlisted coding CLI command (/usage, /context, /mcp for Claude Code; /usage,
+ * /models for Antigravity) on a computer: no job starts, no model is called. `/usage` also
+ * brings the computer's usage up to date.
  */
 export function useRunCodeCommand() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { command: CodeCommandName; device_id?: string | null; job_id?: string | null }) =>
-      unwrap(await api.POST('/api/code/commands', { body })),
+    mutationFn: async (body: { command: CodeCommandName; engine?: CodeEngine; device_id?: string | null; job_id?: string | null }) =>
+      unwrap(await api.POST('/api/code/commands', { body: { engine: body.engine ?? 'claude', ...body } })),
     onSuccess: (out) => {
       if (out.command === 'usage') void qc.invalidateQueries({ queryKey: codeUsageKey })
     },
@@ -253,6 +254,7 @@ export interface StartJobInput {
   device_id: string
   project: string
   prompt: string
+  engine?: CodeEngine
   new: boolean
   model: '' | CodeModel | null
   effort?: '' | CodeEffort | null

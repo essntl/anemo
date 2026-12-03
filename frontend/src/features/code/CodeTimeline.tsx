@@ -26,9 +26,11 @@ const box = 'overflow-hidden rounded-lg border border-border bg-surface-2'
 const pre = 'max-h-80 overflow-auto whitespace-pre-wrap break-words p-2.5 font-mono text-xs leading-relaxed'
 
 const ICONS: Record<string, LucideIcon> = {
-  Bash: SquareTerminal, BashOutput: SquareTerminal, KillShell: SquareTerminal,
-  Edit: FilePen, MultiEdit: FilePen, Write: FilePen, NotebookEdit: FilePen,
-  Read: FileText, Grep: FileSearch, Glob: FileSearch, WebFetch: Globe, WebSearch: Search,
+  Bash: SquareTerminal, BashOutput: SquareTerminal, KillShell: SquareTerminal, run_command: SquareTerminal,
+  Edit: FilePen, MultiEdit: FilePen, Write: FilePen, NotebookEdit: FilePen, write_file: FilePen, write_to_file: FilePen, edit_file: FilePen, replace_file_content: FilePen,
+  Read: FileText, read_file: FileText, view_file: FileText,
+  Grep: FileSearch, Glob: FileSearch, grep_search: FileSearch, find_by_name: FileSearch, list_dir: FileSearch,
+  WebFetch: Globe, read_url: Globe, WebSearch: Search, search_web: Search,
   TodoWrite: ListTodo, Task: Bot, Agent: Bot,
 }
 
@@ -293,7 +295,7 @@ function Item({ item, depth }: { item: TimelineItem; depth: number }) {
       return (
         <Quiet>
           <span className="break-words">
-            {[t('Claude Code started'), item.model, item.cwd].filter(Boolean).join(' · ')}
+            {[item.engine === 'antigravity' ? t('Antigravity started') : t('Claude Code started'), item.model, item.cwd].filter(Boolean).join(' · ')}
           </span>
         </Quiet>
       )

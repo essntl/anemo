@@ -370,4 +370,36 @@ describe('New job', () => {
     await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), '/usage')
     expect(screen.queryByRole('listbox', { name: 'Claude Code commands' })).not.toBeInTheDocument()
   })
+
+  it('switches to Antigravity, hides sub-agents, shows Antigravity models, and starts with engine=antigravity', async () => {
+    devices = [pc('d1', 'Desk PC', { options: true, commands: true, engines: ['claude', 'antigravity'], engines_known: true })]
+    show()
+    const engineSelect = within(dialog()).getByRole('combobox', { name: 'Engine' })
+    engineSelect.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'Antigravity' }))
+    expect(within(dialog()).queryByRole('combobox', { name: 'Sub-agents’ model' })).not.toBeInTheDocument()
+    await userEvent.type(projectBox(), 'anemo')
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Add tests')
+    within(dialog()).getByRole('combobox', { name: 'Model' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'Gemini 4 Neon (High)' }))
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Start job' }))
+    expect(started).toEqual([{
+      device_id: 'd1', engine: 'antigravity', project: 'anemo', prompt: 'Add tests', new: false, model: 'gemini-4-neon-high',
+    }])
+  })
+
+  it('blocks starting Antigravity when the computer lacks agy or needs Desktop 1.12.0', async () => {
+    devices = [pc('d1', 'Old PC', { engines: ['claude'], engines_known: false })]
+    show()
+    const engineSelect = within(dialog()).getByRole('combobox', { name: 'Engine' })
+    engineSelect.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'Antigravity' }))
+    expect(dialog()).toHaveTextContent('Old PC needs Anemo Desktop 1.12.0 or later for Antigravity.')
+    await userEvent.type(projectBox(), 'anemo')
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Go')
+    expect(within(dialog()).getByRole('button', { name: 'Start job' })).toBeDisabled()
+  })
 })

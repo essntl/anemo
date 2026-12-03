@@ -4,12 +4,17 @@
  * the prompt-cache numbers (§2). Pure: no React, no IO.
  */
 import { msg, t } from '@/lib/i18n'
-import type { CodeCommandName } from './api'
+import type { CodeCommandName, CodeEngine } from './api'
 
 export interface CodeCommandSpec {
   name: CodeCommandName
   /** What it shows (a msg(), shown with t()). */
   hint: string
+}
+
+export const ENGINE_LABELS: Record<CodeEngine, string> = {
+  claude: 'Claude Code',
+  antigravity: 'Antigravity',
 }
 
 export const CODE_COMMANDS: readonly CodeCommandSpec[] = [
@@ -18,22 +23,32 @@ export const CODE_COMMANDS: readonly CodeCommandSpec[] = [
   { name: 'mcp', hint: msg('The MCP servers Claude Code has') },
 ]
 
+export const AGY_COMMANDS: readonly CodeCommandSpec[] = [
+  { name: 'usage', hint: msg('Your Google AI subscription’s Antigravity quota') },
+  { name: 'models', hint: msg('The models available in Antigravity on this computer') },
+]
+
+export const CODE_COMMANDS_BY_ENGINE: Record<CodeEngine, readonly CodeCommandSpec[]> = {
+  claude: CODE_COMMANDS,
+  antigravity: AGY_COMMANDS,
+}
+
 /**
  * The commands a box offers for what was typed: "/" and a name being typed (no space
  * yet), so text that only starts with a slash ("/path/to/file and more") is a prompt.
  */
-export function slashMatches(text: string): CodeCommandSpec[] {
+export function slashMatches(text: string, engine: CodeEngine = 'claude'): CodeCommandSpec[] {
   const match = /^\/([a-z]*)$/i.exec(text.trim())
   if (!match) return []
   const q = match[1].toLowerCase()
-  return CODE_COMMANDS.filter((c) => c.name.startsWith(q))
+  return CODE_COMMANDS_BY_ENGINE[engine].filter((c) => c.name.startsWith(q))
 }
 
 /** The command a whole text is ("/usage", "/usage " typed and sent), else null. */
-export function slashCommand(text: string): CodeCommandName | null {
+export function slashCommand(text: string, engine: CodeEngine = 'claude'): CodeCommandName | null {
   const match = /^\/([a-z]+)$/i.exec(text.trim())
   const name = match?.[1].toLowerCase()
-  return CODE_COMMANDS.find((c) => c.name === name)?.name ?? null
+  return CODE_COMMANDS_BY_ENGINE[engine].find((c) => c.name === name)?.name ?? null
 }
 
 export interface CacheCounts {
@@ -72,10 +87,21 @@ export const EFFORT_LABELS: Record<string, string> = {
 
 export const MODEL_LABELS: Record<string, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' }
 
+export const AGY_MODELS: readonly { slug: string; label: string }[] = [
+  { slug: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
+  { slug: 'gemini-4-neon-medium', label: 'Gemini 4 Neon (Medium)' },
+  { slug: 'gemini-4-carbon-high', label: 'Gemini 4 Carbon (High)' },
+  { slug: 'gemini-4-hydrogen-high', label: 'Gemini 4 Hydrogen (High)' },
+  { slug: 'gemini-3.8-flash-high', label: 'Gemini 3.8 Flash (High)' },
+  { slug: 'gemini-pro-orchestrator-neon', label: 'Gemini Pro Orchestrator' },
+]
+
+export const AGY_MODEL_LABELS: Record<string, string> = Object.fromEntries(AGY_MODELS.map((m) => [m.slug, m.label]))
+
 /** A short model name: "claude-opus-5-5" → "Opus 5.5"; a family as it is ("sonnet" → "Sonnet"). */
 export function shortModel(model: string | null | undefined): string | null {
   if (!model) return null
-  const known = MODEL_LABELS[model]
+  const known = MODEL_LABELS[model] ?? AGY_MODEL_LABELS[model]
   if (known) return known
   const match = /claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d{1,2}))?(?!\d)/i.exec(model)
   if (!match) return model

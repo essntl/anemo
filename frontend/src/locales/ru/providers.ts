@@ -103,5 +103,13 @@ const messages: Messages = {
   "Where the model offers a choice (OpenRouter). Larger pictures cost more.": "Там, где модель даёт выбор (OpenRouter). Большие изображения стоят дороже.",
   "Automations ask first": "Автоматизации сначала спрашивают",
   "A scheduled run waits for your approval before each picture, whatever the “Generate images” permission says.": "Запуск по расписанию ждёт вашего подтверждения перед каждым изображением, что бы ни говорило разрешение «Создание изображений».",
+  "{bucket}: {used}% used": "{bucket}: использовано {used}%",
+  "Checking the agy-runner…": "Проверка agy-runner…",
+  "Signed in with a Google AI subscription": "Выполнен вход по подписке Google AI",
+  "Not signed in with a Google AI subscription": "Вход по подписке Google AI не выполнен",
+  "The agy-runner is not running": "agy-runner не запущен",
+  "Google AI subscription (Antigravity) models are only used for chat, agent runs and automations. Choose another provider’s model for background tasks (titles, summaries, memory) if you want those.": "Модели подписки Google AI (Antigravity) используются только для чатов, запусков агентов и автоматизаций. Для фоновых задач (названий, сводок, памяти) выберите модель другого провайдера, если они вам нужны.",
+  "Uses your Google AI subscription through the official Antigravity CLI over ACP. Anemo’s tools still go through Agent Permissions; Antigravity keeps its built-in web search.": "Использует вашу подписку Google AI через официальный CLI Antigravity по протоколу ACP. Инструменты Anemo всё равно проходят через разрешения агентов; Antigravity сохраняет свой встроенный веб-поиск.",
+  "No key is needed or stored: Antigravity keeps its own login in the agy-runner container. Available for chats, agent runs and automations (one-off background tasks need another provider). Runs count against your subscription’s quota. See docs/antigravity.md.": "Ключ не нужен и не хранится: Antigravity хранит собственный вход в контейнере agy-runner. Доступно для чатов, запусков агентов и автоматизаций (для разовых фоновых задач нужен другой провайдер). Запуски расходуют квоту вашей подписки. См. docs/antigravity.md.",
 }
 export default messages

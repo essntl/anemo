@@ -22,7 +22,7 @@ type Graph = Schemas['GitGraph']
 type Detail = Schemas['GitCommitDetail']
 
 const DEV = 'dev-1'
-const device = { id: DEV, name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false }
+const device = { id: DEV, name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false, engines: ['claude' as const], engines_known: true }
 const h = (name: string) => name.padEnd(40, '0')
 
 const commit = (name: string, parents: string[], refs: string[] = [], subject = `Commit ${name}`): Graph['commits'][number] => ({

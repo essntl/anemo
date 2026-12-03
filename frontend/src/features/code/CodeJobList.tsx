@@ -8,6 +8,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Clock, FolderGit2, GitBranch, GitPullRequest, Plus, SquareTerminal, TriangleAlert, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import type { MenuAction } from '@/components/ui/ActionMenu'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { chooseDialog } from '@/components/ui/dialogs'
 import { Elapsed } from '@/components/ui/Elapsed'
@@ -20,14 +21,14 @@ import { cn } from '@/lib/cn'
 import { formatCost, formatDuration, formatWhen } from '@/lib/format'
 import { msg, plural, t } from '@/lib/i18n'
 import { withoutAgent } from './agents'
-import { type CodeFilters, useCodeJobs, usePrefetchCodeJob } from './api'
+import { type CodeEngine, type CodeFilters, useCodeJobs, usePrefetchCodeJob } from './api'
 import { jobTitle } from './jobTitle'
 import { NewJobDialog } from './NewJobDialog'
 import { CodeUsageBar } from './UsageMeter'
 import { StateBadge } from './parts'
 import { useCodeQueue } from './queueStore'
 import { type CodeJobState, type CodeThread, JOB_STATES, groupByProject, jobDurationMs, pullRequest, toThreads } from './threads'
-import { hitRate, lowHitRate, optionsLine, shortModel } from './codeCommands'
+import { ENGINE_LABELS, hitRate, lowHitRate, optionsLine, shortModel } from './codeCommands'
 import { percent } from './usage'
 import { repoInScope } from './projectScope'
 import { useScope } from '@/app/projectStore'
@@ -69,6 +70,7 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
         className={cn('block rounded-lg px-3 py-2 press-row', selected && 'bg-accent-soft hover:bg-accent-soft')}>
         <div className="flex min-w-0 items-start gap-2">
           <span className="min-w-0 flex-1 break-words text-base font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{jobTitle(thread.first) || t('(no title)')}</span>
+          {job.engine === 'antigravity' && <Badge tone="neutral" className="shrink-0">Antigravity</Badge>}
           <StateBadge state={job.state} />
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
@@ -131,8 +133,48 @@ function Skeleton() {
   )
 }
 
+function EngineSwitch({ value, onChange }: { value: CodeEngine; onChange: (v: CodeEngine) => void }) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t('Coding engine')}
+      data-testid="code-engine-switch"
+      className="mt-2 grid grid-cols-2 rounded-lg bg-surface-2 p-0.5 text-xs font-medium"
+    >
+      {(['claude', 'antigravity'] as const).map((eng) => {
+        const active = value === eng
+        return (
+          <button
+            key={eng}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => { if (!active) onChange(eng) }}
+            className={cn(
+              'rounded-md px-2 py-1 text-center transition-colors',
+              active ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text',
+            )}
+          >
+            {ENGINE_LABELS[eng]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** The list. `jobId` is the open job (its thread is marked). */
-export function CodeJobList({ jobId }: { jobId?: string }) {
+export function CodeJobList({
+  jobId,
+  engine = 'claude',
+  onEngine,
+  onSetup,
+}: {
+  jobId?: string
+  engine?: CodeEngine
+  onEngine?: (engine: CodeEngine) => void
+  onSetup?: () => void
+}) {
   const [starting, setStarting] = useState(false)
   const [params, setParams] = useSearchParams()
   const filters = filtersOf(params)
@@ -167,6 +209,7 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
   }
   const menu: MenuAction[] = [
     { label: filters.project ? t('Repository: {name}', { name: filters.project }) : t('Filter by repository'), icon: <FolderGit2 />, onSelect: () => void chooseRepository() },
+    ...(onSetup ? [{ label: t('Set up coding engines'), icon: <SquareTerminal />, onSelect: onSetup }] : []),
     ...(fullWidth ? [fullWidth] : []),
   ]
 
@@ -202,9 +245,10 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
           </>
         } />
       <div className="shrink-0 border-b border-border px-3 pb-2">
-        <CodeUsageBar />
+        {onEngine && <EngineSwitch value={engine} onChange={onEngine} />}
+        <CodeUsageBar engine={engine} />
         {/* Mounted only while open (and while it animates out): its queries run only then. */}
-        <Lingering value={starting}>{() => <NewJobDialog open={starting} onOpenChange={setStarting} />}</Lingering>
+        <Lingering value={starting}>{() => <NewJobDialog open={starting} onOpenChange={setStarting} defaultEngine={engine} />}</Lingering>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         {jobs.isPending ? <Skeleton /> : jobs.isError ? (
@@ -217,7 +261,7 @@ export function CodeJobList({ jobId }: { jobId?: string }) {
             <EmptyState title={t('No jobs match these filters')}
               action={<Button size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>{t('Clear filters')}</Button>} />
           ) : (
-            <EmptyState icon={<SquareTerminal className="h-5 w-5" />} title={t('No Claude Code jobs yet')}
+            <EmptyState icon={<SquareTerminal className="h-5 w-5" />} title={t('No coding jobs yet')}
               description={t('Turn on “Share Claude Code jobs with Anemo” in Anemo Desktop on a computer you trust (Settings → Devices), and the jobs that run on it show up here.')}
               action={<Link to="/settings/devices"><Button size="sm">{t('Open Devices')}</Button></Link>} />
           )
