@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Anemo <-> Claude Code bridge, for Windows, macOS and Linux (Node 18 or later, no packages).
+// Anemo <-> Claude Code / Antigravity bridge, for Windows, macOS and Linux (Node 18 or later, no packages).
 // It does what C:\anemo-bridge\cc.ps1 does, in the same job-folder format, so a job started
 // here shows on Anemo's Code page like one Anemo Desktop starts (docs/device-contracts.md §7,
 // docs/specs/09-desktop-macos.md D6). Anemo agents call it over computer_shell.
@@ -8,11 +8,13 @@
 //                                            --remote adds GitHub repositories not cloned yet
 //   node cc.mjs resolve --project <name> [--new]
 //   node cc.mjs start   --project <name> --prompt "..." [--prompt-file f] [--new] [--dir d]
+//                       [--engine claude|antigravity]
 //                       [--resume <session>] [--model <m>] [--max-turns N]
 //                       [--effort low|medium|high|xhigh|max] [--subagent-model haiku|sonnet|opus]
-//   node cc.mjs command --name usage|context|mcp [--id <job>]
-//                       a Claude Code command that makes no model call and changes nothing
-//                       (docs/specs/45-code-commands.md); --id: /context of that job's session
+//   node cc.mjs command --name usage|context|mcp|models [--id <job>] [--engine claude|antigravity]
+//                       a read-only engine command that makes no model call and changes nothing
+//                       (docs/specs/45-code-commands.md); claude: usage|context|mcp (--id for /context),
+//                       antigravity: usage|models
 //   node cc.mjs status  --id <job>
 //   node cc.mjs log     --id <job> [--tail 30]
 //   node cc.mjs list
@@ -21,6 +23,7 @@
 // Folders: ANEMO_DEV_ROOT and ANEMO_JOBS_DIR, else C:\dev and C:\anemo-bridge\jobs on Windows,
 // ~/dev and ~/anemo-bridge/jobs elsewhere. GitHub owner: ANEMO_GITHUB_OWNER, else the account
 // gh is signed in as. Claude Code: ANEMO_CLAUDE, else `claude` on PATH (and ~/.local/bin).
+// Antigravity: ANEMO_AGY, else `agy` on PATH (and ~/.local/bin).
 //
 // How --project is found (case, spaces, - _ . ignored), as in cc.ps1:
 //   1. a folder in the projects folder with that name, or whose git remote has that name
@@ -41,6 +44,8 @@ export const IS_WINDOWS = process.platform === 'win32'
 export const JOB_ID = /^\d{8}-\d{6}-[A-Za-z0-9]{4}$/
 const SESSION = /^[A-Za-z0-9-]{1,100}$/
 const MODEL = /^[A-Za-z0-9._[\]-]{1,100}$/
+/** Supported coding CLI engines; defaults to 'claude' everywhere for backwards compatibility. */
+export const ENGINES = ['claude', 'antigravity']
 /** Claude Code's `--effort` levels; none given: Claude Code's own default. */
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 /** The sub-agent models a job can force (CLAUDE_CODE_SUBAGENT_MODEL); none: the computer's own settings. */
@@ -53,6 +58,8 @@ export const SUBAGENT_MODELS = ['haiku', 'sonnet', 'opus']
  * is gone; /doctor doesn't answer within the time.
  */
 export const COMMANDS = ['usage', 'context', 'mcp']
+/** The read-only commands Anemo may run against the Antigravity CLI (`agy`). */
+export const AGY_COMMANDS = ['usage', 'models']
 /** How long a command may take. */
 export const COMMAND_TIMEOUT_MS = 30_000
 const PREVIEW_CHARS = 200
@@ -67,6 +74,7 @@ export function config(env = process.env) {
     jobsDir: env.ANEMO_JOBS_DIR || (IS_WINDOWS ? 'C:\\anemo-bridge\\jobs' : path.join(home, 'anemo-bridge', 'jobs')),
     owner: env.ANEMO_GITHUB_OWNER || null,
     claude: env.ANEMO_CLAUDE || null,
+    agy: env.ANEMO_AGY || null,
     home,
   }
 }
@@ -115,6 +123,16 @@ export function findClaude(cfg) {
   if (fs.existsSync(local)) return local
   const found = findOnPath('claude', process.env, IS_WINDOWS ? [] : [path.join(cfg.home, '.claude', 'local'), '/opt/homebrew/bin', '/usr/local/bin'])
   if (!found) throw new BridgeError("Claude Code (claude) isn't on PATH; set ANEMO_CLAUDE to its full path")
+  return found
+}
+
+/** Antigravity CLI's full path: ANEMO_AGY, else ~/.local/bin, else PATH. */
+export function findAgy(cfg) {
+  if (cfg.agy) return cfg.agy
+  const local = path.join(cfg.home, '.local', 'bin', IS_WINDOWS ? 'agy.exe' : 'agy')
+  if (fs.existsSync(local)) return local
+  const found = findOnPath('agy', process.env, IS_WINDOWS ? [] : ['/opt/homebrew/bin', '/usr/local/bin'])
+  if (!found) throw new BridgeError("Antigravity CLI (agy) isn't on PATH; set ANEMO_AGY to its full path")
   return found
 }
 
@@ -234,6 +252,24 @@ export function claudeArgs({ resume, model, maxTurns, effort }) {
   return args
 }
 
+/** Antigravity CLI's arguments for a job (the prompt goes as stream-json on stdin, never here). */
+export function agyArgs({ resume, model, effort } = {}) {
+  const args = ['--input-format', 'stream-json', '--output-format', 'stream-json', '--dangerously-skip-permissions']
+  if (resume) {
+    if (!SESSION.test(resume)) throw new BridgeError('--resume must be an Antigravity conversation id')
+    args.push('--conversation', resume)
+  }
+  if (model) {
+    if (!MODEL.test(model)) throw new BridgeError('--model must be a model name (letters, digits, . _ - [ ])')
+    args.push('--model', model)
+  }
+  if (effort) {
+    if (!EFFORTS.includes(effort)) throw new BridgeError(`--effort must be one of ${EFFORTS.join(', ')}`)
+    args.push('--effort', effort)
+  }
+  return args
+}
+
 /**
  * What a job's process gets in its environment for a sub-agent model: the model, forced
  * (Claude Code otherwise lets a sub-agent's own definition pick). None: nothing is set, and
@@ -263,31 +299,45 @@ export function commandArgs(name, { session = null } = {}) {
 }
 
 /**
- * The program and arguments that run Claude Code: a JavaScript file through this Node, a
- * .cmd on Windows through cmd.exe (Node refuses to start one directly), else itself.
+ * Antigravity CLI's arguments for a read-only command (AGY_COMMANDS).
+ * Never passes --dangerously-skip-permissions.
  */
-function commandFor(claude, args) {
-  if (/\.(mjs|cjs|js)$/i.test(claude)) return { file: process.execPath, args: [claude, ...args], verbatim: false }
-  if (IS_WINDOWS && /\.(cmd|bat)$/i.test(claude)) {
-    if (/["%\r\n]/.test(claude)) throw new BridgeError("Claude Code's path has a \" or % in it, which cmd.exe can't carry")
-    // The arguments are validated tokens without spaces or quotes (claudeArgs).
-    return { file: 'cmd.exe', args: ['/d', '/v:off', '/s', '/c', `""${claude}" ${args.join(' ')}"`], verbatim: true }
-  }
-  return { file: claude, args, verbatim: false }
+export function agyCommandArgs(name) {
+  if (!AGY_COMMANDS.includes(name)) throw new BridgeError(`Unknown command '${name}': ${AGY_COMMANDS.join(', ')}`)
+  if (name === 'usage') return ['usage', '--output-format', 'json']
+  return ['models']
 }
 
 /**
- * Starts a job: a new folder with prompt.txt, Claude Code started detached in `dir` with
- * prompt.txt as stdin and out.jsonl / err.txt as stdout / stderr, then meta.json with its pid.
+ * The program and arguments that run the CLI: a JavaScript file through this Node, a
+ * .cmd on Windows through cmd.exe (Node refuses to start one directly), else itself.
+ */
+function commandFor(program, args) {
+  if (/\.(mjs|cjs|js)$/i.test(program)) return { file: process.execPath, args: [program, ...args], verbatim: false }
+  if (IS_WINDOWS && /\.(cmd|bat)$/i.test(program)) {
+    if (/["%\r\n]/.test(program)) throw new BridgeError("CLI path has a \" or % in it, which cmd.exe can't carry")
+    // The arguments are validated tokens without spaces or quotes (claudeArgs / agyArgs).
+    return { file: 'cmd.exe', args: ['/d', '/v:off', '/s', '/c', `""${program}" ${args.join(' ')}"`], verbatim: true }
+  }
+  return { file: program, args, verbatim: false }
+}
+
+/**
+ * Starts a job: a new folder with prompt.txt (and prompt.jsonl for Antigravity), the CLI started
+ * detached in `dir` with prompt.txt (or prompt.jsonl) as stdin and out.jsonl / err.txt as
+ * stdout / stderr, then meta.json with its pid.
  * Detached means its own session and process group on macOS and Linux (setsid), and its own
  * hidden process on Windows: it outlives this script, and cancel ends its whole tree.
  */
-export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTurns = 0, effort = null, subagentModel = null, now = new Date() }) {
+export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTurns = 0, effort = null, subagentModel = null, engine = 'claude', now = new Date() }) {
   if (!prompt) throw new BridgeError('Give --prompt or --prompt-file')
+  if (!ENGINES.includes(engine)) throw new BridgeError(`Unknown engine '${engine}': ${ENGINES.join(', ')}`)
+  const isAgy = engine === 'antigravity'
+  if (isAgy && subagentModel) throw new BridgeError('--subagent-model is only supported for Claude Code')
+  const args = isAgy ? agyArgs({ resume, model, effort }) : claudeArgs({ resume, model, maxTurns, effort })
+  const extraEnv = isAgy ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' } : subagentEnv(subagentModel)
+  const binary = isAgy ? findAgy(cfg) : findClaude(cfg)
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
-  const args = claudeArgs({ resume, model, maxTurns, effort })
-  const extraEnv = subagentEnv(subagentModel)
-  const claude = findClaude(cfg)
   fs.mkdirSync(cfg.jobsDir, { recursive: true })
   let id
   let jobDir
@@ -303,13 +353,18 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
   }
   const promptFile = path.join(jobDir, 'prompt.txt')
   fs.writeFileSync(promptFile, prompt, 'utf8')
-  const stdin = fs.openSync(promptFile, 'r')
+  let stdinFile = promptFile
+  if (isAgy) {
+    stdinFile = path.join(jobDir, 'prompt.jsonl')
+    fs.writeFileSync(stdinFile, JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n', 'utf8')
+  }
+  const stdin = fs.openSync(stdinFile, 'r')
   const stdout = fs.openSync(path.join(jobDir, 'out.jsonl'), 'w')
   const stderr = fs.openSync(path.join(jobDir, 'err.txt'), 'w')
   const started = localIso(new Date())
   let child
   try {
-    const command = commandFor(claude, args)
+    const command = commandFor(binary, args)
     child = spawn(command.file, command.args, {
       cwd: dir,
       detached: true,
@@ -323,7 +378,7 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
     fs.closeSync(stdout)
     fs.closeSync(stderr)
   }
-  if (!child.pid) throw new BridgeError('Claude Code did not start')
+  if (!child.pid) throw new BridgeError(isAgy ? 'Antigravity CLI did not start' : 'Claude Code did not start')
   child.unref()
   writeJsonAtomic(path.join(jobDir, 'meta.json'), {
     id,
@@ -336,6 +391,7 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
     // Only when chosen, as Anemo Desktop writes them (device-contracts.md §7, 1.11.0).
     ...(effort ? { effort } : {}),
     ...(subagentModel ? { subagent_model: subagentModel } : {}),
+    ...(isAgy ? { engine } : {}),
   })
   return { id, pid: child.pid, dir, jobDir }
 }
@@ -343,13 +399,34 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
 // -- commands ------------------------------------------------------------------------------
 
 /**
- * Runs an allowed command (COMMANDS) and returns its text (the JSON's `result`). With a job
- * id: /context of that job's session, in its folder. Otherwise in the projects folder (or
- * the home folder). Stdin is closed; it may take COMMAND_TIMEOUT_MS.
+ * Runs an allowed command (COMMANDS for claude, AGY_COMMANDS for antigravity) and returns its
+ * text. With a job id (claude only): /context of that job's session, in its folder. Otherwise in
+ * the projects folder (or the home folder). Stdin is closed; it may take COMMAND_TIMEOUT_MS.
  */
-export function runCommand(cfg, { name, jobId = null, timeoutMs = COMMAND_TIMEOUT_MS }) {
-  let session = null
+export function runCommand(cfg, { name, jobId = null, engine = 'claude', timeoutMs = COMMAND_TIMEOUT_MS }) {
+  if (!ENGINES.includes(engine)) throw new BridgeError(`Unknown engine '${engine}': ${ENGINES.join(', ')}`)
   let cwd = fs.existsSync(cfg.devRoot) ? cfg.devRoot : cfg.home
+  if (engine === 'antigravity') {
+    const args = agyCommandArgs(name)
+    if (jobId) throw new BridgeError(`Antigravity '${name}' command does not take a job id`)
+    const command = commandFor(findAgy(cfg), args)
+    const result = spawnSync(command.file, command.args, {
+      cwd,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      windowsVerbatimArguments: command.verbatim,
+      env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1', AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
+    })
+    if (result.error?.code === 'ETIMEDOUT') throw new BridgeError(`${name} didn't answer within ${Math.round(timeoutMs / 1000)} s`)
+    if (result.error) throw new BridgeError(`${name} failed: ${result.error.message}`)
+    if (result.status !== 0) {
+      throw new BridgeError(`${name} failed: ${short(result.stderr || result.stdout, 300) || `exit ${result.status}`}`)
+    }
+    return (result.stdout || '').trim()
+  }
+  let session = null
   if (jobId) {
     const s = jobState(jobDirOf(cfg, jobId))
     if (!s.session_id) throw new BridgeError(`Job ${jobId} has no Claude Code session yet`)
@@ -395,7 +472,7 @@ export function readEvents(jobDir) {
       const event = JSON.parse(line)
       if (event && typeof event === 'object') events.push(event)
     } catch {
-      // not JSON: Claude Code wrote a plain line
+      // not JSON: CLI wrote a plain line
     }
   }
   return events
@@ -428,18 +505,54 @@ function jobProcessAlive(meta) {
   return startedAt === null || Number.isNaN(jobStarted) || startedAt <= jobStarted + PID_REUSE_SLACK_MS
 }
 
+function isResultEvent(e) {
+  return e.type === 'result' || (e.event === 'result' && Boolean(e.result))
+}
+
+function isResultFailed(result) {
+  if (result.type === 'result') {
+    return Boolean(result.is_error || (result.subtype && result.subtype !== 'success'))
+  }
+  if (result.event === 'result' && result.result) {
+    return result.result.status !== 'SUCCESS'
+  }
+  return false
+}
+
+function eventSessionId(e) {
+  return e.session_id || e.conversation_id || e.init?.conversation_id || e.result?.conversation_id || e.step_update?.conversation_id || null
+}
+
 /** The state, by the rules of device-contracts.md §7.2. */
-export function jobState(jobDir) {
-  const meta = readMeta(jobDir)
-  const events = readEvents(jobDir)
-  const result = events.filter((e) => e.type === 'result').pop() || null
-  const session = events.find((e) => e.session_id)?.session_id || null
+export function jobState(jobDir, meta, events) {
+  meta = meta ?? readMeta(jobDir)
+  events = events ?? readEvents(jobDir)
+  const result = events.filter(isResultEvent).pop() || null
+  let session = null
+  for (const e of events) {
+    const id = eventSessionId(e)
+    if (id) {
+      session = id
+      break
+    }
+  }
   let state
   if (fs.existsSync(path.join(jobDir, 'cancelled'))) state = 'cancelled'
-  else if (result) state = result.is_error || (result.subtype && result.subtype !== 'success') ? 'failed' : 'done'
+  else if (result) state = isResultFailed(result) ? 'failed' : 'done'
   else if (jobProcessAlive(meta)) state = 'running'
   else state = 'exited_without_result'
-  return { id: meta.id, state, dir: meta.dir, started: meta.started, pid: meta.pid, session_id: session, prompt: meta.prompt_preview, result, events }
+  return {
+    id: meta.id,
+    engine: meta.engine || 'claude',
+    state,
+    dir: meta.dir,
+    started: meta.started,
+    pid: meta.pid,
+    session_id: session,
+    prompt: meta.prompt_preview,
+    result,
+    events,
+  }
 }
 
 export function formatEvent(e) {
@@ -455,6 +568,38 @@ export function formatEvent(e) {
     }
   } else if (e.type === 'result') {
     lines.push(`RESULT (${e.subtype}, ${Math.round((e.duration_ms || 0) / 1000)}s, ${e.num_turns} turns, cost ${e.total_cost_usd} USD)`)
+  } else if (e.event === 'init') {
+    const info = e.init || {}
+    const parts = [
+      e.conversation_id || info.conversation_id,
+      info.model ? `model ${info.model}` : '',
+      info.cwd ? `in ${info.cwd}` : '',
+    ].filter(Boolean)
+    lines.push('INIT' + (parts.length ? ` (${parts.join(', ')})` : ''))
+  } else if (e.event === 'step_update' && e.step_update) {
+    const su = e.step_update
+    if (su.step_type === 'agent_response') {
+      const text = su.text_delta ?? su.text
+      if (text && String(text).trim()) lines.push('AI: ' + short(text, 300))
+    } else if (su.step_type === 'tool') {
+      const toText = (v) => (typeof v === 'string' ? v : JSON.stringify(v))
+      const name = su.tool_name || su.name || 'tool'
+      const hasParams = su.parameters !== undefined && su.parameters !== null && (typeof su.parameters !== 'string' || su.parameters.trim() !== '')
+      const hasOutput = su.output !== undefined && su.output !== null && (typeof su.output !== 'string' || su.output.trim() !== '')
+      const hasError = su.error !== undefined && su.error !== null && (typeof su.error !== 'string' || su.error.trim() !== '')
+      if (hasParams) lines.push(`TOOL ${name}: ` + short(toText(su.parameters), 200))
+      else if (!hasOutput && !hasError) lines.push(`TOOL ${name}`)
+      if (hasOutput) lines.push(`TOOL OUTPUT ${name}: ` + short(toText(su.output), 200))
+      if (hasError) lines.push(`TOOL ERROR ${name}: ` + short(toText(su.error), 200))
+    }
+  } else if (e.event === 'result' && e.result) {
+    const r = e.result
+    const status = r.status || 'unknown'
+    const dur = `${Math.round(r.duration_seconds || 0)}s`
+    const turns = r.num_turns != null ? `, ${r.num_turns} turns` : ''
+    const tokens = r.usage?.total_tokens != null ? `, ${r.usage.total_tokens} tokens` : ''
+    const err = r.error ? `: ${short(r.error, 200)}` : ''
+    lines.push(`RESULT (${status}, ${dur}${turns}${tokens})${err}`)
   }
   return lines
 }
@@ -572,6 +717,7 @@ export async function main(argv, cfg = config(), out = (line) => console.log(lin
         maxTurns,
         effort: options.effort || null,
         subagentModel: options.subagentModel || null,
+        engine: options.engine || 'claude',
       })
       out(`started job ${job.id} (pid ${job.pid}) in ${job.dir}`)
       return
@@ -579,9 +725,17 @@ export async function main(argv, cfg = config(), out = (line) => console.log(lin
     case 'status': {
       const jobDir = jobDirOf(cfg, options.id)
       const s = jobState(jobDir)
-      out(`job: ${s.id}\nstate: ${s.state}\ndir: ${s.dir}\nstarted: ${s.started}\nsession_id: ${s.session_id || ''}\nevents: ${s.events.length}`)
+      const engineLine = s.engine && s.engine !== 'claude' ? `\nengine: ${s.engine}` : ''
+      out(`job: ${s.id}${engineLine}\nstate: ${s.state}\ndir: ${s.dir}\nstarted: ${s.started}\nsession_id: ${s.session_id || ''}\nevents: ${s.events.length}`)
       if (s.result) {
-        out(`turns: ${s.result.num_turns}  duration: ${Math.round((s.result.duration_ms || 0) / 1000)}s  cost: ${s.result.total_cost_usd} USD\n--- result ---\n${s.result.result ?? ''}`)
+        if (s.result.event === 'result' && s.result.result) {
+          const r = s.result.result
+          const tokens = r.usage?.total_tokens != null ? `  tokens: ${r.usage.total_tokens}` : ''
+          const body = r.response || r.error || ''
+          out(`turns: ${r.num_turns ?? 0}  duration: ${Math.round(r.duration_seconds || 0)}s${tokens}\n--- result ---\n${body}`)
+        } else {
+          out(`turns: ${s.result.num_turns}  duration: ${Math.round((s.result.duration_ms || 0) / 1000)}s  cost: ${s.result.total_cost_usd} USD\n--- result ---\n${s.result.result ?? ''}`)
+        }
       } else {
         out('--- recent ---')
         for (const line of s.events.flatMap(formatEvent).slice(-8)) out(line)
@@ -615,7 +769,7 @@ export async function main(argv, cfg = config(), out = (line) => console.log(lin
     case 'command': {
       // The name without its slash: Git Bash would turn "/usage" into a Windows path.
       const name = String(options.name || '').replace(/^\//, '')
-      out(runCommand(cfg, { name, jobId: options.id || null }))
+      out(runCommand(cfg, { name, jobId: options.id || null, engine: options.engine || 'claude' }))
       return
     }
     case 'cancel': {

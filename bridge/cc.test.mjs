@@ -7,13 +7,20 @@ import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  AGY_COMMANDS,
   BridgeError,
   COMMANDS,
+  ENGINES,
+  IS_WINDOWS,
   JOB_ID,
+  agyArgs,
+  agyCommandArgs,
   cancelJob,
   claudeArgs,
   commandArgs,
   config,
+  findAgy,
+  formatEvent,
   isAlive,
   jobState,
   localIso,
@@ -29,12 +36,19 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const FAKE = path.join(here, 'fixtures', 'fake-claude.mjs')
+const FAKE_AGY = path.join(here, 'fixtures', 'fake-agy.mjs')
 let root
 let cfg
 
 before(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'anemo-bridge-'))
-  cfg = config({ ANEMO_DEV_ROOT: path.join(root, 'dev'), ANEMO_JOBS_DIR: path.join(root, 'jobs'), ANEMO_CLAUDE: FAKE, ANEMO_GITHUB_OWNER: 'nobody' })
+  cfg = config({
+    ANEMO_DEV_ROOT: path.join(root, 'dev'),
+    ANEMO_JOBS_DIR: path.join(root, 'jobs'),
+    ANEMO_CLAUDE: FAKE,
+    ANEMO_AGY: FAKE_AGY,
+    ANEMO_GITHUB_OWNER: 'nobody',
+  })
   fs.mkdirSync(path.join(cfg.devRoot, 'anemo'), { recursive: true })
   fs.mkdirSync(path.join(cfg.devRoot, 'my-site'), { recursive: true })
   fs.mkdirSync(path.join(cfg.devRoot, 'my-shop'), { recursive: true })
@@ -196,3 +210,253 @@ test('a command runs with the allowlisted name; /context of a job resumes its se
   // A plain start keeps meta.json as before (no effort or sub-agent keys).
   assert.deepEqual(Object.keys(readMeta(job.jobDir)), ['id', 'pid', 'dir', 'resume', 'started', 'prompt_preview', 'model'])
 })
+
+test('engines, config.agy, and findAgy', () => {
+  assert.deepEqual(ENGINES, ['claude', 'antigravity'])
+  assert.deepEqual(AGY_COMMANDS, ['usage', 'models'])
+  assert.equal(config({}).agy, null)
+  assert.equal(config({ ANEMO_AGY: '/custom/bin/agy' }).agy, '/custom/bin/agy')
+
+  assert.equal(findAgy({ agy: '/custom/bin/agy', home: root }), '/custom/bin/agy')
+
+  const fakeHome = path.join(root, 'agy-home')
+  const localAgy = path.join(fakeHome, '.local', 'bin', IS_WINDOWS ? 'agy.exe' : 'agy')
+  fs.mkdirSync(path.dirname(localAgy), { recursive: true })
+  fs.writeFileSync(localAgy, '')
+  assert.equal(findAgy({ agy: null, home: fakeHome }), localAgy)
+
+  const emptyHome = path.join(root, 'empty-home')
+  fs.mkdirSync(emptyHome, { recursive: true })
+  const systemAgyExists = !IS_WINDOWS && (fs.existsSync('/opt/homebrew/bin/agy') || fs.existsSync('/usr/local/bin/agy'))
+  if (!systemAgyExists) {
+    const oldPath = process.env.PATH
+    process.env.PATH = ''
+    try {
+      assert.throws(() => findAgy({ agy: null, home: emptyHome }), /Antigravity CLI \(agy\) isn't on PATH; set ANEMO_AGY to its full path/)
+    } finally {
+      process.env.PATH = oldPath
+    }
+  }
+})
+
+test('agy gets stream-json and permission arguments, values checked', () => {
+  assert.deepEqual(agyArgs({}), ['--input-format', 'stream-json', '--output-format', 'stream-json', '--dangerously-skip-permissions'])
+  assert.deepEqual(
+    agyArgs({ resume: 'agy-conv-1', model: 'gemini-4-neon-high', effort: 'high' }).slice(5),
+    ['--conversation', 'agy-conv-1', '--model', 'gemini-4-neon-high', '--effort', 'high'],
+  )
+  assert.throws(() => agyArgs({ resume: 'bad id' }), BridgeError)
+  assert.throws(() => agyArgs({ model: 'gemini; rm -rf /' }), BridgeError)
+  assert.throws(() => agyArgs({ effort: 'ultra' }), BridgeError)
+  assert.throws(() => agyArgs({ effort: 'high --dangerously' }), BridgeError)
+})
+
+test('agyCommandArgs only allows AGY_COMMANDS and never skips permissions', () => {
+  assert.deepEqual(agyCommandArgs('usage'), ['usage', '--output-format', 'json'])
+  assert.deepEqual(agyCommandArgs('models'), ['models'])
+  for (const name of AGY_COMMANDS) {
+    assert.ok(!agyCommandArgs(name).includes('--dangerously-skip-permissions'))
+  }
+  for (const bad of ['context', 'mcp', 'compact', 'usage now', '/usage', '']) {
+    assert.throws(() => agyCommandArgs(bad), BridgeError)
+  }
+})
+
+test('an antigravity job writes prompt.txt and prompt.jsonl, records engine, ends done, and formats logs', async () => {
+  const dir = path.join(cfg.devRoot, 'anemo')
+  const job = startJob(cfg, {
+    prompt: 'Grüße, inspect the repo',
+    dir,
+    engine: 'antigravity',
+    resume: 'agy-prev-1',
+    model: 'gemini-4-neon-high',
+    effort: 'high',
+  })
+
+  assert.match(job.id, JOB_ID)
+  const files = fs.readdirSync(job.jobDir).sort()
+  assert.deepEqual(files, ['err.txt', 'meta.json', 'out.jsonl', 'prompt.jsonl', 'prompt.txt'])
+  assert.equal(fs.readFileSync(path.join(job.jobDir, 'prompt.txt'), 'utf8'), 'Grüße, inspect the repo')
+  const promptJsonl = fs.readFileSync(path.join(job.jobDir, 'prompt.jsonl'), 'utf8')
+  assert.ok(promptJsonl.endsWith('\n'))
+  assert.deepEqual(JSON.parse(promptJsonl.trim()), { event: 'user', message: { content: 'Grüße, inspect the repo' } })
+
+  const meta = readMeta(job.jobDir)
+  assert.equal(meta.engine, 'antigravity')
+  assert.equal(meta.id, job.id)
+  assert.equal(meta.dir, dir)
+  assert.equal(meta.resume, 'agy-prev-1')
+  assert.equal(meta.model, 'gemini-4-neon-high')
+  assert.equal(meta.effort, 'high')
+
+  await until(() => jobState(job.jobDir).state === 'done')
+  const state = jobState(job.jobDir)
+  assert.equal(state.engine, 'antigravity')
+  assert.equal(state.session_id, 'agy-conv-1')
+  assert.equal(state.result.event, 'result')
+  assert.equal(state.result.result.status, 'SUCCESS')
+  assert.equal(state.result.result.response, 'done')
+
+  const initEvent = state.events[0]
+  assert.equal(initEvent.event, 'init')
+  assert.equal(fs.realpathSync(initEvent.init.cwd), fs.realpathSync(dir))
+  assert.equal(initEvent.init.model, 'gemini-4-neon-high')
+  assert.equal(initEvent.init.disable_auto_update, 'true')
+  assert.deepEqual(initEvent.init.prompt_event, { event: 'user', message: { content: 'Grüße, inspect the repo' } })
+  assert.deepEqual(initEvent.init.argv, [
+    '--input-format',
+    'stream-json',
+    '--output-format',
+    'stream-json',
+    '--dangerously-skip-permissions',
+    '--conversation',
+    'agy-prev-1',
+    '--model',
+    'gemini-4-neon-high',
+    '--effort',
+    'high',
+  ])
+
+  const statusLines = []
+  await main(['status', '--id', job.id], cfg, (l) => statusLines.push(l))
+  const statusOut = statusLines.join('\n')
+  assert.match(statusOut, /engine: antigravity/)
+  assert.match(statusOut, /state: done/)
+  assert.match(statusOut, /session_id: agy-conv-1/)
+  assert.match(statusOut, /--- result ---\ndone/)
+
+  const logLines = []
+  await main(['log', '--id', job.id], cfg, (l) => logLines.push(l))
+  assert.ok(logLines.some((l) => l.startsWith('INIT (agy-conv-1')))
+  assert.ok(logLines.includes('AI: done'))
+  assert.ok(logLines.some((l) => l.startsWith('RESULT (SUCCESS, 0s, 1 turns, 120 tokens)')))
+})
+
+test('a failed antigravity job ends in failed state', async () => {
+  const dir = path.join(cfg.devRoot, 'my-site')
+  process.env.FAKE_AGY_FAIL = '1'
+  let job
+  try {
+    job = startJob(cfg, { prompt: 'cause an error', dir, engine: 'antigravity' })
+  } finally {
+    delete process.env.FAKE_AGY_FAIL
+  }
+  await until(() => jobState(job.jobDir).state === 'failed')
+  const state = jobState(job.jobDir)
+  assert.equal(state.state, 'failed')
+  assert.equal(state.session_id, 'agy-conv-1')
+  assert.equal(state.result.result.status, 'ERROR')
+})
+
+test('antigravity rejects --subagent-model and unknown engines cleanly', async () => {
+  const dir = path.join(cfg.devRoot, 'anemo')
+  assert.throws(
+    () => startJob(cfg, { prompt: 'hello', dir, engine: 'antigravity', subagentModel: 'haiku' }),
+    (err) => err instanceof BridgeError && err.message === '--subagent-model is only supported for Claude Code',
+  )
+  await assert.rejects(
+    main(['start', '--project', 'anemo', '--prompt', 'hello', '--engine', 'antigravity', '--subagent-model', 'sonnet'], cfg, () => {}),
+    /--subagent-model is only supported for Claude Code/,
+  )
+  assert.throws(() => startJob(cfg, { prompt: 'hello', dir, engine: 'unknown' }), BridgeError)
+  assert.throws(() => runCommand(cfg, { name: 'usage', engine: 'unknown' }), BridgeError)
+})
+
+test('antigravity start works through CLI main() with --engine antigravity', async () => {
+  const lines = []
+  await main(['start', '--project', 'my-shop', '--prompt', 'via cli', '--engine', 'antigravity'], cfg, (l) => lines.push(l))
+  const m = /started job (\S+)/.exec(lines[0])
+  assert.ok(m)
+  const jobDir = path.join(cfg.jobsDir, m[1])
+  assert.equal(readMeta(jobDir).engine, 'antigravity')
+  await until(() => jobState(jobDir).state === 'done')
+})
+
+test('antigravity commands: usage and models work, reject --id, reject disallowed commands, and report failures', async () => {
+  const usageLines = []
+  await main(['command', '--engine', 'antigravity', '--name', 'usage'], cfg, (l) => usageLines.push(l))
+  const usage = JSON.parse(usageLines[0])
+  assert.equal(usage.command.data.groups[0].id, 'gemini')
+  assert.equal(usage.command.data.groups[0].buckets[0].remaining_fraction, 0.8)
+
+  const modelsLines = []
+  await main(['command', '--engine', 'antigravity', '--name', 'models'], cfg, (l) => modelsLines.push(l))
+  assert.equal(modelsLines[0], 'gemini-4-neon-high             Gemini 4 Neon (High)')
+
+  assert.throws(() => runCommand(cfg, { name: 'usage', engine: 'antigravity', jobId: '20261124-101500-ab12' }), BridgeError)
+  assert.throws(() => runCommand(cfg, { name: 'models', engine: 'antigravity', jobId: '20261124-101500-ab12' }), BridgeError)
+  await assert.rejects(main(['command', '--engine', 'antigravity', '--name', 'context'], cfg, () => {}), /Unknown command 'context'/)
+
+  process.env.FAKE_AGY_CMD_FAIL = '1'
+  try {
+    assert.throws(() => runCommand(cfg, { name: 'usage', engine: 'antigravity' }), /usage failed: usage unavailable/)
+    assert.throws(() => runCommand(cfg, { name: 'models', engine: 'antigravity' }), /models failed: models unavailable/)
+  } finally {
+    delete process.env.FAKE_AGY_CMD_FAIL
+  }
+})
+
+test('jobState extracts conversation_id from step_update or result and handles both result formats', () => {
+  const dir = path.join(root, 'synthetic-job')
+  fs.mkdirSync(dir, { recursive: true })
+  const meta = { id: '20261203-100000-aa11', pid: 0, dir: '/tmp', started: localIso(), prompt_preview: 'hi', engine: 'antigravity' }
+
+  const fromStep = jobState(dir, meta, [
+    { event: 'step_update', step_update: { conversation_id: 'conv-step', step_type: 'agent_response', text_delta: 'hi' } },
+    { event: 'result', result: { status: 'SUCCESS', response: 'hi' } },
+  ])
+  assert.equal(fromStep.state, 'done')
+  assert.equal(fromStep.session_id, 'conv-step')
+
+  const fromResult = jobState(dir, meta, [
+    { event: 'result', result: { conversation_id: 'conv-res', status: 'ERROR', error: 'boom' } },
+  ])
+  assert.equal(fromResult.state, 'failed')
+  assert.equal(fromResult.session_id, 'conv-res')
+
+  const claudeFailed = jobState(dir, { ...meta, engine: 'claude' }, [
+    { type: 'result', subtype: 'error_max_turns', is_error: false, session_id: 'sess-err' },
+  ])
+  assert.equal(claudeFailed.state, 'failed')
+  assert.equal(claudeFailed.session_id, 'sess-err')
+})
+
+test('formatEvent formats Antigravity init, step_update (agent_response and tool), and result events', () => {
+  assert.deepEqual(
+    formatEvent({ event: 'init', conversation_id: 'c-1', init: { model: 'gemini-4-neon-high', cwd: '/proj' } }),
+    ['INIT (c-1, model gemini-4-neon-high, in /proj)'],
+  )
+  assert.deepEqual(
+    formatEvent({ event: 'step_update', step_update: { step_type: 'agent_response', text_delta: 'Working on it' } }),
+    ['AI: Working on it'],
+  )
+  assert.deepEqual(
+    formatEvent({
+      event: 'step_update',
+      step_update: { step_type: 'tool', tool_name: 'run_command', parameters: { cmd: 'ls' }, output: 'README.md' },
+    }),
+    ['TOOL run_command: {"cmd":"ls"}', 'TOOL OUTPUT run_command: README.md'],
+  )
+  assert.deepEqual(
+    formatEvent({
+      event: 'step_update',
+      step_update: { step_type: 'tool', tool_name: 'edit_file', error: 'permission denied' },
+    }),
+    ['TOOL ERROR edit_file: permission denied'],
+  )
+  assert.deepEqual(
+    formatEvent({
+      event: 'result',
+      result: { status: 'SUCCESS', duration_seconds: 1.6, num_turns: 2, usage: { total_tokens: 340 } },
+    }),
+    ['RESULT (SUCCESS, 2s, 2 turns, 340 tokens)'],
+  )
+  assert.deepEqual(
+    formatEvent({
+      event: 'result',
+      result: { status: 'ERROR', duration_seconds: 0.4, num_turns: 1, error: 'rate limit' },
+    }),
+    ['RESULT (ERROR, 0s, 1 turns): rate limit'],
+  )
+})
+
