@@ -446,6 +446,7 @@ sub-agent depth. When one is reached the run stops and says which.
 | Undo (Activity) | Undoing a change from the activity log is for you only: an endpoint behind login, no agent tool, so an agent can't undo your changes or another run's. It goes through the same services and checks as any edit and refuses to overwrite a later change unless you confirm. It can't bring back what is gone for good: a task or event purged from the trash, a file the workspace trash no longer has, an agent's file change whose run was deleted, a document text whose revision was pruned, a value too long to keep. The log keeps ids, changed field values (capped) and paths, never file or message contents, for 90 days. |
 | Chats woken by events | The turn an event starts runs with the chat's permissions and gets the event only as untrusted data. It cannot create or change schedules, automations' triggers or webhooks; it can set its own chat's next "wake me" (checked in the tools, not only by what is offered), which lets a chat follow up work by itself. A chat is woken at most 25 times in 24 hours (you are notified when that stops it); **Stop waiting** and **Pause all** end such a chain. |
 | Claude Code | Runs in its own container without workspace, database or app secrets, and with no tools of its own: every tool call it makes is a normal Anemo tool call, checked here. |
+| Antigravity (`agy-runner`) | Runs in its own container without workspace, database or app secrets. Built-in shell and file-write tools are denied (`read_url` web lookup is kept); every Anemo tool call comes through the MCP bridge and is checked here. |
 | Your computers (Anemo Desktop) | No isolation from the computer itself: the client acts as the logged-in Windows user, so the trust level and the permissions are the boundary (see [Devices](#devices-anemo-desktop-anemo-voice)). A watched computer asks before every action and never gets the PowerShell tool. Not for automations unless the automation lists the tool. |
 
 ## Claude subscription (Claude Code)
@@ -459,6 +460,20 @@ can reach the runner (internal network plus a token). The Claude Code login stay
 `claude-config` volume, mounted in that container only: Anemo never reads, stores, logs
 or forwards it, and the CLI's environment is built from an allowlist (no Anthropic API
 key, token or base URL, none of Anemo's secrets).
+
+## Google AI subscription (Antigravity)
+
+The optional `agy-runner` container lets Anemo use your Google AI subscription by
+driving the official, unmodified Antigravity CLI over ACP (`agy acp --disable-telemetry`;
+[details](antigravity.md)). Anemo attaches its own tools through a local Streamable HTTP
+MCP bridge so every Anemo tool call returns to the worker and passes through **Agent
+Permissions**; Antigravity's built-in shell and file-write tools are denied in
+`.gemini/settings.json` and declined on ACP permission requests while keeping its
+built-in web lookup (`read_url`). Only the worker can reach `agy-runner` (internal
+`agy_int` network plus per-start bearer token). The Google sign-in stays inside the
+`agy-config` volume mounted in `agy-runner` only: Anemo never reads, copies, logs or
+forwards it, strips `GOOGLE_API_KEY`/`GEMINI_API_KEY` from the subprocess environment,
+and refuses one-off stateless background inference tasks.
 
 ## Webhooks
 
