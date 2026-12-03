@@ -5,12 +5,13 @@
 #   ghcr.io/essntl/anemo-browser          the browser agents can drive
 #   ghcr.io/essntl/anemo-mcp-host         runs local MCP servers
 #   ghcr.io/essntl/anemo-claude-runner    Claude Code sessions (Claude subscription)
+#   ghcr.io/essntl/anemo-agy-runner       Antigravity ACP sessions (Google AI subscription)
 # For linux/amd64 (x86-64) and linux/arm64 (Apple Silicon, Raspberry Pi 4/5, ARM
 # servers): each is built on a runner of its own CPU type (no emulation), pushed by
 # digest only, and the two are then joined under one tag, so `docker pull` picks the
 # right one. Tags: latest (main), sha-<short> (every build), <version> (v* tags);
-# the runner is also tagged claude-code-<CLI version>. Nothing is tagged unless both
-# builds (and the runner's tests, on both) passed.
+# the runners are also tagged claude-code-<CLI version> / agy-<CLI version>. Nothing is
+# tagged unless both builds (and the runners' tests, on both) passed.
 # Runs on every push to main, on version tags, and by hand (Actions > Images >
 # Run workflow). Unchanged images rebuild from the layer cache in seconds.
 name: Images
@@ -37,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [anemo, anemo-sandbox, anemo-browser, anemo-mcp-host, anemo-claude-runner]
+        image: [anemo, anemo-sandbox, anemo-browser, anemo-mcp-host, anemo-claude-runner, anemo-agy-runner]
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -59,6 +60,9 @@ jobs:
           - image: anemo-claude-runner
             context: claude-runner
             dockerfile: claude-runner/Dockerfile
+          - image: anemo-agy-runner
+            context: agy-runner
+            dockerfile: agy-runner/Dockerfile
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
     steps:
@@ -104,6 +108,12 @@ jobs:
           docker run --rm -u root -v "$PWD/claude-runner:/src" -w /src
           --entrypoint sh "${IMAGE}@${{ steps.build.outputs.digest }}" /src/tests/run.sh
 
+      - name: Test the pushed agy-runner image
+        if: matrix.image == 'anemo-agy-runner'
+        run: >
+          docker run --rm -u root -v "$PWD/agy-runner:/src" -w /src
+          --entrypoint sh "${IMAGE}@${{ steps.build.outputs.digest }}" /src/tests/run.sh
+
       - name: Record the digest
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
@@ -129,18 +139,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [anemo, anemo-sandbox, anemo-browser, anemo-mcp-host, anemo-claude-runner]
+        image: [anemo, anemo-sandbox, anemo-browser, anemo-mcp-host, anemo-claude-runner, anemo-agy-runner]
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
     steps:
       - uses: actions/checkout@v5
-        if: matrix.image == 'anemo-claude-runner'
+        if: matrix.image == 'anemo-claude-runner' || matrix.image == 'anemo-agy-runner'
 
-      # The runner pins a Claude Code version (checked again inside its build).
+      # The runners pin a CLI version (checked again inside their builds).
       - name: Read the pinned Claude Code version
         id: cli
         if: matrix.image == 'anemo-claude-runner'
         run: echo "version=$(sed -n 's/^ARG CLAUDE_CODE_VERSION=//p' claude-runner/Dockerfile)" >> "$GITHUB_OUTPUT"
+
+      - name: Read the pinned Antigravity CLI version
+        id: agy
+        if: matrix.image == 'anemo-agy-runner'
+        run: echo "version=$(sed -n 's/^ARG AGY_VERSION=//p' agy-runner/Dockerfile)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v4
         with:
@@ -173,6 +188,7 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=claude-code-${{ steps.cli.outputs.version }},enable=${{ steps.cli.outputs.version != '' && github.ref == 'refs/heads/main' }}
+            type=raw,value=agy-${{ steps.agy.outputs.version }},enable=${{ steps.agy.outputs.version != '' && github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
             type=sha,format=short
 

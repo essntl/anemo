@@ -27,3 +27,7 @@ services:
     build:
       cache_from: ["type=gha,scope=claude-runner"]
       cache_to: ["type=gha,scope=claude-runner,mode=max"]
+  agy-runner:
+    build:
+      cache_from: ["type=gha,scope=agy-runner"]
+      cache_to: ["type=gha,scope=agy-runner,mode=max"]

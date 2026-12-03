@@ -152,7 +152,9 @@ services:
       - browser-token:/run/browser-token:ro
       # The optional claude-runner's access token (Claude subscription provider).
       - claude-runner-token:/run/claude-runner-token:ro
-    networks: [core, sandbox_int, sandbox_net_int, mcp_int, browser_int, claude_int]
+      # The optional agy-runner's access token (Google AI subscription provider).
+      - agy-runner-token:/run/agy-runner-token:ro
+    networks: [core, sandbox_int, sandbox_net_int, mcp_int, browser_int, claude_int, agy_int]
     stop_grace_period: 30s
     depends_on:
       migrate:
@@ -305,6 +307,53 @@ services:
       start_period: 20s
     networks: [claude_int, egress]
 
+  # Optional: lets Anemo use your Google AI subscription (Pro/Ultra) through the
+  # official Antigravity CLI over ACP (`agy acp`). Start it with
+  # `docker compose --profile antigravity up -d`, then sign in once:
+  # `docker compose exec -it agy-runner agy acp --login`.
+  # Anemo attaches its tools as an MCP server (so every Anemo tool call still goes
+  # through Agent Permissions), while Antigravity keeps its built-in web search.
+  # Only the worker can reach it (internal network plus a token). The login lives
+  # in the agy-config volume, mounted here only; no workspace, no database, none of
+  # the app's secrets. See docs/antigravity.md.
+  agy-runner:
+    profiles: ["antigravity"]
+    # Built here by default. To pull the prebuilt image instead (x86-64 or ARM64), set
+    # AGY_RUNNER_IMAGE=ghcr.io/essntl/anemo-agy-runner:latest in .env and run
+    # `docker compose --profile antigravity pull agy-runner`.
+    image: ${AGY_RUNNER_IMAGE:-anemo-agy-runner:${APP_VERSION:-latest}}
+    build:
+      context: ./agy-runner
+      args:
+        PUID: ${PUID:-1000}
+        PGID: ${PGID:-1000}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: ${AGY_RUNNER_MEMORY:-2g}
+    cpus: ${AGY_RUNNER_CPUS:-2}
+    stop_grace_period: 30s
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      RUNNER_IDLE_S: ${AGY_RUNNER_IDLE_S:-900}
+      RUNNER_MAX_PROCESSES: ${AGY_RUNNER_MAX_PROCESSES:-4}
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    volumes:
+      # The Antigravity CLI login and session state. Mounted here and nowhere else.
+      # It holds a credential: keep it out of backups or protect it like one.
+      - agy-config:/home/agy/.gemini
+      - agy-runner-token:/run/agy-runner
+    healthcheck:
+      test: ["CMD", "/opt/runnerd/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7200/health', timeout=25)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 20s
+    networks: [agy_int, egress]
+
 volumes:
   pgdata:
   appdata:
@@ -318,6 +367,8 @@ volumes:
   browser-token:
   claude-config:
   claude-runner-token:
+  agy-config:
+  agy-runner-token:
 
 networks:
   core:
@@ -331,5 +382,7 @@ networks:
   browser_int:
     internal: true
   claude_int:
+    internal: true
+  agy_int:
     internal: true
   egress:

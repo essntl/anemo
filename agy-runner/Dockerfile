@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # agy-runner: Google Antigravity CLI sessions for Anemo's "Google AI subscription
 # (Antigravity)" provider.
-# Optional: started with `docker compose --profile agy up -d`. Holds the Antigravity
+# Optional: started with `docker compose --profile antigravity up -d`. Holds the Antigravity
 # CLI login (in the agy-config volume, mounted here only); has no workspace, no
 # database access and none of Anemo's secrets.
 FROM python:3.13-slim

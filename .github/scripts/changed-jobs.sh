@@ -13,15 +13,15 @@
 #     (its API types and focus/timer.ts also: extension)
 #   e2e/                                             e2e
 #   browser/                                         browser, backend (it tests browserd's guard)
-#   claude-runner/  extension/                       their own job
+#   claude-runner/  agy-runner/  extension/          their own job
 #   desktop/  bridge/                                desktop, desktop-macos
 #   android/                                         android
-#   docker-compose.yml, docker-compose.dev.yml        backend, browser, claude-runner, e2e
+#   docker-compose.yml, docker-compose.dev.yml        backend, browser, claude-runner, agy-runner, e2e
 #   docker-compose.prebuilt.yml, deploy/             nothing (no job uses them)
 #   anything else (compose, .github, scripts, the Makefile, …)   every job
 set -eu
 
-JOBS="backend frontend browser claude-runner extension e2e desktop android"
+JOBS="backend frontend browser claude-runner agy-runner extension e2e desktop android"
 on=""
 add() { for j in "$@"; do case " $on " in *" $j "*) ;; *) on="$on $j" ;; esac; done; }
 
@@ -42,13 +42,14 @@ else
       e2e/*) add e2e ;;
       browser/*) add browser backend ;;
       claude-runner/*) add claude-runner ;;
+      agy-runner/*) add agy-runner ;;
       extension/*) add extension ;;
       desktop/*|bridge/*) add desktop ;;
       android/*) add android ;;
       # Compose: only the jobs that build or start containers. The prebuilt and deploy/
       # files are for installs; no job uses them.
       docker-compose.yml|docker-compose.dev.yml|.github/ci/compose-cache*.yml)
-        add backend browser claude-runner e2e ;;
+        add backend browser claude-runner agy-runner e2e ;;
       docker-compose.prebuilt.yml|deploy/*) ;;
       *) add $JOBS; break ;;
     esac

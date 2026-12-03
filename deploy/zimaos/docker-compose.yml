@@ -105,6 +105,8 @@ services:
       - browser-token:/own/browser-token
       - claude-config:/own/claude-config
       - claude-runner-token:/own/claude-runner-token
+      - agy-config:/own/agy-config
+      - agy-runner-token:/own/agy-runner-token
     network_mode: none
 
   postgres:
@@ -195,6 +197,8 @@ services:
       - browser-token:/run/browser-token:ro
       # The claude-runner's access token (Claude subscription provider).
       - claude-runner-token:/run/claude-runner-token:ro
+      # The agy-runner's access token (Google AI subscription provider).
+      - agy-runner-token:/run/agy-runner-token:ro
     stop_grace_period: 30s
     depends_on:
       init:
@@ -211,7 +215,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
-    networks: [core, sandbox_int, sandbox_net_int, mcp_int, browser_int, claude_int]
+    networks: [core, sandbox_int, sandbox_net_int, mcp_int, browser_int, claude_int, agy_int]
 
   # Where agents run shell commands: no root, no network, only the workspace.
   sandbox:
@@ -363,6 +367,41 @@ services:
       start_period: 20s
     networks: [claude_int, egress]
 
+  # Optional: your Google AI subscription as a model, through the official Antigravity
+  # CLI over ACP (`agy acp`). Anemo tools run through Settings > Agent Permissions;
+  # Antigravity keeps its built-in web search. Only the worker can reach it; no
+  # workspace, no database and none of the app's secrets. The login stays in the
+  # agy-config volume, mounted here only.
+  agy-runner:
+    image: ghcr.io/essntl/anemo-agy-runner:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 2g
+    cpus: 2
+    stop_grace_period: 30s
+    environment:
+      LOG_LEVEL: "INFO"
+      RUNNER_IDLE_S: "900"
+      RUNNER_MAX_PROCESSES: "4"
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    volumes:
+      - agy-config:/home/agy/.gemini
+      - agy-runner-token:/run/agy-runner
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/opt/runnerd/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7200/health', timeout=25)"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 20s
+    networks: [agy_int, egress]
+
 volumes:
   sandbox-home:
   sandbox-net-home:
@@ -374,6 +413,8 @@ volumes:
   browser-token:
   claude-config:
   claude-runner-token:
+  agy-config:
+  agy-runner-token:
 
 networks:
   core:
@@ -388,8 +429,10 @@ networks:
     internal: true
   claude_int:
     internal: true
-  # The way out to the internet for the internet sandbox, the browser, the MCP host
-  # and the claude-runner.
+  agy_int:
+    internal: true
+  # The way out to the internet for the internet sandbox, the browser, the MCP host,
+  # the claude-runner and the agy-runner.
   egress:
 
 # How the app appears on the ZimaOS / CasaOS dashboard.
