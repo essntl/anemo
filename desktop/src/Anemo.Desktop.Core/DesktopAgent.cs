@@ -133,8 +133,12 @@ public sealed class DesktopAgent
             () => _shellKind.Value,
             Files.Offered,
             () => (Permissions.Version, Permissions.Pending),
-            // code.commands: code_command; code.options: code_start's effort and subagent_model (1.11.0).
-            Permissions.CanAnalyze ? ["profiles", "shell.analyze", "code.commands", "code.options"] : ["profiles", "code.commands", "code.options"]);
+            // code.commands: code_command; code.options: code_start's effort and subagent_model (1.11.0);
+            // code.engines: code_engines in device.offer and engine in code_start / code_command / code.job (1.12.0).
+            Permissions.CanAnalyze
+                ? ["profiles", "shell.analyze", "code.commands", "code.options", "code.engines"]
+                : ["profiles", "code.commands", "code.options", "code.engines"],
+            _codeControl.AvailableEngines);
         Permissions.Changed += Connection.OfferNow;
         _sharedScreen = new SharedScreenClient(parts.Http);
         Connection.CommandRunning += OnCommandRunning;

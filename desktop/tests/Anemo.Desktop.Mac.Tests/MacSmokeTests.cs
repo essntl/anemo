@@ -175,6 +175,31 @@ public sealed class MacSmokeTests
     }
 
     [MacFact]
+    public void An_Antigravity_job_spawn_uses_prompt_jsonl_and_disables_auto_update()
+    {
+        var launch = new JobLaunch(
+            "/Users/me/.local/bin/agy",
+            "/Users/me/anemo-bridge/jobs/20261203-100000-ag7y",
+            "/Users/me/dev/x",
+            "conv-1",
+            "gemini-3-pro",
+            null,
+            Effort: "high",
+            Engine: CodeEngines.Antigravity);
+
+        var spawn = MacCodeHost.SpawnFor(launch, new Dictionary<string, string> { ["PATH"] = "/usr/bin" });
+
+        Assert.Equal("/Users/me/.local/bin/agy", spawn.Program);
+        Assert.Equal(launch.Arguments, spawn.Arguments);
+        Assert.Equal("/Users/me/anemo-bridge/jobs/20261203-100000-ag7y/prompt.jsonl", spawn.StdinPath);
+        Assert.Equal("/Users/me/anemo-bridge/jobs/20261203-100000-ag7y/out.jsonl", spawn.StdoutPath);
+        Assert.Equal("/Users/me/anemo-bridge/jobs/20261203-100000-ag7y/err.txt", spawn.StderrPath);
+        Assert.Equal("/Users/me/dev/x", spawn.WorkingDirectory);
+        Assert.Equal("true", spawn.Environment["AGY_CLI_DISABLE_AUTO_UPDATE"]);
+        Assert.Equal("/usr/bin", spawn.Environment["PATH"]);
+    }
+
+    [MacFact]
     public void The_token_goes_to_the_keychain_and_only_a_marker_to_the_file()
     {
         var service = "Anemo Desktop tests " + Guid.NewGuid().ToString("N");

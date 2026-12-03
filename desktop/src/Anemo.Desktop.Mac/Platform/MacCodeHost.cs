@@ -87,7 +87,7 @@ internal sealed class MacCodeHost : ICodeHost
 
     public int StartJob(JobLaunch launch) => Posix.SpawnDetached(SpawnFor(launch, MacEnvironment.ForChildren()));
 
-    /// <summary>What <see cref="StartJob"/> hands to posix_spawn: Claude Code itself, the job's files as its stdio.</summary>
+    /// <summary>What <see cref="StartJob"/> hands to posix_spawn: the CLI itself, the job's files as its stdio.</summary>
     public static Posix.Spawn SpawnFor(JobLaunch launch, IReadOnlyDictionary<string, string> environment) => new(
         launch.Claude,
         launch.Arguments,
@@ -95,7 +95,7 @@ internal sealed class MacCodeHost : ICodeHost
         launch.PromptPath,
         launch.OutPath,
         launch.ErrPath,
-        CodeJobControl.WithSubagentModel(environment, launch.SubagentModel));
+        CodeJobControl.EnvironmentFor(launch, environment));
 
     /// <summary>
     /// SIGTERM to the job's process group, SIGKILL after 3 s to whatever is left. A process that

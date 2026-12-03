@@ -14,7 +14,8 @@ public sealed record JobMeta(
     DateTimeOffset Started,
     string? PromptPreview,
     string? Model,
-    bool Input = false); // meta.json "input": "stream-json": the job takes messages while it runs (§15, 1.9.0)
+    bool Input = false, // meta.json "input": "stream-json": the job takes messages while it runs (§15, 1.9.0)
+    string Engine = CodeEngines.Claude); // meta.json "engine": "claude" or "antigravity" (1.12.0)
 
 /// <summary>
 /// Reads one job folder of <c>cc.ps1</c>'s format (code-sessions.md D2):
@@ -26,6 +27,7 @@ public static partial class JobFolder
 {
     public const string Meta = "meta.json";
     public const string Prompt = "prompt.txt";
+    public const string PromptJsonl = "prompt.jsonl";
     public const string Out = "out.jsonl";
     public const string Err = "err.txt";
     public const string Cancelled = "cancelled";
@@ -83,7 +85,8 @@ public static partial class JobFolder
             started.Value,
             Str(meta, "prompt_preview"),
             NullIfBlank(Str(meta, "model")),
-            Str(meta, "input") == JobFeeder.MetaInput);
+            Str(meta, "input") == JobFeeder.MetaInput,
+            CodeEngines.ParseOrDefault(Str(meta, "engine")));
     }
 
     /// <summary><c>prompt.txt</c>, or the meta's preview when it is missing.</summary>

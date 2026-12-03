@@ -7,8 +7,9 @@ namespace Anemo.Desktop.Core.CodeJobs;
 public static class JobState
 {
     /// <summary>
-    /// Null when the line isn't a <c>result</c> event; else whether it failed (<c>is_error</c>,
-    /// or a <c>subtype</c> other than <c>success</c>).
+    /// Null when the line isn't a <c>result</c> event; else whether it failed (Claude Code:
+    /// <c>type == "result"</c> with <c>is_error</c> or a <c>subtype</c> other than <c>success</c>;
+    /// Antigravity: <c>event == "result"</c> with <c>result.status</c> other than <c>SUCCESS</c>).
     /// </summary>
     public static bool? ResultOf(string line)
     {
@@ -19,10 +20,18 @@ public static class JobState
 
         try
         {
-            if (JsonNode.Parse(line) is JsonObject ev && Protocol.Wire.Str(ev, "type") == "result")
+            if (JsonNode.Parse(line) is JsonObject ev)
             {
-                var isError = ev["is_error"] is JsonValue e && e.GetValueKind() == JsonValueKind.True;
-                return isError || Protocol.Wire.Str(ev, "subtype") != "success";
+                if (Protocol.Wire.Str(ev, "type") == "result")
+                {
+                    var isError = ev["is_error"] is JsonValue e && e.GetValueKind() == JsonValueKind.True;
+                    return isError || Protocol.Wire.Str(ev, "subtype") != "success";
+                }
+
+                if (Protocol.Wire.Str(ev, "event") == "result" && ev["result"] is JsonObject result)
+                {
+                    return Protocol.Wire.Str(result, "status") != "SUCCESS";
+                }
             }
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException)

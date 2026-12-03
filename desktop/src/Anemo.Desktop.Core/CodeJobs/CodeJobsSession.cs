@@ -292,7 +292,7 @@ public sealed class CodeJobsSession
         var snapshot = Snapshot(job, atEnd);
         var changed = job.LastSent is not { } last
             || last.State != snapshot.State || last.Branch != snapshot.Branch || last.Pid != snapshot.Pid
-            || last.Input != snapshot.Input;
+            || last.Input != snapshot.Input || last.Engine != snapshot.Engine;
         var final = JobStates.IsTerminal(snapshot.State) && snapshot.State == job.State && atEnd;
         if (!job.Announced || changed || (final && !job.FinalSent))
         {
@@ -358,7 +358,8 @@ public sealed class CodeJobsSession
             terminal ? job.Ended : null,
             job.Branch,
             terminal ? job.StderrTail : null,
-            !terminal && job.Meta.Input && JobFeeder.IsOpen(job.Folder));
+            !terminal && job.Meta.Input && JobFeeder.IsOpen(job.Folder),
+            job.Meta.Engine);
     }
 
     /// <summary>The next events after the acked position: ≤ 200 items and ≤ 256 KB of UTF-8 in all.</summary>

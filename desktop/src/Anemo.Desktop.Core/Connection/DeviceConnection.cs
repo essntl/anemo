@@ -70,6 +70,7 @@ public sealed class DeviceConnection
     private readonly Func<DeviceInfo, bool> _filesOffered; // offer.files (§8)
     private readonly Func<(int Version, bool Pending)>? _profile; // offer.profile_version, offer.profile_pending (§9)
     private readonly IReadOnlyList<string> _capabilities; // hello.capabilities
+    private readonly Func<IReadOnlyList<string>>? _codeEngines; // offer.code_engines (1.12.0)
     private readonly object _lock = new();
     private TaskCompletionSource _kick = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _kicked;
@@ -94,10 +95,12 @@ public sealed class DeviceConnection
         Func<string>? shellKind = null,
         Func<DeviceInfo, bool>? filesOffered = null,
         Func<(int Version, bool Pending)>? profile = null,
-        IReadOnlyList<string>? capabilities = null)
+        IReadOnlyList<string>? capabilities = null,
+        Func<IReadOnlyList<string>>? codeEngines = null)
     {
         _profile = profile;
         _capabilities = capabilities ?? [];
+        _codeEngines = codeEngines;
         _platform = platform;
         _filesOffered = filesOffered ?? (_ => false);
         _shellKind = shellKind ?? (() => "powershell");
@@ -392,8 +395,9 @@ public sealed class DeviceConnection
                 var codeStart = Device is { } d && _owner._codeJobs?.OfferedStart(d) == true;
                 var files = Device is { } f && _owner._filesOffered(f);
                 var profile = _owner._profile?.Invoke();
+                var codeEngines = (code || codeStart) ? _owner._codeEngines?.Invoke() : null;
                 await SendAsync(Wire.Offer(_owner._control.Effective, _owner._shellSwitchedOn(), code, codeStart, _owner._shellKind(), files, codeInput: _owner._platform == "windows",
-                    profileVersion: profile?.Version, profilePending: profile?.Pending ?? false));
+                    profileVersion: profile?.Version, profilePending: profile?.Pending ?? false, codeEngines: codeEngines));
             }
             catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException)
             {
