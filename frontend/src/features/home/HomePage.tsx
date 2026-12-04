@@ -181,7 +181,11 @@ export function HomePage() {
     // The widgets are in the content column (two side by side from `md`, three from `lg`), or the free grid at full width.
     <PageBody full={fullWidth}>
       {phone ? (
-        <PageHeader title={`${greeting(now.getHours())} · ${now.toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}`}>{tools}</PageHeader>
+        <PageHeader
+          title={`${greeting(now.getHours())} · ${now.toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}`}
+          chipsClassName="mb-2.5 flex items-center gap-2">
+          {tools}
+        </PageHeader>
       ) : (
         // Without a title in the top bar, the greeting is the page's main heading.
         <div className="mb-4 flex items-center gap-3">
@@ -214,7 +218,7 @@ export function HomePage() {
           available={available} shown={showsNow} nameOf={nameOf} limits={(id) => spanLimits(id, plugins.widgets)} />
       )}
       {ready && !fullWidth && (
-        <WidgetGrid layout={layout} editing={editing} actions={actions} render={render}
+        <WidgetGrid layout={layout} editing={editing} phone={phone} actions={actions} render={render}
           available={available} nameOf={nameOf} shown={showsNow} />
       )}
       {/* Day plan's form, re-plan box and note (also opened from its notifications). */}

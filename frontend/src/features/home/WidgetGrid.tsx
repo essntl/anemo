@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { m, useDragControls } from 'motion/react'
-import { ChevronRight, EyeOff, GripVertical, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, EyeOff, GripVertical, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { cn } from '@/lib/cn'
@@ -12,6 +12,9 @@ import { isPluginWidget, MAX_SPAN, type WidgetId, type WidgetLayout, WIDGETS, wi
 // Written out in full so Tailwind finds them. Phones are always one column.
 const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 lg:col-span-3']
 const ROW_SPAN = ['', '', 'md:row-span-2', 'md:row-span-3']
+
+/** Daily focus widgets that stay expanded on a phone; secondary desktop widgets fold to calm 1-line links until tapped. */
+const PHONE_PRIMARY = new Set<string>(['needs', 'plan', 'today', 'running', 'continue', 'daily', 'upcoming'])
 
 /** The grid's current number of columns and gap, read from its style (follows breakpoints). */
 function gridMetrics(grid: HTMLElement) {
@@ -31,7 +34,7 @@ export interface GridActions {
   setHidden: (id: WidgetId, hidden: boolean) => void
 }
 
-function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef, actions, children }: {
+function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, gridRef, actions, children }: {
   item: WidgetLayout
   name: string
   index: number
@@ -39,6 +42,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
   prevIndex: number
   nextIndex: number
   editing: boolean
+  phone: boolean
   gridRef: RefObject<HTMLDivElement | null>
   actions: GridActions
   children: ReactNode
@@ -50,9 +54,11 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
   const resize = useRef<{ x: number; y: number; w: number; h: number; cols: number; colStep: number; rowStep: number } | null>(null)
   const [lifted, setLifted] = useState(false)
   const [resizing, setResizing] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   // What the widget says while it has nothing to show (emptyWidget.ts): a phone shows only that line.
   const [emptyNote, setEmptyNote] = useState<string | null>(null)
   const folded = foldedNote(emptyNote, editing)
+  const compactSecondary = phone && !editing && !folded && !expanded && !PHONE_PRIMARY.has(item.id)
 
   function startResize(e: PointerEvent<HTMLDivElement>) {
     const grid = gridRef.current
@@ -166,8 +172,9 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
       aria-label={editing ? t('{name}, {w} by {h}. Arrow keys move it, Shift and arrows resize it.', { name, w: item.w, h: item.h }) : undefined}
       className={cn(
         'relative flex min-h-[9.5rem] min-w-0 flex-col rounded-card border border-border bg-card shadow-soft',
-        // Phones: a soft surface with no frame of its own, as tall as what it holds.
-        'max-md:min-h-0 max-md:border-transparent max-md:shadow-none',
+        // Phones: calm, lightly framed surfaces sized to their content.
+        'max-md:min-h-0 max-md:rounded-2xl max-md:border-border/50 max-md:bg-card/85 max-md:shadow-none',
+        compactSecondary && 'max-md:bg-card/55',
         COL_SPAN[item.w],
         ROW_SPAN[item.h],
         editing && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
@@ -176,7 +183,8 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
       )}
     >
       {folded && <FoldedLine id={item.id} name={name} note={folded} />}
-      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', folded && 'max-md:hidden')}>
+      {compactSecondary && <CompactLine id={item.id} name={name} onExpand={() => setExpanded(true)} />}
+      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', (folded || compactSecondary) && 'max-md:hidden')}>
         <EmptyNoteContext.Provider value={setEmptyNote}>{children}</EmptyNoteContext.Provider>
       </div>
 
@@ -212,17 +220,39 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, gridRef
 function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: string }) {
   const body = (
     <>
-      <span className="shrink-0 text-base font-semibold">{name}</span>
-      <span className="min-w-0 flex-1 truncate text-sm text-muted">{note}</span>
+      <span className="shrink-0 text-sm font-medium text-text">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-xs text-subtle">{note}</span>
     </>
   )
-  const line = 'flex min-h-11 items-center gap-2 px-4 md:hidden'
+  const line = 'flex min-h-11 items-center gap-2.5 px-3.5 md:hidden'
   if (isPluginWidget(id)) return <div className={line} data-testid="folded-widget">{body}</div>
   return (
-    <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-card press-row')}>
+    <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-2xl press-row')}>
       {body}
       <ChevronRight className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
     </Link>
+  )
+}
+
+/** A phone's calm one-line row for secondary desktop widgets: opens the dedicated page or expands inline. */
+function CompactLine({ id, name, onExpand }: { id: WidgetId; name: string; onExpand: () => void }) {
+  const to = isPluginWidget(id) ? null : WIDGETS[id].path
+  return (
+    <div data-testid="compact-widget" className="flex min-h-11 items-center gap-1 pl-3.5 pr-1.5 md:hidden">
+      {to ? (
+        <Link to={to} className="flex min-w-0 flex-1 items-center py-2.5 text-sm font-medium text-muted hover:text-text">
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+        </Link>
+      ) : (
+        <button type="button" onClick={onExpand} className="flex min-w-0 flex-1 items-center py-2.5 text-left text-sm font-medium text-muted hover:text-text">
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+        </button>
+      )}
+      <button type="button" onClick={onExpand} aria-label={t('Open {title}', { title: name })} title={name}
+        className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-subtle hover:bg-surface-hover hover:text-text">
+        <ChevronDown className="h-4 w-4" aria-hidden />
+      </button>
+    </div>
   )
 }
 
@@ -231,11 +261,13 @@ function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: stri
  * widgets are dragged into place (mouse anywhere on them, touch by the grip),
  * resized from their corner, or moved and resized with the keyboard.
  */
-export function WidgetGrid({ layout, editing, shown, available = () => true, nameOf = (id) => widgetName(id), actions, render }: {
+export function WidgetGrid({ layout, editing, phone = false, shown, available = () => true, nameOf = (id) => widgetName(id), actions, render }: {
   layout: WidgetLayout[]
   /** The name of a widget (plugin widgets are named by their plugin). */
   nameOf?: (id: WidgetId) => string
   editing: boolean
+  /** Phone layout: folds secondary desktop widgets to sleek one-line rows so Home stays calm. */
+  phone?: boolean
   /** Widgets that have something to show (e.g. "Needs you" hides itself when empty). */
   shown: (item: WidgetLayout) => boolean
   /** Widgets of a page that is turned off are not offered at all, not even while editing. */
@@ -249,11 +281,11 @@ export function WidgetGrid({ layout, editing, shown, available = () => true, nam
 
   return (
     <>
-      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-3 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 lg:grid-cols-3">
+      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-2.5 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 lg:grid-cols-3">
         {visible.map((index, v) => {
           const item = layout[index]
           return (
-            <WidgetFrame key={item.id} item={item} name={nameOf(item.id)} index={index} editing={editing} gridRef={gridRef} actions={actions}
+            <WidgetFrame key={item.id} item={item} name={nameOf(item.id)} index={index} editing={editing} phone={phone} gridRef={gridRef} actions={actions}
               prevIndex={visible[Math.max(0, v - 1)]} nextIndex={visible[Math.min(visible.length - 1, v + 1)]}>
               {render(item)}
             </WidgetFrame>

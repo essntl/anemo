@@ -26,7 +26,7 @@ import { getSlots, subscribe } from './topBarSlots'
  * Where there is no top bar (a page rendered on its own, as in a test), it is all shown in
  * place instead. `inline` shows it in place too.
  */
-export function PageHeader({ title, count, detail, chips, chipsClassName, primary, menu, menuLabel, before, after, inline = false, children }: {
+export function PageHeader({ title, count, detail, chips, chipsClassName, hideScope = false, primary, menu, menuLabel, before, after, inline = false, children }: {
   title: ReactNode
   /** A short muted note after the title: how many there are ("13 open"). Hidden on a phone. */
   count?: ReactNode
@@ -36,6 +36,8 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
   chips?: ReactNode
   /** The chips row's classes, for a page whose top is not the content column (the documents list). */
   chipsClassName?: string
+  /** Omit the shared project scope chip when the page already renders inline project chips. */
+  hideScope?: boolean
   /** The page's one main button (a `Button variant="primary"`). */
   primary?: ReactNode
   /** Everything else the page can do, in the "⋯" menu. */
@@ -58,7 +60,7 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
           wide as its word, without a gap before the count. */}
       {/* Words are never broken ("Task / s" beside the Island): a word that doesn't fit is
           cut, which useIslandSide measures, so the Island gives up room instead. */}
-      <h1 className="line-clamp-2 min-w-[min(6rem,100%)] wrap-normal text-xl font-bold leading-tight tracking-tight md:min-w-[min(3rem,100%)]">{title}</h1>
+      <h1 className="line-clamp-2 min-w-[min(6rem,100%)] wrap-normal text-lg font-semibold leading-tight tracking-tight md:min-w-[min(3rem,100%)] md:text-xl md:font-bold">{title}</h1>
       {after}
       {note !== undefined && note !== null && note !== false && (
         <span data-page-count className="min-w-0 shrink-[4] truncate whitespace-nowrap text-base text-muted max-md:hidden">{note}</span>
@@ -76,7 +78,7 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
       {actions && <PageActions actions={actions} label={menuLabel} />}
     </>
   ) : null
-  const row = <PageChips className={chipsClassName}>{chips}</PageChips>
+  const row = <PageChips className={chipsClassName} hideScope={hideScope}>{chips}</PageChips>
 
   if (inline || !start || !end) {
     return (
@@ -104,13 +106,14 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, primar
  * filter by project), then the page's own. Nothing when there are none. <PageHeader> draws
  * it; a page without one (Home on a wide screen) can use it directly.
  */
-export function PageChips({ children, className }: { children?: ReactNode; className?: string }) {
+export function PageChips({ children, className, hideScope = false }: { children?: ReactNode; className?: string; hideScope?: boolean }) {
   const scope = useContext(ScopeChipContext)
-  if (!scope && !children) return null
+  const shownScope = hideScope ? null : scope
+  if (!shownScope && !children) return null
   return (
     <div role="group" aria-label={t('Filters')} data-page-chips
-      className={className ?? 'mb-4 flex flex-wrap items-center gap-2'}>
-      {scope}
+      className={className ?? 'mb-3 flex flex-wrap items-center gap-2 md:mb-4'}>
+      {shownScope}
       {children}
     </div>
   )

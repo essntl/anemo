@@ -7,7 +7,7 @@ import { errorMessage } from '@/api/client'
 import { NewChatButton } from '@/app/mobileNav'
 import { useRecordRecent } from '@/app/recentStore'
 import { fixRequest } from '@/components/diagrams/context'
-import { ActionMenu } from '@/components/ui/ActionMenu'
+import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
 import { promptDialog } from '@/components/ui/dialogs'
 import { refreshTimeline, useDecide, useTimeline } from '@/features/agents/api'
@@ -107,8 +107,9 @@ function popOutBrowser(conversationId: string) {
 }
 
 /** The chat's menu in its header: the same actions as in the sidebar and the overview. */
-function ChatMenu({ conversation }: { conversation: Conversation }) {
-  return <ActionMenu actions={useChatActions(conversation)} label={t('Chat actions')} />
+function ChatMenu({ conversation, extra }: { conversation: Conversation; extra?: MenuAction[] }) {
+  const base = useChatActions(conversation)
+  return <ActionMenu actions={extra?.length ? [...extra, ...base] : base} label={t('Chat actions')} />
 }
 
 /**
@@ -318,8 +319,9 @@ function Conversation() {
   const back = useBackLink(isChatList)
   const title = (
     // Beside the Island (desktop) the title stops short of it, in the middle of the header.
-    <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold',
+    <h1 className={cn('flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold max-md:text-base',
       !stacked && 'island-clear-left [--island-gap:3rem] md:[--island-gap:2rem]', stacked && 'text-base')}>
+      {project && <span className="h-2 w-2 shrink-0 rounded-full sm:hidden" style={{ backgroundColor: project.color }} aria-hidden />}
       {/* The title is a button: press it to rename the chat. */}
       {conversation.data ? (
         <button type="button" title={t('Rename')} aria-label={t('Rename “{title}”', { title: conversation.data.title })} onClick={() => void rename()}
@@ -338,6 +340,10 @@ function Conversation() {
   // The agent run the panel is about: the one going on, else the last one in the chat.
   const panelRunId = activeRunId ?? [...list].reverse().find((m) => m.mode === "agent" && m.run_id)?.run_id ?? null
   const showRunPanel = runPanel && wide && Boolean(panelRunId) && !browserOpen
+  // On phones Star (already in useChatActions) and Browser move into the ⋯ menu so the title has room.
+  const mobileMenuExtras: MenuAction[] = !desktop && browser.data?.available
+    ? [{ label: t('The agent’s browser'), icon: <AppWindow />, onSelect: () => void navigate(`/browser/${conversationId}`) }]
+    : []
   const tools = (
     <>
       <FullWidthToggle page="chat" />
@@ -348,8 +354,9 @@ function Conversation() {
         </Button>
       )}
       {browser.data?.available && (
-        // The agent's browser: beside the chat when there is room, else on its own page.
+        // The agent's browser: beside the chat when there is room, else on its own page (in ⋯ on phones).
         <Button size="icon" variant={browserOpen && wide ? 'secondary' : 'ghost'} aria-label={t('Browser')} aria-pressed={browserOpen && wide}
+          className="max-md:hidden"
           title={t('The agent’s browser')} onClick={() => (wide ? setBrowserOpen(!browserOpen) : void navigate(`/browser/${conversationId}`))}>
           <AppWindow className="h-4 w-4" />
         </Button>
@@ -358,6 +365,7 @@ function Conversation() {
         <Button
           size="icon"
           variant="ghost"
+          className="max-md:hidden"
           aria-label={conversation.data.pinned ? t('Remove from favorites') : t('Add to favorites')}
           aria-pressed={conversation.data.pinned}
           onClick={() => update.mutate({ id: conversationId, body: { pinned: !conversation.data?.pinned } })}
@@ -457,7 +465,7 @@ function Conversation() {
     <div className="chat-panel glass flex h-full md:mx-3 md:my-3 md:h-[calc(100%-1.5rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
       {/* Keyed by the chat (ConversationPage): another chat fades in where this one was. */}
     <div className="flex h-full min-w-0 flex-1 flex-col">
-      <header className="chat-header shrink-0 border-b border-border">
+      <header className="chat-header shrink-0 border-b border-border/60">
         {/* Beside the title (not stacked) the Dynamic Island sits on this row, centred on it
             and clear of the buttons (features/island/islandAnchor.ts), not on the page column,
             which also holds what opens beside the chat. */}
@@ -470,9 +478,9 @@ function Conversation() {
           </Link>
           {!stacked && title}
           {/* The chat's buttons keep to the right edge, whatever the title's width. */}
-          <div data-island-end className="ml-auto flex shrink-0 items-center gap-1">
+          <div data-island-end className="ml-auto flex shrink-0 items-center gap-0.5 md:gap-1">
             {!stacked && tools}
-            {conversation.data && <ChatMenu conversation={conversation.data} />}
+            {conversation.data && <ChatMenu conversation={conversation.data} extra={mobileMenuExtras} />}
             <NewChatButton />
           </div>
         </div>
@@ -490,7 +498,7 @@ function Conversation() {
           clipped in here; otherwise it lands on the page under the chat and makes it scroll. */}
       <ReportActivity stream={stream} running={Boolean(activeRunId) && !paused && !question} />
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-3 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-chat')}>
+        <div className={cn('mx-auto flex flex-col gap-(--msg-gap) px-4 py-5 md:px-6 md:py-8', fullWidth ? 'full-width max-w-none md:px-10' : 'max-w-chat')}>
           {conversation.data?.branched_from_id && (
             <Link to={`/c/${conversation.data.branched_from_id}`}
               className="flex items-center gap-1.5 self-center rounded-full bg-surface-2 px-3 py-1 text-xs text-muted hover:text-text">
@@ -508,7 +516,7 @@ function Conversation() {
         </div>
       </div>
 
-      <div className={cn('mx-auto w-full px-3 pb-2 md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-chat')}>
+      <div className={cn('mx-auto w-full px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6', fullWidth ? 'max-w-none md:px-10' : 'max-w-chat')}>
         {actionError && <p className="mb-2 text-center text-sm text-error">{errorMessage(actionError)}</p>}
         {warning && !activeRunId && <p className="mb-2 text-center text-xs text-muted">{warning}</p>}
         {/* What the agent waits for stays in sight here, whatever the chat is scrolled to. */}

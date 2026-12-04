@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { CheckSquare, ChevronRight, KanbanSquare, List, Plus, Trash2 } from 'lucide-react'
+import { CheckSquare, ChevronRight, KanbanSquare, List, Plus, Search, Trash2, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { inScope, useProjectStore, useScope } from '@/app/projectStore'
 import { Button } from '@/components/ui/Button'
@@ -68,6 +68,7 @@ export function TasksPage() {
   const [quick, setQuick] = useDraft('tasks:add')
   const phone = !useMediaQuery(DESKTOP)
   const [search, setSearch] = useState('')
+  const [searching, setSearching] = useState(false)
   const [showDone, setShowDone] = useStoredState('anemo.tasks.showDone', false, (v): v is boolean => typeof v === 'boolean')
   const [editing, setEditing] = useState<Editing>(null)
   const [trashOpen, setTrashOpen] = useState(false)
@@ -169,6 +170,7 @@ export function TasksPage() {
           </Button>
         }
         menu={menu}
+        chipsClassName="mb-3 flex flex-wrap items-center gap-1.5 md:mb-4 md:gap-2"
         chips={
           <>
             {tags.length > 0 && (
@@ -178,18 +180,35 @@ export function TasksPage() {
             <div className="inline-flex shrink-0 rounded-lg bg-surface-2 p-0.5" role="radiogroup" aria-label={t('View')}>
               {([['list', t('List'), List], ['board', t('Board'), KanbanSquare]] as const).map(([id, label, Icon]) => (
                 <button key={id} type="button" role="radio" aria-checked={view === id} title={label} onClick={() => setParam('view', id === 'list' ? '' : id)}
-                  className={cn('relative flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium touch-target pointer-coarse:h-8 pointer-coarse:px-3',
+                  className={cn('relative flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium touch-target pointer-coarse:h-8 pointer-coarse:px-2.5',
                     view === id ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text')}>
                   {/* On a phone just the icon; the name stays for screen readers. */}
                   <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="max-sm:sr-only">{label}</span>
                 </button>
               ))}
             </div>
+            {phone && view === 'list' && (
+              <button type="button" aria-label={searching ? t('Close the search') : t('Search tasks')} aria-pressed={searching}
+                onClick={() => {
+                  if (searching) {
+                    setSearching(false)
+                    setSearch('')
+                  } else {
+                    setSearching(true)
+                  }
+                }}
+                className={cn('press relative ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors touch-target',
+                  searching || search ? 'border-transparent bg-accent-soft text-accent' : 'border-border/70 bg-surface-2/60 text-muted hover:text-text')}>
+                {searching ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+              </button>
+            )}
             {/* At least 10rem, so it moves to a row of its own rather than being squeezed (Artem, 30 Nov:
-                "Se" beside a project chip and the tag filter); on a phone it always has that row, full
-                width, like the other pages' search. */}
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} aria-label={t('Search tasks')}
-              className="h-8 min-w-40 flex-1 rounded-full border border-border bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft max-sm:basis-full sm:ml-auto sm:max-w-56 pointer-coarse:h-9" />
+                "Se" beside a project chip and the tag filter); on a phone's list view it opens from the
+                search button so the filter row stays a single calm line. */}
+            {(!phone || view === 'board' || searching || search !== '') && (
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search')} aria-label={t('Search tasks')} autoFocus={phone && searching}
+                className="h-8 min-w-40 flex-1 rounded-full border border-border/70 bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft max-sm:basis-full sm:ml-auto sm:max-w-56 pointer-coarse:h-9" />
+            )}
           </>
         } />
 
@@ -203,7 +222,7 @@ export function TasksPage() {
         </div>
       ) : (
         <div key="list" className="swap-in">
-          <div className="mb-4 flex items-center gap-2 rounded-card border border-border bg-card px-3 py-1.5 shadow-soft">
+          <div className="mb-4 flex items-center gap-2 rounded-card border border-border bg-card px-3 py-1.5 shadow-soft max-md:mb-3.5 max-md:rounded-2xl max-md:border-border/50 max-md:bg-card/85 max-md:shadow-none">
             <Plus className="h-4 w-4 shrink-0 text-muted" />
             <input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && quickAdd()}
               // A phone's field is too narrow for the example (it was cut off).
@@ -224,18 +243,20 @@ export function TasksPage() {
             const items = open.filter((t) => bucketOf(t) === bucket)
             if (!items.length) return null
             return (
-              <section key={bucket} className="relative mb-4">
-                <h2 className={cn('mb-1 px-2 text-xs font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
+              <section key={bucket} className="relative mb-4 max-md:mb-3.5">
+                <h2 className={cn('mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
                   {t(BUCKET_LABELS[bucket])} <span className="font-normal">{items.length}</span>
                 </h2>
-                <MotionList>
-                  {items.map((t) => (
-                    <MotionItem key={t.id}>
-                      <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
-                        notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
-                    </MotionItem>
-                  ))}
-                </MotionList>
+                <div className="relative max-md:divide-y max-md:divide-border/35 max-md:rounded-2xl max-md:border max-md:border-border/50 max-md:bg-card/85 max-md:px-1 max-md:py-0.5">
+                  <MotionList>
+                    {items.map((t) => (
+                      <MotionItem key={t.id}>
+                        <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
+                          notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
+                      </MotionItem>
+                    ))}
+                  </MotionList>
+                </div>
               </section>
             )
           })}
@@ -246,14 +267,16 @@ export function TasksPage() {
                 <ChevronRight className={cn('h-3 w-3 transition-transform', showDone && 'rotate-90')} />
                 {t('Finished')} <span className="font-normal">{finished.length}</span>
               </button>
-              <MotionList>
-                {showDone && finished.slice(0, 100).map((t) => (
-                  <MotionItem key={t.id}>
-                    <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
-                      notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
-                  </MotionItem>
-                ))}
-              </MotionList>
+              <div className={cn('relative', showDone && 'max-md:divide-y max-md:divide-border/35 max-md:rounded-2xl max-md:border max-md:border-border/50 max-md:bg-card/85 max-md:px-1 max-md:py-0.5')}>
+                <MotionList>
+                  {showDone && finished.slice(0, 100).map((t) => (
+                    <MotionItem key={t.id}>
+                      <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
+                        notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
+                    </MotionItem>
+                  ))}
+                </MotionList>
+              </div>
             </section>
           )}
         </div>

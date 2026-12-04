@@ -44,8 +44,8 @@ export function TodayWidget({ item }: { item: WidgetLayout }) {
   return (
     <>
       <WidgetHeader title={t('Today')} icon={<CalendarDays />} to="/calendar" />
-      <div className="flex-1 px-2 pb-3">
-        <div className="px-2">
+      <div className="flex-1 px-2 pb-3 max-md:px-2.5 max-md:pb-2.5">
+        <div className="px-2 max-md:px-1">
           <QuickAdd placeholder={t('Add a task for today')} busy={create.isPending}
             onAdd={(title) => create.mutateAsync({ title, due_date: today, project_id: project?.id ?? null })} />
         </div>
@@ -54,17 +54,17 @@ export function TodayWidget({ item }: { item: WidgetLayout }) {
             {doneToday ? t('All clear: {count} done today.', { count: doneToday }) : t('Nothing scheduled. A clear day for deep work.')}
           </p>
         )}
-        <ul className="flex flex-col">
+        <ul className="flex flex-col max-md:divide-y max-md:divide-border/35">
           {shownOverdue.map((t) => <TaskLine key={t.id} task={t} />)}
           {shownEntries.map((e) =>
             e.kind === 'task' ? (
               <TaskLine key={e.task.id} task={e.task} />
             ) : (
               <li key={`${e.event.id}-${e.event.start_at}`}>
-                <Link to={`/calendar?date=${today}`} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 press-row">
-                  <span className="h-6 w-1 shrink-0 rounded-full" style={{ background: e.event.color ?? 'var(--accent)' }} />
+                <Link to={`/calendar?date=${today}`} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 press-row max-md:rounded-none max-md:px-1.5 max-md:py-2.5">
+                  <span className="h-5 w-1 shrink-0 rounded-full" style={{ background: e.event.color ?? 'var(--accent)' }} />
                   <span className="min-w-0 flex-1 truncate text-base">{e.event.title}</span>
-                  <span className="shrink-0 text-xs text-muted tabular-nums">{e.event.all_day ? t('All day') : timeOf(e.event.start_at)}</span>
+                  <span className="shrink-0 text-xs text-subtle tabular-nums">{e.event.all_day ? t('All day') : timeOf(e.event.start_at)}</span>
                 </Link>
               </li>
             ),

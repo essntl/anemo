@@ -17,8 +17,8 @@ import { t } from '@/lib/i18n'
 import { LauncherContent } from './Launcher'
 import { pageEntry } from './pageList'
 
-const TAB = 'press relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium leading-none'
-const ICON = 'relative flex h-6 items-center [&>svg]:h-5.5 [&>svg]:w-5.5'
+const TAB = 'press relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium leading-none transition-colors'
+const ICON = 'relative flex h-6 items-center justify-center rounded-full px-3 [&>svg]:h-5 [&>svg]:w-5'
 
 /** Which tab the address belongs to: a new chat (`/`) is the ＋, a page that is no tab is More's. */
 export function activeTab(pathname: string, tabs: readonly PhoneTab[]): PhoneTab | 'new' | undefined {
@@ -28,12 +28,12 @@ export function activeTab(pathname: string, tabs: readonly PhoneTab[]): PhoneTab
   return tabs.includes('more') ? 'more' : undefined
 }
 
-function TabLabel({ icon, label, badge }: { icon: ReactNode; label: string; badge?: ReactNode }) {
+function TabLabel({ icon, label, badge, active }: { icon: ReactNode; label: string; badge?: ReactNode; active?: boolean }) {
   return (
     <>
-      <span className={ICON}>
+      <span className={cn(ICON, active && 'bg-accent-soft')}>
         {icon}
-        {badge && <span className="absolute -right-3 -top-1 scale-[0.8] empty:hidden">{badge}</span>}
+        {badge && <span className="absolute right-0 -top-1 scale-[0.8] empty:hidden">{badge}</span>}
       </span>
       <span className="w-full truncate px-0.5 text-center">{label}</span>
     </>
@@ -45,7 +45,7 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fade fixed inset-0 z-40 bg-black/35" />
+        <RadixDialog.Overlay className="fade fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px]" />
         {/* .sheet: a pull bar on top, follows a pull down (useSheetSwipe); back closes it (useBackToClose). */}
         {/* No search field focused on opening a touch screen: the keyboard would cover half
             the sheet (spec 30); a tap on the field brings it. */}
@@ -53,7 +53,7 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
           onOpenAutoFocus={(e) => {
             if (window.matchMedia?.('(pointer: coarse)').matches) e.preventDefault()
           }}
-          className="sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-panel border border-border bg-card px-4 pt-2 shadow-float focus:outline-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          className="sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-panel border-t border-border bg-card px-3.5 pt-2 shadow-float focus:outline-none pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <RadixDialog.Title className="sr-only">{t('More')}</RadixDialog.Title>
           {/* Up and down only: a tile a little too wide must never make it scroll sideways. */}
           <div className="min-h-0 overflow-y-auto overflow-x-hidden pt-1">
@@ -81,8 +81,8 @@ export function MobileTabBar() {
     if (id === 'more') {
       return (
         <button key={id} type="button" aria-haspopup="dialog" aria-expanded={more} aria-current={on ? 'page' : undefined} onClick={() => setMore(true)}
-          className={cn(TAB, on || more ? 'text-text' : 'text-muted')}>
-          <TabLabel icon={<LayoutGrid />} label={t('More')} />
+          className={cn(TAB, on || more ? 'text-text [&_svg]:text-accent' : 'text-subtle')}>
+          <TabLabel icon={<LayoutGrid />} label={t('More')} active={on || more} />
         </button>
       )
     }
@@ -91,24 +91,24 @@ export function MobileTabBar() {
       <Link key={id} to={placeTarget(page.to, pathname, places)} aria-current={on ? 'page' : undefined} title={page.title ?? page.label}
         // Its code is on its way as the finger lands, before the tap ends (warmPages.ts).
         onPointerDown={() => warmPage(page.to)}
-        className={cn(TAB, on ? 'text-text [&_svg]:text-accent' : 'text-muted')}>
-        <TabLabel icon={page.icon} label={page.short ?? page.label} badge={page.badge} />
+        className={cn(TAB, on ? 'text-text [&_svg]:text-accent' : 'text-subtle')}>
+        <TabLabel icon={page.icon} label={page.short ?? page.label} badge={page.badge} active={on} />
       </Link>
     )
   }
 
   return (
     <>
-      <nav ref={bar} aria-label={t('Main')} className="tabbar shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-        <div className="flex h-14 items-stretch px-1">
+      <nav ref={bar} aria-label={t('Main')} className="tabbar shrink-0 border-t border-border/70 bg-surface pb-[env(safe-area-inset-bottom)]">
+        <div className="flex h-14 items-stretch px-1.5">
           {tabs.slice(0, 2).map(tab)}
           {/* A new chat, always in the middle: a modest accent button. (Capture has N, Ctrl+K,
               the app icon's shortcuts and Save… on answers: spec 34, Artem's decision 2 Dec.) */}
           <Link to="/" aria-label={t('New chat')} title={t('New chat')} aria-current={active === 'new' ? 'page' : undefined}
             className="flex h-full min-w-0 flex-1 items-center justify-center">
-            <span aria-hidden className={cn('flex h-10 w-14 items-center justify-center rounded-card bg-accent text-accent-contrast shadow-soft press',
-              active === 'new' && 'ring-2 ring-accent-soft ring-offset-2 ring-offset-surface')}>
-              <Plus className="h-5.5 w-5.5" strokeWidth={2.25} />
+            <span aria-hidden className={cn('flex h-9 w-11 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-soft press',
+              active === 'new' && 'ring-2 ring-accent/35')}>
+              <Plus className="h-5 w-5" strokeWidth={2.25} />
             </span>
           </Link>
           {tabs.slice(2).map(tab)}
