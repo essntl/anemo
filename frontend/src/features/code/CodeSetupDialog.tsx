@@ -11,7 +11,8 @@ import { toast } from '@/components/ui/toast'
 import { t } from '@/lib/i18n'
 import { type CodeDevice, type CodeEngine, useCodeDevices } from './api'
 
-const AGY_INSTALL = 'curl -fsSL https://antigravity.google/cli/install.sh | bash'
+const AGY_INSTALL_UNIX = 'curl -fsSL https://antigravity.google/cli/install.sh | bash'
+const AGY_INSTALL_WIN = 'irm https://antigravity.google/cli/install.ps1 | iex'
 
 function hasEngine(d: CodeDevice, engine: CodeEngine): boolean {
   if (!d.online) return false
@@ -42,6 +43,28 @@ function ReadyDevices({ devices }: { devices: CodeDevice[] }) {
       <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{t('Ready on {devices}', { devices: devices.map((d) => d.name).join(', ') })}</span>
     </p>
+  )
+}
+
+function InstallLine({ label, command }: { label: string; command: string }) {
+  return (
+    <span className="mt-1 block">
+      <span className="block text-xs text-subtle">{label}</span>
+      <span className="mt-0.5 flex items-center gap-1.5">
+        <code className="min-w-0 flex-1 break-all rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-text">
+          {command}
+        </code>
+        <button
+          type="button"
+          aria-label={t('Copy install command')}
+          title={t('Copy')}
+          onClick={() => void copyCmd(command)}
+          className="shrink-0 rounded p-1 text-muted hover:text-text press-row"
+        >
+          <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+        </button>
+      </span>
+    </span>
   )
 }
 
@@ -110,20 +133,8 @@ export function CodeSetupDialog({
             <ol className="list-decimal space-y-1 pl-4 text-xs text-muted">
               <li>
                 <span>{t('Install the official Antigravity CLI on your computer:')}</span>
-                <span className="mt-1 flex items-center gap-1.5">
-                  <code className="min-w-0 flex-1 break-all rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-text">
-                    {AGY_INSTALL}
-                  </code>
-                  <button
-                    type="button"
-                    aria-label={t('Copy install command')}
-                    title={t('Copy')}
-                    onClick={() => void copyCmd(AGY_INSTALL)}
-                    className="shrink-0 rounded p-1 text-muted hover:text-text press-row"
-                  >
-                    <Copy aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
-                </span>
+                <InstallLine label="Windows (PowerShell)" command={AGY_INSTALL_WIN} />
+                <InstallLine label="macOS / Linux" command={AGY_INSTALL_UNIX} />
               </li>
               <li>{t('Run agy once to sign in, then enable coding jobs in Anemo Desktop 1.12.0+.')}</li>
             </ol>

@@ -35,6 +35,7 @@ describe('CodeSetupDialog', () => {
     expect(claude).toHaveTextContent('Ready on Desk PC, Laptop')
     const agy = screen.getByTestId('setup-card-antigravity')
     expect(agy).toHaveTextContent('Ready on Desk PC')
+    expect(agy).toHaveTextContent('irm https://antigravity.google/cli/install.ps1 | iex')
     expect(agy).toHaveTextContent('curl -fsSL https://antigravity.google/cli/install.sh | bash')
 
     await userEvent.click(within(agy).getByRole('button', { name: 'Use Antigravity' }))
