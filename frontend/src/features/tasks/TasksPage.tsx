@@ -61,7 +61,8 @@ export function TasksPage() {
   const projectFilter = scope.kind === 'project' ? scope.project.id : ''
   const setView = useProjectStore((s) => s.setView)
   const tagFilter = params.get('tag') ?? ''
-  const tasks = useTasks()
+  const [showArchived, setShowArchived] = useState(false)
+  const tasks = useTasks(showArchived)
   const projects = useProjects()
   const create = useCreateTask()
   // Unsent text stays on this device until the task is added (spec 30).
@@ -260,23 +261,39 @@ export function TasksPage() {
               </section>
             )
           })}
-          {finished.length > 0 && (
+          {(finished.length > 0 || showArchived || tasks.isSuccess) && (
             <section className="relative mb-4">
-              <button type="button" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}
-                className="mb-1 flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-subtle hover:text-text">
-                <ChevronRight className={cn('h-3 w-3 transition-transform', showDone && 'rotate-90')} />
-                {t('Finished')} <span className="font-normal">{finished.length}</span>
-              </button>
-              <div className={cn('relative', showDone && 'max-md:divide-y max-md:divide-border/35 max-md:rounded-2xl max-md:border max-md:border-border/50 max-md:bg-card/85 max-md:px-1 max-md:py-0.5')}>
-                <MotionList>
-                  {showDone && finished.slice(0, 100).map((t) => (
-                    <MotionItem key={t.id}>
-                      <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
-                        notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
-                    </MotionItem>
-                  ))}
-                </MotionList>
+              <div className="mb-1 flex items-center gap-2">
+                {finished.length > 0 && (
+                  <button type="button" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}
+                    className="flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-subtle hover:text-text">
+                    <ChevronRight className={cn('h-3 w-3 transition-transform', showDone && 'rotate-90')} />
+                    {t('Finished')} <span className="font-normal">{finished.length}</span>
+                  </button>
+                )}
+                <button type="button" aria-pressed={showArchived}
+                  onClick={() => {
+                    const next = !showArchived
+                    setShowArchived(next)
+                    if (next) setShowDone(true)
+                  }}
+                  className={cn('rounded-full px-2 py-0.5 text-xs transition-colors',
+                    showArchived ? 'bg-accent-soft font-medium text-accent' : 'text-subtle hover:bg-surface-hover hover:text-text')}>
+                  {showArchived ? t('Hide archived') : t('Show archived')}
+                </button>
               </div>
+              {finished.length > 0 && (
+                <div className={cn('relative', showDone && 'max-md:divide-y max-md:divide-border/35 max-md:rounded-2xl max-md:border max-md:border-border/50 max-md:bg-card/85 max-md:px-1 max-md:py-0.5')}>
+                  <MotionList>
+                    {showDone && finished.slice(0, 100).map((t) => (
+                      <MotionItem key={t.id}>
+                        <TaskRow task={t} projects={projectMap} info={info} onOpen={(task) => setEditing({ task })}
+                          notesShown={(id) => expanded.has(id)} onToggleNotes={toggleNotes} linkedId={linked?.id} />
+                      </MotionItem>
+                    ))}
+                  </MotionList>
+                </div>
+              )}
             </section>
           )}
         </div>

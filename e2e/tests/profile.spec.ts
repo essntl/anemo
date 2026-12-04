@@ -34,19 +34,17 @@ test('the avatar opens Profile; the name is changed in place; the range stays in
 
     await page.getByRole('radio', { name: 'Month', exact: true }).click()
     await expect(page).toHaveURL(/range=month/)
-    await expect(page.getByText('Day plans', { exact: true }).or(page.getByText('Nothing to count yet'))).toBeVisible()
+    await expect(page.getByText('Tasks done', { exact: true }).or(page.getByText('Nothing to count yet'))).toBeVisible()
   } finally {
     await page.request.put('/api/settings/profile', { data: before })
   }
 })
 
-test('/stats and Settings → Profile land on Profile; the Days view at its day plans', async ({ page }) => {
+test('/stats and Settings → Profile land on Profile', async ({ page }) => {
   await ignoreAppEvents(page)
   await login(page)
   await page.goto('/stats')
   await expect(page).toHaveURL(/\/profile$/)
-  await page.goto('/stats?view=days')
-  await expect(page).toHaveURL(/\/profile#day-plans$/)
   await page.goto('/settings/profile')
   await expect(page).toHaveURL(/\/profile$/)
   // Settings has no Profile section any more.
@@ -71,19 +69,13 @@ test('Focus switched off: the page stays, every focus part is gone, and it fits 
       await page.setViewportSize(size)
       await page.goto('/profile?range=month')
       const tiles = page.locator('[data-profile-tiles] > *')
-      await expect(tiles).toHaveCount(4)
-      await expect(page.getByText('Plan done', { exact: true })).toBeVisible()
+      await expect(tiles).toHaveCount(1)
+      await expect(page.getByText('Tasks done', { exact: true })).toBeVisible()
       for (const gone of ['Focused', 'Daily average']) await expect(page.getByText(gone, { exact: true })).toHaveCount(0)
       for (const gone of ['Focus per day', 'Focus per week', 'Top tasks by focus', 'When you focus', 'Sessions', 'Last 6 months']) {
         await expect(page.getByRole('heading', { name: gone, exact: true })).toHaveCount(0)
       }
-      await expect(page.getByRole('heading', { name: 'Weeks' })).toBeVisible()
-      await expect(page.getByRole('columnheader', { name: 'Focused' })).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'Start focusing' })).toHaveCount(0)
-      // Two columns of tiles, no hole: the four tiles fill two rows.
-      const boxes = await tiles.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y) })))
-      expect(new Set(boxes.map((b) => b.x)).size, `columns at ${size.width}px`).toBe(2)
-      expect(new Set(boxes.map((b) => b.y)).size, `rows at ${size.width}px`).toBe(2)
       // Nothing ends right of the window (what a box clips or scrolls inside it is its business).
       const outside = await page.evaluate(() => [...document.querySelectorAll('[data-page-body] *')].filter((el) => {
         const box = el.getBoundingClientRect()

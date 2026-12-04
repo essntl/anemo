@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, showPlanWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
+import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
 
 describe('home layout', () => {
   it('fills an empty or broken layout with the defaults', () => {
@@ -28,7 +28,7 @@ describe('home layout', () => {
 
   it('puts the daily note after Today: in the default layout, and in layouts saved before it existed', () => {
     const ids = (l: { id: string }[]) => l.map((w) => w.id)
-    expect(ids(normalizeLayout([])).slice(0, 3)).toEqual(['focus', 'today', 'daily'])
+    expect(ids(normalizeLayout([])).slice(0, 4)).toEqual(['daily_brief', 'today', 'daily', 'focus'])
     const saved = [
       { id: 'music', w: 1, h: 1 },
       { id: 'today', w: 2, h: 1, hidden: true },
@@ -52,9 +52,9 @@ describe('home layout', () => {
     const base = normalizeLayout([])
     const moved = moveWidget(base, 'music', 0)
     expect(moved[0].id).toBe('music')
-    expect(base[0].id).toBe('focus')
-    expect(moveWidget(base, 'focus', 0)).toBe(base)
-    expect(moveWidget(base, 'focus', 99).at(-1)?.id).toBe('focus')
+    expect(base[0].id).toBe('daily_brief')
+    expect(moveWidget(base, 'daily_brief', 0)).toBe(base)
+    expect(moveWidget(base, 'daily_brief', 99).at(-1)?.id).toBe('daily_brief')
 
     const bigger = resizeWidget(base, 'music', 5, 2)
     expect(bigger.find((w) => w.id === 'music')).toMatchObject({ w: 3, h: 2 })
@@ -71,7 +71,7 @@ describe('home layout', () => {
     // A phone that has no layout of its own: what matters today first, then the rest as on wider screens.
     for (const home of [{ layout: wide }, { layout: wide, mobile_layout: [] }]) {
       const l = layoutFor(home, true)
-      expect(ids(l).slice(0, 8)).toEqual(['needs', 'today', 'running', 'continue', 'daily', 'upcoming', 'music', 'focus'])
+      expect(ids(l).slice(0, 9)).toEqual(['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming', 'music', 'focus'])
       // What is hidden and how big stay as on wider screens.
       expect(l.find((w) => w.id === 'upcoming')?.hidden).toBe(true)
       expect(l.find((w) => w.id === 'music')).toMatchObject({ w: 2, h: 1 })
@@ -88,8 +88,7 @@ describe('home layout', () => {
     expect(ids(ordered).slice(0, PHONE_FIRST.length)).toEqual([...PHONE_FIRST])
     expect(ids(ordered).slice(PHONE_FIRST.length)).toEqual(ids(l).filter((id) => !(PHONE_FIRST as readonly string[]).includes(id)))
     expect(ordered).toHaveLength(l.length)
-    // Spec 28 §3: what needs you, Today, Running, Continue, the daily note, Upcoming, then the rest.
-    expect(ids(ordered).slice(0, 6)).toEqual(['needs', 'today', 'running', 'continue', 'daily', 'upcoming'])
+    expect(ids(ordered).slice(0, 7)).toEqual(['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming'])
     // Reset: wider screens get the default order, phones the phone order.
     expect(ids(resetLayout([], false))).toEqual(ids(l))
     expect(ids(resetLayout([], true))).toEqual(ids(ordered))
@@ -133,15 +132,11 @@ describe('plugin widgets on Home', () => {
   })
 })
 
-describe('Day plan', () => {
-  it('waits hidden in the tray, and switching it on puts it before Today', () => {
-    const l = normalizeLayout([])
-    expect(l.find((w) => w.id === 'plan')).toMatchObject({ hidden: true, w: 1, h: 2 })
-    const shown = showPlanWidget(l)
-    const ids = shown.map((w) => w.id)
-    expect(ids.indexOf('plan')).toBe(ids.indexOf('today') - 1)
-    expect(shown.find((w) => w.id === 'plan')?.hidden).toBe(false)
-    expect(shown).toHaveLength(l.length)
+describe('Daily Brief', () => {
+  it('is visible at the top of the default layout and drops retired plan widget', () => {
+    const l = normalizeLayout([{ id: 'plan', w: 1, h: 2 }])
+    expect(l.map((w) => String(w.id))).not.toContain('plan')
+    expect(l.find((w) => w.id === 'daily_brief')).toMatchObject({ hidden: false, w: 1, h: 2 })
   })
 })
 

@@ -130,6 +130,8 @@ class TaskPatch(BaseModel):
     properties: dict[str, Any] | None = Field(
         None, max_length=MAX_PROPERTIES, description=PROPERTIES
     )
+    archived: bool | None = None
+    keep_active: bool | None = None
     subtasks: SubtasksChoice | None = Field(
         None,
         description="Finishing a task with open subtasks: also finish them, or keep them open. "
@@ -160,6 +162,9 @@ class TaskOut(BaseModel):
     do_date: date | None = None
     rrule: str | None
     completed_at: datetime | None
+    archived: bool = False
+    auto_archived_at: datetime | None = None
+    keep_active: bool = False
     tags: list[str]
     project_id: uuid.UUID | None
     parent_id: uuid.UUID | None

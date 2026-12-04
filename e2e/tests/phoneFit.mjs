@@ -6,8 +6,8 @@
 export const PHONE_PAGES = [
   '/', '/home', '/chats', '/chats?all=1', '/tasks', '/tasks?view=board', '/calendar', '/documents', '/files', '/code',
   '/notifications', '/focus', '/profile', '/music', '/runs', '/automations', '/agents', '/memory', '/activity',
-  '/projects', '/settings', '/settings/general', '/settings/appearance', '/settings/pages',
-  '/settings/providers', '/settings/permissions', '/settings/notifications', '/settings/usage', '/settings/advanced',
+  '/projects', '/settings', '/settings/general', '/settings/appearance', '/settings/pages', '/settings/daily-brief',
+  '/settings/workspace', '/settings/providers', '/settings/permissions', '/settings/notifications', '/settings/usage', '/settings/advanced',
 ]
 
 /** Runs in the page: a line per element that scrolls sideways or sticks out (empty: all fits). */

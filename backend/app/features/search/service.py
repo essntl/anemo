@@ -52,6 +52,7 @@ class SearchHit(BaseModel):
     snippet: str = ""  # matching text; «…» marks the words found, where known
     url: str  # the page in the app that shows it
     when: datetime | None = None
+    archived: bool = False
 
 
 class SearchGroup(BaseModel):
@@ -76,6 +77,8 @@ class SearchOut(BaseModel):
     # Whether documents and memories were also searched by meaning.
     by_meaning: bool
     groups: list[SearchGroup]
+    # Matching archived items (documents, chats, tasks) kept separate from active hits.
+    archived_groups: list[SearchGroup] = []
     # The filters found in the query; only documents are filtered by them.
     filters: list[FilterChip] = []
     # The same search of documents as a saved view would run it ("Save as view").
@@ -138,12 +141,16 @@ def snippet(text: str, words: list[str]) -> str:
 # -- one function per kind ----------------------------------------------------------------
 
 
-async def _chats(db: AsyncSession, q: Query) -> list[SearchHit]:
+async def _chats(db: AsyncSession, q: Query, *, archived_only: bool = False) -> list[SearchHit]:
     """Conversations whose messages or title match (full-text search on messages)."""
     snippets = chat_search.first_snippets(await chat_search.matching_messages(db, q.text))
     stmt = (
         select(Conversation)
-        .where(or_(Conversation.id.in_(list(snippets)), contains_all(q.words, Conversation.title)))
+        .where(
+            Conversation.archived.is_(archived_only),
+            Conversation.automation_id.is_(None),
+            or_(Conversation.id.in_(list(snippets)), contains_all(q.words, Conversation.title)),
+        )
         .order_by(Conversation.last_message_at.desc())
         .limit(q.limit)
     )
@@ -155,15 +162,27 @@ async def _chats(db: AsyncSession, q: Query) -> list[SearchHit]:
             snippet=" ".join(plain(snippets.get(c.id, "")).split()),
             url=f"/c/{c.id}",
             when=c.last_message_at,
+            archived=c.archived,
         )
         for c in await db.scalars(stmt)
     ]
 
 
-async def _documents(db: AsyncSession, q: Query) -> list[SearchHit]:
+async def _documents(db: AsyncSession, q: Query, *, archived_only: bool = False) -> list[SearchHit]:
     """By title, properties and content (the document search: keywords, and meaning in
     hybrid mode), then by title and path; within the filters typed into the query."""
-    f = q.doc_filter or doc_search.DocFilter()
+    base = q.doc_filter or doc_search.DocFilter()
+    if archived_only:
+        f = doc_search.DocFilter(
+            folder=base.folder,
+            project_id=base.project_id,
+            properties={**base.properties, "status": "archived"},
+            updated_after=base.updated_after,
+            updated_before=base.updated_before,
+            include_archived=True,
+        )
+    else:
+        f = base
     if q.words:
         found = await doc_search.search(
             db, q.text, f, limit=q.limit, query_vector=q.vector, all_words=True
@@ -191,6 +210,7 @@ async def _documents(db: AsyncSession, q: Query) -> list[SearchHit]:
             snippet=snippet(texts.get(doc_id, ""), q.words) or docs[doc_id].path,
             url=f"/documents/{doc_id}",
             when=docs[doc_id].updated_at,
+            archived=(docs[doc_id].properties or {}).get("status") == "archived",
         )
         for doc_id in order
         if doc_id in docs
@@ -235,17 +255,18 @@ def _task_snippet(task: Task, words: list[str]) -> str:
     return snippet(task.description, words) or task.status.replace("_", " ").capitalize()
 
 
-async def _tasks(db: AsyncSession, q: Query) -> list[SearchHit]:
+async def _tasks(db: AsyncSession, q: Query, *, archived_only: bool = False) -> list[SearchHit]:
     stmt = (
         select(Task)
         .where(
+            Task.archived.is_(archived_only),
             contains_all(
                 q.words,
                 Task.title,
                 Task.description,
                 cast(Task.tags, Text),
                 tasks.checklist_text(),
-            )
+            ),
         )
         # Open tasks first, then the most recently changed.
         .order_by(Task.completed_at.is_not(None), Task.updated_at.desc())
@@ -259,6 +280,7 @@ async def _tasks(db: AsyncSession, q: Query) -> list[SearchHit]:
             snippet=_task_snippet(t, q.words),
             url=f"/tasks?task={t.id}",
             when=t.updated_at,
+            archived=t.archived,
         )
         for t in await db.scalars(stmt)
     ]
@@ -345,6 +367,12 @@ SEARCHERS: dict[Kind, Callable[[AsyncSession, Query], Awaitable[list[SearchHit]]
     "automation": _automations,
 }
 
+ARCHIVED_SEARCHERS: dict[Kind, Callable[[AsyncSession, Query], Awaitable[list[SearchHit]]]] = {
+    "chat": lambda db, q: _chats(db, q, archived_only=True),
+    "document": lambda db, q: _documents(db, q, archived_only=True),
+    "task": lambda db, q: _tasks(db, q, archived_only=True),
+}
+
 
 async def search(
     db: AsyncSession, text: str, *, kinds: list[Kind], limit: int, mode: Mode
@@ -369,12 +397,20 @@ async def search(
     # One more than asked for, to know whether there is more.
     query = Query(text=text, words=words, limit=limit + 1, vector=vector, doc_filter=doc_filter)
     groups = []
+    archived_groups = []
+    explicit_status = bool(doc_filter and "status" in doc_filter.properties)
     for kind in KINDS:
         if kind not in kinds:
             continue
         hits = await SEARCHERS[kind](db, query)
         if hits:
             groups.append(SearchGroup(kind=kind, hits=hits[:limit], has_more=len(hits) > limit))
+        if kind in ARCHIVED_SEARCHERS and not (kind == "document" and explicit_status):
+            arch_hits = await ARCHIVED_SEARCHERS[kind](db, query)
+            if arch_hits:
+                archived_groups.append(
+                    SearchGroup(kind=kind, hits=arch_hits[:limit], has_more=len(arch_hits) > limit)
+                )
     view = ViewQuery(
         text=text or None,
         folder=doc_filter.folder if doc_filter else None,
@@ -385,6 +421,7 @@ async def search(
         query=original,
         by_meaning=vector is not None,
         groups=groups,
+        archived_groups=archived_groups,
         filters=chips,
         view=view,
     )

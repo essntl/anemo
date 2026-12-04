@@ -20,6 +20,7 @@ from app.features.attachments.router import router as attachments_router
 from app.features.attention.router import router as attention_router
 from app.features.audit.router import router as audit_router
 from app.features.auth.router import router as auth_router
+from app.features.auto_archive.router import router as auto_archive_router
 from app.features.automations.router import router as automations_router
 from app.features.automations.scripts_router import router as scripts_router
 from app.features.browser_router import router as browser_router
@@ -30,8 +31,8 @@ from app.features.calendar.subscriptions_router import router as calendar_subscr
 from app.features.capture.router import router as capture_router
 from app.features.code_sessions.router import router as code_router
 from app.features.conversations.router import router as conversations_router
+from app.features.daily_brief.router import router as daily_brief_router
 from app.features.daily_notes.router import router as daily_notes_router
-from app.features.day_plan.router import router as day_plan_router
 from app.features.devices.router import router as devices_router
 from app.features.devices.ws import router as devices_ws_router
 from app.features.dictation.router import router as dictation_router
@@ -111,7 +112,8 @@ protected.include_router(memory_router)
 protected.include_router(documents_router)
 protected.include_router(sketch_router)
 protected.include_router(daily_notes_router)
-protected.include_router(day_plan_router)
+protected.include_router(daily_brief_router)
+protected.include_router(auto_archive_router)
 protected.include_router(tasks_router)
 protected.include_router(trash_router)
 protected.include_router(projects_router)

@@ -41,7 +41,7 @@ export function useShortcut(id: ShortcutId, run: (e: KeyboardEvent) => void, opt
   useEffect(() => {
     if (!enabled) return
     const s = SHORTCUTS[id]
-    const withModifier = s.keys.some((k) => 'mod' in k && k.mod)
+    const withModifier = s.keys.some((k) => ('mod' in k && k.mod) || ('alt' in k && k.alt))
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !matchesShortcut(s, e)) return
       if (withModifier) {

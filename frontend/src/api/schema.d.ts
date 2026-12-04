@@ -409,6 +409,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/auto_archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Auto Archive Settings */
+        put: operations["put_auto_archive_settings_api_settings_auto_archive_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/web": {
         parameters: {
             query?: never;
@@ -715,7 +732,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/day_plan": {
+    "/api/settings/daily_brief": {
         parameters: {
             query?: never;
             header?: never;
@@ -723,8 +740,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put Day Plan Settings */
-        put: operations["put_day_plan_settings_api_settings_day_plan_put"];
+        /** Put Daily Brief Settings */
+        put: operations["put_daily_brief_settings_api_settings_daily_brief_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2529,7 +2546,7 @@ export interface paths {
         };
         /**
          * Recent Documents
-         * @description The last edited documents, with their first line. `folder` narrows to a folder
+         * @description The last edited active documents, with their first line. `folder` narrows to a folder
          *     inside documents/ (a project's documents).
          */
         get: operations["recent_documents_api_documents_recent_get"];
@@ -2999,18 +3016,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/day-plan/today": {
+    "/api/daily-brief": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Today
-         * @description Today's plan, as the Home widget shows it (state "none" before it is planned).
-         */
-        get: operations["get_today_api_day_plan_today_get"];
+        /** Get Daily Brief */
+        get: operations["get_daily_brief_api_daily_brief_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3019,19 +3033,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/day-plan/form": {
+    "/api/daily-brief/refresh": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Form
-         * @description What the "Plan your day" form offers: today's events (and their busy hours) and
-         *     the open tasks, those left from yesterday and the overdue ones first.
-         */
-        get: operations["get_form_api_day_plan_form_get"];
+        get?: never;
+        put?: never;
+        /** Refresh Daily Brief */
+        post: operations["refresh_daily_brief_api_daily_brief_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daily-brief/mcp-tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Daily Brief Mcp Tools */
+        get: operations["list_daily_brief_mcp_tools_api_daily_brief_mcp_tools_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3040,7 +3067,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/day-plan/plan": {
+    "/api/auto-archive/run": {
         parameters: {
             query?: never;
             header?: never;
@@ -3050,157 +3077,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Plan Today
-         * @description Send the form: the planning run starts from the draft (POST /draft) and applies
-         *     the plan when it's done.
+         * Run Auto Archive
+         * @description Run the auto-archive sweep immediately using current Workspace > Auto-archive settings.
          */
-        post: operations["plan_today_api_day_plan_plan_post"];
+        post: operations["run_auto_archive_api_auto_archive_run_post"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Draft Today
-         * @description A draft of today's plan without a model (docs/specs/36-planning.md): the tasks in
-         *     the free time, by deadline, priority and estimate. Nothing changes until it's applied.
-         */
-        post: operations["draft_today_api_day_plan_draft_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/draft/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply Draft
-         * @description Make a draft today's plan as it is, without a planning run (409 day_plan_busy while
-         *     one is going).
-         */
-        post: operations["apply_draft_api_day_plan_draft_apply_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/replan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Replan Today
-         * @description "What changed?": a run updates the rest of today's plan.
-         */
-        post: operations["replan_today_api_day_plan_replan_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Note
-         * @description Add the user's note about today to the day document's Note section.
-         */
-        post: operations["add_note_api_day_plan_note_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get History
-         * @description The "Days" view: each day of the month with planned vs. done and focus minutes,
-         *     the weeks with their summaries, and the planning streaks.
-         */
-        get: operations["get_history_api_day_plan_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/overrides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Overrides
-         * @description The one-off changes of the planning times going on now or still to come.
-         */
-        get: operations["list_overrides_api_day_plan_overrides_get"];
-        put?: never;
-        /**
-         * Add Override
-         * @description Another planning time, or a skip, for a day or a range of days. Overlapping an
-         *     existing change is refused (409 override_overlap).
-         */
-        post: operations["add_override_api_day_plan_overrides_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/day-plan/overrides/{override_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Override */
-        delete: operations["remove_override_api_day_plan_overrides__override_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6695,6 +6576,7 @@ export interface components {
             models: components["schemas"]["ModelDefaults"];
             permissions: components["schemas"]["PermissionSettings"];
             workspace: components["schemas"]["WorkspaceSettings"];
+            auto_archive: components["schemas"]["AutoArchiveSettings"];
             web: components["schemas"]["WebSettings"];
             memory: components["schemas"]["MemorySettings"];
             focus: components["schemas"]["FocusSettings"];
@@ -6713,7 +6595,7 @@ export interface components {
             plugins: components["schemas"]["PluginSettings"];
             island: components["schemas"]["IslandSettings"];
             devices: components["schemas"]["DeviceSettings"];
-            day_plan: components["schemas"]["DayPlanSettings"];
+            daily_brief: components["schemas"]["DailyBriefSettings"];
         };
         /**
          * AntigravityRunnerStatus
@@ -7008,6 +6890,47 @@ export interface components {
             details: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * AutoArchiveSettings
+         * @description Settings > Workspace > Auto-archive: calm desk vs. shelf defaults and exceptions.
+         *
+         *     Setting any day count to 0 disables auto-archive for that item type.
+         */
+        AutoArchiveSettings: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Active Document Days
+             * @default 30
+             */
+            active_document_days: number;
+            /**
+             * Done Document Days
+             * @default 7
+             */
+            done_document_days: number;
+            /**
+             * Chat Days
+             * @default 14
+             */
+            chat_days: number;
+            /**
+             * Done Task Days
+             * @default 7
+             */
+            done_task_days: number;
+            /** Exempt Folders */
+            exempt_folders?: string[];
+            /** Exempt Paths */
+            exempt_paths?: string[];
+            /** Exempt Types */
+            exempt_types?: string[];
+            /** Exempt Project Ids */
+            exempt_project_ids?: string[];
         };
         /** AutomationIn */
         AutomationIn: {
@@ -8698,6 +8621,13 @@ export interface components {
             pinned: boolean;
             /** Archived */
             archived: boolean;
+            /** Auto Archived At */
+            auto_archived_at?: string | null;
+            /**
+             * Keep Active
+             * @default false
+             */
+            keep_active: boolean;
             /** Project Id */
             project_id?: string | null;
             /**
@@ -8748,6 +8678,8 @@ export interface components {
             pinned?: boolean | null;
             /** Archived */
             archived?: boolean | null;
+            /** Keep Active */
+            keep_active?: boolean | null;
             /** Model Id */
             model_id?: string | null;
             /** Profile Id */
@@ -8812,6 +8744,118 @@ export interface components {
              */
             speed: "slow" | "normal" | "fast";
         };
+        /** DailyBriefMcpToolOut */
+        DailyBriefMcpToolOut: {
+            /** Capability */
+            capability: string;
+            /**
+             * Server Id
+             * Format: uuid
+             */
+            server_id: string;
+            /** Server Name */
+            server_name: string;
+            /** Server Slug */
+            server_slug: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Description */
+            description: string;
+            /** Read Only */
+            read_only: boolean;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** DailyBriefOut */
+        DailyBriefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed";
+            /** Content */
+            content: string;
+            /** Urgent */
+            urgent: boolean;
+            /** Model Label */
+            model_label: string | null;
+            /** Error */
+            error: string | null;
+            /** Tool Calls */
+            tool_calls: components["schemas"]["DailyBriefToolCallOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
+         * DailyBriefSettings
+         * @description Settings > Daily Brief: concise 5-10 line daily summary with read-only checks.
+         */
+        DailyBriefSettings: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Schedule
+             * @default daily
+             * @enum {string}
+             */
+            schedule: "daily" | "weekdays" | "manual";
+            /**
+             * Time
+             * @default 08:00
+             */
+            time: string;
+            /**
+             * Extra Checks
+             * @default
+             */
+            extra_checks: string;
+            /** Mcp Tools */
+            mcp_tools?: string[];
+            /** Model Id */
+            model_id?: string | null;
+            /**
+             * Notify
+             * @default true
+             */
+            notify: boolean;
+            /**
+             * Skip Notify If Quiet
+             * @default true
+             */
+            skip_notify_if_quiet: boolean;
+        };
+        /** DailyBriefStateOut */
+        DailyBriefStateOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Running */
+            running: boolean;
+            latest: components["schemas"]["DailyBriefOut"] | null;
+            /** History */
+            history: components["schemas"]["DailyBriefOut"][];
+            /** Next Run At */
+            next_run_at: string | null;
+        };
+        /** DailyBriefToolCallOut */
+        DailyBriefToolCallOut: {
+            /** Tool */
+            tool: string;
+            /** Ok */
+            ok: boolean;
+        };
         /** DailyNoteIn */
         DailyNoteIn: {
             /** Content */
@@ -8839,129 +8883,6 @@ export interface components {
             /** Path */
             path: string;
             document: components["schemas"]["DocumentContent"] | null;
-        };
-        /**
-         * DayPlanIn
-         * @description The "Plan your day" form (spec 31 §2b).
-         */
-        DayPlanIn: {
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-            /** Priorities */
-            priorities?: string[];
-            /** Hours */
-            hours?: components["schemas"]["HoursIn"][];
-            /** Task Ids */
-            task_ids?: string[];
-        };
-        /** DayPlanOut */
-        DayPlanOut: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Enabled */
-            enabled: boolean;
-            /** Day On */
-            day_on: boolean;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "none" | "planning" | "planned" | "failed";
-            /** Busy */
-            busy: ("plan" | "replan" | "log") | null;
-            /** Error */
-            error: string | null;
-            input: components["schemas"]["DayPlanIn"] | null;
-            /** Items */
-            items: components["schemas"]["PlanItemOut"][];
-            /** Document Id */
-            document_id: string | null;
-            /** Midpoint */
-            midpoint: string | null;
-            /** Checkin Sent At */
-            checkin_sent_at: string | null;
-            /** Log At */
-            log_at: string | null;
-            /** Note At */
-            note_at: string | null;
-            /** Leftovers */
-            leftovers: number;
-            /** Next Prompt */
-            next_prompt: string | null;
-        };
-        /**
-         * DayPlanSettings
-         * @description Settings > Day plan (docs/specs/31-day-plan.md §1). The whole feature is off on a
-         *     new install; switching it on gives the defaults below.
-         */
-        DayPlanSettings: {
-            /**
-             * Enabled
-             * @default false
-             */
-            enabled: boolean;
-            /** Days */
-            days?: components["schemas"]["PlanningDay"][];
-            /**
-             * Log Time
-             * @default 22:00
-             */
-            log_time: string;
-            /**
-             * Weekly
-             * @default true
-             */
-            weekly: boolean;
-            /**
-             * Weekly Time
-             * @default 20:00
-             */
-            weekly_time: string;
-            /**
-             * Remind Minutes
-             * @default 5
-             */
-            remind_minutes: number;
-            /** Model Id */
-            model_id?: string | null;
-            /** Instructions Document Id */
-            instructions_document_id?: string | null;
-            /**
-             * Work Start
-             * @default 09:00
-             */
-            work_start: string;
-            /**
-             * Work End
-             * @default 17:00
-             */
-            work_end: string;
-            /**
-             * Focus Start
-             * @default 09:00
-             */
-            focus_start: string | null;
-            /**
-             * Focus End
-             * @default 12:00
-             */
-            focus_end: string | null;
-            /**
-             * Max Block Minutes
-             * @default 90
-             */
-            max_block_minutes: number;
-            /**
-             * Break Minutes
-             * @default 10
-             */
-            break_minutes: number;
         };
         /** DayValue */
         DayValue: {
@@ -9429,6 +9350,8 @@ export interface components {
             };
             /** Properties Error */
             properties_error?: string | null;
+            /** Auto Archived At */
+            auto_archived_at?: string | null;
             /** Content */
             content: string;
             /** Hash */
@@ -9485,86 +9408,8 @@ export interface components {
             };
             /** Properties Error */
             properties_error?: string | null;
-        };
-        /**
-         * DraftApplyIn
-         * @description Apply a draft as it is: the tasks get today's times, without a planning run.
-         */
-        DraftApplyIn: {
-            /** Items */
-            items: components["schemas"]["DraftApplyItem"][];
-        };
-        /** DraftApplyItem */
-        DraftApplyItem: {
-            /**
-             * Task Id
-             * Format: uuid
-             */
-            task_id: string;
-            /** Start */
-            start?: string | null;
-            /** End */
-            end?: string | null;
-        };
-        /**
-         * DraftIn
-         * @description Draft today's plan without a model (docs/specs/36-planning.md). `hours`: free and
-         *     busy stretches (no free ones: the working hours from the settings); `task_ids`: the
-         *     tasks to fit (none: the ones that matter today).
-         */
-        DraftIn: {
-            /** Hours */
-            hours?: components["schemas"]["HoursIn"][];
-            /** Task Ids */
-            task_ids?: string[];
-        };
-        /** DraftItemOut */
-        DraftItemOut: {
-            /**
-             * Task Id
-             * Format: uuid
-             */
-            task_id: string;
-            /** Title */
-            title: string;
-            /** Start */
-            start: string;
-            /** End */
-            end: string;
-            /** Minutes */
-            minutes: number;
-            /** Estimated */
-            estimated: boolean;
-            /** Rest Minutes */
-            rest_minutes: number;
-        };
-        /** DraftLeftOut */
-        DraftLeftOut: {
-            /**
-             * Task Id
-             * Format: uuid
-             */
-            task_id: string;
-            /** Title */
-            title: string;
-            /** Minutes */
-            minutes: number;
-        };
-        /** DraftOut */
-        DraftOut: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Items */
-            items: components["schemas"]["DraftItemOut"][];
-            /** Left Out */
-            left_out: components["schemas"]["DraftLeftOut"][];
-            /** Free Minutes */
-            free_minutes: number;
-            /** Planned Minutes */
-            planned_minutes: number;
+            /** Auto Archived At */
+            auto_archived_at?: string | null;
         };
         /**
          * EditLastIn
@@ -10119,53 +9964,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** FormEventOut */
-        FormEventOut: {
-            /** Title */
-            title: string;
-            /** Start */
-            start: string | null;
-            /** End */
-            end: string | null;
-            /** All Day */
-            all_day: boolean;
-        };
-        /** FormOut */
-        FormOut: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Events */
-            events: components["schemas"]["FormEventOut"][];
-            /** Hours */
-            hours: components["schemas"]["HoursIn"][];
-            /** Tasks */
-            tasks: components["schemas"]["FormTaskOut"][];
-        };
-        /** FormTaskOut */
-        FormTaskOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Title */
-            title: string;
-            /** Project Id */
-            project_id: string | null;
-            /** Due Date */
-            due_date: string | null;
-            /** Due Time */
-            due_time: string | null;
-            /** Priority */
-            priority: number;
-            /** Overdue */
-            overdue: boolean;
-            /** Leftover */
-            leftover: boolean;
-        };
         /** FrameFileOut */
         FrameFileOut: {
             /** Path */
@@ -10456,57 +10254,6 @@ export interface components {
             /** Ended At */
             ended_at: string | null;
         };
-        /** HistoryDayOut */
-        HistoryDayOut: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** On */
-            on: boolean;
-            /** Planned */
-            planned: number;
-            /** Done */
-            done: number;
-            /** Focus Minutes */
-            focus_minutes: number;
-            /** Document Id */
-            document_id: string | null;
-        };
-        /** HistoryOut */
-        HistoryOut: {
-            /** Month */
-            month: string;
-            /** Days */
-            days: components["schemas"]["HistoryDayOut"][];
-            /** Weeks */
-            weeks: components["schemas"]["HistoryWeekOut"][];
-            /** Current Streak */
-            current_streak: number;
-            /** Longest Streak */
-            longest_streak: number;
-        };
-        /** HistoryWeekOut */
-        HistoryWeekOut: {
-            /** Week */
-            week: string;
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /** Days Planned */
-            days_planned: number;
-            /** Planned */
-            planned: number;
-            /** Done */
-            done: number;
-            /** Focus Minutes */
-            focus_minutes: number;
-            /** Review Document Id */
-            review_document_id: string | null;
-        };
         /**
          * HomeSettings
          * @description The Home page layouts: one for wider screens, one for phones (one column).
@@ -10527,21 +10274,6 @@ export interface components {
              * @default true
              */
             accepted: boolean;
-        };
-        /**
-         * HoursIn
-         * @description A stretch of the day: busy (taken) or free (for the plan's tasks).
-         */
-        HoursIn: {
-            /** Start */
-            start: string;
-            /** End */
-            end: string;
-            /**
-             * Busy
-             * @default false
-             */
-            busy: boolean;
         };
         /** HubSection */
         HubSection: {
@@ -11480,7 +11212,6 @@ export interface components {
              *       "notifications",
              *       "chats",
              *       "tasks",
-             *       "calendar",
              *       "documents",
              *       "code"
              *     ]
@@ -11489,6 +11220,7 @@ export interface components {
             /**
              * More
              * @default [
+             *       "calendar",
              *       "files",
              *       "projects",
              *       "focus",
@@ -11614,11 +11346,6 @@ export interface components {
             current: boolean;
             /** Token */
             token: string;
-        };
-        /** NoteIn */
-        NoteIn: {
-            /** Text */
-            text: string;
         };
         /** NotificationOut */
         NotificationOut: {
@@ -11804,42 +11531,6 @@ export interface components {
             hub_document_id?: string | null;
             /** Sort Order */
             sort_order?: number | null;
-        };
-        /**
-         * OverrideIn
-         * @description A one-off change of the planning times: `start` to `end` (both included; no end: one
-         *     day), at `time` or, without one, skipped.
-         */
-        OverrideIn: {
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /** End */
-            end?: string | null;
-            /** Time */
-            time?: string | null;
-        };
-        /** OverrideOut */
-        OverrideOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /** Time */
-            time: string | null;
         };
         /** PageContentOut */
         PageContentOut: {
@@ -12117,49 +11808,6 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["PlanStepIn"][];
         };
-        /** PlanItemOut */
-        PlanItemOut: {
-            /**
-             * Task Id
-             * Format: uuid
-             */
-            task_id: string;
-            /** Title */
-            title: string;
-            /** Status */
-            status: string;
-            /** Done */
-            done: boolean;
-            /** Start */
-            start: string | null;
-            /** End */
-            end: string | null;
-            /** Project Id */
-            project_id: string | null;
-            /** Focus Minutes */
-            focus_minutes: number;
-            /** Created For Plan */
-            created_for_plan: boolean;
-            /** Remind Minutes */
-            remind_minutes?: number | null;
-        };
-        /**
-         * PlanStats
-         * @description The day plans of the range (docs/specs/31-day-plan.md; the Profile page). Day plans
-         *     belong to no project: the same with a project chosen.
-         */
-        PlanStats: {
-            /** Days Planned */
-            days_planned: number;
-            /** Planned */
-            planned: number;
-            /** Done */
-            done: number;
-            /** Current Streak */
-            current_streak: number;
-            /** Longest Streak */
-            longest_streak: number;
-        };
         /** PlanStepIn */
         PlanStepIn: {
             /** Title */
@@ -12170,19 +11818,6 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "in_progress" | "done" | "skipped";
-        };
-        /**
-         * PlanningDay
-         * @description One weekday of Day plan: whether the morning "Plan your day" goes, and when.
-         */
-        PlanningDay: {
-            /** On */
-            on: boolean;
-            /**
-             * Time
-             * @default 08:00
-             */
-            time: string;
         };
         /** PlayerAnswer */
         PlayerAnswer: {
@@ -13126,6 +12761,8 @@ export interface components {
             };
             /** Properties Error */
             properties_error?: string | null;
+            /** Auto Archived At */
+            auto_archived_at?: string | null;
             /** Excerpt */
             excerpt: string;
         };
@@ -13166,11 +12803,6 @@ export interface components {
         ReorderPlaylistsIn: {
             /** Ordered Ids */
             ordered_ids: string[];
-        };
-        /** ReplanIn */
-        ReplanIn: {
-            /** Text */
-            text: string;
         };
         /** ResearchOrderIn */
         ResearchOrderIn: {
@@ -14066,6 +13698,11 @@ export interface components {
             url: string;
             /** When */
             when?: string | null;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
         };
         /** SearchOut */
         SearchOut: {
@@ -14075,6 +13712,11 @@ export interface components {
             by_meaning: boolean;
             /** Groups */
             groups: components["schemas"]["SearchGroup"][];
+            /**
+             * Archived Groups
+             * @default []
+             */
+            archived_groups: components["schemas"]["SearchGroup"][];
             /**
              * Filters
              * @default []
@@ -14771,7 +14413,6 @@ export interface components {
             /** Projects */
             projects: components["schemas"]["ProjectStats"][];
             agents: components["schemas"]["AgentStats"];
-            plans: components["schemas"]["PlanStats"];
         };
         /**
          * Stroke
@@ -14941,6 +14582,29 @@ export interface components {
             detail: string;
             /** Available */
             available: boolean;
+        };
+        /** SweepResult */
+        SweepResult: {
+            /**
+             * Documents
+             * @default 0
+             */
+            documents: number;
+            /**
+             * Chats
+             * @default 0
+             */
+            chats: number;
+            /**
+             * Tasks
+             * @default 0
+             */
+            tasks: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
         };
         /** SystemStatus */
         SystemStatus: {
@@ -15138,6 +14802,18 @@ export interface components {
             rrule: string | null;
             /** Completed At */
             completed_at: string | null;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Auto Archived At */
+            auto_archived_at?: string | null;
+            /**
+             * Keep Active
+             * @default false
+             */
+            keep_active: boolean;
             /** Tags */
             tags: string[];
             /** Project Id */
@@ -15234,6 +14910,10 @@ export interface components {
             properties?: {
                 [key: string]: unknown;
             } | null;
+            /** Archived */
+            archived?: boolean | null;
+            /** Keep Active */
+            keep_active?: boolean | null;
             /**
              * Subtasks
              * @description Finishing a task with open subtasks: also finish them, or keep them open. Without it, finishing such a task is refused (409 open_subtasks).
@@ -17254,6 +16934,41 @@ export interface operations {
             };
         };
     };
+    put_auto_archive_settings_api_settings_auto_archive_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoArchiveSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoArchiveSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_web_settings_api_settings_web_put: {
         parameters: {
             query?: never;
@@ -17884,7 +17599,7 @@ export interface operations {
             };
         };
     };
-    put_day_plan_settings_api_settings_day_plan_put: {
+    put_daily_brief_settings_api_settings_daily_brief_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -17895,7 +17610,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DayPlanSettings"];
+                "application/json": components["schemas"]["DailyBriefSettings"];
             };
         };
         responses: {
@@ -17905,7 +17620,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DayPlanSettings"];
+                    "application/json": components["schemas"]["DailyBriefSettings"];
                 };
             };
             /** @description Validation Error */
@@ -22892,7 +22607,7 @@ export interface operations {
             };
         };
     };
-    get_today_api_day_plan_today_get: {
+    get_daily_brief_api_daily_brief_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -22909,7 +22624,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DayPlanOut"];
+                    "application/json": components["schemas"]["DailyBriefStateOut"];
                 };
             };
             /** @description Validation Error */
@@ -22923,7 +22638,7 @@ export interface operations {
             };
         };
     };
-    get_form_api_day_plan_form_get: {
+    refresh_daily_brief_api_daily_brief_refresh_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -22933,41 +22648,6 @@ export interface operations {
             };
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FormOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    plan_today_api_day_plan_plan_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DayPlanIn"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -22975,7 +22655,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DayPlanOut"];
+                    "application/json": components["schemas"]["DailyBriefOut"];
                 };
             };
             /** @description Validation Error */
@@ -22989,181 +22669,7 @@ export interface operations {
             };
         };
     };
-    draft_today_api_day_plan_draft_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DraftOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    apply_draft_api_day_plan_draft_apply_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftApplyIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DayPlanOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replan_today_api_day_plan_replan_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReplanIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DayPlanOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_note_api_day_plan_note_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NoteIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DayPlanOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_history_api_day_plan_history_get: {
-        parameters: {
-            query: {
-                /** @description YYYY-MM */
-                month: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HistoryOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_overrides_api_day_plan_overrides_get: {
+    list_daily_brief_mcp_tools_api_daily_brief_mcp_tools_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -23180,7 +22686,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OverrideOut"][];
+                    "application/json": components["schemas"]["DailyBriefMcpToolOut"][];
                 };
             };
             /** @description Validation Error */
@@ -23194,7 +22700,7 @@ export interface operations {
             };
         };
     };
-    add_override_api_day_plan_overrides_post: {
+    run_auto_archive_api_auto_archive_run_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -23203,51 +22709,16 @@ export interface operations {
                 aiw_session?: string | null;
             };
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OverrideIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverrideOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_override_api_day_plan_overrides__override_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                override_id: string;
-            };
-            cookie?: {
-                aiw_session?: string | null;
-            };
-        };
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SweepResult"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -23270,6 +22741,7 @@ export interface operations {
                 due_from?: string | null;
                 due_to?: string | null;
                 parent_id?: string | null;
+                include_archived?: boolean;
             };
             header?: never;
             path?: never;

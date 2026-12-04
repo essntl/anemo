@@ -220,5 +220,7 @@ const messages: Messages = {
   "Filter by tag": "Фильтр по тегу",
   "Last active: {when}": "Последняя активность: {when}",
   "Filter by last active": "Фильтр по последней активности",
+  "Allow auto-archive": "Разрешить автоархивирование",
+  "Keep active": "Оставить активным",
 }
 export default messages

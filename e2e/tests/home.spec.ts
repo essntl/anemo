@@ -30,8 +30,8 @@ test('rearrange and resize widgets; the layout is saved', async ({ page }) => {
     await page.request.put('/api/settings/home', { data: { layout: [] } }) // the default layout
     await page.goto('/home')
     await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
-    await expect(page.locator('[data-widget="focus"]')).toBeVisible()
-    expect((await order(page)).slice(0, 2)).toEqual(['focus', 'today'])
+    await expect(page.locator('[data-widget="daily_brief"]')).toBeVisible()
+    expect((await order(page)).slice(0, 2)).toEqual(['daily_brief', 'today'])
 
     // E toggles editing (which also shows widgets that hide while empty).
     await page.locator('h1').click()
@@ -39,11 +39,11 @@ test('rearrange and resize widgets; the layout is saved', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
     const first = await order(page)
 
-    // Keyboard: Today moves before Focus, then grows a column wider.
+    // Keyboard: Today moves before Daily Brief, then grows a column wider.
     const today = page.locator('[data-widget="today"]')
     await today.focus()
     await page.keyboard.press('ArrowLeft')
-    await expect.poll(() => order(page)).toEqual(['today', 'focus', ...first.slice(2)])
+    await expect.poll(() => order(page)).toEqual(['today', 'daily_brief', ...first.slice(2)])
     await today.focus()
     await page.keyboard.press('Shift+ArrowRight')
     await expect(today).toHaveAttribute('aria-label', /Today, 2 by 2/)

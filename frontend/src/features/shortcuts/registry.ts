@@ -34,7 +34,7 @@ export interface Shortcut {
   prefix?: string
 }
 
-export type AreaId = 'everywhere' | 'goto' | 'dictation' | 'search' | 'chat' | 'home' | 'board' | 'focus' | 'music' | 'files' | 'diagram' | 'sketch'
+export type AreaId = 'everywhere' | 'goto' | 'dictation' | 'search' | 'chat' | 'home' | 'board' | 'documents' | 'focus' | 'music' | 'files' | 'diagram' | 'sketch'
 
 export interface Area {
   id: AreaId
@@ -51,6 +51,7 @@ export const AREAS: Area[] = [
   { id: 'chat', title: msg('Chat'), pages: (p) => p === '/' || p.startsWith('/c/') || p === '/chats' },
   { id: 'home', title: msg('Home'), pages: (p) => p === '/home' },
   { id: 'board', title: msg('Boards'), pages: (p) => p === '/home' || p === '/tasks' || p.startsWith('/views/') },
+  { id: 'documents', title: msg('Documents'), pages: (p) => p === '/documents' || p.startsWith('/documents/') },
   { id: 'focus', title: msg('Focus'), pages: (p) => p === '/focus' },
   { id: 'music', title: msg('Music'), pages: (p) => p === '/music' },
   { id: 'files', title: msg('Files'), pages: (p) => p === '/files' },
@@ -116,6 +117,12 @@ export const SHORTCUTS = {
   'board.pickUp': { area: 'board', keys: [{ key: ' ' }], description: msg('Pick up the focused card, or put it down where it is') },
   'board.move': { area: 'board', keys: ARROWS.map((k) => ({ ...k, shift: false })), description: msg('While a card is picked up: move it to another column or place') },
   'board.cancel': { area: 'board', keys: [{ key: 'Escape' }], description: msg('Put a picked-up card back where it was') },
+
+  'documents.zen': {
+    area: 'documents',
+    keys: [{ key: 'z', alt: true }, { key: 'f', mod: true, shift: true, quiet: true }],
+    description: msg('Toggle distraction-free Write Mode'),
+  },
 
   'focus.toggle': { area: 'focus', keys: [{ key: ' ' }], description: msg('Start or pause the timer') },
   'focus.reset': { area: 'focus', keys: [{ key: 'r' }], description: msg('Reset the timer') },

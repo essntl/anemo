@@ -107,6 +107,10 @@ async def update_conversation(
         conv.pinned = body.pinned
     if body.archived is not None:
         conv.archived = body.archived
+        if not body.archived:
+            conv.auto_archived_at = None
+    if body.keep_active is not None:
+        conv.keep_active = body.keep_active
     if "model_id" in fields:
         conv.model_id = body.model_id
     if "profile_id" in fields:

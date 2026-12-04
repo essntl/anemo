@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 vi.mock('@/features/home/useNeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.rows, ready: true }) }))
+vi.mock('@/features/dailybrief/DailyBriefWidget', () => ({ DailyBriefInboxCard: () => null }))
 vi.mock('./useInProgress', () => ({ useInProgress: () => ({ items: mocks.progress, ready: true }) }))
 vi.mock('@/features/agents/api', () => ({ useDecide: () => ({ mutate: mocks.decide, isPending: false }) }))
 vi.mock('./api', () => ({

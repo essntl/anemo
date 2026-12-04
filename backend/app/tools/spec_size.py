@@ -7,7 +7,7 @@ keeps the total under a budget (tests/unit/test_tool_spec_size.py).
 
 import json
 
-from app.tools.registry import DAY_PLAN_TOOL_NAMES, all_tools
+from app.tools.registry import all_tools
 from app.tools.say_once import say_once
 
 CHARS_PER_TOKEN = 3.3  # a rough average for English text and JSON
@@ -20,9 +20,8 @@ def spec_json(tool_spec: dict[str, object]) -> str:
 
 def spec_sizes() -> list[tuple[str, int, int, int]]:
     """(name, description chars, schema chars, total chars) of every offered built-in tool,
-    all in one request (as a run that may use every tool gets them). Day plan's own tools
-    are left out: only its runs get them, with a short list (features/day_plan/runs.py)."""
-    tools = [t for t in all_tools() if not t.hidden and t.name not in DAY_PLAN_TOOL_NAMES]
+    all in one request (as a run that may use every tool gets them)."""
+    tools = [t for t in all_tools() if not t.hidden]
     offered = frozenset(t.name for t in tools)
     rows = []
     for spec in say_once([t.spec(offered) for t in sorted(tools, key=lambda t: t.name)]):

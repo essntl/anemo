@@ -26,3 +26,16 @@ export const useSidebar = create<SidebarState>()(
     { name: 'anemo-sidebar', partialize: (s) => ({ collapsed: s.collapsed }) },
   ),
 )
+
+/** Distraction-free Zen / Write Mode for Documents: collapses chrome around the editor. */
+interface ZenModeState {
+  active: boolean
+  setActive: (active: boolean) => void
+  toggle: () => void
+}
+
+export const useZenMode = create<ZenModeState>()((set) => ({
+  active: false,
+  setActive: (active) => set({ active }),
+  toggle: () => set((s) => ({ active: !s.active })),
+}))

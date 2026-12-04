@@ -70,6 +70,8 @@ def conversation_out(
         title=c.title,
         pinned=c.pinned,
         archived=c.archived,
+        auto_archived_at=c.auto_archived_at,
+        keep_active=c.keep_active,
         project_id=c.project_id,
         tags=c.tags,
         branched_from_id=c.branched_from_id,
@@ -201,6 +203,7 @@ async def bulk(
             conv.archived = True
         elif action == "unarchive":
             conv.archived = False
+            conv.auto_archived_at = None
         elif action == "favorite":
             conv.pinned = True
         elif action == "unfavorite":

@@ -71,8 +71,8 @@ export const PHONE_TAB_COUNT = 4
 export const DEFAULT_PHONE_TABS: PhoneTab[] = ['home', 'chats', 'tasks', 'more']
 
 export const DEFAULT_NAVIGATION: Navigation = {
-  pinned: ['home', 'notifications', 'chats', 'tasks', 'calendar', 'documents', 'code'],
-  more: ['files', 'projects', 'focus', 'music', 'runs', 'automations', 'agents', 'memory', 'activity'],
+  pinned: ['home', 'notifications', 'chats', 'tasks', 'documents', 'code'],
+  more: ['calendar', 'files', 'projects', 'focus', 'music', 'runs', 'automations', 'agents', 'memory', 'activity'],
   off: [],
   phone_tabs: DEFAULT_PHONE_TABS,
 }

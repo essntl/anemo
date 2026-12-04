@@ -73,9 +73,10 @@ BUILTINS: tuple[Builtin, ...] = (
         "status",
         "Status",
         "select",
-        (("draft", "Draft"), ("active", "Active"), ("archived", "Archived")),
+        (("draft", "Draft"), ("active", "Active"), ("done", "Done"), ("archived", "Archived")),
     ),
     Builtin("tags", "Tags", "multi_select", open_vocabulary=True),
+    Builtin("keep_active", "Keep active", "checkbox"),
 )
 ARCHIVED = ("status", "archived")  # excluded from searches unless asked for
 
@@ -167,32 +168,56 @@ class Prop:
 async def ensure_builtins(db: AsyncSession) -> None:
     """Create the built-in definitions that are missing (first run). Doesn't commit:
     it is part of whatever the caller does, and safe to repeat."""
-    have = set(await db.scalars(select(PropertyDefinition.key).where(PropertyDefinition.builtin)))
+    existing = {
+        d.key: d.id
+        for d in await db.scalars(select(PropertyDefinition).where(PropertyDefinition.builtin))
+    }
     for order, b in enumerate(BUILTINS):
-        if b.key in have:
-            continue
-        definition_id = await db.scalar(
-            insert(PropertyDefinition)
-            .values(
-                id=uuid7(),
-                key=b.key,
-                label=b.label,
-                type=b.type,
-                applies_to=list(APPLIES_TO),
-                project_ids=None,
-                open_vocabulary=b.open_vocabulary,
-                builtin=True,
-                sort_order=order,
-            )
-            .on_conflict_do_nothing(index_elements=["key"])
-            .returning(PropertyDefinition.id)
-        )
+        definition_id = existing.get(b.key)
         if definition_id is None:
-            continue  # someone made it meanwhile (or a user definition has the key)
-        for i, (slug, label) in enumerate(b.options):
-            db.add(
-                PropertyOption(definition_id=definition_id, slug=slug, label=label, sort_order=i)
+            definition_id = await db.scalar(
+                insert(PropertyDefinition)
+                .values(
+                    id=uuid7(),
+                    key=b.key,
+                    label=b.label,
+                    type=b.type,
+                    applies_to=list(APPLIES_TO),
+                    project_ids=None,
+                    open_vocabulary=b.open_vocabulary,
+                    builtin=True,
+                    sort_order=order,
+                )
+                .on_conflict_do_nothing(index_elements=["key"])
+                .returning(PropertyDefinition.id)
             )
+            if definition_id is None:
+                continue  # someone made it meanwhile (or a user definition has the key)
+            for i, (slug, label) in enumerate(b.options):
+                db.add(
+                    PropertyOption(
+                        definition_id=definition_id, slug=slug, label=label, sort_order=i
+                    )
+                )
+        elif b.options:
+            have_slugs = set(
+                await db.scalars(
+                    select(PropertyOption.slug).where(PropertyOption.definition_id == definition_id)
+                )
+            )
+            for i, (slug, label) in enumerate(b.options):
+                if slug not in have_slugs:
+                    await db.execute(
+                        insert(PropertyOption)
+                        .values(
+                            id=uuid7(),
+                            definition_id=definition_id,
+                            slug=slug,
+                            label=label,
+                            sort_order=i,
+                        )
+                        .on_conflict_do_nothing(index_elements=["definition_id", "slug"])
+                    )
     await db.flush()
 
 

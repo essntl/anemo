@@ -7,10 +7,11 @@
  * answer may write it): that opens the document, keeping any #… that points at a part
  * of it.
  */
-import { type CSSProperties, useEffect, useState } from 'react'
+import { type CSSProperties, lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useScope } from '@/app/projectStore'
+import { useZenMode } from '@/app/sidebarStore'
 import { useProjects } from '@/features/tasks/api'
 import { FileText } from 'lucide-react'
 import { api, unwrap } from '@/api/client'
@@ -20,12 +21,17 @@ import { useResizableWidth } from '@/hooks/useResizableWidth'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { useDocuments } from './api'
+import { OUTSIDE, useListView } from './docListStore'
 import { documentPathFromAddress } from './passage'
 import { DocumentEditor } from './components/DocumentEditor'
 import { DocumentList } from './components/DocumentList'
 import { BrokenLinks } from '@/features/links/BrokenLinks'
 import { SuggestionsReview } from '@/features/properties/SuggestionsReview'
 import { TagSuggestionsReview } from '@/features/properties/TagSuggestionsReview'
+
+const DocumentTableView = lazy(() =>
+  import('./components/DocumentTableView').then((m) => ({ default: m.DocumentTableView })),
+)
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -67,6 +73,9 @@ export function DocumentsPage() {
   // A project's documents live in the folder documents/<its folder name>/.
   const scope = useScope()
   const project = scope.kind === 'project' ? scope.project : null
+  const place = project?.id ?? OUTSIDE
+  const view = useListView(place)
+  const zen = useZenMode((s) => s.active)
   // Uncategorized: the documents in no project's folder (an archived project's are filed too).
   const projects = useProjects()
   const outside = scope.kind === 'uncategorized' ? (projects.data ?? []).map((p) => p.slug) : undefined
@@ -78,30 +87,51 @@ export function DocumentsPage() {
     setListOpen(!listOpen)
   }
   const width = useResizableWidth(WIDTH, { initial: 240, min: 200, max: 480 })
+  const showTable = !address && view.displayMode === 'table'
+
+  if (zen && documentId) {
+    return (
+      <div className="flex h-full w-full bg-surface">
+        <section className="min-w-0 flex-1">
+          <DocumentEditor key={documentId} id={documentId} list={{ hidden: !listOpen, toggle: toggleList }} />
+        </section>
+      </div>
+    )
+  }
 
   return (
     // From `md` up the page is one panel on the ground; from `lg` the list and the editor share it.
     <div className="flex h-full md:mx-3 md:mb-3 md:h-[calc(100%-0.75rem)] md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface md:shadow-soft">
-      {/* Beside an open document the list can be put away (the button in the editor's header). */}
-      <aside style={{ '--doc-list-w': `${width.width}px` } as CSSProperties}
-        className={cn('relative w-full shrink-0 lg:w-(--doc-list-w) lg:border-r lg:border-border', address && 'hidden', address && listOpen && 'lg:block')}>
-        <ResizeHandle size={width} label={t('Width of the document list')} className="hidden lg:block" />
-        <SuggestionsReview />
-        <TagSuggestionsReview />
-        <BrokenLinks />
-        <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} outside={outside} />
-      </aside>
-      <section className={cn('min-w-0 flex-1', !address && 'hidden lg:block')}>
-        {documentId ? (
-          // The key gives every document its own fresh editor state.
-          <DocumentEditor key={documentId} id={documentId} list={{ hidden: !listOpen, toggle: toggleList }} />
-        ) : address ? (
-          <DocumentByPath key={address} address={address} />
-        ) : (
-          <EmptyState icon={<FileText className="h-5 w-5" />} title={t('Choose a document')}
-            description={t('Or create one. Documents are plain Markdown files in your workspace, so agents and other tools can work with them too.')} />
-        )}
-      </section>
+      {showTable ? (
+        <section className="min-w-0 flex-1">
+          <Suspense fallback={null}>
+            <DocumentTableView projectFolder={project?.slug} outside={outside} />
+          </Suspense>
+        </section>
+      ) : (
+        <>
+          {/* Beside an open document the list can be put away (the button in the editor's header). */}
+          <aside style={{ '--doc-list-w': `${width.width}px` } as CSSProperties}
+            className={cn('relative w-full shrink-0 lg:w-(--doc-list-w) lg:border-r lg:border-border', address && 'hidden', address && listOpen && 'lg:block')}>
+            <ResizeHandle size={width} label={t('Width of the document list')} className="hidden lg:block" />
+            <SuggestionsReview />
+            <TagSuggestionsReview />
+            <BrokenLinks />
+            <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} outside={outside} />
+          </aside>
+          <section className={cn('min-w-0 flex-1', !address && 'hidden lg:block')}>
+            {documentId ? (
+              // The key gives every document its own fresh editor state.
+              <DocumentEditor key={documentId} id={documentId} list={{ hidden: !listOpen, toggle: toggleList }} />
+            ) : address ? (
+              <DocumentByPath key={address} address={address} />
+            ) : (
+              <EmptyState icon={<FileText className="h-5 w-5" />} title={t('Choose a document')}
+                description={t('Or create one. Documents are plain Markdown files in your workspace, so agents and other tools can work with them too.')} />
+            )}
+          </section>
+        </>
+      )}
     </div>
   )
 }

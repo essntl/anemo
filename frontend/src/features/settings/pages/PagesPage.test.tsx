@@ -38,8 +38,8 @@ afterEach(() => setLocaleForTest('en'))
 describe('Settings > Pages', () => {
   it('lists every page where it is', () => {
     show()
-    expect(names('Rail')).toEqual(['Home', 'Inbox', 'Chats', 'Tasks', 'Calendar', 'Documents', 'Code'])
-    expect(names('All pages')).toEqual(['Files', 'Projects', 'Focus', 'Music', 'Runs', 'Automations', 'Profiles & Skills', 'Memory', 'Activity'])
+    expect(names('Rail')).toEqual(['Home', 'Inbox', 'Chats', 'Tasks', 'Documents', 'Code'])
+    expect(names('All pages')).toEqual(['Calendar', 'Files', 'Projects', 'Focus', 'Music', 'Runs', 'Automations', 'Profiles & Skills', 'Memory', 'Activity'])
     expect(screen.getByText('Every page is on.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
   })
@@ -49,7 +49,7 @@ describe('Settings > Pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move Music up' }))
     await waitFor(() => expect(puts.calls).toHaveLength(1))
     expect(puts.calls[0].path).toBe('/api/settings/navigation')
-    expect((puts.calls[0].body as typeof DEFAULT_NAVIGATION).more.slice(0, 4)).toEqual(['files', 'projects', 'music', 'focus'])
+    expect((puts.calls[0].body as typeof DEFAULT_NAVIGATION).more.slice(0, 5)).toEqual(['calendar', 'files', 'projects', 'music', 'focus'])
     // The first of a list cannot go further up.
     expect(screen.getByRole('button', { name: 'Move Home up' })).toBeDisabled()
   })

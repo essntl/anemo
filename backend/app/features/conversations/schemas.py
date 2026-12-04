@@ -25,6 +25,7 @@ class ConversationPatch(BaseModel):
     title: str | None = Field(None, min_length=1, max_length=200)
     pinned: bool | None = None
     archived: bool | None = None
+    keep_active: bool | None = None
     model_id: uuid.UUID | None = None
     profile_id: uuid.UUID | None = None
     project_id: uuid.UUID | None = None  # null takes it out of its project
@@ -38,6 +39,8 @@ class ConversationOut(BaseModel):
     title: str
     pinned: bool  # shown as "Favorites"
     archived: bool
+    auto_archived_at: datetime | None = None
+    keep_active: bool = False
     project_id: uuid.UUID | None = None
     tags: list[str] = []
     branched_from_id: uuid.UUID | None = None

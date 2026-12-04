@@ -15,7 +15,6 @@ from app.tools.builtin.browser import BROWSER_TOOLS, BrowserCurrentTab
 from app.tools.builtin.chats import CHAT_TOOL_NAMES, CHAT_TOOLS
 from app.tools.builtin.code import CODE_TOOL_NAMES, CODE_TOOLS
 from app.tools.builtin.computer import COMPUTER_TOOLS
-from app.tools.builtin.day_plan import DAY_PLAN_TOOL_NAMES, DAY_PLAN_TOOLS
 from app.tools.builtin.device_files import DEVICE_FILE_TOOLS
 from app.tools.builtin.docs import DOCUMENT_TOOLS
 from app.tools.builtin.events import EVENT_TOOLS
@@ -88,7 +87,6 @@ BUILTIN_TOOLS: list[Tool] = [
     *PLUGIN_TOOLS,
     *CHAT_TOOLS,
     *DEVICE_FILE_TOOLS,
-    *DAY_PLAN_TOOLS,
 ]
 _BY_NAME = {t.name: t for t in BUILTIN_TOOLS}
 # Tools that only work in a run that answers in a chat.
@@ -113,9 +111,8 @@ ALWAYS_OFFERED = frozenset({"read_tool_output"})
 
 
 # Given to an automation's runs only when its list names them, not with "no list, all":
-# earlier chats are the user's private conversations (docs/specs/18-chat-recall.md), and
-# Day plan's tools are for its own runs (their lists name them).
-NAMED_ONLY = CHAT_TOOL_NAMES | DAY_PLAN_TOOL_NAMES
+# earlier chats are the user's private conversations (docs/specs/18-chat-recall.md).
+NAMED_ONLY = CHAT_TOOL_NAMES
 
 
 def allowed(
@@ -200,8 +197,6 @@ def toolset_for(
             or (tool.name == "web_search" and not has_search)
             or (is_memory and not has_memory)
             or (tool in AUTOMATION_TOOLS and not is_automation)
-            # Day plan's own runs only (automations whose list names them, see allowed()).
-            or (tool.name in DAY_PLAN_TOOL_NAMES and not is_automation)
             # A run started by a schedule or an event does not make, change or delete
             # schedules (no chains of work nobody asked for). Triggers neither, except
             # that a woken chat may wait for the next event.

@@ -80,7 +80,7 @@ const routes: RouteObject[] = [
           { path: 'music', ...page(() => import('@/features/music/MusicPage'), 'MusicPage') },
           { path: 'profile', ...page(() => import('@/features/profile/ProfilePage'), 'ProfilePage') },
           // Stats and Settings → Profile are one page now (spec 33 §5.3b); old links land there.
-          { path: 'stats', loader: ({ request }) => redirect(new URL(request.url).searchParams.get('view') === 'days' ? '/profile#day-plans' : '/profile') },
+          { path: 'stats', loader: () => redirect('/profile') },
           { path: 'runs', ...page(() => import('@/features/runs/pages/RunsPage'), 'RunsPage') },
           { path: 'runs/:runId', ...page(() => import('@/features/runs/pages/RunDetailPage'), 'RunDetailPage') },
           { path: 'code', ...page(() => import('@/features/code/CodePage'), 'CodePage') },
@@ -106,7 +106,7 @@ const routes: RouteObject[] = [
               { path: 'pages', ...page(() => import('@/features/settings/pages/PagesPage'), 'PagesPage') },
               { path: 'focus', ...page(() => import('@/features/focus/FocusSettingsPage'), 'FocusSettingsPage') },
               { path: 'island', ...page(() => import('@/features/island/IslandSettingsPage'), 'IslandSettingsPage') },
-              { path: 'dayplan', ...page(() => import('@/features/dayplan/DayPlanSettingsPage'), 'DayPlanSettingsPage') },
+              { path: 'daily-brief', ...page(() => import('@/features/dailybrief/DailyBriefSettingsPage'), 'DailyBriefSettingsPage') },
               { path: 'skills', ...page(() => import('@/features/skills/SkillsSettingsPage'), 'SkillsSettingsPage') },
               { path: 'dictation', ...page(() => import('@/features/dictation/DictationSettingsPage'), 'DictationSettingsPage') },
               { path: 'devices', ...page(() => import('@/features/devices/DevicesSettingsPage'), 'DevicesSettingsPage') },

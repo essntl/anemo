@@ -245,6 +245,26 @@ export function useArchiveDocument() {
   })
 }
 
+/** Sets or removes one property on any document (used by Table View inline editing & Keep active toggles). */
+export function useSetDocumentProperty() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { id: string; key: string; value: unknown; createValues?: boolean }) =>
+      unwrap(
+        await api.PUT('/api/documents/{document_id}/properties', {
+          params: { path: { document_id: v.id } },
+          body: { set: { [v.key]: v.value }, base_hash: null, create_values: v.createValues ?? false },
+        }),
+      ),
+    onSuccess: (doc) => {
+      qc.setQueryData(documentKey(doc.id), doc)
+      void qc.invalidateQueries({ queryKey: documentsKey })
+      void qc.invalidateQueries({ queryKey: ['properties'] })
+      void qc.invalidateQueries({ queryKey: ['views'] })
+    },
+  })
+}
+
 export type TidyOut = Schemas['TidyOut']
 export type TidySuggestion = Schemas['TidySuggestionOut']
 export type TidyChange = Schemas['TidyChange']

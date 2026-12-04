@@ -21,12 +21,13 @@ const doc = (id: string, title: string, folder: string, kind = 'markdown', prope
   id, title, folder, kind, properties, path: `documents/${folder ? `${folder}/` : ''}${id}.md`, updated_at, word_count: 10, last_editor: 'user',
 })
 const documents = [doc('a', 'Shopping list', ''), doc('b', 'Chapter 3', 'thesis'), doc('c', 'Meeting notes', 'thesis/meetings'), doc('d', 'Recipes', 'cooking')]
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), archive: vi.fn(), toggle: vi.fn(), pinned: [] as string[] }))
+const mocks = vi.hoisted(() => ({ mutate: vi.fn(), archive: vi.fn(), setProp: vi.fn(), toggle: vi.fn(), pinned: [] as string[] }))
 vi.mock('../api', () => ({
   useDocuments: () => ({ data: { documents, folders: [] }, isSuccess: true, error: null }),
   useCreateDocument: () => ({ mutate: mocks.mutate, isPending: false, error: null }),
   usePrefetchDocument: () => () => undefined,
   useArchiveDocument: () => ({ mutate: mocks.archive }),
+  useSetDocumentProperty: () => ({ mutate: mocks.setProp }),
 }))
 vi.mock('../usePins', () => ({
   useDocumentPins: () => ({ projectId: null, ids: mocks.pinned, isPinned: (id: string) => mocks.pinned.includes(id), toggle: mocks.toggle }),
@@ -184,7 +185,7 @@ describe('the toolbar and the meta line', () => {
       expect(group).toHaveTextContent('Folder')
       expect(group).toHaveAttribute('title', 'Group by folder')
       expect(within(toolbar).getByRole('combobox', { name: 'Sort' })).toHaveTextContent('Title')
-      expect(within(toolbar).getByRole('button', { name: 'Hide archived documents' })).toBeInTheDocument()
+      expect(within(toolbar).getByRole('button', { name: 'Show archived documents' })).toBeInTheDocument()
       expect(within(toolbar).getByRole('button', { name: 'Tidy up' })).toBeEnabled()
       useDocListStore.getState().change('outside', { groupBy: 'changed', sortBy: 'changed' })
       expect(await within(toolbar).findByText('Last change')).toBeInTheDocument()
@@ -226,6 +227,7 @@ describe('the row menu', () => {
 
   it('opens on right-click, and offers to unarchive an archived document', async () => {
     documents.push(doc('z', 'Old prompt', '', 'markdown', { status: 'archived' }) as never)
+    useDocListStore.getState().change('outside', { hideArchived: false })
     useDocListStore.getState().fold('outside', 'archived', false)
     try {
       show({})
@@ -239,10 +241,12 @@ describe('the row menu', () => {
     }
   })
 
-  it('the archived group can be hidden', async () => {
+  it('hides archived documents by default and reveals them via the filter chip', async () => {
     documents.push(doc('z', 'Old prompt', '', 'markdown', { status: 'archived' }) as never)
     try {
       show({})
+      expect(screen.queryByRole('button', { name: /Archived\s*1/ })).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Show archived documents' }))
       expect(screen.getByRole('button', { name: /Archived\s*1/ })).toHaveAttribute('aria-expanded', 'false')
       await userEvent.click(screen.getByRole('button', { name: 'Hide archived documents' }))
       expect(screen.queryByRole('button', { name: /Archived\s*1/ })).toBeNull()

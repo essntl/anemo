@@ -17,7 +17,7 @@
  * time zone of Settings → General.
  */
 import { type ReactNode, useEffect, useMemo } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ChartColumn, Clock, Grid3x3, Target } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { useScope } from '@/app/projectStore'
@@ -32,7 +32,6 @@ import { useToday } from '@/hooks/useNow'
 import { cn } from '@/lib/cn'
 import { plural, t } from '@/lib/i18n'
 import { usePageScrollMemory } from '@/lib/scrollMemory'
-import { DayPlanMonth, monthKey, PlanWeeks } from '@/features/dayplan/DayPlanMonth'
 import { formatMinutes } from '@/features/focus/api'
 import { useOffPages } from '@/features/settings/navigation'
 import { useStats } from '@/features/stats/api'
@@ -50,7 +49,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 export function ProfilePage() {
   const today = dayOf(new Date(useToday()))
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
   const scope = useScope()
   const project = scope.kind === 'project' ? scope.project : null
   const focusOn = !useOffPages().includes('focus')
@@ -63,7 +61,6 @@ export function ProfilePage() {
     to: DATE.test(params.get('to') ?? '') ? params.get('to')! : fallback.to,
   }
   const range = kind === 'custom' ? custom : rangeFor(kind, today)
-  const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month')! : monthKey(new Date(`${today}T12:00:00`))
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
     for (const [k, v] of Object.entries(patch)) if (v === null) next.delete(k); else next.set(k, v)
@@ -82,30 +79,18 @@ export function ProfilePage() {
     return () => { document.title = before }
   }, [])
 
-  // /stats?view=days (and the Day plan widget) come here to the day plans.
-  useEffect(() => {
-    if (location.hash === '#day-plans') document.getElementById('day-plans')?.scrollIntoView({ block: 'start' })
-  }, [location.hash, s !== undefined])
-
   const rangeSwitch = (
     <Segmented<RangeKind> label={t('Range')} value={kind} size="sm" onChange={(v) => set({ range: v === 'week' ? null : v })}
       options={[{ value: 'week', label: t('Week') }, { value: 'month', label: t('Month') }, { value: 'half', label: t('6 months') }, { value: 'custom', label: t('Custom') }]} />
   )
-  const empty = s && s.focus.sessions === 0 && s.tasks.completed === 0 && s.plans.days_planned === 0 && s.focus.heatmap.every((d) => d.value === 0)
-  const plansNote = project || scope.kind === 'uncategorized' ? t('Day plans belong to no project: these are all of them.') : undefined
-  const p = s?.plans
+  const empty = s && s.focus.sessions === 0 && s.tasks.completed === 0 && s.focus.heatmap.every((d) => d.value === 0)
 
-  const tiles = s && p && !empty ? (
-    // Six tiles in three columns (two on a phone); four, without Focus, in two at every width.
+  const tiles = s && !empty ? (
     <div data-profile-tiles className={cn('grid grid-cols-2 gap-3 transition-opacity duration-(--motion-base)', focusOn && 'sm:grid-cols-3', stats.isPlaceholderData && 'opacity-60')}>
       {focusOn && <StatTile label={t('Focused')} value={formatMinutes(s.focus.total_minutes)}
         sub={`${plural(s.focus.sessions, '{n} session', '{n} sessions')} · ${t('streak {days}', { days: days(s.focus.current_streak) })}`} />}
       {focusOn && <StatTile label={t('Daily average')} value={formatMinutes(Math.round(s.focus.daily_average_minutes))} sub={plural(s.focus.by_day.length, 'over {n} day', 'over {n} days')} />}
       <StatTile label={t('Tasks done')} value={String(s.tasks.completed)} sub={t('{added} added · {overdue} overdue now', { added: s.tasks.created, overdue: s.tasks.overdue_now })} />
-      <StatTile label={t('Planning streak')} value={days(p.current_streak)} sub={plural(p.longest_streak, 'longest {n} day', 'longest {n} days')} />
-      <StatTile label={t('Days planned')} value={String(p.days_planned)} sub={plural(s.focus.by_day.length, 'of {n} day', 'of {n} days')} />
-      {/* A short label: "Done vs. planned" wrapped in a narrow tile. */}
-      <StatTile label={t('Plan done')} value={`${p.done} / ${p.planned}`} sub={p.planned ? t('{percent}% done', { percent: Math.round((p.done / p.planned) * 100) }) : t('nothing planned')} />
     </div>
   ) : undefined
 
@@ -130,60 +115,42 @@ export function ProfilePage() {
           <Card>
             <EmptyState icon={<ChartColumn className="h-5 w-5" />} title={t('Nothing to count yet')}
               description={focusOn
-                ? t('Finish a focus session, complete a task or plan a day, and your progress, streaks and heatmap appear here.')
-                : t('Complete a task or plan a day, and your progress and streaks appear here.')}
+                ? t('Finish a focus session or complete a task, and your progress, streaks and heatmap appear here.')
+                : t('Complete a task, and your progress appears here.')}
               action={
-                <div className="flex flex-wrap justify-center gap-2">
-                  {focusOn && <Link to="/focus"><Button variant="primary">{t('Start focusing')}</Button></Link>}
-                  <Link to="/home?plan=form"><Button variant={focusOn ? undefined : 'primary'}>{t('Plan your day')}</Button></Link>
-                </div>
+                focusOn ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Link to="/focus"><Button variant="primary">{t('Start focusing')}</Button></Link>
+                  </div>
+                ) : undefined
               } />
           </Card>
-        ) : s && p && (
+        ) : s && focusOn && (
           // The old numbers stay, a little faded, until the new range's are there.
           <div data-profile-stats className={cn('flex flex-col gap-4 transition-opacity duration-(--motion-base)', stats.isPlaceholderData && 'opacity-60')}>
-            {focusOn ? (
-              <>
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
-                  <Section title={focusBars.length < s.focus.by_day.length ? t('Focus per week') : t('Focus per day')} icon={<ChartColumn />}>
-                    <BarChart data={focusBars} height={200} />
-                  </Section>
-                  <Section title={t('Top tasks by focus')} icon={<Target />}>
-                    <HBars format={formatMinutes} empty={t('Link a task on the Focus page to see where your time goes.')}
-                      rows={s.tasks.top_by_focus.map((x) => ({ key: x.task_id, label: <Link to={`/tasks?task=${x.task_id}`} className="hover:underline">{x.title}</Link>, value: x.minutes }))} />
-                  </Section>
-                </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+              <Section title={focusBars.length < s.focus.by_day.length ? t('Focus per week') : t('Focus per day')} icon={<ChartColumn />}>
+                <BarChart data={focusBars} height={200} />
+              </Section>
+              <Section title={t('Top tasks by focus')} icon={<Target />}>
+                <HBars format={formatMinutes} empty={t('Link a task on the Focus page to see where your time goes.')}
+                  rows={s.tasks.top_by_focus.map((x) => ({ key: x.task_id, label: <Link to={`/tasks?task=${x.task_id}`} className="hover:underline">{x.title}</Link>, value: x.minutes }))} />
+              </Section>
+            </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <div id="day-plans" className="scroll-mt-4">
-                    <DayPlanMonth month={month} onMonth={(m) => set({ month: m })} note={plansNote} />
-                  </div>
-                  <div className="flex flex-col gap-4">
-                    <Section title={t('When you focus')} icon={<Clock />}>
-                      <BarChart data={hours} height={140} />
-                    </Section>
-                    <Section title={t('Sessions')} icon={<Target />}>
-                      <SplitBar a={s.focus.completed} b={s.focus.cut_short} labels={[t('Finished'), t('Cut short')]} />
-                      <p className="mt-3 text-sm text-muted">{t('A session is cut short when it is skipped or reset after at least a minute.')}</p>
-                    </Section>
-                  </div>
-                </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Section title={t('When you focus')} icon={<Clock />}>
+                <BarChart data={hours} height={140} />
+              </Section>
+              <Section title={t('Sessions')} icon={<Target />}>
+                <SplitBar a={s.focus.completed} b={s.focus.cut_short} labels={[t('Finished'), t('Cut short')]} />
+                <p className="mt-3 text-sm text-muted">{t('A session is cut short when it is skipped or reset after at least a minute.')}</p>
+              </Section>
+            </div>
 
-                <Section title={t('Last 6 months')} icon={<Grid3x3 />}>
-                  <Heatmap days={s.focus.heatmap} today={today} />
-                </Section>
-
-                <PlanWeeks month={month} />
-              </>
-            ) : (
-              // Without Focus: the month of day plans beside its weeks (one column on a phone).
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                <div id="day-plans" className="scroll-mt-4">
-                  <DayPlanMonth month={month} onMonth={(m) => set({ month: m })} note={plansNote} focus={false} />
-                </div>
-                <PlanWeeks month={month} focus={false} />
-              </div>
-            )}
+            <Section title={t('Last 6 months')} icon={<Grid3x3 />}>
+              <Heatmap days={s.focus.heatmap} today={today} />
+            </Section>
           </div>
         )}
       </div>

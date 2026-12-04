@@ -24,11 +24,16 @@ export const PRIORITY_LABELS = [msg('No priority'), msg('Low'), msg('Medium'), m
 /** The colour of a priority's flag, by priority (0–3). */
 export const PRIORITY_TONE = ['', 'text-muted', 'text-warning', 'text-error']
 
-/** Every task (open and finished); the page filters and groups them. */
-export function useTasks() {
+/** Every task (open and finished); archived tasks are excluded unless requested. */
+export function useTasks(includeArchived = false) {
   return useQuery({
-    queryKey: [...tasksKey, 'all'],
-    queryFn: async () => unwrap(await api.GET('/api/tasks', { params: { query: { status: 'all' } } })),
+    queryKey: includeArchived ? [...tasksKey, 'all', 'archived'] : [...tasksKey, 'all'],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/tasks', {
+          params: { query: includeArchived ? { status: 'all', include_archived: true } : { status: 'all' } },
+        }),
+      ),
   })
 }
 

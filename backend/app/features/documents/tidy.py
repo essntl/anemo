@@ -381,7 +381,12 @@ async def apply(
                     new = " ".join(c.title.split())[:MAX_TITLE]
                     content = await service.read(db, doc)
                     await service.save(
-                        db, doc, retitle(content, new), base_hash=doc.content_hash, author="user"
+                        db,
+                        doc,
+                        retitle(content, new),
+                        base_hash=doc.content_hash,
+                        author="user",
+                        auto_unarchive=False,
                     )
                     done += 1
             for c in changes:

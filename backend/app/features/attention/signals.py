@@ -28,8 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.features.calendar import occurrences as calendar
 from app.features.calendar import subscriptions
 from app.features.code_sessions.models import CodeJob
-from app.features.day_plan import draft
-from app.features.day_plan.service import get_settings as day_plan_settings
 from app.features.devices.models import Device
 from app.features.settings import service as settings_service
 from app.features.tasks.models import Task
@@ -45,6 +43,51 @@ CODE_DAYS = 3  # a pull request from a job that ended this recently
 OFFLINE_AFTER = timedelta(hours=6)
 SEEN_WITHIN = timedelta(days=7)
 MAX_PER_RULE = 20
+DEFAULT_TASK_MINUTES = 30
+WORK_WINDOW: tuple[int, int] = (9 * 60, 17 * 60)
+
+Span = tuple[int, int]
+
+
+def _minutes(value: time) -> int:
+    return value.hour * 60 + value.minute
+
+
+def _subtract(free: list[Span], taken: Span) -> list[Span]:
+    out: list[Span] = []
+    for a, b in free:
+        if taken[1] <= a or taken[0] >= b:
+            out.append((a, b))
+            continue
+        if a < taken[0]:
+            out.append((a, taken[0]))
+        if taken[1] < b:
+            out.append((taken[1], b))
+    return out
+
+
+def _free_time(window: Span, busy: list[Span]) -> list[Span]:
+    free = [window]
+    for span in busy:
+        free = _subtract(free, span)
+    return [(a, b) for a, b in free if b > a]
+
+
+async def _busy_events(db: AsyncSession, day: date, tz: str) -> list[Span]:
+    zone = ZoneInfo(tz)
+    lo = datetime.combine(day, time(0), zone).astimezone(UTC)
+    hi = lo + timedelta(days=1)
+    not_busy = await subscriptions.not_busy_prefixes(db)
+    out: list[Span] = []
+    for occ in await calendar.occurrences(db, lo, hi):
+        key = occ.event.external_key or ""
+        if occ.event.all_day or any(key.startswith(p) for p in not_busy):
+            continue
+        start = max(occ.start_at, lo).astimezone(zone)
+        end = min(occ.end_at, hi).astimezone(zone)
+        end_min = 24 * 60 if end.date() > day else _minutes(end.time())
+        out.append((_minutes(start.time()), end_min))
+    return out
 
 
 class Signal(BaseModel):
@@ -86,13 +129,13 @@ async def deadlines_at_risk(db: AsyncSession, now: datetime, tz: str) -> list[Si
     zone = ZoneInfo(tz)
     local = now.astimezone(zone)
     today = local.date()
-    settings = await day_plan_settings(db)
-    window = draft.span_of(settings.work_start, settings.work_end)
+    window = WORK_WINDOW
     tasks = list(
         await db.scalars(
             select(Task)
             .where(
                 Task.status.in_(OPEN_STATUSES),
+                Task.archived.is_(False),
                 Task.parent_id.is_(None),
                 Task.due_date.is_not(None),
                 Task.due_date >= today,
@@ -107,27 +150,29 @@ async def deadlines_at_risk(db: AsyncSession, now: datetime, tz: str) -> list[Si
     subs: dict[uuid.UUID, int] = {}
     for sub in await db.scalars(
         select(Task).where(
-            Task.parent_id.in_([t.id for t in tasks]), Task.status.in_(OPEN_STATUSES)
+            Task.parent_id.in_([t.id for t in tasks]),
+            Task.status.in_(OPEN_STATUSES),
+            Task.archived.is_(False),
         )
     ):
         assert sub.parent_id is not None
         subs[sub.parent_id] = subs.get(sub.parent_id, 0) + (
-            sub.estimate_minutes or draft.DEFAULT_MINUTES
+            sub.estimate_minutes or DEFAULT_TASK_MINUTES
         )
     # Free working minutes of each day up to the last deadline (the past left out today).
     last = max(t.due_date for t in tasks if t.due_date)
     free: dict[date, int] = {}
     day = today
     while day <= last:
-        busy = await draft.busy_events(db, day, tz)
+        busy = await _busy_events(db, day, tz)
         if day == today:
-            busy.append((0, draft.minutes(local.time()) + 1))
-        free[day] = sum(b - a for a, b in draft.free_time(window, busy))
+            busy.append((0, _minutes(local.time()) + 1))
+        free[day] = sum(b - a for a, b in _free_time(window, busy))
         day += timedelta(days=1)
     out: list[Signal] = []
     for t in tasks:
         assert t.due_date is not None
-        left = (t.estimate_minutes or draft.DEFAULT_MINUTES) + subs.get(t.id, 0)
+        left = (t.estimate_minutes or DEFAULT_TASK_MINUTES) + subs.get(t.id, 0)
         room = sum(m for d, m in free.items() if d <= t.due_date)
         if left <= room:
             continue
@@ -151,7 +196,12 @@ async def deadlines_at_risk(db: AsyncSession, now: datetime, tz: str) -> list[Si
 async def follow_ups(db: AsyncSession, today: date) -> list[Signal]:
     rows = await db.scalars(
         select(Task)
-        .where(Task.status == "waiting", Task.do_date.is_not(None), Task.do_date <= today)
+        .where(
+            Task.status == "waiting",
+            Task.archived.is_(False),
+            Task.do_date.is_not(None),
+            Task.do_date <= today,
+        )
         .order_by(Task.do_date)
         .limit(MAX_PER_RULE)
     )
@@ -175,6 +225,7 @@ async def stale_important(db: AsyncSession, now: datetime) -> list[Signal]:
         select(Task)
         .where(
             Task.status.in_(OPEN_STATUSES),
+            Task.archived.is_(False),
             Task.priority >= 3,
             Task.updated_at < now - timedelta(days=STALE_DAYS),
         )

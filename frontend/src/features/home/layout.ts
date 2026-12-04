@@ -17,7 +17,7 @@
  */
 import { msg, t } from '@/lib/i18n'
 
-export const WIDGET_IDS = ['focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board', 'running', 'continue', 'plan'] as const
+export const WIDGET_IDS = ['daily_brief', 'focus', 'today', 'daily', 'music', 'needs', 'week', 'tasks', 'ask', 'documents', 'upcoming', 'briefing', 'board', 'running', 'continue'] as const
 export type BuiltinWidgetId = (typeof WIDGET_IDS)[number]
 /** A plugin's Home widget: `plugin:<plugin id>/<ui id>`. */
 export type PluginWidgetId = `plugin:${string}`
@@ -68,6 +68,7 @@ function gridPlace(raw: unknown): GridPlace | null {
 export const MAX_SPAN = 3
 
 export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = {
+  daily_brief: { name: msg('Daily Brief'), path: '/settings/daily-brief' },
   focus: { name: msg('Focus'), path: '/focus' },
   today: { name: msg('Today'), path: '/tasks' },
   daily: { name: msg('Daily note'), path: '/documents' },
@@ -82,7 +83,6 @@ export const WIDGETS: Record<BuiltinWidgetId, { name: string; path: string }> = 
   board: { name: msg('Task board'), path: '/tasks?view=board' },
   running: { name: msg('Running'), path: '/code' },
   continue: { name: msg('Continue'), path: '/chats' },
-  plan: { name: msg('Day plan'), path: '/profile#day-plans' },
 }
 
 /** The pages a widget shows something of: it leaves Home once all of them are turned off (Settings > Pages). */
@@ -98,7 +98,6 @@ const WIDGET_PAGES: Partial<Record<BuiltinWidgetId, string[]>> = {
   daily: ['documents'],
   briefing: ['automations'],
   running: ['code'],
-  plan: ['tasks'],
 }
 
 /** Whether a widget has a page left to show, given the pages that are off. */
@@ -109,9 +108,10 @@ export function widgetAvailable(id: WidgetId, offPages: readonly string[]): bool
 }
 
 export const DEFAULT_LAYOUT: WidgetLayout[] = [
-  { id: 'focus', w: 1, h: 2 },
+  { id: 'daily_brief', w: 1, h: 2 },
   { id: 'today', w: 1, h: 2 },
   { id: 'daily', w: 1, h: 2 },
+  { id: 'focus', w: 1, h: 2 },
   { id: 'music', w: 1, h: 1 },
   { id: 'needs', w: 1, h: 1 },
   { id: 'ask', w: 2, h: 1 },
@@ -121,16 +121,13 @@ export const DEFAULT_LAYOUT: WidgetLayout[] = [
   { id: 'documents', w: 1, h: 1 },
   { id: 'board', w: 3, h: 2 },
   { id: 'briefing', w: 1, h: 1, hidden: true },
-  // Day plan (docs/specs/31-day-plan.md) is off until it is set up: switching it on in
-  // Settings > Day plan puts the widget on Home, before Today (showPlanWidget).
-  { id: 'plan', w: 1, h: 2, hidden: true },
   { id: 'running', w: 1, h: 1 },
   { id: 'continue', w: 1, h: 1 },
 ]
 
 /** Widgets added in a later version that an existing layout gets next to a related
  *  one rather than at the end (where a widget meant for every day would be missed). */
-const ADDED_AFTER: Partial<Record<BuiltinWidgetId, BuiltinWidgetId>> = { daily: 'today' }
+const ADDED_AFTER: Partial<Record<BuiltinWidgetId, BuiltinWidgetId>> = { daily: 'today', daily_brief: 'needs' }
 
 const clampSpan = (n: unknown, min = 1, max = MAX_SPAN) => Math.min(max, Math.max(min, Math.round(Number(n) || min)))
 const known = new Set<string>(WIDGET_IDS)
@@ -180,9 +177,9 @@ export function normalizeLayout(saved: unknown, plugins: readonly PluginWidget[]
   return out.slice(0, MAX_WIDGETS)
 }
 
-/** What a phone puts first, in this order (spec 28 §3): what needs you, today, the Claude Code
- *  jobs running, the chats to continue, the daily note, what is coming. */
-export const PHONE_FIRST: readonly BuiltinWidgetId[] = ['needs', 'today', 'running', 'continue', 'daily', 'upcoming']
+/** What a phone puts first, in this order (spec 28 §3): what needs you, the daily brief,
+ *  today, the coding jobs running, the chats to continue, the daily note, what is coming. */
+export const PHONE_FIRST: readonly BuiltinWidgetId[] = ['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming']
 
 /** A layout in the phone's default order: PHONE_FIRST, then the others as they were.
  *  Sizes and what is hidden stay as they are. */
@@ -224,16 +221,6 @@ export function resizeWidget(layout: WidgetLayout[], id: WidgetId, w: number, h:
 
 export function patchWidget(layout: WidgetLayout[], id: WidgetId, patch: Partial<Omit<WidgetLayout, 'id'>>): WidgetLayout[] {
   return layout.map((x) => (x.id === id ? { ...x, ...patch } : x))
-}
-
-/** The Day plan widget shown, and moved up to just before Today (where the day's things are). */
-export function showPlanWidget(layout: WidgetLayout[]): WidgetLayout[] {
-  const plan = layout.find((w) => w.id === 'plan')
-  if (!plan) return layout
-  const rest = layout.filter((w) => w.id !== 'plan')
-  const at = rest.findIndex((w) => w.id === 'today')
-  const shown = { ...plan, hidden: false }
-  return at < 0 ? [...rest, shown] : [...rest.slice(0, at), shown, ...rest.slice(at)]
 }
 
 /** The default layout (a phone's in the phone's order). */
