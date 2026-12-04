@@ -67,8 +67,8 @@ function Chip({ on, label, color, large, onClick }: { on: boolean; label: string
     <button type="button" aria-pressed={on} onClick={onClick}
       className={cn('flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border font-medium transition-colors',
         // A phone's page: the area that takes a tap reaches into the gap around it (44px).
-        large ? 'relative h-10 max-w-44 px-3.5 text-base before:absolute before:inset-x-0 before:-inset-y-0.5' : 'relative h-7 max-w-36 px-2.5 text-sm touch-target pointer-coarse:h-9',
-        on ? 'border-transparent bg-accent-soft text-accent' : 'border-border text-muted hover:border-border-strong hover:text-text')}>
+        large ? 'relative h-8 max-w-40 px-3 text-sm before:absolute before:inset-x-0 before:-inset-y-1.5' : 'relative h-7 max-w-36 px-2.5 text-sm touch-target pointer-coarse:h-9',
+        on ? 'border-transparent bg-accent-soft text-accent' : 'border-border/70 bg-surface-2/40 text-muted hover:border-border-strong hover:text-text')}>
       {color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
       <span className="truncate">{label}</span>
     </button>
@@ -90,18 +90,18 @@ function ListRow({ conv, project }: { conv: Conversation; project?: Project }) {
   const prefetch = usePrefetchChat()
   return (
     <Link to={`/c/${conv.id}`} onFocus={() => prefetch(conv.id)} onPointerDown={() => prefetch(conv.id)}
-      className="flex min-h-14 items-start gap-3 border-b border-border px-2 py-2.5 last:border-0 active:bg-surface-hover">
+      className="flex min-h-14 items-start gap-3 border-b border-border/45 px-2.5 py-2.5 last:border-0 active:bg-surface-hover">
       <span aria-hidden className="mt-1.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {conv.active_run_id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-          : project ? <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: project.color }} />
-            : <span className="h-2.5 w-2.5 rounded-full border border-border-strong" />}
+          : project ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} />
+            : <span className="h-2 w-2 rounded-full border border-border-strong" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-lg font-medium">{conv.title}</span>
-          <span className="shrink-0 text-sm tabular-nums text-muted">{formatListTime(conv.last_message_at)}</span>
+          <span className="min-w-0 flex-1 truncate text-base font-medium">{conv.title}</span>
+          <span className="shrink-0 text-xs tabular-nums text-subtle">{formatListTime(conv.last_message_at)}</span>
         </span>
-        {conv.snippet && <span className="mt-0.5 block truncate text-base text-muted">{conv.snippet}</span>}
+        {conv.snippet && <span className="mt-0.5 block truncate text-sm text-muted">{conv.snippet}</span>}
       </span>
     </Link>
   )
@@ -144,6 +144,8 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
     <section aria-label={t('Chats')} className={cn('flex min-h-0 flex-col', !page && 'h-full', className)}>
       {page ? (
         <PageHeader title={t('Chats')}
+          // Inline project chips below already filter by project, so avoid duplicating the scope dropdown.
+          hideScope={projects.length > 0}
           primary={!phone ? (
             <Button variant="primary" size="sm" icon={<Plus className="h-4 w-4" />} onClick={() => void navigate('/')}>{t('New chat')}</Button>
           ) : (
@@ -168,8 +170,8 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
       )}
       <div className={cn('shrink-0', page ? 'px-4' : 'px-3')}>
         {(!page || searching || !phone) && (
-          <label className={cn('flex items-center gap-2 rounded-control border border-border bg-surface-2 px-2.5 focus-within:border-accent',
-            page ? 'mb-2 h-11' : 'h-9 pointer-coarse:h-11')}>
+          <label className={cn('flex items-center gap-2 border border-border/70 bg-surface-2 px-3 focus-within:border-accent',
+            page ? 'mb-2 h-10 rounded-full' : 'h-9 rounded-control pointer-coarse:h-11')}>
             <Search className="h-4 w-4 shrink-0 text-subtle" />
             {/* On a phone the field opens from the search button: ready to type in. */}
             <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter chats')} aria-label={t('Filter chats')} autoFocus={page && phone}
@@ -178,7 +180,7 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
         )}
         {projects.length > 0 && (
           <div role="group" aria-label={t('Project')}
-            className={cn('flex gap-1.5', page ? 'no-scrollbar -mx-4 overflow-x-auto px-4 py-0.5' : 'mt-2 flex-wrap')}>
+            className={cn('flex gap-1.5', page ? 'no-scrollbar -mx-4 overflow-x-auto px-4 py-1' : 'mt-2 flex-wrap')}>
             <Chip large={page} on={scope.kind === 'all'} label={t('All')} onClick={() => setView('all', 'chats')} />
             {shown.map((p) => (
               <Chip key={p.id} large={page} on={p.id === chosen} label={p.name} color={p.color}
@@ -188,14 +190,16 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
           </div>
         )}
       </div>
-      <div className={cn('group/list mt-2 min-h-0 flex-1', page ? 'px-2 pb-4' : 'overflow-y-auto px-2 pb-3')}>
+      <div className={cn('group/list mt-1.5 min-h-0 flex-1', page ? 'px-3 pb-4' : 'overflow-y-auto px-2 pb-3')}>
         {groups.map(({ group, chats: inGroup }) => (
-          <section key={group} aria-label={t(GROUP_LABELS[group])}>
-            <div className={cn('glass-sticky sticky top-0 z-10 flex h-8 items-center gap-1 px-3 text-xs font-semibold uppercase tracking-wider text-subtle', page ? 'bg-bg' : 'bg-surface')}>
+          <section key={group} aria-label={t(GROUP_LABELS[group])} className={cn(page && 'mb-3')}>
+            <div className={cn('glass-sticky sticky top-0 z-10 flex h-8 items-center gap-1 px-2.5 text-xs font-semibold uppercase tracking-wider text-subtle', page ? 'bg-bg' : 'bg-surface')}>
               {group === 'pinned' && <Star className="h-3 w-3" />}
               {group === 'temporary' && <Timer className="h-3 w-3 text-accent" />} {t(GROUP_LABELS[group])}
             </div>
-            {inGroup.map((c) => (page ? <ListRow key={c.id} conv={c} project={projectOf(c)} /> : <ChatRow key={c.id} conv={c} quickDelete={shift} />))}
+            <div className={cn(page && 'rounded-2xl border border-border/50 bg-card/85 px-1')}>
+              {inGroup.map((c) => (page ? <ListRow key={c.id} conv={c} project={projectOf(c)} /> : <ChatRow key={c.id} conv={c} quickDelete={shift} />))}
+            </div>
           </section>
         ))}
         {conversations.data && chats.length === 0 && (

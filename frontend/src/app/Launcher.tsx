@@ -124,15 +124,15 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
   return (
     <Link to={to} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
       data-page={tile.page} data-pinned={tile.pinned || undefined}
-      className={cn('group relative flex min-w-0 flex-col items-center gap-1.5 rounded-card px-1 text-center press-row focus-visible:bg-surface-hover',
-        narrow ? 'pb-1.5 pt-2' : 'pb-2 pt-3')}>
-      <span className={cn('relative flex items-center justify-center rounded-card border border-border bg-surface-2 text-text',
-        narrow ? 'h-12 w-12 [&>svg]:h-5.5 [&>svg]:w-5.5' : 'h-11 w-11 [&>svg]:h-5 [&>svg]:w-5')}>
+      className={cn('group relative flex min-w-0 flex-col items-center gap-1 rounded-card text-center press-row focus-visible:bg-surface-hover',
+        narrow ? 'px-0.5 py-1.5' : 'gap-1.5 px-1 pb-2 pt-3')}>
+      <span className={cn('relative flex items-center justify-center border text-text',
+        narrow ? 'h-10 w-10 rounded-xl border-border/50 bg-card [&>svg]:h-4.5 [&>svg]:w-4.5' : 'h-11 w-11 rounded-card border-border bg-surface-2 [&>svg]:h-5 [&>svg]:w-5')}>
         {tile.icon}
         {tile.badge && <span className="absolute -right-2 -top-2 scale-90 empty:hidden">{tile.badge}</span>}
       </span>
       {/* One line, never broken inside a word ("Automation / s"): too long, it ends in "…". */}
-      <span className={cn('w-full truncate font-medium leading-tight', narrow ? 'text-xs' : 'text-sm')}>{narrow ? (tile.short ?? tile.label) : tile.label}</span>
+      <span className={cn('w-full truncate font-medium leading-tight', narrow ? 'text-xs text-muted group-hover:text-text' : 'text-sm')}>{narrow ? (tile.short ?? tile.label) : tile.label}</span>
       {/* The rail's pin means nothing on a phone, which has no rail. */}
       {tile.pinned && !narrow && <Pin aria-label={t('On the rail')} className="absolute left-2 top-1.5 h-3 w-3 text-accent" />}
       {letters && letters.then && (
@@ -148,9 +148,9 @@ function RecentCard({ item, onNavigate }: { item: RecentItem; onNavigate?: () =>
   const kind = RECENT_KINDS[item.kind]
   return (
     <Link to={item.to} onClick={onNavigate} title={item.title}
-      className="flex min-w-0 flex-col gap-1 rounded-card border border-border bg-surface-2 px-3 py-2.5 hover:border-border-strong press-row">
-      <span className="flex items-center gap-1.5 text-xs text-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{kind.icon}{t(kind.label)}</span>
-      <span className="truncate text-base font-medium">{item.title}</span>
+      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-border/50 bg-surface-2/60 px-3 py-2 hover:border-border-strong press-row">
+      <span className="flex items-center gap-1.5 text-xs text-subtle [&>svg]:h-3.5 [&>svg]:w-3.5">{kind.icon}{t(kind.label)}</span>
+      <span className="truncate text-sm font-medium">{item.title}</span>
     </Link>
   )
 }
@@ -173,9 +173,10 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
     ? groups.map((g) => ({ ...g, tiles: g.tiles.filter((tile) => !tile.page || !tabs.includes(tile.page)) })).filter((g) => g.tiles.length > 0)
     : []
   return (
-    <div className="flex flex-col gap-4" data-testid="launcher">
+    <div className={cn('flex flex-col', narrow ? 'gap-3' : 'gap-4')} data-testid="launcher">
       {/* The search: the first letter typed moves over to the Ctrl+K search, which goes on from there. */}
-      <label className="flex h-11 shrink-0 items-center gap-2.5 rounded-card border border-border bg-surface-2 px-3 focus-within:border-accent">
+      <label className={cn('flex shrink-0 items-center gap-2.5 border border-border/70 bg-surface-2/80 px-3.5 focus-within:border-accent',
+        narrow ? 'h-10 rounded-full' : 'h-11 rounded-card')}>
         <Search className="h-4 w-4 shrink-0 text-subtle" />
         <input value="" aria-label={t('Search')} placeholder={narrow ? t('Search everything') : t('Jump to a page, chat, document…')}
           onChange={(e) => {
@@ -198,20 +199,20 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
 
       {narrow ? (
         <section aria-label={t('All pages')}>
-          <div className="flex items-center justify-between gap-2">
-            <Heading>{t('All pages')}</Heading>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <Heading className="pb-0">{t('All pages')}</Heading>
             {/* The phone's tabs are chosen in Settings > Pages. */}
             <Link to="/settings/pages#phone-tabs" onClick={onNavigate}
-              className="-my-2 flex h-11 items-center px-1 pb-1 text-sm font-medium text-accent">
+              className="-my-2 flex h-11 items-center px-1 text-xs font-medium text-accent">
               {t('Edit tabs')}
             </Link>
           </div>
-          {/* Room between the tiles and the groups: a wall of icons was hard to read (spec 30). */}
-          <div className="flex flex-col gap-5 pt-1">
+          {/* Grouped surfaces: calm visual structure instead of an undifferentiated wall of icons. */}
+          <div className="flex flex-col gap-2.5 pt-0.5">
             {phoneGroups.map((group) => (
-              <section key={group.id} aria-label={group.title}>
-                <h4 className="px-1 pb-1.5 text-xs font-medium text-muted">{group.title}</h4>
-                <div className="grid grid-cols-4 gap-x-2 gap-y-3">
+              <section key={group.id} aria-label={group.title} className="rounded-2xl border border-border/40 bg-surface-2/45 px-2 pb-2 pt-2">
+                <h4 className="px-1.5 pb-1.5 text-xs font-semibold uppercase tracking-wider text-subtle">{group.title}</h4>
+                <div className="grid grid-cols-4 gap-x-1 gap-y-1.5">
                   {group.tiles.map((tile) => <TileLink key={tile.key} tile={tile} narrow onNavigate={onNavigate} />)}
                 </div>
               </section>

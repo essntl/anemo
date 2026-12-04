@@ -28,12 +28,15 @@ import { ReasoningControl } from '../components/ReasoningControl'
 
 const PANEL = 'rounded-card bg-card p-2 shadow-soft'
 const PANEL_TITLE = 'flex h-8 items-center px-2 text-xs font-semibold'
-const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-base press-row pointer-coarse:min-h-12'
+const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-base press-row pointer-coarse:min-h-11'
 
 /**
  * Under the message box: the chats last talked in, the skills to start a message with,
  * and the tasks that are due, all for what the sidebar's switcher shows. Each part is
  * left out while it has nothing in it.
+ *
+ * On phones, keep the canvas calm: a horizontal row of skill pills and a light, borderless
+ * list of up to 3 recent chats; Tasks already has its own tab so the due card stays desktop-only.
  */
 function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkills>[number]) => void }) {
   const scope = useScope()
@@ -50,35 +53,37 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
   const overdueLabel = t('Overdue')
   return (
     // grid-cols-1: the one column is as wide as the page, however long a chat's title is.
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-3">
       {recent.length > 0 && (
-        <section className={cn(PANEL, 'min-w-0')} aria-label={t('Recent chats')}>
-          <div className={PANEL_TITLE}>
+        <section className={cn('order-2 min-w-0 md:order-1', 'md:rounded-card md:bg-card md:p-2 md:shadow-soft')} aria-label={t('Recent chats')}>
+          <div className={cn(PANEL_TITLE, 'max-md:px-1 max-md:uppercase max-md:tracking-wider max-md:text-subtle')}>
             <span className="flex-1">{t('Pick up where you left off')}</span>
-            <Link to="/chats" className="font-medium text-accent hover:underline">{t('All chats')}</Link>
+            <Link to="/chats" className="font-medium normal-case tracking-normal text-accent hover:underline">{t('All chats')}</Link>
           </div>
-          {recent.map((c) => (
-            <Link key={c.id} to={`/c/${c.id}`} className={ROW}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted">
-                {c.active_run_id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" /> : <MessageSquare className="h-3.5 w-3.5" />}
-              </span>
-              <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
-              <span className="shrink-0 text-xs text-subtle">{c.active_run_id ? t('Working') : formatWhen(c.last_message_at)}</span>
-            </Link>
-          ))}
+          <div className="max-md:divide-y max-md:divide-border/35 max-md:rounded-2xl max-md:border max-md:border-border/50 max-md:bg-card/75 max-md:px-1">
+            {recent.map((c, idx) => (
+              <Link key={c.id} to={`/c/${c.id}`} className={cn(ROW, 'max-md:rounded-none max-md:text-sm', idx >= 3 && 'max-md:hidden')}>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted max-md:h-6 max-md:w-6">
+                  {c.active_run_id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" /> : <MessageSquare className="h-3.5 w-3.5" />}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
+                <span className="shrink-0 text-xs tabular-nums text-subtle">{c.active_run_id ? t('Working') : formatWhen(c.last_message_at)}</span>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
-      <div className="flex min-w-0 flex-col gap-3">
+      <div className="order-1 flex min-w-0 flex-col gap-3 md:order-2">
         {skills.length > 0 && (
-          <section className={PANEL} aria-label={t('Skills')}>
-            <div className={PANEL_TITLE}>
+          <section className="md:rounded-card md:bg-card md:p-2 md:shadow-soft" aria-label={t('Skills')}>
+            <div className={cn(PANEL_TITLE, 'max-md:px-1 max-md:uppercase max-md:tracking-wider max-md:text-subtle')}>
               <span className="flex-1">{t('Start with a skill')}</span>
-              <Link to="/settings/skills" className="font-medium text-accent hover:underline">{t('Manage')}</Link>
+              <Link to="/settings/skills" className="font-medium normal-case tracking-normal text-accent hover:underline">{t('Manage')}</Link>
             </div>
-            <div className="flex flex-wrap gap-1.5 px-2 pb-2 pt-0.5">
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-1 py-1 md:flex-wrap md:overflow-visible md:px-2 md:pb-2 md:pt-0.5">
               {skills.map((s) => (
                 <button key={s.id} type="button" title={s.hint || s.description} onClick={() => onSkill(s)}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-sm font-medium press-row pointer-coarse:h-10 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-muted">
+                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-sm font-medium press-row max-md:h-9 max-md:rounded-full max-md:border max-md:border-border/50 max-md:bg-card/85 max-md:px-3.5 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-muted">
                   <SkillIcon name={s.icon} /> {s.name}
                 </button>
               ))}
@@ -86,7 +91,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
           </section>
         )}
         {due.length > 0 && (
-          <section className={PANEL} aria-label={t('Tasks due')}>
+          <section className={cn(PANEL, 'max-md:hidden')} aria-label={t('Tasks due')}>
             <div className={PANEL_TITLE}>
               <span className="flex-1">{t('Due')}</span>
               <Link to="/tasks" className="font-medium text-accent hover:underline">{t('Tasks')}</Link>
@@ -167,7 +172,7 @@ export function NewChatPage() {
   return (
     // Phones: the heading and the starters scroll, the message box stays at the bottom
     // within thumb reach. From `md` up: the box sits under the heading, the starters under it.
-    <div className="flex h-full flex-col px-2 pb-2 md:items-center md:overflow-y-auto md:px-6 md:pb-8">
+    <div className="flex h-full flex-col px-3 pb-2 md:items-center md:overflow-y-auto md:px-6 md:pb-8">
       {/* The project chip is the page's only filter, over the chat column. */}
       <PageHeader title={t('New chat')}
         primary={
@@ -178,10 +183,10 @@ export function NewChatPage() {
             <Timer className="h-4 w-4" />
           </button>
         }
-        chipsClassName="flex w-full max-w-chat flex-wrap items-center gap-2 px-2 pt-2 md:px-1 md:pt-0" />
+        chipsClassName="flex w-full max-w-chat flex-wrap items-center gap-2 px-1 pt-1.5 md:pt-0" />
       <div className="flex min-h-0 w-full max-w-chat flex-1 flex-col md:flex-none md:pt-[9vh]">
-        <div className="px-2 pt-3 md:mb-4 md:px-1 md:pt-0">
-          <h2 className="text-2xl font-bold leading-tight tracking-tight md:text-2xl">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
+        <div className="px-1 pt-4 md:mb-4 md:pt-0">
+          <h2 className="text-xl font-semibold leading-tight tracking-tight md:text-2xl md:font-bold">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
           {temporary && (
             <p className="mt-1.5 max-w-md text-base text-muted">
               {t('Deleted 5 minutes after the last message, unless you keep it. Nothing is remembered from it.')}

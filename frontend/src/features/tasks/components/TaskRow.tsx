@@ -7,6 +7,7 @@ import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Markdown } from '@/components/ui/Markdown'
 import { toast } from '@/components/ui/toast'
 import { useFocusOnTask } from '@/features/focus/focusOnTask'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 import { duration } from '@/lib/motion'
 import { plural, t } from '@/lib/i18n'
@@ -16,6 +17,9 @@ import { checklistProgress, isOpen, openBlockers, subtasksOf } from '../relation
 import { describeRepeat } from '../repeat'
 import { SourceBadge } from '@/features/provenance/Provenance'
 import { useToggleDone } from '../useToggleDone'
+
+/** Width from which task status pills sit beside the title instead of inline under it. */
+const WIDE_ROW = '(min-width: 640px)'
 
 /** Every task, to show how a task relates to others (its subtasks, what it waits on). */
 export interface TaskInfo {
@@ -36,19 +40,34 @@ export function BlockedBadge({ task, info }: { task: Task; info: TaskInfo }) {
   )
 }
 
+/** Status and blocker badges for a task row (rendered once: inline on narrow phones, beside the title on wider screens). */
+function TaskStatusBadges({ task, info, finished }: { task: Task; info?: TaskInfo; finished: boolean }) {
+  const blocked = info && !finished && openBlockers(task, info.byId).length > 0
+  return (
+    <>
+      {task.status === 'in_progress' && <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{t('In progress')}</span>}
+      {task.status === 'waiting' && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t('Waiting')}</span>}
+      {blocked && info
+        ? <BlockedBadge task={task} info={info} />
+        : task.status === 'blocked' && <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-xs text-warning">{t('Blocked')}</span>}
+    </>
+  )
+}
+
 /**
  * The small facts under a task's title: due date, priority, project, tags, and with
  * `info` its checklist and subtask progress, and the task it is a subtask of (unless
  * `nested`: then it is shown right under that task).
  */
-export function TaskMeta({ task, project, info, nested = false }: { task: Task; project?: Project; info?: TaskInfo; nested?: boolean }) {
+export function TaskMeta({ task, project, info, nested = false, inlineStatus = false }: { task: Task; project?: Project; info?: TaskInfo; nested?: boolean; inlineStatus?: boolean }) {
   const open = isOpen(task)
   const overdue = open && bucketOf(task) === 'overdue'
   const checklist = checklistProgress(task.checklist)
   const subtasks = info ? subtasksOf(info.all, task.id) : []
   const parent = info && task.parent_id && !nested ? info.byId.get(task.parent_id) : undefined
   return (
-    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+      {inlineStatus && <TaskStatusBadges task={task} info={info} finished={!open} />}
       {task.due_date && (
         <span className={cn('flex items-center gap-1', overdue && 'font-medium text-error')}>
           <CalendarDays className="h-3 w-3" /> {formatDue(task)}
@@ -109,6 +128,7 @@ interface TaskRowProps {
  * with subtasks has one that shows them, folded in under it.
  */
 export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNotes, linkedId = null, nested = false }: TaskRowProps) {
+  const wideRow = useMediaQuery(WIDE_ROW)
   const { toggle } = useToggleDone()
   const focusOnTask = useFocusOnTask()
   const remove = useDeleteTask()
@@ -167,24 +187,20 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
 
   return (
     <div ref={row} aria-current={linked || undefined} className={cn('rounded-control', linked && 'flash')}>
-      <div className="group flex items-start gap-3 rounded-control px-2 py-(--list-row-y) press-row">
+      <div className="group flex items-start gap-3 rounded-control px-2 py-(--list-row-y) press-row max-md:rounded-none max-md:px-2.5 max-md:py-2.5">
         <button type="button" role="checkbox" aria-checked={checked} aria-label={done ? t('Reopen “{title}”', { title: task.title }) : t('Complete “{title}”', { title: task.title })}
           onClick={() => void onCheck()} disabled={checking}
-          className={cn('press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 pointer-coarse:h-6 pointer-coarse:w-6 relative touch-target',
+          className={cn('press mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 relative touch-target',
             checked ? 'border-success bg-success text-white' : 'border-border-strong hover:border-accent')}>
           {checked && <Check className={cn('h-3 w-3', checking && 'check-in')} strokeWidth={3} />}
         </button>
         <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left pointer-coarse:min-h-11">
-          <span className={cn('block break-words text-base', finished && 'text-muted line-through')}>
+          <span className={cn('block break-words text-base max-md:font-medium', finished && 'text-muted line-through')}>
             {task.title}
           </span>
-          <TaskMeta task={task} project={project} info={info} nested={nested} />
+          <TaskMeta task={task} project={project} info={info} nested={nested} inlineStatus={!wideRow} />
         </button>
-        {task.status === 'in_progress' && <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t('In progress')}</span>}
-        {task.status === 'waiting' && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t('Waiting')}</span>}
-        {openBlockers(task, info.byId).length > 0 && !finished
-          ? <BlockedBadge task={task} info={info} />
-          : task.status === 'blocked' && <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-xs text-warning">{t('Blocked')}</span>}
+        {wideRow && <TaskStatusBadges task={task} info={info} finished={finished} />}
         {subtasks.length > 0 && (
           <button type="button" aria-expanded={showSubtasks} aria-label={t('Subtasks of “{title}”', { title: task.title })}
             title={showSubtasks ? t('Hide subtasks') : t('Show subtasks')} onClick={() => setShowSubtasks(!showSubtasks)}
@@ -196,7 +212,7 @@ export function TaskRow({ task, projects, info, onOpen, notesShown, onToggleNote
             them, are in the ⋯ (a › beside the ⋯ read as a second way in). */}
         {!finished && (
           <ActionMenu label={t('More for “{title}”', { title: task.title })}
-            className="-my-1 h-8 w-8 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target pointer-coarse:opacity-100"
+            className="-my-1 h-8 w-8 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-2 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target pointer-coarse:opacity-100 max-md:text-subtle"
             actions={[
               { label: t('Focus on this'), icon: <Timer />, onSelect: () => focusOnTask(task) },
               ...(hasNotes ? [{ label: expanded ? t('Hide notes') : t('Show notes'), icon: <NotebookText />, onSelect: () => onToggleNotes(task.id) }] : []),

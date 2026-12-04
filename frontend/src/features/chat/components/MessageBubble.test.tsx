@@ -169,3 +169,28 @@ describe('files under an answer', () => {
     expect(screen.getByRole('link', { name: 'Download chart.png' })).toBeInTheDocument()
   })
 })
+
+describe('long model labels in the answer footer', () => {
+  it('places model metadata in its own container separate from action buttons so narrow phones never squeeze it to one letter per line', () => {
+    const label = 'Gemini 3.1 Pro (Medium) · Google AI subscription (Antigravity)'
+    render(
+      <AssistantMessage
+        text="Everything is healthy."
+        status="complete"
+        modelLabel={label}
+        timing={timing({ started_at: at(-62), finished_at: at(0) })}
+        versions={{ index: 1, count: 2, onSelect: () => {} }}
+        onRegenerate={() => {}}
+        onBranch={() => {}}
+      />,
+    )
+    const actions = screen.getByTestId('message-actions')
+    const meta = screen.getByTestId('message-meta')
+    expect(actions).toContainElement(screen.getByRole('button', { name: 'Copy' }))
+    expect(actions).toContainElement(screen.getByRole('button', { name: 'Regenerate' }))
+    expect(actions).toContainElement(screen.getByRole('button', { name: 'Branch' }))
+    expect(meta).toContainElement(screen.getByText(label))
+    expect(meta).toContainElement(screen.getByRole('button', { name: 'How long the answer took: 1 m 02 s' }))
+    expect(actions).not.toContainElement(screen.getByText(label))
+  })
+})

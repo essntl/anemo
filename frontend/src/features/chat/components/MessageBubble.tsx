@@ -325,38 +325,50 @@ export function AssistantMessage({
 
       {/* 1px less in than the text above: the smaller, fainter letters otherwise look indented. */}
       {!live && (
-        <div className="mt-2 flex items-center gap-1 pl-[3px] text-xs text-subtle opacity-70 transition-opacity group-hover:opacity-100">
-          {versions && versions.count > 1 && <VersionArrows {...versions} />}
-          {/* A stopped answer with a duration says so in it. */}
-          {status === 'cancelled' && !timing?.finished_at && <span className="mr-2 shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-muted">{t('Stopped')}</span>}
-          {timing && <AnswerDuration timing={timing} />}
-          {/* On a phone the buttons are just icons, so the model's name has the room. */}
-          {modelLabel && <span className="mr-2 min-w-0 flex-1 break-words leading-snug md:flex-none" title={modelLabel}>{modelLabel}</span>}
-          {text && (
-            <button type="button" onClick={copy} title={copied ? t('Copied') : t('Copy')} className={FOOTER_BUTTON}>
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span className="max-md:sr-only">{copied ? t('Copied') : t('Copy')}</span>
-            </button>
+        <div className="mt-2.5 flex flex-col gap-0.5 pl-[3px] text-xs text-subtle md:flex-row md:flex-wrap md:items-center md:gap-1.5 md:opacity-70 md:transition-opacity md:group-hover:opacity-100">
+          {(versions && versions.count > 1 || text || onRegenerate || (onBranch && status !== 'failed')) && (
+            <div className="flex items-center gap-0.5 text-muted md:order-2 md:gap-1" data-testid="message-actions">
+              {versions && versions.count > 1 && <VersionArrows {...versions} />}
+              {text && (
+                <button type="button" onClick={copy} title={copied ? t('Copied') : t('Copy')} className={FOOTER_BUTTON}>
+                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span className="max-md:sr-only">{copied ? t('Copied') : t('Copy')}</span>
+                </button>
+              )}
+              {text && (
+                // Save from chat (spec 34): the text selected in this answer, else its first line,
+                // into the capture sheet, which makes it a task, an event or a line on today's note.
+                <button type="button" onClick={() => openCapture(captureText(text))} title={t('Make a task or add to today’s note')} className={FOOTER_BUTTON}>
+                  <ListPlus className="h-3.5 w-3.5" />
+                  <span className="max-md:sr-only">{t('Save…')}</span>
+                </button>
+              )}
+              {onRegenerate && (
+                <button type="button" onClick={onRegenerate} title={status === 'failed' ? t('Retry') : t('Regenerate')} className={FOOTER_BUTTON}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span className="max-md:sr-only">{status === 'failed' ? t('Retry') : t('Regenerate')}</span>
+                </button>
+              )}
+              {onBranch && status !== 'failed' && (
+                <button type="button" onClick={onBranch} title={t('Continue from here in a new chat')} className={FOOTER_BUTTON}>
+                  <GitBranch className="h-3.5 w-3.5" />
+                  <span className="max-md:sr-only">{t('Branch')}</span>
+                </button>
+              )}
+            </div>
           )}
-          {text && (
-            // Save from chat (spec 34): the text selected in this answer, else its first line,
-            // into the capture sheet, which makes it a task, an event or a line on today's note.
-            <button type="button" onClick={() => openCapture(captureText(text))} title={t('Make a task or add to today’s note')} className={FOOTER_BUTTON}>
-              <ListPlus className="h-3.5 w-3.5" />
-              <span className="max-md:sr-only">{t('Save…')}</span>
-            </button>
-          )}
-          {onRegenerate && (
-            <button type="button" onClick={onRegenerate} title={status === 'failed' ? t('Retry') : t('Regenerate')} className={FOOTER_BUTTON}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="max-md:sr-only">{status === 'failed' ? t('Retry') : t('Regenerate')}</span>
-            </button>
-          )}
-          {onBranch && status !== 'failed' && (
-            <button type="button" onClick={onBranch} title={t('Continue from here in a new chat')} className={FOOTER_BUTTON}>
-              <GitBranch className="h-3.5 w-3.5" />
-              <span className="max-md:sr-only">{t('Branch')}</span>
-            </button>
+          {((status === 'cancelled' && !timing?.finished_at) || timing || modelLabel) && (
+            <div className="min-w-0 leading-relaxed text-subtle md:order-1 md:flex md:items-center md:gap-x-1.5" data-testid="message-meta">
+              {/* A stopped answer with a duration says so in it. */}
+              {status === 'cancelled' && !timing?.finished_at && <span className="mr-1.5 inline-block shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-muted md:mr-0">{t('Stopped')}</span>}
+              {timing && <AnswerDuration timing={timing} />}
+              {timing && modelLabel && <span aria-hidden className="mx-1.5 text-border-strong md:hidden">·</span>}
+              {modelLabel && (
+                <span className="break-words md:max-w-[26rem] md:truncate" title={modelLabel}>
+                  {modelLabel}
+                </span>
+              )}
+            </div>
           )}
         </div>
       )}

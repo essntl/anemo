@@ -71,15 +71,15 @@ function NeedsYouChips({ rows }: { rows: NeedsRow[] }) {
   return (
     <>
       <WidgetHeader title={t('Needs you')} icon={<Inbox />} to="/notifications" />
-      <div className="px-4 pb-3">
+      <div className="px-3.5 pb-2.5">
         {/* Shown empty only while editing the layout. */}
         {chips.length === 0 && <p className="py-1 text-sm text-muted">{t('Nothing needs you right now.')}</p>}
         <ul className="flex flex-wrap gap-1.5" aria-label={t('Needs you')}>
           {chips.map((c) => (
             <li key={c.kind}>
               <Link to={c.to} data-testid="needs-chip"
-                className="press flex h-9 items-center gap-1.5 rounded-full bg-surface-2 pl-2.5 pr-3 text-sm font-medium tabular-nums hover:bg-surface-hover">
-                <span className={cn('shrink-0 [&>svg]:h-[15px] [&>svg]:w-[15px]', tone(c.kind))} aria-hidden>{ICON[c.kind]}</span>
+                className="press flex h-8 items-center gap-1.5 rounded-full border border-border/50 bg-surface-2/60 pl-2.5 pr-3 text-xs font-medium tabular-nums hover:bg-surface-hover">
+                <span className={cn('shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5', tone(c.kind))} aria-hidden>{ICON[c.kind]}</span>
                 {c.label}
               </Link>
             </li>

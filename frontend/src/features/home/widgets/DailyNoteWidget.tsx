@@ -66,14 +66,14 @@ export function DailyNoteWidget({ item, phone = false }: { item: WidgetLayout; p
       <WidgetHeader title={t('Daily note')} icon={<NotebookPen />} to={doc ? `/documents/${doc.id}` : '/documents'}>
         {phone && (
           <button type="button" aria-expanded={daysOpen} onClick={() => setDaysOpen((x) => !x)} title={t('Other days')}
-            className="press flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted hover:bg-surface-hover hover:text-text">
+            className="press flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted hover:bg-surface-hover hover:text-text">
             {/* The date is in the page's title already. */}
             {isToday ? t('Today') : dayLabel}
             <ChevronDown className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', daysOpen && 'rotate-180')} aria-hidden />
           </button>
         )}
       </WidgetHeader>
-      <div className="flex min-h-0 flex-1 flex-col px-2 pb-3">
+      <div className="flex min-h-0 flex-1 flex-col px-2 pb-3 max-md:pb-2.5">
         {(!phone || daysOpen) && <div className="mb-1.5 flex items-center gap-1 px-2" role="group" aria-label={t('Day')}>
           <NavButton label={t('Previous day')} disabled={!ready} onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" /></NavButton>
           <span className="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted" aria-live="polite" data-testid="daily-note-day">
