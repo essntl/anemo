@@ -63,7 +63,7 @@ AgentRun loop                                   Antigravity ACP sessions (`agy a
   next request with the results ------------->        the call until the worker returns its result
 ```
 
-- **ACP + MCP + workspace rules:** Each session gets an isolated scratch workspace under `/tmp/agy-work/<session>` with Anemo's system instructions written to `AGENTS.md` (split across `.agents/rules/anemo-NN.md` when over 23 KB) and a strict `.gemini/settings.json` that allows only `mcp(anemo/*)` and `read_url(*)` while denying `command(*)`, `write_file(*)`, `execute_url(*)`, and reading token/credential paths.
+- **ACP + MCP + workspace rules:** Each session gets an isolated scratch workspace under `/tmp/agy-work/<session>` with Anemo's system instructions written to `AGENTS.md` (split across `.agents/rules/anemo-NN.md` when over 23 KB) and a strict `.gemini/settings.json` that allows only `mcp(anemo/*)` and `read_url(*)` while denying `command(*)`, `write_file(*)`, `read_file(*)`, `execute_url(*)`, and `download_url(*)`. `agy-runner` attaches the per-session local Streamable HTTP MCP bridge directly via ACP `session/new` / `session/resume` `mcpServers`; when Anemo's tool catalog exceeds `RUNNER_DIRECT_TOOL_BUDGET_BYTES` (default 38 KB), overflow tools are exposed transparently through the `anemo_call_tool` proxy so `agy acp` never evicts tools.
 - **Session persistence:** `agy` keeps conversation state per session; Anemo records a lightweight ledger in `agy_sessions` so any worker replica can resume an existing conversation after idle eviction (`AGY_RUNNER_IDLE_S`, default 900 s) or an approval wait. Editing an earlier message, regenerating an answer, or changing the model/system prompt starts a clean new ACP session.
 
 ---
@@ -82,7 +82,7 @@ Anemo can also run **Antigravity coding jobs** on your trusted computers alongsi
    irm https://antigravity.google/cli/install.ps1 | iex
    ```
 2. Run `agy` once on that computer to sign in with your Google AI account.
-3. Update **Anemo Desktop** to **1.12.0** or later and keep **Share coding jobs** / **Let Anemo start jobs** enabled. Anemo Desktop automatically detects whether `claude`, `agy`, or both are installed and advertises `code_engines`.
+3. Update **Anemo Desktop** to **1.12.1** or later (1.12.0+ supports `code_engines`; 1.12.1+ reads live Windows Registry `PATH` and `%LOCALAPPDATA%\agy\bin` automatically) and keep **Share coding jobs** / **Let Anemo start jobs** enabled. Anemo Desktop automatically detects whether `claude`, `agy`, or both are installed and advertises `code_engines`.
 4. Open the **Code** tab: on first visit, Anemo prompts you to choose **Claude Code** or **Antigravity**. Afterwards, switch freely at any time using the segmented switcher in the Code header, per job in **New job**, or in **Settings → Devices → Coding engines**.
 
 Antigravity Code jobs run `agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions` with a single JSON prompt line on stdin (`prompt.jsonl`). Follow-ups resume via `--conversation <id>`. Allowlisted non-model slash commands for Antigravity are `/usage` (`agy usage --output-format json`) and `/models` (`agy models`).
@@ -97,7 +97,7 @@ Anemo is built strictly around the official, documented Antigravity CLI interfac
 - **No credential extraction or proxying:** The Google sign-in is performed directly by `agy acp --login` inside the `agy-config` volume (mounted in `agy-runner` only). Anemo never reads, copies, decrypts, logs, exports or forwards OAuth tokens, refresh tokens, or session cookies.
 - **No raw model / stateless proxy:** `agy-runner` exposes only stateful ACP conversation sessions (`/sessions/*`) — there is no stateless completion endpoint. One-off background inference tasks are blocked at both the router and adapter layers.
 - **Isolated execution & clean environment:** `agy-runner` runs non-root with `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, no workspace mount, no database access, and none of Anemo's secrets. Only the worker can reach it over the internal `agy_int` Docker network with a per-start bearer token. The `agy` subprocess receives an allowlisted environment (`GOOGLE_API_KEY`, `GEMINI_API_KEY`, etc. are stripped).
-- **Tool governance:** Every Anemo tool call comes back through the local MCP bridge to the worker and is enforced by **Settings → Agent Permissions**. Built-in shell and file-write tools inside `agy-runner` are denied in `.gemini/settings.json` and refused on ACP `session/request_permission`.
+- **Tool governance:** Every Anemo tool call comes back through the local MCP bridge to the worker and is enforced by **Settings → Agent Permissions**. Built-in shell, file-read/write, and download tools inside `agy-runner` are denied in `.gemini/settings.json` and refused on ACP `session/request_permission`.
 
 ---
 
@@ -109,8 +109,8 @@ Anemo is built strictly around the official, documented Antigravity CLI interfac
 | "Not signed in with a Google AI subscription" | `docker compose exec -it agy-runner agy acp --login` |
 | A run says Antigravity quota is reached | Wait for the bucket reset time shown on the provider card, or configure a fallback model in **Settings → Providers & Models** |
 | Background tasks (titles, summaries, memory) don't run | Antigravity is intentionally excluded from one-off background tasks; configure another provider/model for *Background tasks* |
-| Code tab says a computer needs Desktop 1.12.0+ | Update Anemo Desktop to 1.12.0 or later so it advertises `code_engines` |
-| Code tab says `agy` wasn't found | Install `agy` on that computer (`curl -fsSL https://antigravity.google/cli/install.sh \| bash`), run `agy` once to sign in, and reconnect Anemo Desktop |
+| Code tab says a computer needs Desktop 1.12.0+ | Update Anemo Desktop to 1.12.1 or later so it advertises `code_engines` |
+| Code tab says `agy` wasn't found | Install `agy` on that computer (`irm https://antigravity.google/cli/install.ps1 \| iex` on Windows PowerShell, or `curl -fsSL https://antigravity.google/cli/install.sh \| bash` on macOS/Linux), run `agy` once to sign in, and make sure Anemo Desktop is updated to 1.12.1+ |
 | Sign out | Stop `agy-runner` (`docker compose --profile antigravity stop agy-runner`), remove the `agy-config` Docker volume, and start `agy-runner` again |
 
 ---
