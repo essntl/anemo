@@ -50,6 +50,9 @@ class Conversation(Base, IdMixin, TimestampMixin):
     # service.TEMPORARY_FOR) unless it is kept; nothing is learned from it meanwhile.
     temporary: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    auto_archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Opt-out of auto-archive (pinned chats are also always exempt).
+    keep_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Organisation: at most one project (its "folder"), and any number of tags.
     project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL")

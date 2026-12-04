@@ -10,6 +10,7 @@ import { withReauth } from '@/features/auth/reauthStore'
 import { settingsKey, useSaveSection, useSettings } from '@/features/settings/api'
 import { Switch } from '@/components/ui/Switch'
 import { msg, plural, rich, t } from '@/lib/i18n'
+import { AutoArchiveCard } from './AutoArchiveCard'
 import { useFolder } from './api'
 
 type WorkspaceSettings = Schemas['WorkspaceSettings']
@@ -148,6 +149,7 @@ export function WorkspaceSettingsPage() {
       </div>
       {settings.data && <WorkspaceForm key={JSON.stringify(settings.data.workspace)} initial={settings.data.workspace} />}
       <FilesPageCard />
+      <AutoArchiveCard />
     </div>
   )
 }

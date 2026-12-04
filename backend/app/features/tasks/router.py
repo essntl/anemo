@@ -59,6 +59,7 @@ async def list_tasks(
     due_from: date | None = None,
     due_to: date | None = None,
     parent_id: uuid.UUID | None = None,
+    include_archived: bool = False,
 ) -> list[TaskOut]:
     tasks = await service.list_tasks(
         db,
@@ -69,6 +70,7 @@ async def list_tasks(
         due_from=due_from,
         due_to=due_to,
         parent_id=parent_id,
+        include_archived=include_archived,
     )
     return await _outs(db, tasks)
 

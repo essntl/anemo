@@ -16,7 +16,7 @@ export const SETTINGS_SECTIONS: SectionLink[] = [
   { to: 'pages', label: msg('Pages') },
   { to: 'focus', label: msg('Focus & music'), of: ['focus', 'music'] },
   { to: 'island', label: msg('Island') },
-  { to: 'dayplan', label: msg('Day plan'), of: ['tasks'] },
+  { to: 'daily-brief', label: msg('Daily Brief') },
   { to: 'skills', label: msg('Skills') },
   { to: 'dictation', label: msg('Dictation') },
   { to: 'devices', label: msg('Devices') },

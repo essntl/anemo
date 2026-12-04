@@ -66,6 +66,7 @@ class ListTasksInput(BaseModel):
     properties: dict[str, Any] | None = Field(
         None, max_length=30, description=linking.PROPERTY_FILTER
     )
+    include_archived: bool = Field(False, description="Include archived tasks")
 
 
 class ListTasks(Tool):
@@ -107,6 +108,7 @@ class ListTasks(Tool):
                     source=args.source,
                     external_key=key,
                     property_filter=args.properties,
+                    include_archived=args.include_archived,
                     limit=200,
                 )
             except AppError as exc:

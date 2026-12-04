@@ -104,12 +104,12 @@ describe('Ctrl and a digit', () => {
   })
 
   it('opens the rail places in their order, and nothing past the last', () => {
-    // Home, Inbox, Chats, Tasks, Calendar, Documents, Code
+    // Home, Inbox, Chats, Tasks, Documents, Code
     expect(pinnedAddress('1', DEFAULT_NAVIGATION)).toBe('/home')
     expect(pinnedAddress('3', DEFAULT_NAVIGATION)).toBe('/chats')
-    expect(pinnedAddress('7', DEFAULT_NAVIGATION)).toBe('/code')
-    expect(pinnedAddress('8', DEFAULT_NAVIGATION)).toBeNull()
+    expect(pinnedAddress('6', DEFAULT_NAVIGATION)).toBe('/code')
+    expect(pinnedAddress('7', DEFAULT_NAVIGATION)).toBeNull()
     const moved = movePage(DEFAULT_NAVIGATION, 'music', 'pinned')
-    expect(pinnedAddress('8', moved)).toBe('/music')
+    expect(pinnedAddress('7', moved)).toBe('/music')
   })
 })

@@ -57,6 +57,7 @@ class Task(Base, IdMixin, TimestampMixin, ProvenanceMixin, SourceMixin):
             postgresql_where=text("external_key IS NOT NULL"),
         ),
         Index("ix_tasks_properties", "properties", postgresql_using="gin"),
+        Index("ix_tasks_archived", "archived"),
     )
 
     title: Mapped[str] = mapped_column(String(300))
@@ -76,6 +77,9 @@ class Task(Base, IdMixin, TimestampMixin, ProvenanceMixin, SourceMixin):
     # due on the rule's next day, and the rule moves to that one.
     rrule: Mapped[str | None] = mapped_column(String(500))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    auto_archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    keep_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # The task's tags, as they always were. They are also its `tags` property: the
     # same list is kept in `properties["tags"]` (see _mirror_tags), so property filters,
     # views and counts see them. Write the tags here, never into `properties`.

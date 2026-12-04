@@ -14,7 +14,7 @@ from app.features.automations import models as automations_models
 from app.features.calendar import models as calendar_models
 from app.features.code_sessions import models as code_sessions_models
 from app.features.conversations import models as conversations_models
-from app.features.day_plan import models as day_plan_models
+from app.features.daily_brief import models as daily_brief_models
 from app.features.devices import models as devices_models
 from app.features.documents import models as documents_models
 from app.features.focus import models as focus_models
@@ -53,7 +53,7 @@ __all__ = [
     "calendar_models",
     "code_sessions_models",
     "conversations_models",
-    "day_plan_models",
+    "daily_brief_models",
     "devices_models",
     "documents_models",
     "focus_models",

@@ -94,8 +94,8 @@ test('the rail holds the pinned places, the launcher the rest; only the chat lis
   await login(page)
   await page.goto('/chats')
   const rail = page.getByRole('navigation', { name: 'Places' })
-  // Seven places are on the rail; the rest open from All (the launcher).
-  await expect(rail.getByRole('link')).toHaveCount(7)
+  // Six places are on the rail; the rest open from All (the launcher).
+  await expect(rail.getByRole('link')).toHaveCount(6)
   await expect(rail.getByRole('link', { name: 'Docs', exact: true })).toBeVisible()
   // Neither the rail nor the Chats panel scrolls as a whole: the chat list inside does.
   const panel = page.getByTestId('context-panel')

@@ -7,16 +7,12 @@ something else (an agent's file tools, another program) gets a revision.
 """
 
 import asyncio
-import hashlib
-import html
 import os
 import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
-import yaml
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +23,12 @@ from app.core.actor import EXTERNAL, current_actor
 from app.core.errors import AppError, NotFound
 from app.events import bus
 from app.features.activity import service as activity
+from app.features.documents import archive as doc_archive
 from app.features.documents import meta, sketch, sketch_preview
+from app.features.documents.meta import _FRONT_MATTER
+from app.features.documents.meta import sha as sha
+from app.features.documents.meta import title_of as title_of
+from app.features.documents.meta import word_count as word_count
 from app.features.documents.models import Document, DocumentRevision
 from app.features.links import index as links_index
 from app.jobs import queue
@@ -42,36 +43,6 @@ REVISION_WINDOW = timedelta(minutes=10)  # saves within this time share one revi
 MAX_REVISIONS = 50
 INDEX_DELAY = timedelta(seconds=30)
 CHUNK_CHARS = 1500
-
-_FRONT_MATTER = re.compile(r"^﻿?---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)", re.DOTALL)
-_HEADING = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.MULTILINE)
-
-
-def sha(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()
-
-
-def title_of(content: str, path: str) -> str:
-    """Front matter `title`, else the first top-level heading, else the file name."""
-    match = _FRONT_MATTER.match(content)
-    if match:
-        try:
-            meta = yaml.safe_load(match.group(1))
-        except yaml.YAMLError:
-            meta = None
-        if isinstance(meta, dict) and str(meta.get("title") or "").strip():
-            return str(meta["title"]).strip()[:300]
-        content = content[match.end() :]
-    heading = _HEADING.search(content)
-    if heading:
-        # The editor writes "&" as "&amp;": the title shows it as it reads.
-        text = html.unescape(re.sub(r"[*_`]", "", heading.group(1)))
-        return text.strip()[:300] or Path(path).stem
-    return Path(path).stem
-
-
-def word_count(content: str) -> int:
-    return len(re.findall(r"\w+", _FRONT_MATTER.sub("", content, count=1)))
 
 
 def slugify(title: str) -> str:
@@ -441,9 +412,12 @@ async def save(
     author: str,
     run_id: uuid.UUID | None = None,
     new_revision: bool = False,
+    auto_unarchive: bool = True,
 ) -> Document:
     """Write the document. `base_hash` is the version the editor started from: if the
     file changed since, Conflict (code conflict_base_hash) is raised and nothing is written."""
+    if auto_unarchive:
+        content = doc_archive.maybe_unarchive_content(doc, content)
     data = content.encode()
     if len(data) > MAX_DOC_BYTES:
         raise AppError("The document is too large", code="too_large")

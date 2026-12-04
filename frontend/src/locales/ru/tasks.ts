@@ -173,5 +173,7 @@ const messages: Messages = {
   "Anemo": "Anemo",
   "Hand to Anemo again": "Передать Anemo ещё раз",
   "Hand to Anemo": "Передать Anemo",
+  "Hide archived": "Скрыть архивные",
+  "Show archived": "Показать архивные",
 }
 export default messages

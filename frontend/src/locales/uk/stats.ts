@@ -63,5 +63,6 @@ const messages: Messages = {
   "streak {days}": "серія {days}",
   "of {n} day | of {n} days": "з {n} дня | з {n} днів | з {n} днів",
   "Complete a task or plan a day, and your progress and streaks appear here.": "Виконайте задачу або сплануйте день, і тут з’являться ваш поступ і серії.",
+  "Complete a task, and your progress appears here.": "Виконайте завдання, і тут з’явиться ваш поступ.",
 }
 export default messages

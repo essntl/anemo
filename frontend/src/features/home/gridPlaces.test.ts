@@ -19,11 +19,12 @@ describe('the free grid', () => {
 
   it('gives a layout never arranged on the grid its slot places, scaled to 12 columns', () => {
     const places = placesOf(normalizeLayout(DEFAULT_LAYOUT))
-    // focus, today, daily side by side (1x2 slots = 4 columns, 4 rows).
-    expect(places.get('focus')).toEqual({ x: 0, y: 0, w: 4, h: 4 })
+    // daily_brief, today, daily side by side (1x2 slots = 4 columns, 4 rows).
+    expect(places.get('daily_brief')).toEqual({ x: 0, y: 0, w: 4, h: 4 })
     expect(places.get('today')).toEqual({ x: 4, y: 0, w: 4, h: 4 })
     expect(places.get('daily')).toEqual({ x: 8, y: 0, w: 4, h: 4 })
-    expect(places.get('music')).toEqual({ x: 0, y: 4, w: 4, h: 2 })
+    expect(places.get('focus')).toEqual({ x: 0, y: 4, w: 4, h: 4 })
+    expect(places.get('music')).toEqual({ x: 4, y: 4, w: 4, h: 2 })
     expect(places.get('board')?.w).toBe(12)
     expect(places.has('briefing')).toBe(false) // hidden
   })
@@ -107,9 +108,9 @@ describe('the free grid, from the slots as shown', () => {
   it('leaves out a widget that hides itself, as the usual grid does, and gives it a free spot after', () => {
     const layout = normalizeLayout(DEFAULT_LAYOUT)
     const places = placesOf(layout, (w) => !!w.hidden, (w) => w.id === 'needs')
-    // Without "Needs you", Ask Anemo comes up beside Music (as on the page).
-    expect(places.get('music')).toEqual({ x: 0, y: 4, w: 4, h: 2 })
-    expect(places.get('ask')).toEqual({ x: 4, y: 4, w: 8, h: 2 })
+    // With focus (x:0, y:4, h:4), music sits at (4, 4) and Ask Anemo (w:8) sits right under music at (4, 6).
+    expect(places.get('music')).toEqual({ x: 4, y: 4, w: 4, h: 2 })
+    expect(places.get('ask')).toEqual({ x: 4, y: 6, w: 8, h: 2 })
     const needs = places.get('needs')!
     for (const [id, p] of places) {
       if (id === 'needs') continue

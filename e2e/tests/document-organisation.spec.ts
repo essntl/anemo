@@ -30,11 +30,13 @@ test('documents list: pin, archive and group by type', async ({ page }) => {
     await page.getByRole('button', { name: 'Pin to the top' }).click()
     await expect(list.getByRole('button', { name: /Pinned\s*1/ })).toBeVisible()
 
-    // Archived from the right-click menu: it moves into Archived (a real status change).
+    // Archived from the right-click menu: hidden by default until "Done & archived" is toggled on.
     await page.getByRole('link', { name: `${tag} alpha` }).click({ button: 'right' })
     await page.getByRole('button', { name: 'Archive', exact: true }).click()
-    await expect(list.getByRole('button', { name: /Archived\s*1/ })).toBeVisible()
     await expect.poll(async () => ((await (await page.request.get(`/api/documents/${ids[0]}`)).json()) as { properties: { status?: string } }).properties.status).toBe('archived')
+    await expect(list.getByRole('link', { name: `${tag} alpha` })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Show archived documents' }).click()
+    await expect(list.getByRole('button', { name: /Archived\s*1/ })).toBeVisible()
 
     // Group by type: the pinned one stays in Pinned, the archived one in Archived.
     await page.getByRole('combobox', { name: 'Group by' }).click()

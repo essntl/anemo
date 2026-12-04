@@ -5,11 +5,17 @@ Called by the save path (service._apply, service.move, service.reconcile) after 
 file was written. Nothing here commits: it is part of the change being saved.
 """
 
+import hashlib
+import html
 import logging
 import posixpath
+import re
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
+import yaml
 from sqlalchemy import ColumnElement, func, literal_column, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -104,10 +110,15 @@ async def index(db: AsyncSession, doc: Document, content: str) -> None:
     props = await properties.load(db)
     labels = " ".join(f"{label} {text}" for label, text in properties.shown(props, values))
     body = _clip(meta.body if meta.present and not meta.error else content, MAX_INDEXED_BYTES)
+    status = values.get("status")
+    done_at = (doc.done_at or datetime.now(UTC)) if status == "done" else None
+    auto_archived_at = doc.auto_archived_at if status == "archived" else None
     fields: dict[str, Any] = {
         "properties": values,
         "properties_error": error,
         "properties_hash": doc.content_hash,
+        "done_at": done_at,
+        "auto_archived_at": auto_archived_at,
         # Keeps updated_at: re-indexing alone is not a change to the document.
         "updated_at": Document.updated_at,
     }
@@ -124,6 +135,8 @@ async def index(db: AsyncSession, doc: Document, content: str) -> None:
     set_committed_value(doc, "properties", values)
     set_committed_value(doc, "properties_error", error)
     set_committed_value(doc, "properties_hash", doc.content_hash)
+    set_committed_value(doc, "done_at", done_at)
+    set_committed_value(doc, "auto_archived_at", auto_archived_at)
 
 
 async def chunk_header(db: AsyncSession, doc: Document) -> str:
@@ -142,3 +155,34 @@ async def chunk_header(db: AsyncSession, doc: Document) -> str:
 def record_move(db: AsyncSession, document_id: uuid.UUID, old_path: str) -> None:
     """Remember that the document was at `old_path` (by whoever acts now)."""
     db.add(DocumentPath(document_id=document_id, old_path=old_path, actor_ref=current_actor().ref))
+
+
+_FRONT_MATTER = re.compile(r"^﻿?---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)", re.DOTALL)
+_HEADING = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.MULTILINE)
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def title_of(content: str, path: str) -> str:
+    """Front matter `title`, else the first top-level heading, else the file name."""
+    match = _FRONT_MATTER.match(content)
+    if match:
+        try:
+            parsed = yaml.safe_load(match.group(1))
+        except yaml.YAMLError:
+            parsed = None
+        if isinstance(parsed, dict) and str(parsed.get("title") or "").strip():
+            return str(parsed["title"]).strip()[:300]
+        content = content[match.end() :]
+    heading = _HEADING.search(content)
+    if heading:
+        # The editor writes "&" as "&amp;": the title shows it as it reads.
+        text = html.unescape(re.sub(r"[*_`]", "", heading.group(1)))
+        return text.strip()[:300] or Path(path).stem
+    return Path(path).stem
+
+
+def word_count(content: str) -> int:
+    return len(re.findall(r"\w+", _FRONT_MATTER.sub("", content, count=1)))

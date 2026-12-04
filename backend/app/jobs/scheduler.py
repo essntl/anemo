@@ -21,6 +21,7 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.activity import service as activity
     from app.features.attention import service as attention
     from app.features.auth import service as auth
+    from app.features.auto_archive import service as auto_archive
     from app.features.automations import removal as automation_removal
     from app.features.automations import service as automations
     from app.features.calendar import reminders
@@ -31,7 +32,7 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
     from app.features.code_sessions import titles as code_titles
     from app.features.conversations import recall as chat_recall
     from app.features.conversations import service as conversations
-    from app.features.day_plan import firings as day_plan
+    from app.features.daily_brief import firings as daily_brief
     from app.features.documents import properties as documents
     from app.features.files import scratch_clean
     from app.features.notifications import service as notifications
@@ -48,8 +49,10 @@ def periodic_tasks() -> list[tuple[str, Callable[[], Awaitable[object]]]]:
         ("automations", automations.fire_due),
         # Urgent Needs-you signals are pushed once each (spec 38), at most every 5 minutes.
         ("attention.push", attention.push_urgent_if_due),
-        # Day plan's morning notification, check-in, evening log and weekly summary.
-        ("day_plan", day_plan.fire_due),
+        # Scheduled Daily Brief (daily or weekdays at the user's configured time).
+        ("daily_brief", daily_brief.fire_due),
+        # Desk vs. shelf auto-archive sweep (at most once every 24h, pure DB/metadata).
+        ("auto_archive", auto_archive.sweep_if_due),
         # Events whose dispatch job was lost, and firings whose debounce window closed or
         # whose run ended.
         ("triggers", triggers.dispatch),

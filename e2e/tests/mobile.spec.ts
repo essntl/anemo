@@ -20,6 +20,7 @@ const SCREENS = [
   '/focus',
   '/music',
   '/settings/focus',
+  '/settings/daily-brief',
   '/runs',
   '/runs?kind=all',
   '/agents',
@@ -860,8 +861,8 @@ test('Home on a phone: the saved layout in one column, what matters today first'
     const ids = await widgets.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget))
     // Until Home is arranged on the phone: the wider screens' widgets (Today stays hidden), the
     // daily ones first ("Needs you" only shows when something needs you), then the rest in their order.
-    // Running and Continue (spec 28 §3), added after the layout was saved, come right after Today.
-    expect(ids.filter((id) => id !== 'needs').slice(0, 7)).toEqual(['running', 'continue', 'daily', 'upcoming', 'music', 'tasks', 'focus'])
+    // Daily Brief, Running and Continue (spec 28 §3), added after the layout was saved, come first.
+    expect(ids.filter((id) => id !== 'needs').slice(0, 8)).toEqual(['daily_brief', 'running', 'continue', 'daily', 'upcoming', 'music', 'tasks', 'focus'])
     expect(ids).not.toContain('today')
     // One column: every widget starts at the same x and spans the width.
     const boxes = await widgets.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.width)]))
@@ -911,12 +912,12 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
     await expect(needs.getByRole('link', { name: '9 memories' })).toBeVisible()
     await expect(needs.getByRole('link', { name: 'Updated' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Keep showing when there is nothing|Hide when there is nothing/ })).toHaveCount(0)
-    // It comes first and starts right under the top bar; then Today, Running, Continue, the daily note, Upcoming.
+    // It comes first and starts right under the top bar; then Daily Brief, Today, Running, Continue, the daily note, Upcoming.
     const first = page.locator('[data-widget]').first()
     await expect(first).toHaveAttribute('data-widget', 'needs')
     expect((await first.boundingBox())!.y).toBeLessThan(120)
     const order = await page.locator('[data-widget]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget))
-    expect(order.slice(0, 6)).toEqual(['needs', 'today', 'running', 'continue', 'daily', 'upcoming'])
+    expect(order.slice(0, 7)).toEqual(['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming'])
     // No chats in this project yet: Continue is one line that leads to the chats.
     await expect(page.locator('[data-widget="continue"]').getByRole('link', { name: /Continue.*No chats yet/ })).toHaveAttribute('href', '/chats')
 

@@ -179,11 +179,11 @@ describe('the shared page transition', () => {
 })
 
 describe('Stats and Settings → Profile are the Profile page (spec 33 §5.3b)', () => {
-  it('the old addresses land on /profile, the Days view at its day plans', async () => {
+  it('the old addresses land on /profile', async () => {
     await router.navigate('/stats')
     expect(router.state.location.pathname).toBe('/profile')
     await router.navigate('/stats?view=days')
-    expect(router.state.location.pathname + router.state.location.hash).toBe('/profile#day-plans')
+    expect(router.state.location.pathname).toBe('/profile')
     await router.navigate('/settings/profile')
     expect(router.state.location.pathname).toBe('/profile')
   })

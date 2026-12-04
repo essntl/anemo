@@ -189,11 +189,12 @@ class NavigationSettings(BaseModel):
     saved section invalid)."""
 
     pinned: list[PageId] = Field(
-        default=["home", "notifications", "chats", "tasks", "calendar", "documents", "code"],
+        default=["home", "notifications", "chats", "tasks", "documents", "code"],
         max_length=20,
     )
     more: list[PageId] = Field(
         default=[
+            "calendar",
             "files",
             "projects",
             "focus",
@@ -475,43 +476,44 @@ class IslandSettings(BaseModel):
 HHMM = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 
 
-class PlanningDay(BaseModel):
-    """One weekday of Day plan: whether the morning "Plan your day" goes, and when."""
-
-    on: bool
-    time: HHMM = "08:00"
+DailyBriefSchedule = Literal["daily", "weekdays", "manual"]
 
 
-def _planning_days() -> list[PlanningDay]:
-    # Monday first; weekdays at 08:00, the weekend off (spec 31 §1).
-    return [PlanningDay(on=i < 5, time="08:00") for i in range(7)]
+class AutoArchiveSettings(BaseModel):
+    """Settings > Workspace > Auto-archive: calm desk vs. shelf defaults and exceptions.
+
+    Setting any day count to 0 disables auto-archive for that item type.
+    """
+
+    enabled: bool = True
+    active_document_days: int = Field(30, ge=0, le=3650)
+    done_document_days: int = Field(7, ge=0, le=3650)
+    chat_days: int = Field(14, ge=0, le=3650)
+    done_task_days: int = Field(7, ge=0, le=3650)
+    # Folders (e.g. "documents/nicole/") and exact paths (e.g. "documents/_workspace-guide.md").
+    exempt_folders: list[str] = Field(default_factory=list, max_length=100)
+    exempt_paths: list[str] = Field(
+        default_factory=lambda: ["documents/_workspace-guide.md"], max_length=100
+    )
+    # Document `type` property slugs that never auto-archive (e.g. "prompt", "reference").
+    exempt_types: list[str] = Field(default_factory=lambda: ["prompt"], max_length=50)
+    # Projects whose documents, chats, and tasks never auto-archive.
+    exempt_project_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
-class DayPlanSettings(BaseModel):
-    """Settings > Day plan (docs/specs/31-day-plan.md §1). The whole feature is off on a
-    new install; switching it on gives the defaults below."""
+class DailyBriefSettings(BaseModel):
+    """Settings > Daily Brief: concise 5-10 line daily summary with read-only checks."""
 
     enabled: bool = False
-    # Monday .. Sunday. A day that is off can still be planned by hand from the widget.
-    days: list[PlanningDay] = Field(default_factory=_planning_days, min_length=7, max_length=7)
-    log_time: HHMM = "22:00"
-    # The weekly summary, on Sundays.
-    weekly: bool = True
-    weekly_time: HHMM = "20:00"
-    # The reminder the plan sets on each timed task, in minutes before it starts.
-    remind_minutes: int = Field(5, ge=0, le=240)
-    # The model of the plan's runs; None: the automation model (Settings > Models).
+    schedule: DailyBriefSchedule = "daily"
+    time: HHMM = "08:00"
+    extra_checks: str = Field("", max_length=2000)
+    # Enabled read-only MCP tool capabilities ("mcp.<server_slug>.<tool_name>").
+    mcp_tools: list[str] = Field(default_factory=list, max_length=100)
+    # Model used for Daily Brief; None uses the background model, then the chat model.
     model_id: uuid.UUID | None = None
-    # A document the planning agent reads first (a timetable, preferences).
-    instructions_document_id: uuid.UUID | None = None
-    # The draft without a model (docs/specs/36-planning.md): working hours, the hours
-    # for the important tasks, the longest block of one task and the break after it.
-    work_start: HHMM = "09:00"
-    work_end: HHMM = "17:00"
-    focus_start: HHMM | None = "09:00"
-    focus_end: HHMM | None = "12:00"
-    max_block_minutes: int = Field(90, ge=15, le=240)
-    break_minutes: int = Field(10, ge=0, le=60)
+    notify: bool = True
+    skip_notify_if_quiet: bool = True
 
 
 class DeviceSettings(BaseModel):
@@ -536,6 +538,7 @@ SECTIONS: dict[str, SectionSpec] = {
     "models": SectionSpec(ModelDefaults),
     "permissions": SectionSpec(PermissionSettings, sensitive=True),
     "workspace": SectionSpec(WorkspaceSettings, sensitive=True),
+    "auto_archive": SectionSpec(AutoArchiveSettings),
     "web": SectionSpec(WebSettings, sensitive=True),
     "memory": SectionSpec(MemorySettings),
     "focus": SectionSpec(FocusSettings),
@@ -554,5 +557,5 @@ SECTIONS: dict[str, SectionSpec] = {
     "plugins": SectionSpec(PluginSettings),
     "island": SectionSpec(IslandSettings),
     "devices": SectionSpec(DeviceSettings),
-    "day_plan": SectionSpec(DayPlanSettings),
+    "daily_brief": SectionSpec(DailyBriefSettings),
 }

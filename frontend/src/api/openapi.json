@@ -1181,6 +1181,65 @@
         }
       }
     },
+    "/api/settings/auto_archive": {
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Auto Archive Settings",
+        "operationId": "put_auto_archive_settings_api_settings_auto_archive_put",
+        "parameters": [
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoArchiveSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoArchiveSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/web": {
       "put": {
         "tags": [
@@ -2243,13 +2302,13 @@
         }
       }
     },
-    "/api/settings/day_plan": {
+    "/api/settings/daily_brief": {
       "put": {
         "tags": [
           "settings"
         ],
-        "summary": "Put Day Plan Settings",
-        "operationId": "put_day_plan_settings_api_settings_day_plan_put",
+        "summary": "Put Daily Brief Settings",
+        "operationId": "put_daily_brief_settings_api_settings_daily_brief_put",
         "parameters": [
           {
             "name": "aiw_session",
@@ -2273,7 +2332,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DayPlanSettings"
+                "$ref": "#/components/schemas/DailyBriefSettings"
               }
             }
           }
@@ -2284,7 +2343,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DayPlanSettings"
+                  "$ref": "#/components/schemas/DailyBriefSettings"
                 }
               }
             }
@@ -9966,7 +10025,7 @@
           "documents"
         ],
         "summary": "Recent Documents",
-        "description": "The last edited documents, with their first line. `folder` narrows to a folder\ninside documents/ (a project's documents).",
+        "description": "The last edited active documents, with their first line. `folder` narrows to a folder\ninside documents/ (a project's documents).",
         "operationId": "recent_documents_api_documents_recent_get",
         "parameters": [
           {
@@ -11843,14 +11902,13 @@
         }
       }
     },
-    "/api/day-plan/today": {
+    "/api/daily-brief": {
       "get": {
         "tags": [
-          "day-plan"
+          "daily-brief"
         ],
-        "summary": "Get Today",
-        "description": "Today's plan, as the Home widget shows it (state \"none\" before it is planned).",
-        "operationId": "get_today_api_day_plan_today_get",
+        "summary": "Get Daily Brief",
+        "operationId": "get_daily_brief_api_daily_brief_get",
         "parameters": [
           {
             "name": "aiw_session",
@@ -11875,7 +11933,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DayPlanOut"
+                  "$ref": "#/components/schemas/DailyBriefStateOut"
                 }
               }
             }
@@ -11893,64 +11951,13 @@
         }
       }
     },
-    "/api/day-plan/form": {
-      "get": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "Get Form",
-        "description": "What the \"Plan your day\" form offers: today's events (and their busy hours) and\nthe open tasks, those left from yesterday and the overdue ones first.",
-        "operationId": "get_form_api_day_plan_form_get",
-        "parameters": [
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FormOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/day-plan/plan": {
+    "/api/daily-brief/refresh": {
       "post": {
         "tags": [
-          "day-plan"
+          "daily-brief"
         ],
-        "summary": "Plan Today",
-        "description": "Send the form: the planning run starts from the draft (POST /draft) and applies\nthe plan when it's done.",
-        "operationId": "plan_today_api_day_plan_plan_post",
+        "summary": "Refresh Daily Brief",
+        "operationId": "refresh_daily_brief_api_daily_brief_refresh_post",
         "parameters": [
           {
             "name": "aiw_session",
@@ -11969,23 +11976,13 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DayPlanIn"
-              }
-            }
-          }
-        },
         "responses": {
           "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DayPlanOut"
+                  "$ref": "#/components/schemas/DailyBriefOut"
                 }
               }
             }
@@ -12003,316 +12000,13 @@
         }
       }
     },
-    "/api/day-plan/draft": {
-      "post": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "Draft Today",
-        "description": "A draft of today's plan without a model (docs/specs/36-planning.md): the tasks in\nthe free time, by deadline, priority and estimate. Nothing changes until it's applied.",
-        "operationId": "draft_today_api_day_plan_draft_post",
-        "parameters": [
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/day-plan/draft/apply": {
-      "post": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "Apply Draft",
-        "description": "Make a draft today's plan as it is, without a planning run (409 day_plan_busy while\none is going).",
-        "operationId": "apply_draft_api_day_plan_draft_apply_post",
-        "parameters": [
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftApplyIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DayPlanOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/day-plan/replan": {
-      "post": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "Replan Today",
-        "description": "\"What changed?\": a run updates the rest of today's plan.",
-        "operationId": "replan_today_api_day_plan_replan_post",
-        "parameters": [
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReplanIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DayPlanOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/day-plan/note": {
-      "post": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "Add Note",
-        "description": "Add the user's note about today to the day document's Note section.",
-        "operationId": "add_note_api_day_plan_note_post",
-        "parameters": [
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NoteIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DayPlanOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/day-plan/history": {
+    "/api/daily-brief/mcp-tools": {
       "get": {
         "tags": [
-          "day-plan"
+          "daily-brief"
         ],
-        "summary": "Get History",
-        "description": "The \"Days\" view: each day of the month with planned vs. done and focus minutes,\nthe weeks with their summaries, and the planning streaks.",
-        "operationId": "get_history_api_day_plan_history_get",
-        "parameters": [
-          {
-            "name": "month",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d{4}-\\d{2}$",
-              "description": "YYYY-MM",
-              "title": "Month"
-            },
-            "description": "YYYY-MM"
-          },
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HistoryOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/day-plan/overrides": {
-      "get": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "List Overrides",
-        "description": "The one-off changes of the planning times going on now or still to come.",
-        "operationId": "list_overrides_api_day_plan_overrides_get",
+        "summary": "List Daily Brief Mcp Tools",
+        "operationId": "list_daily_brief_mcp_tools_api_daily_brief_mcp_tools_get",
         "parameters": [
           {
             "name": "aiw_session",
@@ -12339,67 +12033,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OverrideOut"
+                    "$ref": "#/components/schemas/DailyBriefMcpToolOut"
                   },
-                  "title": "Response List Overrides Api Day Plan Overrides Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "day-plan"
-        ],
-        "summary": "Add Override",
-        "description": "Another planning time, or a skip, for a day or a range of days. Overlapping an\nexisting change is refused (409 override_overlap).",
-        "operationId": "add_override_api_day_plan_overrides_post",
-        "parameters": [
-          {
-            "name": "aiw_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Aiw Session"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OverrideIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OverrideOut"
+                  "title": "Response List Daily Brief Mcp Tools Api Daily Brief Mcp Tools Get"
                 }
               }
             }
@@ -12417,24 +12053,15 @@
         }
       }
     },
-    "/api/day-plan/overrides/{override_id}": {
-      "delete": {
+    "/api/auto-archive/run": {
+      "post": {
         "tags": [
-          "day-plan"
+          "auto-archive"
         ],
-        "summary": "Remove Override",
-        "operationId": "remove_override_api_day_plan_overrides__override_id__delete",
+        "summary": "Run Auto Archive",
+        "description": "Run the auto-archive sweep immediately using current Workspace > Auto-archive settings.",
+        "operationId": "run_auto_archive_api_auto_archive_run_post",
         "parameters": [
-          {
-            "name": "override_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Override Id"
-            }
-          },
           {
             "name": "aiw_session",
             "in": "cookie",
@@ -12453,8 +12080,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Successful Response"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResult"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -12606,6 +12240,16 @@
                 }
               ],
               "title": "Parent Id"
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
             }
           },
           {
@@ -26987,6 +26631,9 @@
           "workspace": {
             "$ref": "#/components/schemas/WorkspaceSettings"
           },
+          "auto_archive": {
+            "$ref": "#/components/schemas/AutoArchiveSettings"
+          },
           "web": {
             "$ref": "#/components/schemas/WebSettings"
           },
@@ -27041,8 +26688,8 @@
           "devices": {
             "$ref": "#/components/schemas/DeviceSettings"
           },
-          "day_plan": {
-            "$ref": "#/components/schemas/DayPlanSettings"
+          "daily_brief": {
+            "$ref": "#/components/schemas/DailyBriefSettings"
           }
         },
         "type": "object",
@@ -27054,6 +26701,7 @@
           "models",
           "permissions",
           "workspace",
+          "auto_archive",
           "web",
           "memory",
           "focus",
@@ -27072,7 +26720,7 @@
           "plugins",
           "island",
           "devices",
-          "day_plan"
+          "daily_brief"
         ],
         "title": "AllSettings"
       },
@@ -27730,6 +27378,79 @@
           "details"
         ],
         "title": "AuditOut"
+      },
+      "AutoArchiveSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "active_document_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Active Document Days",
+            "default": 30
+          },
+          "done_document_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Done Document Days",
+            "default": 7
+          },
+          "chat_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Chat Days",
+            "default": 14
+          },
+          "done_task_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Done Task Days",
+            "default": 7
+          },
+          "exempt_folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Exempt Folders"
+          },
+          "exempt_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Exempt Paths"
+          },
+          "exempt_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Exempt Types"
+          },
+          "exempt_project_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Exempt Project Ids"
+          }
+        },
+        "type": "object",
+        "title": "AutoArchiveSettings",
+        "description": "Settings > Workspace > Auto-archive: calm desk vs. shelf defaults and exceptions.\n\nSetting any day count to 0 disables auto-archive for that item type."
       },
       "AutomationIn": {
         "properties": {
@@ -32411,6 +32132,23 @@
             "type": "boolean",
             "title": "Archived"
           },
+          "auto_archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Archived At"
+          },
+          "keep_active": {
+            "type": "boolean",
+            "title": "Keep Active",
+            "default": false
+          },
           "project_id": {
             "anyOf": [
               {
@@ -32583,6 +32321,17 @@
               }
             ],
             "title": "Archived"
+          },
+          "keep_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Active"
           },
           "model_id": {
             "anyOf": [
@@ -32783,6 +32532,272 @@
         "title": "CustomGradient",
         "description": "The user's own animated gradient (Background > Animated gradient > Custom)."
       },
+      "DailyBriefMcpToolOut": {
+        "properties": {
+          "capability": {
+            "type": "string",
+            "title": "Capability"
+          },
+          "server_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Server Id"
+          },
+          "server_name": {
+            "type": "string",
+            "title": "Server Name"
+          },
+          "server_slug": {
+            "type": "string",
+            "title": "Server Slug"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "read_only": {
+            "type": "boolean",
+            "title": "Read Only"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capability",
+          "server_id",
+          "server_name",
+          "server_slug",
+          "tool_name",
+          "description",
+          "read_only",
+          "enabled"
+        ],
+        "title": "DailyBriefMcpToolOut"
+      },
+      "DailyBriefOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent"
+          },
+          "model_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Label"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/DailyBriefToolCallOut"
+            },
+            "type": "array",
+            "title": "Tool Calls"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "content",
+          "urgent",
+          "model_label",
+          "error",
+          "tool_calls",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "DailyBriefOut"
+      },
+      "DailyBriefSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "schedule": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekdays",
+              "manual"
+            ],
+            "title": "Schedule",
+            "default": "daily"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Time",
+            "default": "08:00"
+          },
+          "extra_checks": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Extra Checks",
+            "default": ""
+          },
+          "mcp_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Mcp Tools"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "notify": {
+            "type": "boolean",
+            "title": "Notify",
+            "default": true
+          },
+          "skip_notify_if_quiet": {
+            "type": "boolean",
+            "title": "Skip Notify If Quiet",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "DailyBriefSettings",
+        "description": "Settings > Daily Brief: concise 5-10 line daily summary with read-only checks."
+      },
+      "DailyBriefStateOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DailyBriefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/DailyBriefOut"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "running",
+          "latest",
+          "history",
+          "next_run_at"
+        ],
+        "title": "DailyBriefStateOut"
+      },
+      "DailyBriefToolCallOut": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "ok"
+        ],
+        "title": "DailyBriefToolCallOut"
+      },
       "DailyNoteIn": {
         "properties": {
           "content": {
@@ -32849,333 +32864,6 @@
           "document"
         ],
         "title": "DailyNoteOut"
-      },
-      "DayPlanIn": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Text",
-            "default": ""
-          },
-          "priorities": {
-            "items": {
-              "type": "string",
-              "maxLength": 200,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 3,
-            "title": "Priorities"
-          },
-          "hours": {
-            "items": {
-              "$ref": "#/components/schemas/HoursIn"
-            },
-            "type": "array",
-            "maxItems": 12,
-            "title": "Hours"
-          },
-          "task_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Task Ids"
-          }
-        },
-        "type": "object",
-        "title": "DayPlanIn",
-        "description": "The \"Plan your day\" form (spec 31 \u00a72b)."
-      },
-      "DayPlanOut": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          },
-          "day_on": {
-            "type": "boolean",
-            "title": "Day On"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "none",
-              "planning",
-              "planned",
-              "failed"
-            ],
-            "title": "State"
-          },
-          "busy": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "plan",
-                  "replan",
-                  "log"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Busy"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "input": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DayPlanIn"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PlanItemOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "document_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Document Id"
-          },
-          "midpoint": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Midpoint"
-          },
-          "checkin_sent_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Checkin Sent At"
-          },
-          "log_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Log At"
-          },
-          "note_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note At"
-          },
-          "leftovers": {
-            "type": "integer",
-            "title": "Leftovers"
-          },
-          "next_prompt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Prompt"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "enabled",
-          "day_on",
-          "state",
-          "busy",
-          "error",
-          "input",
-          "items",
-          "document_id",
-          "midpoint",
-          "checkin_sent_at",
-          "log_at",
-          "note_at",
-          "leftovers",
-          "next_prompt"
-        ],
-        "title": "DayPlanOut"
-      },
-      "DayPlanSettings": {
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled",
-            "default": false
-          },
-          "days": {
-            "items": {
-              "$ref": "#/components/schemas/PlanningDay"
-            },
-            "type": "array",
-            "maxItems": 7,
-            "minItems": 7,
-            "title": "Days"
-          },
-          "log_time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Log Time",
-            "default": "22:00"
-          },
-          "weekly": {
-            "type": "boolean",
-            "title": "Weekly",
-            "default": true
-          },
-          "weekly_time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Weekly Time",
-            "default": "20:00"
-          },
-          "remind_minutes": {
-            "type": "integer",
-            "maximum": 240.0,
-            "minimum": 0.0,
-            "title": "Remind Minutes",
-            "default": 5
-          },
-          "model_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Id"
-          },
-          "instructions_document_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions Document Id"
-          },
-          "work_start": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Work Start",
-            "default": "09:00"
-          },
-          "work_end": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Work End",
-            "default": "17:00"
-          },
-          "focus_start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Focus Start",
-            "default": "09:00"
-          },
-          "focus_end": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Focus End",
-            "default": "12:00"
-          },
-          "max_block_minutes": {
-            "type": "integer",
-            "maximum": 240.0,
-            "minimum": 15.0,
-            "title": "Max Block Minutes",
-            "default": 90
-          },
-          "break_minutes": {
-            "type": "integer",
-            "maximum": 60.0,
-            "minimum": 0.0,
-            "title": "Break Minutes",
-            "default": 10
-          }
-        },
-        "type": "object",
-        "title": "DayPlanSettings",
-        "description": "Settings > Day plan (docs/specs/31-day-plan.md \u00a71). The whole feature is off on a\nnew install; switching it on gives the defaults below."
       },
       "DayValue": {
         "properties": {
@@ -34500,6 +34188,18 @@
             ],
             "title": "Properties Error"
           },
+          "auto_archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Archived At"
+          },
           "content": {
             "type": "string",
             "title": "Content"
@@ -34638,6 +34338,18 @@
               }
             ],
             "title": "Properties Error"
+          },
+          "auto_archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Archived At"
           }
         },
         "type": "object",
@@ -34651,195 +34363,6 @@
           "updated_at"
         ],
         "title": "DocumentOut"
-      },
-      "DraftApplyIn": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/DraftApplyItem"
-            },
-            "type": "array",
-            "maxItems": 40,
-            "minItems": 1,
-            "title": "Items"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "DraftApplyIn",
-        "description": "Apply a draft as it is: the tasks get today's times, without a planning run."
-      },
-      "DraftApplyItem": {
-        "properties": {
-          "task_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Task Id"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          }
-        },
-        "type": "object",
-        "required": [
-          "task_id"
-        ],
-        "title": "DraftApplyItem"
-      },
-      "DraftIn": {
-        "properties": {
-          "hours": {
-            "items": {
-              "$ref": "#/components/schemas/HoursIn"
-            },
-            "type": "array",
-            "maxItems": 12,
-            "title": "Hours"
-          },
-          "task_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Task Ids"
-          }
-        },
-        "type": "object",
-        "title": "DraftIn",
-        "description": "Draft today's plan without a model (docs/specs/36-planning.md). `hours`: free and\nbusy stretches (no free ones: the working hours from the settings); `task_ids`: the\ntasks to fit (none: the ones that matter today)."
-      },
-      "DraftItemOut": {
-        "properties": {
-          "task_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Task Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "start": {
-            "type": "string",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "title": "End"
-          },
-          "minutes": {
-            "type": "integer",
-            "title": "Minutes"
-          },
-          "estimated": {
-            "type": "boolean",
-            "title": "Estimated"
-          },
-          "rest_minutes": {
-            "type": "integer",
-            "title": "Rest Minutes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "task_id",
-          "title",
-          "start",
-          "end",
-          "minutes",
-          "estimated",
-          "rest_minutes"
-        ],
-        "title": "DraftItemOut"
-      },
-      "DraftLeftOut": {
-        "properties": {
-          "task_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Task Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "minutes": {
-            "type": "integer",
-            "title": "Minutes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "task_id",
-          "title",
-          "minutes"
-        ],
-        "title": "DraftLeftOut"
-      },
-      "DraftOut": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/DraftItemOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "left_out": {
-            "items": {
-              "$ref": "#/components/schemas/DraftLeftOut"
-            },
-            "type": "array",
-            "title": "Left Out"
-          },
-          "free_minutes": {
-            "type": "integer",
-            "title": "Free Minutes"
-          },
-          "planned_minutes": {
-            "type": "integer",
-            "title": "Planned Minutes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "items",
-          "left_out",
-          "free_minutes",
-          "planned_minutes"
-        ],
-        "title": "DraftOut"
       },
       "EditLastIn": {
         "properties": {
@@ -36162,158 +35685,6 @@
         "title": "FolderDefaults",
         "description": "Properties a new document in `folder` (or below it) starts with."
       },
-      "FormEventOut": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "all_day": {
-            "type": "boolean",
-            "title": "All Day"
-          }
-        },
-        "type": "object",
-        "required": [
-          "title",
-          "start",
-          "end",
-          "all_day"
-        ],
-        "title": "FormEventOut"
-      },
-      "FormOut": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "events": {
-            "items": {
-              "$ref": "#/components/schemas/FormEventOut"
-            },
-            "type": "array",
-            "title": "Events"
-          },
-          "hours": {
-            "items": {
-              "$ref": "#/components/schemas/HoursIn"
-            },
-            "type": "array",
-            "title": "Hours"
-          },
-          "tasks": {
-            "items": {
-              "$ref": "#/components/schemas/FormTaskOut"
-            },
-            "type": "array",
-            "title": "Tasks"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "events",
-          "hours",
-          "tasks"
-        ],
-        "title": "FormOut"
-      },
-      "FormTaskOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "project_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
-          "due_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Date"
-          },
-          "due_time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Time"
-          },
-          "priority": {
-            "type": "integer",
-            "title": "Priority"
-          },
-          "overdue": {
-            "type": "boolean",
-            "title": "Overdue"
-          },
-          "leftover": {
-            "type": "boolean",
-            "title": "Leftover"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "project_id",
-          "due_date",
-          "due_time",
-          "priority",
-          "overdue",
-          "leftover"
-        ],
-        "title": "FormTaskOut"
-      },
       "FrameFileOut": {
         "properties": {
           "path": {
@@ -37100,144 +36471,6 @@
         ],
         "title": "HandoffOut"
       },
-      "HistoryDayOut": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "on": {
-            "type": "boolean",
-            "title": "On"
-          },
-          "planned": {
-            "type": "integer",
-            "title": "Planned"
-          },
-          "done": {
-            "type": "integer",
-            "title": "Done"
-          },
-          "focus_minutes": {
-            "type": "integer",
-            "title": "Focus Minutes"
-          },
-          "document_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Document Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "on",
-          "planned",
-          "done",
-          "focus_minutes",
-          "document_id"
-        ],
-        "title": "HistoryDayOut"
-      },
-      "HistoryOut": {
-        "properties": {
-          "month": {
-            "type": "string",
-            "title": "Month"
-          },
-          "days": {
-            "items": {
-              "$ref": "#/components/schemas/HistoryDayOut"
-            },
-            "type": "array",
-            "title": "Days"
-          },
-          "weeks": {
-            "items": {
-              "$ref": "#/components/schemas/HistoryWeekOut"
-            },
-            "type": "array",
-            "title": "Weeks"
-          },
-          "current_streak": {
-            "type": "integer",
-            "title": "Current Streak"
-          },
-          "longest_streak": {
-            "type": "integer",
-            "title": "Longest Streak"
-          }
-        },
-        "type": "object",
-        "required": [
-          "month",
-          "days",
-          "weeks",
-          "current_streak",
-          "longest_streak"
-        ],
-        "title": "HistoryOut"
-      },
-      "HistoryWeekOut": {
-        "properties": {
-          "week": {
-            "type": "string",
-            "title": "Week"
-          },
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "days_planned": {
-            "type": "integer",
-            "title": "Days Planned"
-          },
-          "planned": {
-            "type": "integer",
-            "title": "Planned"
-          },
-          "done": {
-            "type": "integer",
-            "title": "Done"
-          },
-          "focus_minutes": {
-            "type": "integer",
-            "title": "Focus Minutes"
-          },
-          "review_document_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Document Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "week",
-          "start",
-          "days_planned",
-          "planned",
-          "done",
-          "focus_minutes",
-          "review_document_id"
-        ],
-        "title": "HistoryWeekOut"
-      },
       "HomeSettings": {
         "properties": {
           "layout": {
@@ -37272,32 +36505,6 @@
         "type": "object",
         "title": "HookAccepted",
         "description": "Nothing about the trigger or its automation: only that the request was taken."
-      },
-      "HoursIn": {
-        "properties": {
-          "start": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "End"
-          },
-          "busy": {
-            "type": "boolean",
-            "title": "Busy",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "start",
-          "end"
-        ],
-        "title": "HoursIn",
-        "description": "A stretch of the day: busy (taken) or free (for the plan's tasks)."
       },
       "HubSection": {
         "properties": {
@@ -39738,7 +38945,6 @@
               "notifications",
               "chats",
               "tasks",
-              "calendar",
               "documents",
               "code"
             ]
@@ -39769,6 +38975,7 @@
             "maxItems": 20,
             "title": "More",
             "default": [
+              "calendar",
               "files",
               "projects",
               "focus",
@@ -40050,21 +39257,6 @@
           "token"
         ],
         "title": "NewTokenOut"
-      },
-      "NoteIn": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "NoteIn"
       },
       "NotificationOut": {
         "properties": {
@@ -40608,83 +39800,6 @@
         "type": "object",
         "title": "OptionPatch",
         "description": "Only the fields that are sent change; `hub_document_id: null` removes the hub."
-      },
-      "OverrideIn": {
-        "properties": {
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "time": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time"
-          }
-        },
-        "type": "object",
-        "required": [
-          "start"
-        ],
-        "title": "OverrideIn",
-        "description": "A one-off change of the planning times: `start` to `end` (both included; no end: one\nday), at `time` or, without one, skipped."
-      },
-      "OverrideOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "format": "date",
-            "title": "End"
-          },
-          "time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "start",
-          "end",
-          "time"
-        ],
-        "title": "OverrideOut"
       },
       "PageContentOut": {
         "properties": {
@@ -41343,127 +40458,6 @@
         ],
         "title": "PlanIn"
       },
-      "PlanItemOut": {
-        "properties": {
-          "task_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Task Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "done": {
-            "type": "boolean",
-            "title": "Done"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "project_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
-          "focus_minutes": {
-            "type": "integer",
-            "title": "Focus Minutes"
-          },
-          "created_for_plan": {
-            "type": "boolean",
-            "title": "Created For Plan"
-          },
-          "remind_minutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Remind Minutes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "task_id",
-          "title",
-          "status",
-          "done",
-          "start",
-          "end",
-          "project_id",
-          "focus_minutes",
-          "created_for_plan"
-        ],
-        "title": "PlanItemOut"
-      },
-      "PlanStats": {
-        "properties": {
-          "days_planned": {
-            "type": "integer",
-            "title": "Days Planned"
-          },
-          "planned": {
-            "type": "integer",
-            "title": "Planned"
-          },
-          "done": {
-            "type": "integer",
-            "title": "Done"
-          },
-          "current_streak": {
-            "type": "integer",
-            "title": "Current Streak"
-          },
-          "longest_streak": {
-            "type": "integer",
-            "title": "Longest Streak"
-          }
-        },
-        "type": "object",
-        "required": [
-          "days_planned",
-          "planned",
-          "done",
-          "current_streak",
-          "longest_streak"
-        ],
-        "title": "PlanStats",
-        "description": "The day plans of the range (docs/specs/31-day-plan.md; the Profile page). Day plans\nbelong to no project: the same with a project chosen."
-      },
       "PlanStepIn": {
         "properties": {
           "title": {
@@ -41489,26 +40483,6 @@
           "title"
         ],
         "title": "PlanStepIn"
-      },
-      "PlanningDay": {
-        "properties": {
-          "on": {
-            "type": "boolean",
-            "title": "On"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Time",
-            "default": "08:00"
-          }
-        },
-        "type": "object",
-        "required": [
-          "on"
-        ],
-        "title": "PlanningDay",
-        "description": "One weekday of Day plan: whether the morning \"Plan your day\" goes, and when."
       },
       "PlayerAnswer": {
         "properties": {
@@ -43981,6 +42955,18 @@
             ],
             "title": "Properties Error"
           },
+          "auto_archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Archived At"
+          },
           "excerpt": {
             "type": "string",
             "title": "Excerpt"
@@ -44098,21 +43084,6 @@
           "ordered_ids"
         ],
         "title": "ReorderPlaylistsIn"
-      },
-      "ReplanIn": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "ReplanIn"
       },
       "ResearchOrderIn": {
         "properties": {
@@ -46542,6 +45513,11 @@
               }
             ],
             "title": "When"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
           }
         },
         "type": "object",
@@ -46569,6 +45545,14 @@
             },
             "type": "array",
             "title": "Groups"
+          },
+          "archived_groups": {
+            "items": {
+              "$ref": "#/components/schemas/SearchGroup"
+            },
+            "type": "array",
+            "title": "Archived Groups",
+            "default": []
           },
           "filters": {
             "items": {
@@ -48217,9 +47201,6 @@
           },
           "agents": {
             "$ref": "#/components/schemas/AgentStats"
-          },
-          "plans": {
-            "$ref": "#/components/schemas/PlanStats"
           }
         },
         "type": "object",
@@ -48230,8 +47211,7 @@
           "focus",
           "tasks",
           "projects",
-          "agents",
-          "plans"
+          "agents"
         ],
         "title": "StatsOut"
       },
@@ -48714,6 +47694,35 @@
           "available"
         ],
         "title": "SummaryItem"
+      },
+      "SweepResult": {
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "title": "Documents",
+            "default": 0
+          },
+          "chats": {
+            "type": "integer",
+            "title": "Chats",
+            "default": 0
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks",
+            "default": 0
+          },
+          "ran_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ran At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ran_at"
+        ],
+        "title": "SweepResult"
       },
       "SystemStatus": {
         "properties": {
@@ -49275,6 +48284,28 @@
             ],
             "title": "Completed At"
           },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          },
+          "auto_archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Archived At"
+          },
+          "keep_active": {
+            "type": "boolean",
+            "title": "Keep Active",
+            "default": false
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -49675,6 +48706,28 @@
             ],
             "title": "Properties",
             "description": "Property values (features/properties), e.g. {\"client\": \"ludmyla-doula\"}: select values are slugs, a multi_select a list, dates YYYY-MM-DD. tags is the same list as `tags`. On a change: the keys given are set, null removes one."
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "keep_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Active"
           },
           "subtasks": {
             "anyOf": [

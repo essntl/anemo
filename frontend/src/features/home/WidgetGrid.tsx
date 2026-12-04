@@ -14,7 +14,7 @@ const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 lg:col-span-3']
 const ROW_SPAN = ['', '', 'md:row-span-2', 'md:row-span-3']
 
 /** Daily focus widgets that stay expanded on a phone; secondary desktop widgets fold to calm 1-line links until tapped. */
-const PHONE_PRIMARY = new Set<string>(['needs', 'plan', 'today', 'running', 'continue', 'daily', 'upcoming'])
+const PHONE_PRIMARY = new Set<string>(['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming'])
 
 /** The grid's current number of columns and gap, read from its style (follows breakpoints). */
 function gridMetrics(grid: HTMLElement) {

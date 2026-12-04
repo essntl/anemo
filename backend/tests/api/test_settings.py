@@ -165,9 +165,10 @@ async def test_language_is_a_general_setting(authed):
 async def test_navigation_says_where_each_page_goes(authed):
     navigation = (await authed.get("/api/settings")).json()["navigation"]
     assert navigation == {
-        # The rail (spec 28 §2): what is used daily, Chats and Code included.
-        "pinned": ["home", "notifications", "chats", "tasks", "calendar", "documents", "code"],
+        # The rail: calm 6-item daily set; Calendar moves to the launcher.
+        "pinned": ["home", "notifications", "chats", "tasks", "documents", "code"],
         "more": [
+            "calendar",
             "files",
             "projects",
             "focus",

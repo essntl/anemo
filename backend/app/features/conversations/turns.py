@@ -132,6 +132,9 @@ async def send_turn(
     options: dict[str, Any] | None = None,
 ) -> tuple[Run, ChatMessage, ChatMessage, list[Attachment]]:
     conv = await _lock_idle_conversation(db, conversation_id)
+    if conv.archived:
+        conv.archived = False
+        conv.auto_archived_at = None
     references = await _reference_blocks(db, conv.id, reference_ids or [])
     skill = await skills.get_invocable(db, skill_id) if skill_id else None
     if model_id is not None:

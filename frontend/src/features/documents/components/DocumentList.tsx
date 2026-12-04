@@ -2,7 +2,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { NavLink, useNavigate, useSearchParams } from 'react-router'
-import { Archive, ArchiveRestore, ArchiveX, ArrowDownUp, Bot, ChevronRight, FileText, Folder, Layers, PenLine, Pin, PinOff, Plus, Search, Sparkles } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDownUp, Bot, ChevronRight, FileText, Folder, Layers, PenLine, Pin, PinOff, Plus, Search, ShieldCheck, ShieldOff, Sparkles, Table2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
 import { Button } from '@/components/ui/Button'
@@ -19,7 +19,7 @@ import { ARCHIVED, isFinished, type ListRow, listRows, PINNED, type Vocabulary }
 import { type GroupBy, OUTSIDE, type SortBy, useDocListStore, useListView } from '../docListStore'
 import { useDocumentPins } from '../usePins'
 import { TidyDialog } from './TidyDialog'
-import { type DocumentSummary, type SketchLayout, useArchiveDocument, useCreateDocument, useDocuments, usePrefetchDocument } from '../api'
+import { type DocumentSummary, type SketchLayout, useArchiveDocument, useCreateDocument, useDocuments, usePrefetchDocument, useSetDocumentProperty } from '../api'
 
 const vocabulary = (d: PropertyDefinition | undefined): Vocabulary => (d?.options ?? []).map((o) => ({ slug: o.slug, label: o.label }))
 
@@ -38,10 +38,8 @@ const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-sub
 
 /**
  * The documents of the place being looked at, in groups (docs/specs/26-document-organisation.md):
- * Pinned first, then by folder, type, status or last change, then Archived (folded). New
- * documents go into `currentFolder`. With a project chosen (`projectFolder`), only the
- * documents in that project's folder are listed; with `outside`, only those in none of
- * these projects' folders (Uncategorized).
+ * Pinned first, then by folder, type, status or last change, then Archived (hidden by default
+ * until toggled with the compact filter chip). New documents go into `currentFolder`.
  *
  * `?new=document` or `?new=sketch` in the address (the command palette) asks for a new one.
  */
@@ -53,6 +51,7 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
   const create = useCreateDocument()
   const prefetch = usePrefetchDocument()
   const archive = useArchiveDocument()
+  const setProp = useSetDocumentProperty()
   const properties = useProperties()
   const pins = useDocumentPins()
   const place = pins.projectId ?? OUTSIDE
@@ -70,25 +69,27 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
   const outsideKey = outside && JSON.stringify(outside)
   const definitions = properties.data
   const byKey = useMemo(() => new Map((definitions ?? []).map((d) => [d.key, d])), [definitions])
-  const { groupBy, sortBy, folded, hideArchived } = view
+  const { groupBy, sortBy, folded, hideArchived, folderFilter } = view
   // Worked out again only when the documents, the place, the view or the search change:
   // the list below keeps its measured rows between renders.
-  const { all, rows, archivedCount } = useMemo(() => {
+  const { all, folders, rows, archivedCount } = useMemo(() => {
     const docs = everything ?? []
     const within = (folder: string, parent: string) => folder === parent || folder.startsWith(`${parent}/`)
     const away = outsideKey === undefined ? undefined : (JSON.parse(outsideKey) as string[])
-    const all = projectFolder
+    const scoped = projectFolder
       ? docs.filter((d) => within(d.folder, projectFolder))
       : away
         ? docs.filter((d) => !away.some((f) => within(d.folder, f)))
         : docs
+    const folders = [...new Set(scoped.map((d) => d.folder).filter(Boolean))].sort()
+    const all = folderFilter && folders.includes(folderFilter) ? scoped.filter((d) => within(d.folder, folderFilter)) : scoped
     const shown = q ? all.filter((d) => d.title.toLowerCase().includes(q) || d.path.toLowerCase().includes(q)) : all
     const rows = listRows(shown, {
       groupBy, sortBy, folded, hideArchived, pinned: pins.ids, openAll: Boolean(q),
       types: vocabulary(byKey.get('type')), statuses: vocabulary(byKey.get('status')),
     })
-    return { all, rows, archivedCount: all.filter(isFinished).length }
-  }, [everything, projectFolder, outsideKey, q, groupBy, sortBy, folded, hideArchived, pins.ids, byKey])
+    return { all, folders, rows, archivedCount: all.filter(isFinished).length }
+  }, [everything, projectFolder, outsideKey, folderFilter, q, groupBy, sortBy, folded, hideArchived, pins.ids, byKey])
   const scroller = useRef<HTMLElement>(null)
   const estimateSize = useCallback((i: number) => (rows[i].kind === 'group' ? 30 : 56), [rows])
   const getItemKey = useCallback((i: number) => rows[i].key, [rows])
@@ -122,11 +123,11 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
   const newDocument = async () => {
     const title = await promptDialog({ title: t('New document'), label: t('Title'), placeholder: t('e.g. Trip to Lisbon'), confirmLabel: t('Create') })
     if (!title) return
-    create.mutate({ title, folder: currentFolder }, { onSuccess: (doc) => navigate(`/documents/${doc.id}`) })
+    create.mutate({ title, folder: folderFilter || currentFolder }, { onSuccess: (doc) => navigate(`/documents/${doc.id}`) })
   }
   const [newSketch, setNewSketch] = useState(false)
   const createSketch = (title: string, layout: SketchLayout) =>
-    create.mutate({ title, folder: currentFolder, kind: 'sketch', layout }, {
+    create.mutate({ title, folder: folderFilter || currentFolder, kind: 'sketch', layout }, {
       onSuccess: (doc) => {
         setNewSketch(false)
         navigate(`/documents/${doc.id}`)
@@ -152,8 +153,20 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
   const actionsFor = (doc: DocumentSummary): MenuAction[] => {
     const finished = isFinished(doc)
     const pinned = pins.isPinned(doc.id)
+    const kept = Boolean(doc.properties?.keep_active)
     return [
       { label: pinned ? t('Unpin') : t('Pin to the top'), icon: pinned ? <PinOff /> : <Pin />, onSelect: () => pins.toggle(doc.id) },
+      {
+        label: kept ? t('Allow auto-archive') : t('Keep active'),
+        icon: kept ? <ShieldOff /> : <ShieldCheck />,
+        onSelect: () => setProp.mutate(
+          { id: doc.id, key: 'keep_active', value: kept ? null : true },
+          {
+            onSuccess: () => toast({ message: kept ? t('“{title}” can auto-archive again.', { title: doc.title }) : t('“{title}” will stay active.', { title: doc.title }) }),
+            onError: (err) => toast({ message: errorMessage(err) }),
+          },
+        ),
+      },
       {
         label: finished ? t('Unarchive') : t('Archive'), icon: finished ? <ArchiveRestore /> : <Archive />,
         onSelect: () => archive.mutate({ id: doc.id, archived: !finished }, {
@@ -170,10 +183,17 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
       <PageHeader title={t('Documents')}
         count={documents.isSuccess ? plural(all.length, '1 document', '{n} documents') : undefined}
         primary={
-          <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />}
-            loading={create.isPending && !newSketch} onClick={() => void newDocument()}>
-            <span className="max-md:sr-only">{t('New document')}</span>
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-muted hover:text-text"
+              aria-label={t('Table view')} title={t('Table view')}
+              onClick={() => { changeView(place, { displayMode: 'table' }); void navigate('/documents') }}>
+              <Table2 className="h-4 w-4" />
+            </Button>
+            <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />}
+              loading={create.isPending && !newSketch} onClick={() => void newDocument()}>
+              <span className="max-md:sr-only">{t('New document')}</span>
+            </Button>
+          </div>
         }
         menu={[{ label: t('New sketch'), icon: <PenLine />, onSelect: () => setNewSketch(true) }]}
         chipsClassName="flex flex-wrap items-center gap-2 px-3 pt-3" />
@@ -186,9 +206,7 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find by title')} aria-label={t('Find by title')}
           className="h-9 w-full rounded-control bg-surface-2 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
       </div>
-      {/* One toolbar row: how the list is grouped and sorted on the left, what acts on it
-          (archived shown or not, Tidy up) on the right. The menus show short labels, and
-          only their icons where the list is narrow (a container query on the list's width). */}
+      {/* Toolbar: Group, Sort, List/Table switcher, Tidy up. */}
       <div role="group" aria-label={t('List view')} className="@container px-2 pb-1 pt-1.5">
         <div className="flex items-center gap-0.5">
           <Select variant="ghost" aria-label={t('Group by')} value={groupBy} onValueChange={(v) => changeView(place, { groupBy: v as GroupBy })}
@@ -202,20 +220,34 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
             display={<span className="@max-[15rem]:sr-only">{t(SORT_SHORT[sortBy])}</span>}
             options={(Object.keys(SORT_OPTIONS) as SortBy[]).map((value) => ({ value, label: t(SORT_OPTIONS[value]) }))} />
           <div className="ml-auto flex items-center gap-0.5">
-            {(archivedCount > 0 || hideArchived) && (
-              <Button size="icon" variant="ghost" className={TOOLBAR_BUTTON} aria-pressed={hideArchived}
-                aria-label={hideArchived ? t('Show archived documents') : t('Hide archived documents')}
-                title={hideArchived ? t('Show archived documents') : t('Hide archived documents')}
-                onClick={() => changeView(place, { hideArchived: !hideArchived })}>
-                {hideArchived ? <ArchiveX className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
-              </Button>
-            )}
             <Button size="icon" variant="ghost" className={TOOLBAR_BUTTON} aria-label={t('Tidy up')} title={t('Tidy up: suggestions to organise these documents')}
               disabled={tidyIds.length === 0} onClick={() => setTidying(true)}>
               <Sparkles className="h-4 w-4" />
             </Button>
           </div>
         </div>
+        {(archivedCount > 0 || !hideArchived || folders.length > 0) && (
+          <div className="mt-1 flex flex-wrap items-center gap-1 px-1">
+            {folders.length > 0 && (
+              <Select variant="ghost" aria-label={t('Folder')} value={folders.includes(folderFilter) ? folderFilter : ''}
+                onValueChange={(v) => changeView(place, { folderFilter: v })}
+                className="h-6 max-w-36 gap-1 rounded-full bg-surface-2 px-2 text-xs [&_svg]:h-3 [&_svg]:w-3"
+                icon={<Folder aria-hidden className="h-3 w-3 shrink-0" />}
+                options={[{ value: '', label: t('All folders') }, ...folders.map((f) => ({ value: f, label: f }))]} />
+            )}
+            {(archivedCount > 0 || !hideArchived) && (
+              <button type="button" aria-pressed={!hideArchived}
+                aria-label={hideArchived ? t('Show archived documents') : t('Hide archived documents')}
+                onClick={() => changeView(place, { hideArchived: !hideArchived })}
+                className={cn('press inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium transition-colors',
+                  !hideArchived ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted hover:text-text')}>
+                <Archive className="h-3 w-3" />
+                <span>{t('Done & archived')}</span>
+                {archivedCount > 0 && <span className="tabular-nums">{archivedCount}</span>}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {(documents.error ?? create.error) && (
         <p className="px-3 text-sm text-error">{errorMessage(documents.error ?? create.error)}</p>

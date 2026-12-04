@@ -28,13 +28,6 @@ vi.mock('@/features/stats/api', () => ({
     return { data: state.stats, isPlaceholderData: false, isError: false }
   },
 }))
-const week = { week: '2026-W49', start: '2026-11-30', days_planned: 2, planned: 6, done: 4, focus_minutes: 95, review_document_id: null }
-const planned = { day: '2026-12-01', on: true, planned: 5, done: 4, focus_minutes: 95, document_id: null }
-vi.mock('@/features/dayplan/api', () => ({
-  useDayHistory: () => ({ data: { month: '2026-12', days: [planned], weeks: [week], current_streak: 3, longest_streak: 9 } }),
-  dayHistoryQuery: (month: string) => ({ queryKey: ['day-plan', 'history', month], queryFn: async () => ({}) }),
-}))
-
 const { ProfilePage } = await import('./ProfilePage')
 
 const series = (n: number) => Array.from({ length: n }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, '0')}`, value: i }))
@@ -44,7 +37,6 @@ const stats = {
   tasks: { completed_by_day: series(7), created: 6, completed: 11, overdue_now: 2, top_by_focus: [] },
   projects: [],
   agents: { runs_by_day: series(7), runs: 0, documents_by_agents: 0, documents_by_you: 0 },
-  plans: { days_planned: 5, planned: 20, done: 15, current_streak: 3, longest_streak: 9 },
 }
 
 const tile = (label: string) => screen.getByText(label, { selector: 'div' }).parentElement as HTMLElement
@@ -60,14 +52,10 @@ beforeEach(() => {
 })
 
 describe('the Profile page', () => {
-  it('shows the six tiles, the plan tiles from the range', () => {
+  it('shows the focus and tasks stat tiles', () => {
     renderWithProviders(<ProfilePage />, '/profile')
     expect(within(tile('Focused')).getByText(/9 sessions · streak 4 days/)).toBeInTheDocument()
-    expect(within(tile('Planning streak')).getByText('3 days')).toBeInTheDocument()
-    expect(within(tile('Days planned')).getByText('5')).toBeInTheDocument()
-    expect(within(tile('Plan done')).getByText('15 / 20')).toBeInTheDocument()
-    expect(within(tile('Plan done')).getByText('75% done')).toBeInTheDocument()
-    expect(screen.getByText('Day plans')).toBeInTheDocument()
+    expect(within(tile('Tasks done')).getByText('11')).toBeInTheDocument()
     expect(screen.queryByText('Stats')).toBeNull()
   })
 
@@ -124,14 +112,7 @@ describe('the Profile page', () => {
     expect(screen.getByDisplayValue('2026-10-01')).toBeInTheDocument()
   })
 
-  it('with Focus on, the weeks and the days show their focus time', () => {
-    renderWithProviders(<ProfilePage />, '/profile')
-    expect(screen.getByRole('columnheader', { name: 'Focused' })).toBeInTheDocument()
-    expect(screen.getByText('1h 35m')).toBeInTheDocument()
-    expect(document.querySelector('[data-day="2026-12-01"]')?.getAttribute('aria-label')).toMatch(/focus/)
-  })
-
-  it('without Focus (switched off) leaves every focus part out and keeps the rest, closed up', () => {
+  it('without Focus (switched off) leaves every focus part out and keeps Tasks done', () => {
     state.off = ['focus']
     renderWithProviders(<ProfilePage />, '/profile')
     for (const gone of ['Focused', 'Daily average']) expect(screen.queryByText(gone, { selector: 'div' })).toBeNull()
@@ -139,36 +120,25 @@ describe('the Profile page', () => {
       expect(screen.queryByRole('heading', { name: gone })).toBeNull()
     }
     expect(screen.queryByText(/streak 4 days/)).toBeNull()
-    // The weeks have no focus column, the days no focus time.
-    expect(screen.queryByRole('columnheader', { name: 'Focused' })).toBeNull()
-    expect(screen.queryByText('1h 35m')).toBeNull()
-    const day = document.querySelector('[data-day="2026-12-01"]')!
-    expect(day.getAttribute('aria-label')).toMatch(/4 of 5 done$/)
-    expect(day.getAttribute('title')).not.toMatch(/focus/)
-    // Four tiles, two columns at every width (no three-column gap); the rest is still there.
     const tiles = document.querySelector('[data-profile-tiles]')!
-    expect(tiles.children).toHaveLength(4)
+    expect(tiles.children).toHaveLength(1)
     expect(tiles.className).not.toMatch(/grid-cols-3/)
-    for (const kept of ['Tasks done', 'Planning streak', 'Days planned', 'Plan done']) expect(screen.getByText(kept, { selector: 'div' })).toBeInTheDocument()
-    expect(screen.getByText('Day plans')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Weeks' })).toBeInTheDocument()
+    expect(screen.getByText('Tasks done', { selector: 'div' })).toBeInTheDocument()
   })
 
   it('without Focus and with nothing yet: no "Start focusing"', () => {
     state.off = ['focus']
-    state.stats = { ...stats, focus: { ...stats.focus, sessions: 0, heatmap: series(7).map((d) => ({ ...d, value: 0 })) }, tasks: { ...stats.tasks, completed: 0 }, plans: { ...stats.plans, days_planned: 0 } }
+    state.stats = { ...stats, focus: { ...stats.focus, sessions: 0, heatmap: series(7).map((d) => ({ ...d, value: 0 })) }, tasks: { ...stats.tasks, completed: 0 } }
     renderWithProviders(<ProfilePage />, '/profile')
     expect(screen.getByText('Nothing to count yet')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Start focusing' })).toBeNull()
     expect(screen.queryByText(/focus session/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Plan your day' })).toBeInTheDocument()
   })
 
-  it('with nothing yet: start focusing or plan your day', () => {
-    state.stats = { ...stats, focus: { ...stats.focus, sessions: 0, heatmap: series(7).map((d) => ({ ...d, value: 0 })) }, tasks: { ...stats.tasks, completed: 0 }, plans: { ...stats.plans, days_planned: 0 } }
+  it('with nothing yet: offers Start focusing', () => {
+    state.stats = { ...stats, focus: { ...stats.focus, sessions: 0, heatmap: series(7).map((d) => ({ ...d, value: 0 })) }, tasks: { ...stats.tasks, completed: 0 } }
     renderWithProviders(<ProfilePage />, '/profile')
     expect(screen.getByText('Nothing to count yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Plan your day' })).toHaveAttribute('href', '/home?plan=form')
     expect(screen.getByRole('link', { name: 'Start focusing' })).toHaveAttribute('href', '/focus')
   })
 })

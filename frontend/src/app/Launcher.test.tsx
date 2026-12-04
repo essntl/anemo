@@ -47,7 +47,7 @@ describe('the launcher', () => {
   it('marks the pages on the rail with a pin', () => {
     show()
     const pinned = screen.getAllByRole('link').filter((a) => a.dataset.pinned).map((a) => a.getAttribute('title'))
-    expect(pinned).toEqual(['Tasks', 'Calendar', 'Documents', 'Code'])
+    expect(pinned).toEqual(['Tasks', 'Documents', 'Code'])
     expect(within(tiles('Work')[0]).getByLabelText('On the rail')).toBeInTheDocument()
     expect(within(tiles('Work')[3]).queryByLabelText('On the rail')).toBeNull()
   })

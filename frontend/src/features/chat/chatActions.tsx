@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router'
-import { Archive, ArchiveRestore, Download, FileText, FolderInput, Link2, Pencil, Save, Star, StarOff, Tags, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Download, FileText, FolderInput, Link2, Pencil, Save, ShieldCheck, ShieldOff, Star, StarOff, Tags, Trash2 } from 'lucide-react'
 import { create } from 'zustand'
 import { errorMessage } from '@/api/client'
 import type { MenuAction } from '@/components/ui/ActionMenu'
@@ -81,6 +81,13 @@ export function useChatActions(conv: Conversation): MenuAction[] {
     conv.pinned
       ? { label: t('Remove from favorites'), icon: <StarOff />, onSelect: () => update.mutate({ id: conv.id, body: { pinned: false } }) }
       : { label: t('Add to favorites'), icon: <Star />, onSelect: () => update.mutate({ id: conv.id, body: { pinned: true } }) },
+    ...(!conv.pinned
+      ? [
+          conv.keep_active
+            ? { label: t('Allow auto-archive'), icon: <ShieldOff />, onSelect: () => update.mutate({ id: conv.id, body: { keep_active: false } }) }
+            : { label: t('Keep active'), icon: <ShieldCheck />, onSelect: () => update.mutate({ id: conv.id, body: { keep_active: true } }) },
+        ]
+      : []),
     { label: t('Move to project'), icon: <FolderInput />, onSelect: () => askMove([conv.id], conv.project_id ?? null) },
     { label: t('Tags'), icon: <Tags />, onSelect: () => void editTags() },
     conv.archived

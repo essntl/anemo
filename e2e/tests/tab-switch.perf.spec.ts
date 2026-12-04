@@ -83,7 +83,7 @@ test('switching rail tabs: the fade starts soon after the press and runs smoothl
   await page.waitForTimeout(3000)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN })
-  const tour = ['/notifications', '/tasks', '/calendar', '/home']
+  const tour = ['/notifications', '/tasks', '/documents', '/home']
   const runs: Record<string, Switch[]> = {}
   try {
     // The first round is each page's first visit.
@@ -201,7 +201,7 @@ test('a tab switch is one cross-fade: no flash of the background, no snap (CPU 1
   await page.goto('/home')
   await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
   await page.waitForTimeout(1500)
-  const tour = ['/notifications', '/tasks', '/calendar', '/home']
+  const tour = ['/notifications', '/tasks', '/documents', '/home']
   const runs: Record<string, Fade[]> = {}
   for (let round = 0; round < 3; round++) {
     for (const href of tour) {

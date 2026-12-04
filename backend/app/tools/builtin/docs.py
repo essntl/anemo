@@ -207,12 +207,10 @@ class SearchDocumentsInput(FilterInput):
 class SearchDocuments(SharesSentences):
     name = "search_documents"
     description = (
-        "Find documents by what they say (by meaning when an embedding model is set, "
-        "and by words), optionally filtered by folder, project, properties and dates. "
-        "Returns the best-matching passages with their document paths and properties. "
-        "Documents with status: archived are left out unless include_archived is set."
-        + FOLDERS_AND_PROPERTIES
-        + LINKING
+        "Find documents by meaning and words, optionally filtered by folder, project, "
+        "properties, and dates. Returns top passages with paths and properties. "
+        "Archived docs are excluded by default; retry with include_archived: true "
+        "for historical context or if empty." + FOLDERS_AND_PROPERTIES + LINKING
     )
     capability = "fs.read"
     Input = SearchDocumentsInput

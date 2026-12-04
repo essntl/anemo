@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { useNeedsYou } from '@/features/home/useNeedsYou'
 import { cn } from '@/lib/cn'
 import { plural, rich, t } from '@/lib/i18n'
+import { DailyBriefInboxCard } from '@/features/dailybrief/DailyBriefWidget'
 import { useNotificationSummary } from './api'
 import { InProgressSection } from './InProgressSection'
 import { NeedsYouSection } from './NeedsYouSection'
@@ -48,6 +49,7 @@ export function NotificationsPage() {
         <Jump to="notifications" n={unread} tone="bg-accent">{t('{n} unread', { n: unread })}</Jump>
       </nav>
 
+      <DailyBriefInboxCard />
       <NeedsYouSection rows={needs} />
       <InProgressSection items={progress.items} />
       <NotificationList unread={unread} />

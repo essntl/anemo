@@ -45,6 +45,7 @@ class DocumentOut(BaseModel):
     updated_by_actor: ActorOut | None = Field(None, description="Who saved it last")
     properties: dict[str, Any] = {}  # from the front matter (features/properties)
     properties_error: str | None = None  # why the front matter can't be read
+    auto_archived_at: datetime | None = None
 
 
 class DocumentContent(DocumentOut):
@@ -81,6 +82,7 @@ def _out(d: Document, actors: dict[str, ActorOut] | None = None) -> DocumentOut:
         updated_by_actor=actors.get(d.updated_by_ref or ""),
         properties=d.properties or {},
         properties_error=d.properties_error,
+        auto_archived_at=d.auto_archived_at,
     )
 
 
@@ -114,10 +116,14 @@ def excerpt_of(content: str, title: str) -> str:
 async def recent_documents(
     db: Db, limit: int = 8, folder: str | None = None
 ) -> list[RecentDocument]:
-    """The last edited documents, with their first line. `folder` narrows to a folder
+    """The last edited active documents, with their first line. `folder` narrows to a folder
     inside documents/ (a project's documents)."""
     await service.reconcile(db)
-    stmt = select(Document).order_by(Document.updated_at.desc())
+    stmt = (
+        select(Document)
+        .where(~Document.properties.contains({"status": "archived"}))
+        .order_by(Document.updated_at.desc())
+    )
     if folder:
         stmt = stmt.where(Document.path.startswith(f"{service.DOCS_DIR}/{folder.strip('/')}/"))
     docs = list(await db.scalars(stmt.limit(max(1, min(limit, 30)))))

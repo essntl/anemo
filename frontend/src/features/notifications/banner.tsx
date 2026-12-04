@@ -30,9 +30,7 @@ const ACTIONS: [prefix: string, label: string][] = [
   ['/documents/', msg('Open document')],
   ['/tasks', msg('Open tasks')],
   ['/automations', msg('Open automations')],
-  // Day plan's notifications open Home with the form or the re-plan box (features/dayplan).
-  ['/home?plan=form', msg('Plan your day')],
-  ['/home?plan=replan', msg('Re-plan')],
+  ['/home', msg('Open Home')],
 ]
 
 export function actionLabel(link: string): string {

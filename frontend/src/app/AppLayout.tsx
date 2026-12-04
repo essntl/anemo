@@ -38,7 +38,7 @@ import { useNavigationKeys } from './navigationKeys'
 import { hasPanel, placeAt } from './placePanels'
 import { Rail } from './Rail'
 import { ScopeControl } from './ScopeControl'
-import { useSidebar } from './sidebarStore'
+import { useSidebar, useZenMode } from './sidebarStore'
 import { useBackToClose } from './useBackToClose'
 import { useSheetSwipe } from './useSheetSwipe'
 
@@ -66,6 +66,7 @@ export function AppLayout() {
   // Phone: top bar and tabs; tablet and desktop: the rail, the place's panel and the page.
   const { device, wide } = useDeviceClass()
   const phone = device === 'phone'
+  const zen = useZenMode((s) => s.active)
   // Ctrl+\ hides or shows the place's panel: beside the page from 1024px up, a drawer below.
   useShortcut('app.sidebar', () => {
     const { collapsed, setCollapsed, drawer, setDrawer } = useSidebar.getState()
@@ -79,9 +80,12 @@ export function AppLayout() {
   useShortcut('app.shortcuts', () => useShortcutSheet.getState().setOpen(true), keyboard)
   // Not gated on a keyboard being seen: a key listener costs nothing without one.
   useShortcut('app.capture', () => openCapture())
-  // Close a tablet's panel drawer whenever the page changes (e.g. after tapping a chat in it).
+  // Close a tablet's panel drawer whenever the page changes, and leave Zen Write Mode off documents.
   useEffect(() => {
     useSidebar.getState().setDrawer(false)
+    if (!location.pathname.startsWith('/documents/')) {
+      useZenMode.getState().setActive(false)
+    }
   }, [location.pathname, location.search])
   // A conversation has a header of its own (with a back button on a phone) and no tab bar.
   const handles = useMatches().map((m) => m.handle as RouteHandle | undefined)
@@ -95,13 +99,13 @@ export function AppLayout() {
       {/* Settings > Appearance > Background: behind everything else. */}
       <AppBackground />
       {/* Tablet and desktop: the rail, then the place's panel (the Chats list). */}
-      {!phone && <Rail />}
-      {!phone && <ContextPanel />}
+      {!phone && !zen && <Rail />}
+      {!phone && !zen && <ContextPanel />}
       {/* The page column. The Dynamic Island floats at the top centre of it (not of the
           window), over the page header; see features/island/Island.tsx. */}
       <div id="main-column" className="relative flex min-w-0 flex-1 flex-col">
-        {!ownHeader && <TopBar phoneHidden={ownPhoneHeader} />}
-        <Island />
+        {!ownHeader && !zen && <TopBar phoneHidden={ownPhoneHeader} />}
+        {!zen && <Island />}
         {/* relative: anything absolutely placed inside a page is held (and clipped) here,
             so it can never make the whole window scroll. */}
         <main className="page relative min-h-0 flex-1 overflow-y-auto">
@@ -112,7 +116,7 @@ export function AppLayout() {
           </ScopeChipContext.Provider>
         </main>
         {/* Phones: the tabs along the bottom (a conversation keeps that edge for its message box). */}
-        {phone && !ownHeader && <MobileTabBar />}
+        {phone && !ownHeader && !zen && <MobileTabBar />}
       </div>
       <PersistentLayer />
       {/* Plugins' overlays: over the pages, under every dialog; outside the routes, so they stay. */}

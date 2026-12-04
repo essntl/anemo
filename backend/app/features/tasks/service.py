@@ -6,7 +6,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
-from sqlalchemy import Text, case, cast, delete, func, literal_column, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,12 +23,13 @@ from app.features.links import targets
 from app.features.links.models import TaskFile
 from app.features.notifications import service as notifications
 from app.features.properties import items as item_properties
-from app.features.properties import service as properties
-from app.features.properties.filters import property_conditions
 from app.features.provenance import sources
 from app.features.provenance.schemas import SourceIn
 from app.features.settings.service import user_timezone
 from app.features.tasks.models import Project, Task, TaskDependency
+from app.features.tasks.queries import all_tags as all_tags
+from app.features.tasks.queries import checklist_text as checklist_text
+from app.features.tasks.queries import list_tasks as list_tasks
 from app.features.tasks.schemas import OPEN_STATUSES, ChecklistItem, clean_checklist
 from app.features.trash import service as trash
 from app.features.trash.models import TrashedItem
@@ -52,63 +53,6 @@ async def get_project(db: AsyncSession, project_id: uuid.UUID) -> Project:
     if project is None:
         raise NotFound("Project not found")
     return project
-
-
-async def list_tasks(
-    db: AsyncSession,
-    *,
-    status: str = "open",
-    project_id: uuid.UUID | None = None,
-    tag: str | None = None,
-    q: str | None = None,
-    due_from: date | None = None,
-    due_to: date | None = None,
-    parent_id: uuid.UUID | None = None,
-    source: str | None = None,
-    external_key: str | None = None,
-    property_filter: dict[str, Any] | None = None,
-    limit: int = 2000,
-) -> list[Task]:
-    """`property_filter`: the shape of properties/filters.py (labels are turned into
-    slugs; an unknown key or value is AppError code property_invalid)."""
-    stmt = select(Task)
-    if property_filter:
-        checked = await properties.check_filter(db, property_filter)
-        stmt = stmt.where(*property_conditions(Task.properties, checked))
-    if source:
-        stmt = stmt.where(Task.source == source.strip().lower())
-    if external_key:
-        stmt = stmt.where(Task.external_key == external_key.strip())
-    if parent_id:
-        stmt = stmt.where(Task.parent_id == parent_id)
-    if status == "open":
-        stmt = stmt.where(Task.status.in_(OPEN_STATUSES))
-    elif status != "all":
-        stmt = stmt.where(Task.status == status)
-    if project_id:
-        stmt = stmt.where(Task.project_id == project_id)
-    if tag:
-        stmt = stmt.where(Task.tags.contains([tag.lower()]))
-    if q:
-        like = f"%{q}%"
-        stmt = stmt.where(
-            Task.title.ilike(like) | Task.description.ilike(like) | checklist_text().ilike(like)
-        )
-    if due_from:
-        stmt = stmt.where(Task.due_date >= due_from)
-    if due_to:
-        stmt = stmt.where(Task.due_date <= due_to)
-    # Open tasks first, so the limit can only ever drop old finished ones (audit B4: a long
-    # list used to lose open tasks past the 500th row without a sign).
-    finished = case((Task.status.in_(("done", "cancelled")), 1), else_=0)
-    stmt = stmt.order_by(finished, Task.sort_order, Task.created_at).limit(limit)
-    return list(await db.scalars(stmt))
-
-
-def checklist_text() -> Any:
-    """The texts of a task's checklist items, as one searchable string (SQL)."""
-    texts = func.jsonb_path_query_array(Task.checklist, literal_column("'$[*].text'::jsonpath"))
-    return cast(texts, Text)
 
 
 def is_open(status: str) -> bool:
@@ -319,6 +263,11 @@ async def update_task(
     if task.status != old_status:
         task.completed_at = datetime.now(UTC) if task.status == "done" else None
         task.sort_order = await _next_order(db, task.status)
+        if is_open(task.status) and task.archived:
+            task.archived = False
+            task.auto_archived_at = None
+    if changes.get("archived") is False:
+        task.auto_archived_at = None
     if task.due_date is None:
         task.due_time = None
         task.remind_minutes = None
@@ -777,8 +726,3 @@ async def detach_source(db: AsyncSession, task: Task) -> Task:
     await db.refresh(task)
     await notify()
     return task
-
-
-async def all_tags(db: AsyncSession) -> list[str]:
-    rows = await db.scalars(select(Task.tags).where(func.jsonb_array_length(Task.tags) > 0))
-    return sorted({tag for tags in rows for tag in tags})

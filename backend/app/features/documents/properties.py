@@ -50,7 +50,13 @@ async def set_properties(
         await db.commit()  # new values of an open vocabulary, if any
         return doc
     return await service.save(
-        db, doc, updated, base_hash=base_hash or doc.content_hash, author=author, run_id=run_id
+        db,
+        doc,
+        updated,
+        base_hash=base_hash or doc.content_hash,
+        author=author,
+        run_id=run_id,
+        auto_unarchive=False,
     )
 
 
@@ -184,7 +190,13 @@ async def _rewrite_files(
                 continue
             updated = frontmatter.update(content, {definition.key: replaced})
             await service.save(
-                db, doc, updated, base_hash=doc.content_hash, author="user", new_revision=True
+                db,
+                doc,
+                updated,
+                base_hash=doc.content_hash,
+                author="user",
+                new_revision=True,
+                auto_unarchive=False,
             )
             out.documents += 1
         except (AppError, OSError) as exc:

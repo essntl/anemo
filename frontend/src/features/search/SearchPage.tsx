@@ -8,7 +8,7 @@ import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { type FormEvent, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Search, Sparkles } from 'lucide-react'
+import { Archive, ChevronRight, Search, Sparkles } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/cn'
@@ -64,10 +64,14 @@ export function SearchPage() {
   // One kind: a long list of it. Everything: the best few of each.
   const results = useSearch(q, { kinds: kind ? [kind] : undefined, limit: kind ? 50 : 6, mode: 'hybrid' })
   const groups = results.data?.groups ?? []
+  const archivedGroups = results.data?.archived_groups ?? []
+  const archivedCount = archivedGroups.reduce((n, g) => n + g.hits.length, 0)
+  const [showArchived, setShowArchived] = useState(false)
 
   const show = (next: { q?: string; kind?: SearchKind | null }) => {
     const query = next.q ?? q
     const chosen = next.kind === undefined ? kind : next.kind
+    setShowArchived(false)
     setParams({ ...(query ? { q: query } : {}), ...(chosen ? { kind: chosen } : {}) }, { replace: next.q === undefined })
   }
   const submit = (e: FormEvent) => {
@@ -107,7 +111,7 @@ export function SearchPage() {
         <EmptyState icon={<Search className="h-5 w-5" />} title={t('Search your workspace')}
           description={t('Chats, documents, memories, tasks, calendar events, files and automations. Press Ctrl+K anywhere for a quick search.')} />
       )}
-      {q && results.isSuccess && groups.length === 0 && (
+      {q && results.isSuccess && groups.length === 0 && archivedCount === 0 && (
         <EmptyState icon={<Search className="h-5 w-5" />} title={t('Nothing found for “{query}”', { query: q })}
           description={kind ? t('Try “Everything”, or fewer words: every word has to match.') : t('Try fewer or different words: every word has to match.')} />
       )}
@@ -115,8 +119,25 @@ export function SearchPage() {
         {groups.map((group) => (
           <Group key={group.kind} group={group} onShowAll={kind ? undefined : () => show({ kind: group.kind })} />
         ))}
+        {archivedCount > 0 && (
+          <section className="border-t border-border pt-3">
+            <button type="button" aria-expanded={showArchived} onClick={() => setShowArchived((x) => !x)}
+              className="flex items-center gap-1.5 rounded-control px-1 py-1 text-xs font-semibold uppercase tracking-wider text-muted hover:text-text">
+              <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', showArchived && 'rotate-90')} />
+              <Archive className="h-3.5 w-3.5" />
+              {t('Archived')} <span className="font-normal tabular-nums">{archivedCount}</span>
+            </button>
+            {showArchived && (
+              <div className="mt-3 flex flex-col gap-4 opacity-90">
+                {archivedGroups.map((group) => (
+                  <Group key={`archived:${group.kind}`} group={group} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
-      {results.data?.by_meaning && groups.length > 0 && (
+      {results.data?.by_meaning && (groups.length > 0 || archivedCount > 0) && (
         <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
           <Sparkles className="h-3.5 w-3.5" /> {t('Documents and memories were also searched by meaning, not only by these words.')}
         </p>

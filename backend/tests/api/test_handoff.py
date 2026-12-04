@@ -9,10 +9,33 @@ from app.core.db import get_sessionmaker
 from app.features.notifications.models import Notification
 from app.features.runs.models import Run
 from app.runtime.dispatch import execute_run
-from tests.api.test_day_plan import get_task, setup, task
 from tests.conftest import requires_db
 
 pytestmark = requires_db
+
+
+async def setup(client, model: str = "agent") -> str:
+    pid = (await client.post("/api/providers", json={"name": "F", "type": "fake"})).json()["id"]
+    mid = (
+        await client.post(
+            "/api/models",
+            json={"provider_id": pid, "model_key": model, "capabilities": {"tools": True}},
+        )
+    ).json()["id"]
+    await client.put("/api/settings/models", json={"chat": mid})
+    return mid
+
+
+async def task(client, title: str, **fields) -> dict:
+    r = await client.post("/api/tasks", json={"title": title, **fields})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+async def get_task(client, task_id: str) -> dict:
+    r = await client.get("/api/tasks", params={"status": "all"})
+    assert r.status_code == 200, r.text
+    return next(t for t in r.json() if t["id"] == task_id)
 
 
 async def test_a_handed_task_runs_and_comes_back_for_review(authed):

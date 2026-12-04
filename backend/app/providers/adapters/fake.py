@@ -56,8 +56,6 @@ TURN_CONTEXT_OPEN = "<turn_context>"  # see runtime/turn_context.py
 _SHELL_ON = re.compile(r"on (.+?) run: (.+)", re.I | re.S)
 _RENAME_TASK = re.compile(r"rename task ([0-9a-f-]{36}) to (.+)", re.IGNORECASE)
 _WATCH_TASKS = re.compile(r"watch for tasks titled ([\w-]+)", re.IGNORECASE)
-_TASK_ID = re.compile(r"^- \[([0-9a-f-]{36})\]", re.M)
-_DAY_PLAN_RUNS = ("Plan the day:", "Re-plan the rest of the day:")
 _STOPWORDS = {"the", "a", "an", "is", "are", "to", "of", "and", "i", "my", "in", "do", "what"}
 
 
@@ -134,37 +132,43 @@ def _first_user_typed(req: ChatRequest) -> str:
     return ""
 
 
-def _day_plan_call(prompt: str) -> tuple[str, dict[str, Any]] | None:
-    """The one tool call of a Day plan run (features/day_plan/runs.py prompts)."""
-    if prompt.startswith(_DAY_PLAN_RUNS[0]):
-        picked = prompt.split("Picked tasks:", 1)[-1].split("\n\n", 1)[0]
-        ids = _TASK_ID.findall(picked)
-        items = [
-            {"task_id": task_id, "start": f"{9 + i:02d}:00", "end": f"{10 + i:02d}:00"}
-            if i < 2
-            else {"task_id": task_id}
-            for i, task_id in enumerate(ids)
-        ]
-        return "set_day_plan", {"items": items}
-    if prompt.startswith(_DAY_PLAN_RUNS[1]):
-        changed = prompt.split("What changed (from the user):", 1)[-1].strip().splitlines()[0]
-        now = prompt.split("The plan now:", 1)[-1]
-        said = {w for w in re.findall(r"\w+", changed.lower()) if len(w) > 3}
-        ids = []
-        for line in now.splitlines():
-            found = _TASK_ID.findall(line)
-            if not found or not line.endswith("· open"):
-                continue
-            title = line.split("] ", 1)[1].split(" (", 1)[0].split(" · ", 1)[0]
-            # An open task named in what changed is dropped; the others stay.
-            if not said & {w for w in re.findall(r"\w+", title.lower()) if len(w) > 3}:
-                ids.append(found[0])
-        return "set_day_plan", {"items": [{"task_id": i} for i in ids], "update_note": changed}
-    if prompt.startswith("Write the evening log"):
-        return "write_day_log", {"comment": "A fake day."}
-    if prompt.startswith("Write the weekly summary"):
-        return "write_week_review", {"observation": "A fake observation."}
-    return None
+def _fake_daily_brief_reply(req: ChatRequest) -> str:
+    """Concise 5-8 line fake Daily Brief mirroring the snapshot and any MCP results."""
+    prompt = _first_user_text(req)
+    results = [b.content for m in req.messages for b in m.content if b.type == "tool_result"]
+    urgent = "OVERDUE" in prompt or "urgent priority" in prompt
+    tag = "[URGENT]" if urgent else "[QUIET]"
+    task_lines: list[str] = []
+    event_lines: list[str] = []
+    section = ""
+    for line in prompt.splitlines():
+        if line.startswith("Open tasks"):
+            section = "tasks"
+            continue
+        if line.startswith("Today's calendar events"):
+            section = "events"
+            continue
+        if line.startswith("Extra checks"):
+            section = "extra"
+            continue
+        if line.startswith("- ") and line != "- (none)":
+            if section == "tasks" and len(task_lines) < 4:
+                task_lines.append(line)
+            elif section == "events" and len(event_lines) < 3:
+                event_lines.append(line)
+    out = [tag]
+    if task_lines:
+        out.append("**Top tasks**")
+        out.extend(task_lines)
+    else:
+        out.append("**Top tasks**\n- All clear today.")
+    if event_lines:
+        out.append("**Today's events**")
+        out.extend(event_lines)
+    if results:
+        snippet = " ".join(results[-1].split())[:120]
+        out.append(f"**Extra checks**\n- {snippet}")
+    return "\n".join(out)
 
 
 class FakeAdapter:
@@ -214,6 +218,23 @@ class FakeAdapter:
         if _first_user_text(req).startswith("Tidy these documents."):
             yield TextDelta(FakeAdapter.tidy_reply or _fake_tidy(prompt))
             yield Usage(input_tokens=len(prompt) // 4, output_tokens=50)
+            yield Done("end")
+            return
+        if req.model != "scripted" and _first_user_text(req).startswith(
+            "Write today's Daily Brief"
+        ):
+            results = [
+                b.content for m in req.messages for b in m.content if b.type == "tool_result"
+            ]
+            mcp_tools = [t for t in req.tools if t.name.startswith("mcp__")]
+            if mcp_tools and not results:
+                yield ToolCall("brief_mcp1", mcp_tools[0].name, {})
+                yield Usage(input_tokens=120, output_tokens=15)
+                yield Done("tool_use")
+                return
+            reply = _fake_daily_brief_reply(req)
+            yield TextDelta(reply)
+            yield Usage(input_tokens=150, output_tokens=len(reply.split()))
             yield Done("end")
             return
         if req.model == "scripted":
@@ -313,15 +334,8 @@ class FakeAdapter:
         postpone = re.match(r"postpone my tasks: (.+)", _last_user_text(req).strip(), re.I)
         # Found in the user's message, and later in the woken turn's trigger note.
         watch = _WATCH_TASKS.search(_last_user_text(req))
-        day_plan = _day_plan_call(_last_user_text(req)) if req.tools else None
         if not req.tools:
             yield TextDelta("(The agent model needs Agent mode to use tools.)")
-        elif day_plan and not answers:
-            yield ToolCall("dayplan1", day_plan[0], day_plan[1])
-            yield Done("tool_use")
-            return
-        elif day_plan:
-            yield TextDelta(f"Done. {answers[-1]}")
         elif watch and not answers:
             wake = {"event": "task.created", "filter": {"title": watch[1]}, "note": watch[0]}
             yield ToolCall("watch1", "create_trigger", wake)

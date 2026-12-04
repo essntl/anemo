@@ -55,17 +55,6 @@ class AgentStats(BaseModel):
     documents_by_you: int
 
 
-class PlanStats(BaseModel):
-    """The day plans of the range (docs/specs/31-day-plan.md; the Profile page). Day plans
-    belong to no project: the same with a project chosen."""
-
-    days_planned: int
-    planned: int
-    done: int
-    current_streak: int
-    longest_streak: int
-
-
 class StatsOut(BaseModel):
     start: date
     end: date
@@ -74,4 +63,3 @@ class StatsOut(BaseModel):
     tasks: TaskStats
     projects: list[ProjectStats]
     agents: AgentStats
-    plans: PlanStats

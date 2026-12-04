@@ -150,8 +150,17 @@ def default_handlers() -> dict[str, Handler]:
 
         await dispatch.dispatch()
 
+    async def daily_brief_run(payload: dict[str, Any]) -> None:
+        from app.features.daily_brief import runner as daily_brief_runner
+
+        await daily_brief_runner.execute(
+            uuid.UUID(payload["brief_id"]),
+            send_notification=bool(payload.get("notify", False)),
+        )
+
     return {
         "triggers.dispatch": triggers_dispatch,
+        "daily_brief.run": daily_brief_run,
         "automation.retry": automation_retry,
         "automation.check": automation_check,
         "automation.delete": automation_delete,
@@ -187,7 +196,16 @@ def default_give_ups() -> dict[str, GiveUp]:
         # Otherwise the chat would stay claimed, never embedded (until its next message).
         await recall.give_up_index(uuid.UUID(payload["conversation_id"]))
 
-    return {"run.execute": run_execute, "chats.index": chats_index}
+    async def daily_brief_run(payload: dict[str, Any]) -> None:
+        from app.features.daily_brief import runner as daily_brief_runner
+
+        await daily_brief_runner.give_up(uuid.UUID(payload["brief_id"]))
+
+    return {
+        "run.execute": run_execute,
+        "chats.index": chats_index,
+        "daily_brief.run": daily_brief_run,
+    }
 
 
 def _until(due: datetime | None) -> float:

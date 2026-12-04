@@ -39,6 +39,10 @@ class Document(Base, IdMixin, TimestampMixin, ProvenanceMixin):
     links_hash: Mapped[str | None] = mapped_column(String(64))
     # Keyword search over title, property labels and text ('simple': any language).
     search_tsv: Mapped[str | None] = mapped_column(TSVECTOR)
+    # Set when the auto-archive sweep archives this document; cleared when restored to active.
+    auto_archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when status becomes 'done' so done docs auto-archive after their configured window.
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         Index("ix_documents_properties", "properties", postgresql_using="gin"),

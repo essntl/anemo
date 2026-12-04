@@ -19,6 +19,7 @@ function task(id: string, extra: Partial<Task> = {}): Task {
     id, title: id.toUpperCase(), description: '', status: 'todo', priority: 0, due_date: null, due_time: null,
     remind_minutes: null, rrule: null, completed_at: null, tags: [], project_id: null, parent_id: null,
     checklist: [], blocked_by: [], sort_order: 0, created_by: 'user',
+    archived: false, auto_archived_at: null, keep_active: false,
     created_at: `2026-11-0${n % 9}T00:00:00Z`, updated_at: '2026-11-01T00:00:00Z',
     ...extra,
   }

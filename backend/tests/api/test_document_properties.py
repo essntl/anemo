@@ -99,9 +99,15 @@ async def doc_row(doc_id: str) -> Document:
 async def test_built_in_properties_and_definitions(authed):
     props = (await authed.get("/api/properties")).json()
     by_key = {p["key"]: p for p in props}
-    assert list(by_key) == ["type", "status", "tags"]
+    assert list(by_key) == ["type", "status", "tags", "keep_active"]
     assert all(p["builtin"] and p["applies_to"] == ["document", "task", "event"] for p in props)
-    assert [o["slug"] for o in by_key["status"]["options"]] == ["draft", "active", "archived"]
+    assert [o["slug"] for o in by_key["status"]["options"]] == [
+        "draft",
+        "active",
+        "done",
+        "archived",
+    ]
+    assert by_key["keep_active"]["type"] == "checkbox"
     assert "meeting-notes" in [o["slug"] for o in by_key["type"]["options"]]
     assert by_key["tags"]["open_vocabulary"] and by_key["tags"]["options"] == []
     # Built-ins stay: not removed, not limited to a project.

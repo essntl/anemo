@@ -10,7 +10,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { useNavigate } from 'react-router'
-import { CornerDownLeft, ListPlus, type LucideIcon, Search, X } from 'lucide-react'
+import { Archive, ChevronRight, CornerDownLeft, ListPlus, type LucideIcon, Search, X } from 'lucide-react'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useShortcut } from '@/hooks/useShortcut'
@@ -117,6 +117,18 @@ function PaletteBody({ onDone, placeOf }: { onDone: () => void; placeOf: (to: st
   // Plugins' commands and pages: offered once something matching is typed.
   const fromPlugins = usePluginPalette(typed)
 
+  const [showArchived, setShowArchived] = useState(false)
+  const archivedItems: Item[] = (typed ? (results.data?.archived_groups ?? []) : []).flatMap((group) =>
+    group.hits.map((hit) => ({
+      key: `archived:${hit.kind}:${hit.id}`,
+      section: t('Archived'),
+      icon: kindInfo(hit.kind).icon,
+      title: hit.title,
+      detail: hit.snippet,
+      to: hit.url,
+    })),
+  )
+
   const items: Item[] = [
     ...matchingActions(typed, offPages).map((a) => ({ key: `action:${a.label}`, section: t('Actions'), icon: a.icon, title: t(a.label), run: a.run })),
     ...fromPlugins.actions.map((a) => ({ ...a, section: t('Actions') })),
@@ -140,7 +152,7 @@ function PaletteBody({ onDone, placeOf }: { onDone: () => void; placeOf: (to: st
         ]
       : []),
   ]
-  const active = Math.min(selected, items.length - 1)
+  const active = Math.min(selected, Math.max(0, items.length - 1))
 
   const go = (item: Item) => {
     onDone()
@@ -167,7 +179,7 @@ function PaletteBody({ onDone, placeOf }: { onDone: () => void; placeOf: (to: st
         <Search className="h-5 w-5 shrink-0 text-accent" />
         <input autoFocus value={query} placeholder={t('Search, or type a page name…')} aria-label={t('Search')}
           role="combobox" aria-expanded aria-controls="palette-list" aria-activedescendant={items[active] ? `palette-${active}` : undefined}
-          onChange={(e) => { setQuery(e.target.value); setSelected(0) }} onKeyDown={onKeyDown}
+          onChange={(e) => { setQuery(e.target.value); setSelected(0); setShowArchived(false) }} onKeyDown={onKeyDown}
           className="h-14 min-w-0 flex-1 bg-transparent text-xl placeholder:text-subtle focus:outline-none md:h-[3.75rem] md:text-xl" />
         {results.isFetching && typed && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />}
         {/* Clears what was typed; with nothing typed it closes the search (handy on a phone). */}
@@ -219,7 +231,34 @@ function PaletteBody({ onDone, placeOf }: { onDone: () => void; placeOf: (to: st
             </button>
           </li>
         ))}
-        {items.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">{t('Nothing found.')}</li>}
+        {archivedItems.length > 0 && (
+          <li role="presentation" className="mt-1 border-t border-border pt-1.5">
+            <button type="button" aria-expanded={showArchived} onClick={() => setShowArchived((x) => !x)}
+              className="flex w-full items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold uppercase tracking-wider text-muted hover:bg-surface-hover hover:text-text">
+              <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', showArchived && 'rotate-90')} />
+              <Archive className="h-3.5 w-3.5" />
+              <span>{t('Archived')}</span>
+              <span className="font-normal tabular-nums">{archivedItems.length}</span>
+            </button>
+            {showArchived && (
+              <div className="mt-1 flex flex-col gap-0.5 opacity-85">
+                {archivedItems.map((item) => (
+                  <button key={item.key} type="button" onClick={() => go(item)}
+                    className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-surface-hover">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
+                      {item.icon && <item.icon className="h-4 w-4" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-medium">{item.title}</span>
+                      {item.detail && <span className="block truncate text-xs text-muted"><Highlighted text={item.detail} /></span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </li>
+        )}
+        {items.length === 0 && archivedItems.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">{t('Nothing found.')}</li>}
       </ul>
     </>
   )

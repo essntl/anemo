@@ -5,17 +5,32 @@ import { persist } from 'zustand/middleware'
 export type GroupBy = 'folder' | 'type' | 'status' | 'changed'
 /** How the documents of a group are ordered. */
 export type SortBy = 'title' | 'changed'
+/** List sidebar/tree view or full Property Table view. */
+export type DisplayMode = 'list' | 'table'
 
 export interface ListView {
+  displayMode: DisplayMode
   groupBy: GroupBy
   sortBy: SortBy
-  /** Groups folded (true) or opened (false) by hand; the Archived group starts folded. */
+  /** Optional subfolder filter within the current scope (empty = all folders). */
+  folderFilter: string
+  /** Groups folded (true) or opened by hand; the Archived group starts folded. */
   folded: Record<string, boolean>
-  /** Leave the Archived group out completely. */
+  /** Leave Done and Archived documents out of the default list & table (calm desk default). */
   hideArchived: boolean
+  /** Visible property columns in Table View; null derives automatically from present properties. */
+  tableColumns: string[] | null
 }
 
-export const DEFAULT_VIEW: ListView = { groupBy: 'folder', sortBy: 'title', folded: {}, hideArchived: false }
+export const DEFAULT_VIEW: ListView = {
+  displayMode: 'list',
+  groupBy: 'folder',
+  sortBy: 'title',
+  folderFilter: '',
+  folded: {},
+  hideArchived: true,
+  tableColumns: null,
+}
 /** The place outside projects (Uncategorized and All share it). */
 export const OUTSIDE = 'outside'
 
@@ -26,7 +41,7 @@ interface DocListState {
   fold: (place: string, group: string, folded: boolean) => void
 }
 
-/** The list's group-by, sort and folded groups, remembered on this device per project. */
+/** The list's group-by, sort, table columns and folded groups, remembered on this device per project. */
 export const useDocListStore = create<DocListState>()(
   persist(
     (set) => ({

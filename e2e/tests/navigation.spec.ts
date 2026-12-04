@@ -31,8 +31,8 @@ test('the rail lists the pinned places in order, with the Inbox count, and leads
   await login(page)
   await page.goto('/home')
   const links = rail(page).getByRole('link')
-  await expect(links).toHaveCount(7)
-  expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute('title')))).toEqual(['Home', 'Inbox', 'Chats', 'Tasks', 'Calendar', 'Documents', 'Code'])
+  await expect(links).toHaveCount(6)
+  expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute('title')))).toEqual(['Home', 'Inbox', 'Chats', 'Tasks', 'Documents', 'Code'])
   await expect(rail(page).getByRole('link', { name: /Inbox/ }).getByTitle(/42 unread/)).toBeVisible()
 
   // The place you are on is marked; a new chat and a conversation are Chats.
@@ -103,9 +103,9 @@ test('G then a letter jumps to a page, and Ctrl and a digit to a place on the ra
   await page.keyboard.press('g')
   await page.keyboard.press('k')
   await expect(page).toHaveURL(/\/code/)
-  // The fifth place on the rail: Calendar.
+  // The fifth place on the rail: Documents.
   await page.keyboard.press('Control+5')
-  await expect(page).toHaveURL(/\/calendar/)
+  await expect(page).toHaveURL(/\/documents/)
   // The shortcut sheet lists them.
   await focusRail(page)
   await page.keyboard.press('Shift+?')

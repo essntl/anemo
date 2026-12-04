@@ -12,8 +12,9 @@ from pydantic import BaseModel, create_model
 
 from app.api.deps import CurrentSession, Db, client_ip, require_recent_auth
 from app.features.audit import service as audit
+from app.features.daily_brief import service as daily_brief_service
 from app.features.settings import service
-from app.features.settings.sections import SECTIONS, SectionSpec
+from app.features.settings.sections import SECTIONS, DailyBriefSettings, SectionSpec
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -34,6 +35,9 @@ def _make_put(name: str, spec: SectionSpec) -> Callable[..., Awaitable[BaseModel
         value: BaseModel = body
         if spec.sensitive:
             await require_recent_auth(session)  # raises reauth_required
+        if isinstance(value, DailyBriefSettings):
+            cleaned = await daily_brief_service.validate_mcp_tools(db, value.mcp_tools)
+            value = value.model_copy(update={"mcp_tools": cleaned})
         await service.put_section(db, name, value)
         if spec.sensitive:
             audit.record(

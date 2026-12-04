@@ -41,5 +41,6 @@ const messages: Messages = {
   "Go to (G, then a letter)": "Перейти (G, затем буква)",
   "Hide or show the side panel": "Скрыть или показать боковую панель",
   "Open a place on the rail by its position": "Открыть раздел на панели слева по его номеру",
+  "Toggle distraction-free Write Mode": "Переключить режим письма без отвлечений",
 }
 export default messages
