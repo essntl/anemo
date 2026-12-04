@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Anemo.Desktop.Core.CodeJobs;
+using Anemo.Desktop.Core.Platform;
 
 namespace Anemo.Desktop.Platform;
 
@@ -21,29 +22,35 @@ internal sealed class WindowsCodeHost : ICodeHost
 
     public string? FindOnPath(string program)
     {
-        var extensions = Path.HasExtension(program)
-            ? new[] { "" }
-            : (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD").Split(';', StringSplitOptions.RemoveEmptyEntries);
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        var pathValues = new[]
         {
-            foreach (var extension in extensions)
-            {
-                try
-                {
-                    var candidate = Path.Combine(dir.Trim().Trim('"'), program + extension);
-                    if (File.Exists(candidate))
-                    {
-                        return candidate;
-                    }
-                }
-                catch (ArgumentException)
-                {
-                    // A PATH entry with characters a path can't have.
-                }
-            }
-        }
+            Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Process),
+            ReadEnv("PATH", EnvironmentVariableTarget.User),
+            ReadEnv("PATH", EnvironmentVariableTarget.Machine),
+        };
+        var extraDirs = WindowsPathSearch.DefaultUserBinDirs(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+        return WindowsPathSearch.Find(
+            program,
+            Environment.GetEnvironmentVariable("PATHEXT"),
+            pathValues,
+            extraDirs,
+            File.Exists,
+            Environment.ExpandEnvironmentVariables);
+    }
 
-        return null;
+    private static string? ReadEnv(string name, EnvironmentVariableTarget target)
+    {
+        try
+        {
+            return Environment.GetEnvironmentVariable(name, target);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     public async Task<ToolResult> RunAsync(ToolRun run, TimeSpan timeout, CancellationToken ct)

@@ -126,11 +126,17 @@ export function findClaude(cfg) {
   return found
 }
 
-/** Antigravity CLI's full path: ANEMO_AGY, else ~/.local/bin, else PATH. */
+/** Antigravity CLI's full path: ANEMO_AGY, else default install dirs, else PATH. */
 export function findAgy(cfg) {
   if (cfg.agy) return cfg.agy
-  const local = path.join(cfg.home, '.local', 'bin', IS_WINDOWS ? 'agy.exe' : 'agy')
-  if (fs.existsSync(local)) return local
+  const candidates = []
+  if (IS_WINDOWS && process.env.LOCALAPPDATA) {
+    candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe'))
+  }
+  candidates.push(path.join(cfg.home, '.local', 'bin', IS_WINDOWS ? 'agy.exe' : 'agy'))
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate
+  }
   const found = findOnPath('agy', process.env, IS_WINDOWS ? [] : ['/opt/homebrew/bin', '/usr/local/bin'])
   if (!found) throw new BridgeError("Antigravity CLI (agy) isn't on PATH; set ANEMO_AGY to its full path")
   return found

@@ -11,8 +11,13 @@ from pathlib import Path
 
 import app
 import launch
-from acp_client import _select_deny_outcome, extract_usage
-from mcp_bridge import to_mcp_content
+from acp_client import (
+    _is_allowed_permission,
+    _select_allow_outcome,
+    _select_deny_outcome,
+    extract_usage,
+)
+from mcp_bridge import PROXY_TOOL_NAME, build_listed_tools, to_mcp_content
 from sessions import _resolve_effort_option, classify_error, render_gone
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,9 +141,9 @@ def test_ensure_settings_defaults_and_never_touches_oauth_token(tmp_path: Path) 
     for item in (
         "command(*)",
         "write_file(*)",
+        "read_file(*)",
         "execute_url(*)",
-        "read_file(*antigravity-oauth-token*)",
-        "read_file(*/run/agy-runner/*)",
+        "download_url(*)",
     ):
         assert item in deny
     # Crucial: Antigravity keeps its built-in web search via read_url(*).
@@ -205,25 +210,24 @@ def test_prepare_workspace_short_system_and_mcp_config(tmp_path: Path) -> None:
     )
     expected_slug = hashlib.sha256(b"conv:1:agent").hexdigest()[:16]
     assert ws == tmp_path / expected_slug
-    assert (ws / "AGENTS.md").read_text(encoding="utf-8") == "You are Anemo."
+    agents_text = (ws / "AGENTS.md").read_text(encoding="utf-8")
+    assert launch.WORKSPACE_MCP_NOTE in agents_text
+    assert agents_text.endswith("You are Anemo.")
     assert not list((ws / ".agents" / "rules").glob("anemo-*.md"))
 
     mcp_cfg = json.loads((ws / ".agents" / "mcp_config.json").read_text(encoding="utf-8"))
     assert mcp_cfg == {
         "mcpServers": {
             "anemo": {
-                "url": "http://127.0.0.1:7201/mcp/sec",
-                "timeoutSeconds": -1,
-                "tools": {
-                    "read_file": {"eager": True},
-                    "search": {"eager": True},
-                },
+                "disabled": False,
+                "serverUrl": "http://127.0.0.1:7201/mcp/sec",
             }
         }
     }
 
-    # Empty tools list -> mcpServers: {}
+    # Empty tools list -> mcpServers: {} and raw system prompt without MCP note
     launch.prepare_workspace(tmp_path, "conv:1:agent", "Short.", "http://127.0.0.1:7201/mcp/sec", [])
+    assert (ws / "AGENTS.md").read_text(encoding="utf-8") == "Short."
     mcp_empty = json.loads((ws / ".agents" / "mcp_config.json").read_text(encoding="utf-8"))
     assert mcp_empty == {"mcpServers": {}}
 
@@ -397,3 +401,41 @@ def test_misc_helpers() -> None:
 
     gone_text = render_gone([{"tool_use_id": "agy_1", "name": "read_file", "content": [{"type": "text", "text": "hi"}]}])
     assert "Result of read_file (agy_1):\nhi" in gone_text
+
+
+def test_permission_filtering_and_tool_budget_proxy() -> None:
+    allowed = frozenset({"list_tasks", "create_schedule", PROXY_TOOL_NAME})
+    # Anemo MCP tools and read_url fetch are allowed; built-in shell/file/browser tools are denied.
+    assert _is_allowed_permission({"toolCall": {"title": "mcp_anemo_list_tasks", "kind": "other"}}, allowed)
+    assert _is_allowed_permission({"toolCall": {"title": "list_tasks", "kind": "other"}}, allowed)
+    assert _is_allowed_permission({"toolCall": {"title": "read_url https://example.com", "kind": "fetch"}}, allowed)
+    assert not _is_allowed_permission({"toolCall": {"title": "Run shell command", "kind": "execute"}}, allowed)
+    assert not _is_allowed_permission({"toolCall": {"title": "Read /etc/passwd", "kind": "read"}}, allowed)
+    assert not _is_allowed_permission({"toolCall": {"title": "mcp_anemo_list_tasks", "kind": "execute"}}, allowed)
+    assert not _is_allowed_permission({"toolCall": {"title": "execute_url https://example.com", "kind": "fetch"}}, allowed)
+    assert _select_allow_outcome([
+        {"optionId": "deny_1", "kind": "reject_once"},
+        {"optionId": "allow_1", "kind": "allow_once"},
+    ]) == {"outcome": {"outcome": "selected", "optionId": "allow_1"}}
+
+    # Under budget -> all tools listed directly.
+    small = [{"name": f"t{i}", "description": "short", "input_schema": {"type": "object"}} for i in range(4)]
+    listed_small, by_name_small = build_listed_tools(small, budget_bytes=10_000)
+    assert len(listed_small) == 4 and len(by_name_small) == 4
+    assert all(t["name"] != PROXY_TOOL_NAME for t in listed_small)
+
+    # Over budget -> smallest tools stay direct, largest move behind PROXY_TOOL_NAME.
+    big = [
+        {"name": f"small_{i}", "description": "s", "input_schema": {"type": "object"}} for i in range(10)
+    ] + [
+        {"name": f"giant_{i}", "description": "x" * 1500, "input_schema": {"type": "object"}} for i in range(5)
+    ]
+    listed_big, by_name_big = build_listed_tools(big, budget_bytes=4_000)
+    names = [t["name"] for t in listed_big]
+    assert PROXY_TOOL_NAME in names
+    assert "small_0" in names
+    proxy = next(t for t in listed_big if t["name"] == PROXY_TOOL_NAME)
+    overflow_enum = proxy["inputSchema"]["properties"]["name"]["enum"]
+    assert "giant_4" in overflow_enum and len(overflow_enum) >= 4
+    assert len(by_name_big) == 15
+    assert len(json.dumps(listed_big, separators=(",", ":")).encode("utf-8")) <= 6_000

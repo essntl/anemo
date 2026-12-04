@@ -93,8 +93,11 @@ def extract_usage(payload: Any) -> dict[str, int | None] | None:
     return None
 
 
+_DISALLOWED_PERMISSION_KINDS = frozenset({"execute", "edit", "delete", "read", "move"})
+
+
 def _select_deny_outcome(options: Any) -> dict[str, Any]:
-    """Always decline `session/request_permission`: pick a reject option, or cancel."""
+    """Decline a `session/request_permission` prompt: pick a reject option, or cancel."""
     if isinstance(options, list):
         preferred_kinds = ("reject_once", "reject_always")
         for kind in preferred_kinds:
@@ -105,12 +108,70 @@ def _select_deny_outcome(options: Any) -> dict[str, Any]:
             if not isinstance(opt, dict):
                 continue
             kind = str(opt.get("kind") or "").lower()
-            if (kind.startswith("reject") or kind.startswith("deny")) and opt.get("optionId"):
+            if kind.startswith(("reject", "deny")) and opt.get("optionId"):
                 return {"outcome": {"outcome": "selected", "optionId": str(opt["optionId"])}}
     return {"outcome": {"outcome": "cancelled"}}
 
 
+def _select_allow_outcome(options: Any) -> dict[str, Any]:
+    """Approve an allowed `anemo` MCP or `read_url` permission prompt."""
+    if isinstance(options, list):
+        preferred_kinds = ("allow_once", "allow_always")
+        for kind in preferred_kinds:
+            for opt in options:
+                if isinstance(opt, dict) and opt.get("kind") == kind and opt.get("optionId"):
+                    return {"outcome": {"outcome": "selected", "optionId": str(opt["optionId"])}}
+        for opt in options:
+            if not isinstance(opt, dict):
+                continue
+            kind = str(opt.get("kind") or "").lower()
+            if kind.startswith("allow") and opt.get("optionId"):
+                return {"outcome": {"outcome": "selected", "optionId": str(opt["optionId"])}}
+    return _select_deny_outcome(options)
+
+
+def _is_allowed_permission(params: dict[str, Any], allowed_mcp_tools: frozenset[str]) -> bool:
+    """True only for our `anemo` MCP bridge tools (governed by Anemo's PolicyEngine)
+    or built-in `read_url` web lookup. Never approves built-in shell/file/browser tools."""
+    tool_call = params.get("toolCall")
+    if not isinstance(tool_call, dict):
+        return False
+    kind = str(tool_call.get("kind") or "").lower()
+    if kind in _DISALLOWED_PERMISSION_KINDS:
+        return False
+
+    meta = tool_call.get("_meta") if isinstance(tool_call.get("_meta"), dict) else {}
+    bridge = launch.BRIDGE_NAME.lower()
+    server_name = str(meta.get("serverName") or meta.get("mcpServer") or "").lower()
+    if server_name == bridge:
+        return True
+
+    title = str(tool_call.get("title") or "").strip()
+    title_low = title.lower()
+    candidates = [
+        title,
+        str(tool_call.get("name") or "").strip(),
+        str(meta.get("toolName") or "").strip(),
+        str(meta.get("mcpToolName") or "").strip(),
+    ]
+    mcp_prefixes = (f"mcp_{bridge}_", f"{bridge}/", f"{bridge}:", f"mcp({bridge}/")
+    for cand in candidates:
+        if not cand:
+            continue
+        low = cand.lower()
+        if any(low.startswith(p) for p in mcp_prefixes):
+            return True
+        if kind == "other" and allowed_mcp_tools:
+            first_token = cand.split()[0]
+            if cand in allowed_mcp_tools or first_token in allowed_mcp_tools:
+                return True
+
+    return kind == "fetch" and not any(bad in title_low for bad in ("execute_url", "download_url", "browser"))
+
+
 def _extract_chunk_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
     if isinstance(content, dict):
         if content.get("type") == "text":
             return str(content.get("text") or "")
@@ -119,7 +180,9 @@ def _extract_chunk_text(content: Any) -> str:
     elif isinstance(content, list):
         parts = []
         for item in content:
-            if isinstance(item, dict) and item.get("type") == "text":
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and item.get("type") == "text":
                 parts.append(str(item.get("text") or ""))
         return "".join(parts)
     return ""
@@ -133,12 +196,14 @@ class AcpClient:
         *,
         workspace: Path,
         cli_path: str | None = None,
+        allowed_mcp_tools: frozenset[str] | set[str] | None = None,
         on_update: Callable[[dict[str, Any]], None] | None = None,
         on_exit: Callable[[int | None, str], None] | None = None,
         on_permission_denied: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.workspace = workspace
         self._cli_path = cli_path or launch.CLI_PATH
+        self._allowed_mcp_tools = frozenset(allowed_mcp_tools or ())
         self._on_update = on_update
         self._on_exit = on_exit
         self._on_permission_denied = on_permission_denied
@@ -228,12 +293,19 @@ class AcpClient:
             },
         )
 
-    async def session_new(self, cwd: Path | str) -> dict[str, Any]:
-        return await self._request("session/new", {"cwd": str(cwd), "mcpServers": []})
-
-    async def session_resume(self, session_id: str, cwd: Path | str) -> dict[str, Any]:
+    async def session_new(
+        self, cwd: Path | str, *, mcp_servers: list[dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
         return await self._request(
-            "session/resume", {"sessionId": session_id, "cwd": str(cwd), "mcpServers": []}
+            "session/new", {"cwd": str(cwd), "mcpServers": list(mcp_servers or [])}
+        )
+
+    async def session_resume(
+        self, session_id: str, cwd: Path | str, *, mcp_servers: list[dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
+        return await self._request(
+            "session/resume",
+            {"sessionId": session_id, "cwd": str(cwd), "mcpServers": list(mcp_servers or [])},
         )
 
     async def session_set_model(self, session_id: str, model: str) -> dict[str, Any]:
@@ -411,13 +483,31 @@ class AcpClient:
         self, req_id: Any, method: str, params: dict[str, Any]
     ) -> None:
         if method == "session/request_permission":
-            outcome = _select_deny_outcome(params.get("options"))
-            log.info(
-                "declined ACP permission request",
-                extra={"ctx": {"tool": (params.get("toolCall") or {}).get("title")}},
-            )
-            if self._on_permission_denied is not None:
-                self._on_permission_denied(params)
+            tool_call = params.get("toolCall") if isinstance(params.get("toolCall"), dict) else {}
+            if _is_allowed_permission(params, self._allowed_mcp_tools):
+                outcome = _select_allow_outcome(params.get("options"))
+                log.info(
+                    "approved allowed ACP permission request",
+                    extra={
+                        "ctx": {
+                            "tool": tool_call.get("title"),
+                            "kind": tool_call.get("kind"),
+                        }
+                    },
+                )
+            else:
+                outcome = _select_deny_outcome(params.get("options"))
+                log.info(
+                    "declined ACP permission request",
+                    extra={
+                        "ctx": {
+                            "tool": tool_call.get("title"),
+                            "kind": tool_call.get("kind"),
+                        }
+                    },
+                )
+                if self._on_permission_denied is not None:
+                    self._on_permission_denied(params)
             with contextlib.suppress(AcpError):
                 await self._send_json({"jsonrpc": "2.0", "id": req_id, "result": outcome})
             return
@@ -443,14 +533,16 @@ class AcpClient:
         kind = update.get("sessionUpdate") or update.get("type")
 
         if kind == "agent_message_chunk":
-            text = _extract_chunk_text(update.get("content"))
+            text = _extract_chunk_text(update.get("content")) or _extract_chunk_text(update.get("text"))
             if text:
                 self._on_update({"type": "text", "text": text})
         elif kind == "agent_thought_chunk":
-            text = _extract_chunk_text(update.get("content"))
+            text = _extract_chunk_text(update.get("content")) or _extract_chunk_text(update.get("text"))
             if text:
                 self._on_update({"type": "thinking", "text": text})
         elif kind == "usage_update":
             usage = extract_usage(update)
             if usage is not None:
                 self._on_update({"type": "usage", **usage})
+        else:
+            log.debug("ignoring ACP session/update kind=%s", kind)

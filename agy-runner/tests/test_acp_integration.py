@@ -433,13 +433,13 @@ async def test_eviction_while_parked_sends_no_extra_call_and_resumes_with_calls_
     assert "Result of write_note" in last_prompt and "note saved" in last_prompt
 
 
-async def test_acp_permission_requests_are_always_declined(harness: Harness) -> None:
+async def test_acp_permission_requests_filter_builtin_vs_allowed_mcp(harness: Harness) -> None:
     harness.set_config(
         logged_in=True,
         script=[
             {
                 "request_permission": {
-                    "toolCall": {"title": "Run shell command"},
+                    "toolCall": {"title": "Run shell command", "kind": "execute"},
                     "options": [
                         {"optionId": "allow_1", "kind": "allow_once"},
                         {"optionId": "reject_1", "kind": "reject_once"},
@@ -449,10 +449,30 @@ async def test_acp_permission_requests_are_always_declined(harness: Harness) -> 
             },
             {
                 "request_permission": {
-                    "toolCall": {"title": "Write file"},
+                    "toolCall": {"title": "Write file", "kind": "edit"},
                     "options": [{"optionId": "allow_only", "kind": "allow_once"}],
                 },
                 "text": "Cancelled permission.",
+            },
+            {
+                "request_permission": {
+                    "toolCall": {"title": "mcp_anemo_read_file", "kind": "other"},
+                    "options": [
+                        {"optionId": "allow_mcp", "kind": "allow_once"},
+                        {"optionId": "reject_mcp", "kind": "reject_once"},
+                    ],
+                },
+                "text": "Approved anemo MCP call.",
+            },
+            {
+                "request_permission": {
+                    "toolCall": {"title": "read_url https://example.com", "kind": "fetch"},
+                    "options": [
+                        {"optionId": "allow_web", "kind": "allow_once"},
+                        {"optionId": "reject_web", "kind": "reject_once"},
+                    ],
+                },
+                "text": "Approved built-in web lookup.",
             },
         ],
     )
@@ -460,12 +480,15 @@ async def test_acp_permission_requests_are_always_declined(harness: Harness) -> 
     sid = next(e["agy_session_id"] for e in ev1 if e["type"] == "session")
     assert ev1[-1]["type"] == "end"
 
-    ev2 = await harness.turn("perm:1", msg_body("Try again", session_id=sid))
-    assert ev2[-1]["type"] == "end"
+    for prompt in ("Try again", "Call MCP tool", "Fetch docs"):
+        ev = await harness.turn("perm:1", msg_body(prompt, session_id=sid))
+        assert ev[-1]["type"] == "end"
 
     outcomes = harness.read_state()["permission_outcomes"]
     assert outcomes[0]["result"] == {"outcome": {"outcome": "selected", "optionId": "reject_1"}}
     assert outcomes[1]["result"] == {"outcome": {"outcome": "cancelled"}}
+    assert outcomes[2]["result"] == {"outcome": {"outcome": "selected", "optionId": "allow_mcp"}}
+    assert outcomes[3]["result"] == {"outcome": {"outcome": "selected", "optionId": "allow_web"}}
 
 
 async def test_quota_auth_invalid_model_and_resume_failed_errors(harness: Harness) -> None:
@@ -547,6 +570,14 @@ async def test_config_change_restarts_with_resume_and_delete_closes(harness: Har
     assert sess2["restart_reason"] == "effort changed"
     assert sess2["agy_session_id"] == sid
 
+    mcp_calls = harness.read_state()["session_mcp_servers"]
+    assert [c["method"] for c in mcp_calls] == ["session/new", "session/resume"]
+    for c in mcp_calls:
+        assert len(c["mcpServers"]) == 1
+        assert c["mcpServers"][0]["type"] == "http"
+        assert c["mcpServers"][0]["name"] == "anemo"
+        assert c["mcpServers"][0]["url"].startswith("http://127.0.0.1:")
+
     # DELETE stops and removes the session.
     r_del = await harness.client.delete("/sessions/cfg:1", headers=harness.headers)
     assert r_del.status_code == 204
@@ -572,3 +603,62 @@ async def test_mcp_bridge_secret_validation_ping_and_delete(harness: Harness) ->
         assert r_del.status_code == 204
 
     harness.bridge.unregister(secret)
+
+
+async def test_mcp_bridge_overflow_proxy_inspect_and_forward(harness: Harness) -> None:
+    received: list[tuple[str, dict[str, Any]]] = []
+
+    async def _on_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
+        received.append((name, args))
+        return {"content": [{"type": "text", "text": f"ran:{name}:{args.get('x')}"}], "isError": False}
+
+    bridge = McpBridge(host="127.0.0.1", port=0, direct_tool_budget_bytes=2_000)
+    await bridge.start()
+    try:
+        tools = [
+            {"name": f"tiny_{i}", "description": "short", "input_schema": {"type": "object"}}
+            for i in range(4)
+        ] + [
+            {
+                "name": "create_schedule",
+                "description": "Giant schedule tool " + ("details " * 220),
+                "input_schema": {"type": "object", "properties": {"x": {"type": "string"}}},
+            }
+        ]
+        secret, url = bridge.register(tools=tools, on_call=_on_call)
+        async with httpx.AsyncClient() as http:
+            r_list = await http.post(url, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+            listed = [t["name"] for t in r_list.json()["result"]["tools"]]
+            assert "tiny_0" in listed and "anemo_call_tool" in listed and "create_schedule" not in listed
+
+            # Inspect schema without arguments (does not invoke on_call).
+            r_inspect = await http.post(
+                url,
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {"name": "anemo_call_tool", "arguments": {"name": "create_schedule"}},
+                },
+            )
+            inspect_text = r_inspect.json()["result"]["content"][0]["text"]
+            assert "Giant schedule tool" in inspect_text and received == []
+
+            # Invoke with arguments -> unwraps to real tool name.
+            r_call = await http.post(
+                url,
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "anemo_call_tool",
+                        "arguments": {"name": "create_schedule", "arguments": {"x": "daily"}},
+                    },
+                },
+            )
+            assert r_call.json()["result"]["content"][0]["text"] == "ran:create_schedule:daily"
+            assert received == [("create_schedule", {"x": "daily"})]
+        bridge.unregister(secret)
+    finally:
+        await bridge.stop()

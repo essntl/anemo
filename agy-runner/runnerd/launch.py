@@ -96,14 +96,16 @@ FORBIDDEN_ENV_PREFIXES = (
 )
 
 # Tool permissions enforced in ~/.gemini/antigravity-cli/settings.json.
-# Note: read_url(*) is explicitly allowed (never denied) so Antigravity keeps its
-# own web search capability.
+# All local shell/file/browser tools are denied inside the container (the user's
+# Anemo workspace, files, shell and browser are exposed through the `anemo` MCP
+# bridge and governed by Anemo's PolicyEngine), while `read_url(*)` stays allowed
+# so Antigravity keeps its built-in web lookup capability.
 REQUIRED_DENY: tuple[str, ...] = (
     "command(*)",
     "write_file(*)",
+    "read_file(*)",
     "execute_url(*)",
-    "read_file(*antigravity-oauth-token*)",
-    "read_file(*/run/agy-runner/*)",
+    "download_url(*)",
 )
 REQUIRED_ALLOW: tuple[str, ...] = (
     f"mcp({BRIDGE_NAME}/*)",
@@ -239,6 +241,14 @@ def _remove_stale_chunks(rules_dir: Path, keep: set[str]) -> None:
             old.unlink(missing_ok=True)
 
 
+WORKSPACE_MCP_NOTE = (
+    "Workspace note: This directory is an empty session scratch folder, not the user's "
+    "Anemo workspace. Use the `anemo` MCP server tools (e.g. `mcp_anemo_*`) to inspect or "
+    "modify the user's Anemo workspace, files, documents, tasks, calendar, memory, settings, "
+    "devices, or shell rather than local filesystem or terminal tools.\n\n"
+)
+
+
 def prepare_workspace(
     work_root: Path,
     session_key: str,
@@ -253,17 +263,21 @@ def prepare_workspace(
     rules_dir = agents_dir / "rules"
     agents_dir.mkdir(parents=True, exist_ok=True)
 
+    full_system = f"{WORKSPACE_MCP_NOTE}{system}" if (tools and system) else (
+        WORKSPACE_MCP_NOTE.strip() if tools else system
+    )
+
     agents_md = workspace / "AGENTS.md"
-    if not system:
+    if not full_system:
         agents_md.unlink(missing_ok=True)
         _remove_stale_chunks(rules_dir, set())
-    elif len(system.encode("utf-8")) <= MAX_RULE_BYTES:
-        _atomic_write(agents_md, system)
+    elif len(full_system.encode("utf-8")) <= MAX_RULE_BYTES:
+        _atomic_write(agents_md, full_system)
         _remove_stale_chunks(rules_dir, set())
     else:
         agents_md.unlink(missing_ok=True)
         rules_dir.mkdir(parents=True, exist_ok=True)
-        chunks = _split_rule_chunks(system, MAX_RULE_BYTES)
+        chunks = _split_rule_chunks(full_system, MAX_RULE_BYTES)
         written: set[str] = set()
         for idx, chunk in enumerate(chunks, start=1):
             name = f"anemo-{idx:02d}.md"
@@ -271,13 +285,14 @@ def prepare_workspace(
             written.add(name)
         _remove_stale_chunks(rules_dir, written)
 
+    # ACP receives mcpServers directly in session/new & session/resume; keep a matching
+    # .agents/mcp_config.json using agy's serverUrl schema as a fallback/inspection copy.
     if tools:
         mcp_config: dict[str, Any] = {
             "mcpServers": {
                 BRIDGE_NAME: {
-                    "url": mcp_url,
-                    "timeoutSeconds": -1,
-                    "tools": {t["name"]: {"eager": True} for t in tools},
+                    "disabled": False,
+                    "serverUrl": mcp_url,
                 }
             }
         }
