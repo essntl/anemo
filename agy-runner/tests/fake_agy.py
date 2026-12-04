@@ -46,6 +46,7 @@ def _default_state() -> dict[str, Any]:
     return {
         "env_dumps": [],
         "sessions": {},
+        "session_mcp_servers": [],
         "model_calls": 0,
         "script_idx": 0,
         "permission_outcomes": [],
@@ -99,14 +100,17 @@ def _mcp_post(
         return status, resp_headers, data
 
 
-def _read_mcp_url() -> str | None:
-    cfg_path = Path(os.getcwd()) / ".agents" / "mcp_config.json"
-    if not cfg_path.is_file():
+def _extract_mcp_url(mcp_servers: Any) -> str | None:
+    if not isinstance(mcp_servers, list):
         return None
-    data = json.loads(cfg_path.read_text(encoding="utf-8"))
-    anemo = (data.get("mcpServers") or {}).get("anemo")
-    if isinstance(anemo, dict) and isinstance(anemo.get("url"), str):
-        return anemo["url"]
+    for entry in mcp_servers:
+        if (
+            isinstance(entry, dict)
+            and entry.get("name") == "anemo"
+            and entry.get("type") == "http"
+            and isinstance(entry.get("url"), str)
+        ):
+            return entry["url"]
     return None
 
 
@@ -120,7 +124,7 @@ class FakeAcpServer:
         self.cancel_event = threading.Event()
         self.mcp_session_id: str | None = None
         self.mcp_ready = False
-        self.mcp_url = _read_mcp_url()
+        self.mcp_url: str | None = None
 
     def send(self, msg: dict[str, Any]) -> None:
         line = json.dumps(msg, separators=(",", ":")) + "\n"
@@ -403,18 +407,31 @@ class FakeAcpServer:
             elif method == "session/new":
                 sid = f"agy-sess-{uuid.uuid4().hex[:12]}"
                 cwd = params.get("cwd")
+                mcp_servers = params.get("mcpServers") or []
+                self.mcp_url = _extract_mcp_url(mcp_servers)
+                self.mcp_ready = False
 
                 def _add_sess(
-                    st: dict[str, Any], _sid: str = sid, _cwd: Any = cwd
+                    st: dict[str, Any],
+                    _sid: str = sid,
+                    _cwd: Any = cwd,
+                    _mcps: Any = mcp_servers,
                 ) -> None:
                     st["sessions"][_sid] = {"cwd": _cwd}
+                    st["session_mcp_servers"].append({"method": "session/new", "mcpServers": _mcps})
 
                 _update_state(_add_sess)
                 self.send_result(req_id, {"sessionId": sid, "configOptions": config_options})
             elif method == "session/resume":
                 sid = str(params.get("sessionId") or "")
+                mcp_servers = params.get("mcpServers") or []
+                self.mcp_url = _extract_mcp_url(mcp_servers)
+                self.mcp_ready = False
 
-                def _has_sess(st: dict[str, Any], _sid: str = sid) -> bool:
+                def _has_sess(
+                    st: dict[str, Any], _sid: str = sid, _mcps: Any = mcp_servers
+                ) -> bool:
+                    st["session_mcp_servers"].append({"method": "session/resume", "mcpServers": _mcps})
                     return _sid in st["sessions"]
 
                 exists = _update_state(_has_sess)

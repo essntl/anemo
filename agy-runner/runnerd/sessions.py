@@ -29,7 +29,7 @@ from typing import Any
 
 import launch
 from acp_client import AcpClient, AcpError, AcpRpcError, extract_usage
-from mcp_bridge import CallCancelledError, McpBridge, to_mcp_content
+from mcp_bridge import PROXY_TOOL_NAME, CallCancelledError, McpBridge, to_mcp_content
 
 log = logging.getLogger("agy-runner")
 
@@ -313,9 +313,23 @@ class Session:
         self.in_turn = False
         self._prompt_task = None
 
+        mcp_servers: list[dict[str, Any]] = (
+            [
+                {
+                    "type": "http",
+                    "name": launch.BRIDGE_NAME,
+                    "url": mcp_url,
+                    "headers": [],
+                }
+            ]
+            if tools
+            else []
+        )
+        allowed_mcp_tools = {str(t["name"]) for t in tools} | {PROXY_TOOL_NAME}
         client = AcpClient(
             workspace=self.workspace,
             cli_path=launch.CLI_PATH,
+            allowed_mcp_tools=allowed_mcp_tools,
             on_update=self._on_acp_update,
             on_exit=self._on_acp_exit,
         )
@@ -324,11 +338,13 @@ class Session:
             await client.start()
             await client.initialize()
             if agy_session_id:
-                res = await client.session_resume(agy_session_id, self.workspace)
+                res = await client.session_resume(
+                    agy_session_id, self.workspace, mcp_servers=mcp_servers
+                )
                 session_id = str(res.get("sessionId") or agy_session_id)
                 start_kind = "resumed"
             else:
-                res = await client.session_new(self.workspace)
+                res = await client.session_new(self.workspace, mcp_servers=mcp_servers)
                 session_id = str(res.get("sessionId") or uuid.uuid4())
                 start_kind = "new"
             self._config_options = list(res.get("configOptions") or [])
@@ -510,6 +526,8 @@ class Session:
     async def stream(self) -> AsyncIterator[dict[str, Any]]:
         """Yield runner events until a tool call batch parks or the ACP prompt ends."""
         last_usage: dict[str, int | None] | None = None
+        emitted_text = False
+        emitted_tools = False
         while True:
             ev = await self._next_event()
             if ev is None:
@@ -517,11 +535,14 @@ class Session:
             kind = ev["type"]
 
             if kind in ("text", "thinking"):
+                if kind == "text":
+                    emitted_text = True
                 yield ev
             elif kind == "usage":
                 last_usage = {k: ev.get(k) for k in USAGE_KEYS}
                 yield {"type": "usage", **last_usage}
             elif kind == "tool_call":
+                emitted_tools = True
                 yield ev
                 # Short batch window to collect parallel MCP tool calls from this step.
                 deadline = time.monotonic() + launch.TOOL_BATCH_S
@@ -535,9 +556,12 @@ class Session:
                         break
                     nk = nxt["type"]
                     if nk == "tool_call":
+                        emitted_tools = True
                         yield nxt
                         deadline = time.monotonic() + launch.TOOL_BATCH_S
                     elif nk in ("text", "thinking"):
+                        if nk == "text":
+                            emitted_text = True
                         yield nxt
                     elif nk == "usage":
                         last_usage = {k: nxt.get(k) for k in USAGE_KEYS}
@@ -564,6 +588,11 @@ class Session:
                 if usage is not None and usage != last_usage:
                     yield {"type": "usage", **usage}
                 reason = str(res.get("stopReason") or res.get("stop_reason") or "end_turn")
+                if not emitted_text and not emitted_tools:
+                    log.warning(
+                        "agy prompt ended without text or tool calls",
+                        extra={"ctx": {"key": self.key, "stop_reason": reason}},
+                    )
                 yield {"type": "end", "reason": reason, "agy_session_id": self.agy_session_id}
                 return
             elif kind == "_prompt_error":

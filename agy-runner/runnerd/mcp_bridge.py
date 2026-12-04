@@ -1,14 +1,21 @@
 """Loopback Streamable HTTP MCP server (MCP 2025-03-26 JSON-RPC 2.0).
 
 Antigravity's ACP process connects to `http://127.0.0.1:<port>/mcp/<secret>`
-configured in its per-session `.agents/mcp_config.json`. Each session gets its
-own unguessable secret validated in constant time. Tool calls received on
+passed in ACP `session/new` / `session/resume` `mcpServers`. Each session gets
+its own unguessable secret validated in constant time. Tool calls received on
 `tools/call` invoke the session's async callback, which parks an asyncio.Future
 until Anemo's worker executes the tool and posts the result on the next turn.
+
+When a session exposes more tool schema bytes than `agy acp`'s eager customization
+budget (~20k tokens / ~48-62 KB), the bridge keeps the smaller tools directly in
+`tools/list` and exposes the largest overflow tools through one compact
+`anemo_call_tool` proxy so no Anemo tool is ever silently evicted.
 """
 
 import asyncio
+import json
 import logging
+import os
 import secrets
 import socket
 import uuid
@@ -25,6 +32,9 @@ log = logging.getLogger("agy-runner.mcp")
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_INFO = {"name": "anemo", "version": "1"}
+PROXY_TOOL_NAME = "anemo_call_tool"
+# Stay well below agy acp's ~20k-token (~48-62 KB) eager MCP tool eviction limit.
+DIRECT_TOOL_BUDGET_BYTES = int(os.environ.get("RUNNER_DIRECT_TOOL_BUDGET_BYTES", "38000"))
 
 OnToolCall = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 
@@ -53,10 +63,98 @@ def to_mcp_content(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out or [{"type": "text", "text": ""}]
 
 
+def _normalize_tool(t: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "name": str(t["name"]),
+        "description": str(t.get("description") or t["name"]),
+        "inputSchema": t.get("input_schema") or t.get("inputSchema") or {"type": "object"},
+    }
+
+
+def _short_summary(text: str, limit: int = 80) -> str:
+    first = (text or "").strip().splitlines()[0].strip() if text else ""
+    if len(first) <= limit:
+        return first
+    return first[: limit - 1].rstrip() + "…"
+
+
+def build_listed_tools(
+    tools: list[dict[str, Any]], *, budget_bytes: int = DIRECT_TOOL_BUDGET_BYTES
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Return (mcp_tools_for_list, all_tools_by_name) bounded to `budget_bytes`."""
+    normalized = [_normalize_tool(t) for t in tools]
+    by_name = {t["name"]: t for t in normalized}
+    total_bytes = len(json.dumps(normalized, separators=(",", ":")).encode("utf-8"))
+    if total_bytes <= budget_bytes or len(normalized) <= 1:
+        return normalized, by_name
+
+    # Reserve room for the compact overflow proxy tool and keep the smallest tools direct.
+    sized = sorted(
+        ((len(json.dumps(t, separators=(",", ":")).encode("utf-8")), t["name"], t) for t in normalized),
+        key=lambda item: (item[0], item[1]),
+    )
+    proxy_reserve = min(4_500, max(1_500, budget_bytes // 6))
+    direct_limit = max(1_000, budget_bytes - proxy_reserve)
+    direct: list[dict[str, Any]] = []
+    overflow: list[dict[str, Any]] = []
+    used = 0
+    for size, _name, tool in sized:
+        if used + size <= direct_limit:
+            direct.append(tool)
+            used += size
+        else:
+            overflow.append(tool)
+
+    if not overflow:
+        return normalized, by_name
+
+    direct.sort(key=lambda t: t["name"])
+    overflow.sort(key=lambda t: t["name"])
+    catalog = "; ".join(f"{t['name']}: {_short_summary(t['description'], 60)}" for t in overflow)
+    if len(catalog) > 2_500:
+        catalog = ", ".join(t["name"] for t in overflow)
+    proxy_tool: dict[str, Any] = {
+        "name": PROXY_TOOL_NAME,
+        "description": (
+            "Inspect or invoke additional Anemo tools not listed directly. "
+            "Call with only `name` to read the tool's full JSON schema; call with `name` "
+            f"and `arguments` to run it. Available overflow tools: {catalog}"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "enum": [t["name"] for t in overflow],
+                    "description": "Exact name of the Anemo tool to inspect or invoke.",
+                },
+                "arguments": {
+                    "type": "object",
+                    "description": "Arguments for the tool. Omit to return its description and inputSchema.",
+                },
+            },
+            "required": ["name"],
+        },
+    }
+    log.info(
+        "compacting MCP tool list for agy eager budget",
+        extra={
+            "ctx": {
+                "total": len(normalized),
+                "direct": len(direct),
+                "overflow": len(overflow),
+                "raw_bytes": total_bytes,
+            }
+        },
+    )
+    return [*direct, proxy_tool], by_name
+
+
 @dataclass
 class _Registration:
     secret: str
-    tools: list[dict[str, Any]]
+    listed_tools: list[dict[str, Any]]
+    all_tools: dict[str, dict[str, Any]]
     on_call: OnToolCall
     mcp_session_id: str
 
@@ -72,10 +170,17 @@ def _rpc_error(req_id: Any, code: int, message: str) -> dict[str, Any]:
 class McpBridge:
     """In-process loopback Streamable HTTP MCP server shared by all sessions."""
 
-    def __init__(self, host: str = "127.0.0.1", port: int = 7201) -> None:
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 7201,
+        *,
+        direct_tool_budget_bytes: int = DIRECT_TOOL_BUDGET_BYTES,
+    ) -> None:
         self.host = host
         self._requested_port = port
         self.port: int = port
+        self._direct_tool_budget_bytes = direct_tool_budget_bytes
         self._regs: dict[str, _Registration] = {}
         self._sock: socket.socket | None = None
         self._server: uvicorn.Server | None = None
@@ -97,9 +202,11 @@ class McpBridge:
     def register(self, *, tools: list[dict[str, Any]], on_call: OnToolCall) -> tuple[str, str]:
         """Register a session's tool set and call handler. Returns (secret, mcp_url)."""
         secret = secrets.token_urlsafe(24)
+        listed, by_name = build_listed_tools(tools, budget_bytes=self._direct_tool_budget_bytes)
         reg = _Registration(
             secret=secret,
-            tools=list(tools),
+            listed_tools=listed,
+            all_tools=by_name,
             on_call=on_call,
             mcp_session_id=uuid.uuid4().hex,
         )
@@ -204,15 +311,7 @@ class McpBridge:
             return _rpc_result(req_id, {})
 
         if method == "tools/list":
-            tools = [
-                {
-                    "name": t["name"],
-                    "description": t.get("description") or t["name"],
-                    "inputSchema": t.get("input_schema") or t.get("inputSchema") or {"type": "object"},
-                }
-                for t in reg.tools
-            ]
-            return _rpc_result(req_id, {"tools": tools})
+            return _rpc_result(req_id, {"tools": reg.listed_tools})
 
         if method == "tools/call":
             if not isinstance(params, dict):
@@ -225,6 +324,48 @@ class McpBridge:
                 return _rpc_error(req_id, -32602, "Invalid params: missing tool name")
             if not isinstance(arguments, dict):
                 return _rpc_error(req_id, -32602, "Invalid params: arguments must be an object")
+
+            # Defensively unwrap mcp_anemo_<name> if a client sends the prefixed form.
+            if name not in reg.all_tools and name != PROXY_TOOL_NAME:
+                prefix = f"mcp_{SERVER_INFO['name']}_"
+                if name.startswith(prefix):
+                    bare = name[len(prefix) :]
+                    if bare in reg.all_tools or bare == PROXY_TOOL_NAME:
+                        name = bare
+
+            if name == PROXY_TOOL_NAME:
+                target = arguments.get("name")
+                if not isinstance(target, str) or target not in reg.all_tools:
+                    known = ", ".join(sorted(reg.all_tools))
+                    return _rpc_result(
+                        req_id,
+                        {
+                            "content": [
+                                {"type": "text", "text": f"Unknown tool '{target}'. Known tools: {known}"}
+                            ],
+                            "isError": True,
+                        },
+                    )
+                if "arguments" not in arguments or arguments["arguments"] is None:
+                    spec = reg.all_tools[target]
+                    return _rpc_result(
+                        req_id,
+                        {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(spec, indent=2, sort_keys=True),
+                                }
+                            ],
+                            "isError": False,
+                        },
+                    )
+                forwarded = arguments["arguments"]
+                if not isinstance(forwarded, dict):
+                    return _rpc_error(req_id, -32602, "Invalid params: proxy arguments must be an object")
+                name = target
+                arguments = forwarded
+
             try:
                 result = await reg.on_call(name, arguments)
             except CallCancelledError:
