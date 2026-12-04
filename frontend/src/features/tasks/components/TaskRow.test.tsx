@@ -50,4 +50,20 @@ describe('completing a task (spec 30 §3: the check, then it leaves)', () => {
     expect(box).toHaveAttribute('aria-checked', 'true')
     await waitFor(() => expect(box).toHaveAttribute('aria-checked', 'false'))
   })
+
+  it.each([false, true])('renders a single blocked badge when wide=%s', (wide) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
+    const blocker = { ...task, id: 'b1', title: 'Find a flat' } as Task
+    const blocked = { ...task, id: 't2', title: 'Move', blocked_by: ['b1'] } as Task
+    const all = [blocker, blocked]
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TaskRow task={blocked} projects={new Map()} info={{ all, byId: new Map(all.map((t) => [t.id, t])) }}
+            onOpen={() => undefined} notesShown={() => false} onToggleNotes={() => undefined} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.getAllByLabelText('Waits on Find a flat')).toHaveLength(1)
+  })
 })
