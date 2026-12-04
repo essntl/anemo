@@ -497,6 +497,47 @@ public sealed class AntigravityEngineTests : IDisposable
         }
     }
 
+    [Fact]
+    public void WindowsPathSearch_finds_agy_in_live_user_path_and_localappdata_fallback()
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            @"C:\Users\drift\AppData\Local\agy\bin\agy.exe",
+        };
+        var extra = WindowsPathSearch.DefaultUserBinDirs(
+            @"C:\Users\drift\AppData\Local",
+            @"C:\Users\drift",
+            @"C:\Users\drift\AppData\Roaming");
+
+        // Stale process PATH misses agy, but fallback %LOCALAPPDATA%\agy\bin finds it.
+        var foundFallback = WindowsPathSearch.Find(
+            "agy",
+            ".COM;.EXE;.BAT;.CMD",
+            [@"C:\Windows\System32;."],
+            extra,
+            existing.Contains);
+        Assert.Equal(@"C:\Users\drift\AppData\Local\agy\bin\agy.exe", foundFallback, ignoreCase: true);
+
+        // Unexpanded %LOCALAPPDATA% entry in User PATH is expanded and found.
+        var foundUser = WindowsPathSearch.Find(
+            "agy",
+            ".EXE",
+            [@"C:\Windows\System32", @"%LOCALAPPDATA%\agy\bin"],
+            [],
+            existing.Contains,
+            s => s.Replace("%LOCALAPPDATA%", @"C:\Users\drift\AppData\Local", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(@"C:\Users\drift\AppData\Local\agy\bin\agy.exe", foundUser, ignoreCase: true);
+
+        // Relative entries (".") are ignored so cloned repositories cannot shadow a CLI.
+        var relativeOnly = WindowsPathSearch.Find(
+            "agy",
+            ".EXE;.CMD",
+            [".;relative\\bin"],
+            [],
+            _ => true);
+        Assert.Null(relativeOnly);
+    }
+
     // -- helpers ---------------------------------------------------------------------------
 
     private Task<CommandOutcome> RunAsync(string action, JsonObject fields)
