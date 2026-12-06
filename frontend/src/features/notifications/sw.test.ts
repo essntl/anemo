@@ -18,6 +18,19 @@ function load(fetchImpl: FetchFn) {
   const shown: Shown[] = []
   const windows: { url: string; postMessage: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> }[] = []
   const opened: string[] = []
+  const cached = new Map<string, Response>()
+  const cache = {
+    match: vi.fn(async (key: unknown) => (typeof key === 'string' ? cached.get(key) : undefined)),
+    put: vi.fn(async (key: unknown, response: Response) => {
+      if (typeof key === 'string') cached.set(key, response)
+    }),
+  }
+  const cachesMock = {
+    open: vi.fn(async () => cache),
+    match: vi.fn(async (key: unknown) => (typeof key === 'string' ? cached.get(key) : undefined)),
+    keys: vi.fn(async () => []),
+    delete: vi.fn(async () => true),
+  }
   const self = {
     location: { origin: 'https://anemo.example' },
     addEventListener: (type: string, fn: Listener) => (listeners[type] = fn),
@@ -31,13 +44,20 @@ function load(fetchImpl: FetchFn) {
       openWindow: async (url: string) => void opened.push(url),
     },
   }
-  new Function('self', 'caches', 'fetch', source)(self, {}, fetchImpl)
+  new Function('self', 'caches', 'fetch', source)(self, cachesMock, fetchImpl)
   const dispatch = async (type: string, event: Record<string, unknown>) => {
-    let done: Promise<unknown> = Promise.resolve()
-    listeners[type]({ ...event, waitUntil: (p: Promise<unknown>) => (done = p) })
-    await done
+    const pending: Promise<unknown>[] = []
+    let responded: Promise<Response> | undefined
+    listeners[type]({
+      ...event,
+      waitUntil: (p: Promise<unknown>) => void pending.push(p),
+      respondWith: (p: Promise<Response>) => (responded = p),
+    })
+    const response = responded ? await responded : undefined
+    await Promise.all(pending)
+    return response
   }
-  return { dispatch, shown, windows, opened }
+  return { dispatch, shown, windows, opened, cache }
 }
 
 const push = (data: unknown) => ({ data: { json: () => data, text: () => JSON.stringify(data) } })
@@ -104,5 +124,20 @@ describe('push notifications in the service worker', () => {
     expect(tab.postMessage).toHaveBeenCalledWith({ type: 'anemo.navigate', path: '/c/2' })
     expect(tab.focus).toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('caches hashed /assets/ by URL string so modulepreload and module script share one entry', async () => {
+    const assetFetch = vi.fn<FetchFn>(async () => new Response('export const x = 1', { status: 200 }))
+    const sw = load(assetFetch)
+    const assetUrl = 'https://anemo.example/assets/vendor-abc123.js'
+
+    const first = await sw.dispatch('fetch', { request: { method: 'GET', url: assetUrl, mode: 'cors' } })
+    expect(await first?.text()).toBe('export const x = 1')
+    expect(assetFetch).toHaveBeenCalledTimes(1)
+    expect(sw.cache.put).toHaveBeenCalledWith(assetUrl, expect.any(Response))
+
+    const second = await sw.dispatch('fetch', { request: { method: 'GET', url: assetUrl, mode: 'no-cors' } })
+    expect(await second?.text()).toBe('export const x = 1')
+    expect(assetFetch).toHaveBeenCalledTimes(1)
   })
 })
