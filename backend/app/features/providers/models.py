@@ -46,6 +46,10 @@ class Model(Base, IdMixin, TimestampMixin):
     capabilities: Mapped[dict[str, bool]] = mapped_column(JSONB, default=dict)
     context_window: Mapped[int | None] = mapped_column(Integer)
     max_output: Mapped[int | None] = mapped_column(Integer)
+    # Per-model auto-compact threshold (tokens); None uses Settings > General > Long chats.
+    compact_at_tokens: Mapped[int | None] = mapped_column(Integer)
+    # Send core tools directly and defer the rest behind the compact `use_tool` proxy.
+    compact_tools: Mapped[bool] = mapped_column(Boolean, default=False)
     # {"input_per_mtok": 3.0, "output_per_mtok": 15.0} in USD; null = unknown
     pricing: Mapped[dict[str, float] | None] = mapped_column(JSONB)
     provider_options: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)

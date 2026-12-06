@@ -13,10 +13,9 @@ from app.tools.schema import compact
 from app.tools.spec_size import spec_sizes
 
 # Total characters of every offered built-in tool spec (compact JSON). A bit above the
-# size when it was set (90,205 chars, ~27.3k tokens); raise it on purpose when a new tool
+# size when it was set (88,051 chars, ~26.7k tokens); raise it on purpose when a new tool
 # needs the room, not by accident. `python -m app.cli request-size --tools` shows what is big.
-# +300 on 1 Dec 2026: a task's estimate and do-date in create_task / update_task (spec 36).
-TOTAL_BUDGET = 92_800
+TOTAL_BUDGET = 90_000
 
 
 class _Item(BaseModel):

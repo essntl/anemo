@@ -79,12 +79,9 @@ class NoInput(BaseModel):
 class ListSchedules(Tool):
     name = "list_schedules"
     description = (
-        "The user's scheduled prompts (shown as Automations in the app): id, name, when "
-        "each runs, its next run, whether it is on, how the last run went, and the prompt. "
-        "Also says when the user has paused all schedules, and each one's settings (who "
-        "is notified, its tools, limits, how long its chats are kept, its change check). "
-        "Look here before creating one, to avoid a duplicate. Also the events that start "
-        "each one (its triggers). Past runs' results: list_schedule_runs."
+        "List scheduled prompts (Automations) with ids, timing, status, settings, triggers "
+        "and prompts. Check before creating to avoid duplicates; "
+        "use list_schedule_runs for history."
     )
     capability = READ
     Input = NoInput
@@ -181,10 +178,8 @@ ANSWER_CHARS = 1500  # per run, with `answers`
 class ListScheduleRuns(Tool):
     name = "list_schedule_runs"
     description = (
-        "The latest runs of one scheduled prompt, newest first: when each ran, how it went "
-        "(and why it failed), its outcome or, with answers=true, its final answer (both "
-        "trimmed), and the note the runs keep for the next ones. Runs whose chats were "
-        "deleted (the schedule's retention) are gone and not listed."
+        "Latest runs of a schedule (newest first): timing, status/errors, outcome (or "
+        "trimmed answer with answers=true) and state note."
     )
     capability = READ
     Input = ScheduleRunsInput
@@ -261,14 +256,9 @@ class CreateScheduleInput(SettingsIn):
 class CreateSchedule(Tool):
     name = "create_schedule"
     description = (
-        "Schedule a prompt to run by itself, once (`at`) or repeating (`rrule`, the user's "
-        "time zone), for something regular or later (“every weekday at 7, give me my "
-        "day”). Each run is a chat of its own (on the Automations page) with the tools you "
-        "list; what needs approval waits for the user. The user hears of a run only when it "
-        "calls send_notification (so list it) or keeps failing; notify=always sends every "
-        "answer. The user confirms the prompt, times and settings. At most every 5 minutes; "
-        "a plain reminder is a task with a reminder. With `triggers` it (also) runs on "
-        "events (a task created, a Claude Code job ended, a webhook…)."
+        "Schedule a standalone prompt once (`at`), repeating (`rrule`, min 5 min), or on "
+        "events (`triggers`). Runs in its own chat with `tools`; notifies only via "
+        "send_notification (list it) unless notify=always. User confirms before saving."
     )
     capability = MANAGE
     Input = CreateScheduleInput
@@ -404,14 +394,9 @@ class UpdateScheduleInput(SettingsIn):
 class UpdateSchedule(Tool):
     name = "update_schedule"
     description = (
-        "Change a scheduled prompt: its name, its prompt, when it runs (rrule and/or at "
-        "replace the old timing as a whole), its settings (notify, tools, model, limits, "
-        "retention, change check), or switch it off or on with `enabled`. Switching one "
-        "off is the reversible way to stop it. Anything other than renaming or switching "
-        "off is confirmed by the user every time. It cannot pause all schedules at once "
-        "(the user does that) or let a schedule reach other people without asking (only "
-        "the user can, on the Automations page). `triggers` replaces the events that start "
-        "it."
+        "Update a schedule's name, prompt, timing (rrule/at replaces old timing), settings, "
+        "triggers, or toggle `enabled` (reversible stop). Changes beyond rename/disable "
+        "require user confirmation."
     )
     capability = MANAGE
     Input = UpdateScheduleInput

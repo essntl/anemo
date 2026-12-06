@@ -38671,6 +38671,24 @@
             ],
             "title": "Max Output"
           },
+          "compact_at_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 4000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compact At Tokens"
+          },
+          "compact_tools": {
+            "type": "boolean",
+            "title": "Compact Tools",
+            "default": false
+          },
           "pricing": {
             "anyOf": [
               {
@@ -38756,6 +38774,21 @@
             ],
             "title": "Max Output"
           },
+          "compact_at_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compact At Tokens"
+          },
+          "compact_tools": {
+            "type": "boolean",
+            "title": "Compact Tools"
+          },
           "pricing": {
             "anyOf": [
               {
@@ -38795,6 +38828,8 @@
           "capabilities",
           "context_window",
           "max_output",
+          "compact_at_tokens",
+          "compact_tools",
           "pricing",
           "provider_options",
           "enabled",
@@ -38855,6 +38890,30 @@
               }
             ],
             "title": "Max Output"
+          },
+          "compact_at_tokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 4000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compact At Tokens"
+          },
+          "compact_tools": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compact Tools"
           },
           "pricing": {
             "anyOf": [
@@ -41991,11 +42050,16 @@
                     "focus",
                     "music",
                     "automations",
-                    "code"
+                    "code",
+                    "documents",
+                    "browser",
+                    "computer",
+                    "plugins",
+                    "mcp"
                   ]
                 },
                 "type": "array",
-                "maxItems": 6
+                "maxItems": 11
               },
               {
                 "type": "null"
@@ -42112,7 +42176,12 @@
                     "focus",
                     "music",
                     "automations",
-                    "code"
+                    "code",
+                    "documents",
+                    "browser",
+                    "computer",
+                    "plugins",
+                    "mcp"
                   ]
                 },
                 "type": "array"

@@ -40,6 +40,11 @@ const TOOL_GROUPS: { id: ToolGroup; label: string; hint: string }[] = [
   { id: 'focus', label: msg('Focus'), hint: msg('The focus timer') },
   { id: 'music', label: msg('Music'), hint: msg('Playing and queuing music') },
   { id: 'code', label: msg('Code'), hint: msg('Claude Code jobs on your computers') },
+  { id: 'documents', label: msg('Documents'), hint: msg('Reading, creating and updating documents and properties') },
+  { id: 'browser', label: msg('Browser'), hint: msg('Controlling the browser and reading open tabs') },
+  { id: 'computer', label: msg('Computer'), hint: msg('Running commands and reading files on paired computers') },
+  { id: 'plugins', label: msg('Plugins'), hint: msg('Tools provided by installed plugins') },
+  { id: 'mcp', label: msg('MCP'), hint: msg('Tools from connected MCP servers') },
 ]
 
 /** The editable fields of a saved profile. */
@@ -139,7 +144,7 @@ export function ProfileDialog({ profile, onClose }: { profile: Profile | null; o
       </Section>
 
       <Section title={t('Tools')}
-        hint={t('Fewer tools make every request smaller and cheaper. Files, the web, memory and documents are always there.')}>
+        hint={t('Fewer tools make every request smaller and cheaper. Core files, the web and memory are always there.')}>
         <Select value={form.tool_groups === null ? 'all' : 'some'}
           onValueChange={(v) => set({ tool_groups: v === 'all' ? null : TOOL_GROUPS.map((g) => g.id) })}
           options={[

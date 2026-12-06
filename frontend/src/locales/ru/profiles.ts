@@ -99,7 +99,12 @@ const messages: Messages = {
   "Playing and queuing music": "Воспроизведение музыки и очередь",
   "Claude Code jobs on your computers": "Задания Claude Code на ваших компьютерах",
   "Tools": "Инструменты",
-  "Fewer tools make every request smaller and cheaper. Files, the web, memory and documents are always there.": "Меньше инструментов — меньше и дешевле каждый запрос. Файлы, веб, память и документы доступны всегда.",
+  "Fewer tools make every request smaller and cheaper. Core files, the web and memory are always there.": "Меньше инструментов — меньше и дешевле каждый запрос. Основные файлы, веб и память доступны всегда.",
+  "Reading, creating and updating documents and properties": "Чтение, создание и обновление документов и свойств",
+  "Controlling the browser and reading open tabs": "Управление браузером и чтение открытых вкладок",
+  "Running commands and reading files on paired computers": "Запуск команд и чтение файлов на подключённых компьютерах",
+  "Tools provided by installed plugins": "Инструменты установленных плагинов",
+  "Tools from connected MCP servers": "Инструменты подключённых MCP-серверов",
   "All tools": "Все инструменты",
   "Only the groups selected below": "Только группы, выбранные ниже",
 }

@@ -36,6 +36,12 @@ from app.tools import plugin_tool
 from app.tools.base import Tool, ToolResult
 from app.tools.builtin.ask import AskUserInput, clean_options
 from app.tools.builtin.plan import PlanInput
+from app.tools.compact_proxy import (
+    CORE_TOOL_NAMES,
+    PROXY_TOOL_NAME,
+    describe_tool,
+    unwrap_proxy_call,
+)
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +50,17 @@ class AgentToolCalls(AgentSubRuns):
     def _plan_approved(self, run: Run) -> list[str] | None:
         approved = run.options.get("approved_plan")
         return list(approved) if approved is not None else None
+
+    def _resolve_proxy(self, use: ToolUseBlock) -> tuple[str, ToolUseBlock, str | None]:
+        """Classify a tool call: direct, proxy inspect, proxy execute, or malformed proxy."""
+        if use.name != PROXY_TOOL_NAME or PROXY_TOOL_NAME in self.tools:
+            return "direct", use, None
+        target, args, error = unwrap_proxy_call(use.input, invalid_json_key=INVALID_JSON_KEY)
+        if error is not None or target is None:
+            return "error", use, error or "Invalid use_tool call."
+        if args is None:
+            return "inspect", ToolUseBlock(id=use.id, name=target, input={}), None
+        return "execute", ToolUseBlock(id=use.id, name=target, input=args), None
 
     async def _process_tools(self, db: AsyncSession, run: Run, uses: list[ToolUseBlock]) -> str:
         """Settle the tool calls of the current step in order. Returns why the run has to
@@ -82,13 +99,22 @@ class AgentToolCalls(AgentSubRuns):
     ) -> ToolCall:
         row = rows.get(use.id)
         if row is None:
+            mode, target_use, _ = self._resolve_proxy(use)
+            # Record execute calls under the unwrapped tool name & args so approvals,
+            # timelines and audit logs show the real action; inspect calls stay `use_tool`.
+            tool_name = target_use.name if mode == "execute" else use.name
+            args = (
+                target_use.input
+                if mode == "execute"
+                else ({"name": target_use.name} if mode == "inspect" else use.input)
+            )
             row = ToolCall(
                 run_id=run.id,
                 step=run.step,
                 position=position,
                 provider_call_id=use.id,
-                tool_name=use.name,
-                args=use.input,
+                tool_name=tool_name,
+                args=args,
             )
             db.add(row)
             await db.flush()
@@ -107,6 +133,16 @@ class AgentToolCalls(AgentSubRuns):
         if row.status == "waiting_child":
             await self._collect_subagent(db, run, row)  # done if the sub-agent is
             return None
+        mode, resolved_use, proxy_error = self._resolve_proxy(use)
+        if mode == "error":
+            await self._finish_row(
+                db, row, "failed", ToolResult(content=proxy_error or "Invalid call.", is_error=True)
+            )
+            return None
+        if mode == "inspect":
+            await self._inspect_deferred(db, row, resolved_use.name)
+            return None
+        use = resolved_use
         tool = self.tools.get(use.name)
         if row.status == "waiting_approval":
             return await self._resume_decided(db, run, row, use, tool)
@@ -117,6 +153,24 @@ class AgentToolCalls(AgentSubRuns):
             await self._resume_interrupted(db, run, row, use, tool)
             return None
         return await self._decide_new_call(db, run, row, use, tool, grants)
+
+    async def _inspect_deferred(self, db: AsyncSession, row: ToolCall, target_name: str) -> None:
+        """Return a deferred tool's standalone JSON schema without touching the prompt prefix."""
+        target = self.tools.get(target_name)
+        if target is None or target.hidden:
+            names = ", ".join(sorted(n for n, t in self.tools.items() if not t.hidden)) or "none"
+            await self._finish_row(
+                db,
+                row,
+                "failed",
+                ToolResult(
+                    content=f"Unknown tool '{target_name}'. Available tools: {names}.",
+                    is_error=True,
+                ),
+            )
+            return
+        row.capability, row.decision, row.risk = "agent.tools", "allow", "safe"
+        await self._finish_row(db, row, "succeeded", ToolResult(content=describe_tool(target)))
 
     async def _resume_decided(
         self, db: AsyncSession, run: Run, row: ToolCall, use: ToolUseBlock, tool: Tool | None
@@ -346,11 +400,19 @@ class AgentToolCalls(AgentSubRuns):
                 f"{'.'.join(str(p) for p in e['loc']) or 'input'}: {e['msg']}"
                 for e in exc.errors()[:5]
             )
+            hint = ""
+            if self._default_compact() and tool.name not in CORE_TOOL_NAMES:
+                hint = (
+                    f' Call {PROXY_TOOL_NAME} with only {{"name": "{tool.name}"}} '
+                    "to see its parameter schema."
+                )
             await self._finish_row(
                 db,
                 row,
                 "failed",
-                ToolResult(content=f"Invalid arguments for {tool.name}: {problems}", is_error=True),
+                ToolResult(
+                    content=f"Invalid arguments for {tool.name}: {problems}{hint}", is_error=True
+                ),
             )
             return None
 

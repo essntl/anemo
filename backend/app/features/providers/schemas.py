@@ -119,6 +119,8 @@ class ModelIn(BaseModel):
     capabilities: dict[str, bool] | None = Field(None, max_length=30)
     context_window: int | None = Field(None, ge=1)
     max_output: int | None = Field(None, ge=1)
+    compact_at_tokens: int | None = Field(None, ge=4_000, le=2_000_000)
+    compact_tools: bool = False
     pricing: dict[str, float] | None = Field(None, max_length=10)
     enabled: bool = True
 
@@ -128,6 +130,8 @@ class ModelPatch(BaseModel):
     capabilities: dict[str, bool] | None = Field(None, max_length=30)
     context_window: int | None = Field(None, ge=1)
     max_output: int | None = Field(None, ge=1)
+    compact_at_tokens: int | None = Field(None, ge=4_000, le=2_000_000)
+    compact_tools: bool | None = None
     pricing: dict[str, float] | None = Field(None, max_length=10)
     enabled: bool | None = None
 
@@ -142,6 +146,8 @@ class ModelOut(BaseModel):
     capabilities: dict[str, bool]
     context_window: int | None
     max_output: int | None
+    compact_at_tokens: int | None
+    compact_tools: bool
     pricing: dict[str, float] | None
     provider_options: dict[str, Any]
     enabled: bool

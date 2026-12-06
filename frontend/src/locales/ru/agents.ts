@@ -100,6 +100,7 @@ const messages: Messages = {
   "Interrupted": "Прервано",
   "Ask you: {question}": "Спросить вас: {question}",
   "Load skill “{name}”": "Загрузить навык «{name}»",
+  "Inspect tool “{name}”": "Посмотреть инструмент «{name}»",
   "Propose a plan": "Предложить план",
   "Download {name}": "Скачать {name}",
   "Waiting for you": "Ждёт вас",

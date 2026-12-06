@@ -19,7 +19,7 @@ from app.features.properties import items as item_properties
 from app.features.properties import service as properties
 from app.features.tasks.models import Project
 from app.policy.models import Action
-from app.tools.base import Tool, ToolContext, ToolResult
+from app.tools.base import ToolContext, ToolResult
 from app.tools.builtin.docs_common import (
     FOLDERS_AND_PROPERTIES,
     SharesSentences,
@@ -64,10 +64,9 @@ class SetDocumentPropertiesInput(BaseModel):
 class SetDocumentProperties(SharesSentences):
     name = "set_document_properties"
     description = (
-        "Set or remove properties of one or more documents (written into their front "
-        "matter, with a revision). Keys and values must exist: call list_properties first. "
-        "Unknown keys, values not in a property's list and near-duplicates of existing "
-        "values are refused with the closest existing ones." + FOLDERS_AND_PROPERTIES
+        "Set or remove document front-matter properties (creates a revision). Call "
+        "list_properties first; unknown keys/values are refused with closest matches."
+        + FOLDERS_AND_PROPERTIES
     )
     capability = "docs.write"
     Input = SetDocumentPropertiesInput
@@ -158,13 +157,12 @@ class ListPropertiesInput(BaseModel):
     key: str | None = Field(None, max_length=60, description="Only this property")
 
 
-class ListProperties(Tool):
+class ListProperties(SharesSentences):
     name = "list_properties"
     description = (
-        "The properties documents, tasks and events can have (type, status, tags, client, "
-        "...): their keys, types, what they are for, allowed values (slugs) and how many "
-        "items use each value. Call this before setting or filtering by properties, and "
-        "reuse existing values." + FOLDERS_AND_PROPERTIES
+        "List property keys, types, allowed option slugs and usage counts for documents, "
+        "tasks and events. Call before setting or filtering properties; reuse existing values."
+        + FOLDERS_AND_PROPERTIES
     )
     capability = "fs.read"
     Input = ListPropertiesInput

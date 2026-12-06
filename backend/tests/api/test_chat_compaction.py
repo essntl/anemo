@@ -171,3 +171,61 @@ async def test_compact_is_refused_when_there_is_nothing_or_claude_code_does_it(a
     assert r.status_code == 409 and r.json()["error"]["code"] == "compacts_itself"
     context = (await authed.get(f"/api/conversations/{cid}/context")).json()
     assert context["compacts_itself"] is True
+
+
+async def test_per_model_compact_at_tokens_overrides_global_and_in_run_threshold(authed):
+    pid = (await authed.post("/api/providers", json={"name": "Local", "type": "fake"})).json()["id"]
+    # Model with unknown context_window (typical local OpenAI-compatible endpoint) and a tight
+    # per-model compaction point of 10k (well below global 250k).
+    tight_mid = (
+        await authed.post(
+            "/api/models",
+            json={
+                "provider_id": pid,
+                "model_key": "echo",
+                "display_name": "Local Tight",
+                "capabilities": {"tools": True},
+                "context_window": None,
+                "compact_at_tokens": 10_000,
+            },
+        )
+    ).json()["id"]
+    # Model with unknown context_window and a large per-model override (150k): must NOT compact
+    # prematurely at the old 32k fallback (16.2k) during an agent run.
+    wide_mid = (
+        await authed.post(
+            "/api/models",
+            json={
+                "provider_id": pid,
+                "model_key": "echo-wide",
+                "display_name": "Local 256k",
+                "capabilities": {"tools": True},
+                "context_window": None,
+                "compact_at_tokens": 150_000,
+            },
+        )
+    ).json()["id"]
+    await authed.put("/api/settings/models", json={"chat": tight_mid})
+    await authed.put(
+        "/api/settings/chat", json={"auto_compact": True, "compact_at_tokens": 250_000}
+    )
+
+    cid = (await authed.post("/api/conversations", json={})).json()["id"]
+    ctx = (await authed.get(f"/api/conversations/{cid}/context")).json()
+    assert ctx["compact_at"] == 10_000
+
+    await turn(authed, cid, "Decision: keep it local")
+    await turn(authed, cid, "a" * 24_000)  # with echo: > 10k tokens
+    await turn(authed, cid, "What did we decide?")
+    rows = await messages(authed, cid)
+    assert rows[-3]["role"] == "compaction" and rows[-3]["compaction"]["auto"] is True
+
+    # Switching a conversation to the 150k-threshold model reports 150k and does NOT trigger
+    # auto-compaction on a ~20k-token chat.
+    cid_wide = (await authed.post("/api/conversations", json={"model_id": wide_mid})).json()["id"]
+    wide_ctx = (await authed.get(f"/api/conversations/{cid_wide}/context")).json()
+    assert wide_ctx["compact_at"] == 150_000
+    await turn(authed, cid_wide, "b" * 35_000)  # ~18k-20k tokens with echo
+    await turn(authed, cid_wide, "still full context?")
+    wide_rows = await messages(authed, cid_wide)
+    assert all(m["role"] != "compaction" for m in wide_rows)

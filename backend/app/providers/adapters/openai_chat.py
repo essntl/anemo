@@ -327,7 +327,12 @@ class OpenAIChatAdapter:
         except Exception as exc:  # noqa: BLE001
             raise _map_error(exc) from exc
         return [
-            DiscoveredModel(model_key=m.id, capabilities=guess_capabilities(m.id))
+            DiscoveredModel(
+                model_key=m.id,
+                capabilities=guess_capabilities(m.id),
+                context_window=extract_context_window(m),
+                max_output=extract_max_output(m),
+            )
             for m in page.data
         ]
 
@@ -414,3 +419,50 @@ def _usage(u: Any) -> Usage:
 
 def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _pos_int(value: Any) -> int | None:
+    n = _int(value)
+    return n if n is not None and n > 0 else None
+
+
+def _model_extras(model: Any) -> dict[str, Any]:
+    """Extra non-standard fields returned by OpenAI-compatible servers (vLLM, LM Studio,
+    llama.cpp, ...), kept on the SDK model's `model_extra` or dict keys."""
+    if isinstance(model, dict):
+        return model
+    extra = getattr(model, "model_extra", None)
+    return extra if isinstance(extra, dict) else {}
+
+
+def extract_context_window(model: Any) -> int | None:
+    """Best-effort context window from an OpenAI-compatible `/v1/models` entry."""
+    extra = _model_extras(model)
+    for key in (
+        "loaded_context_length",
+        "context_length",
+        "max_context_length",
+        "max_model_len",
+        "context_window",
+        "n_ctx",
+    ):
+        val = _pos_int(extra.get(key)) or _pos_int(getattr(model, key, None))
+        if val is not None:
+            return val
+    meta = extra.get("meta")
+    if isinstance(meta, dict):
+        return _pos_int(meta.get("n_ctx_train"))
+    return None
+
+
+def extract_max_output(model: Any) -> int | None:
+    """Best-effort max output tokens from an OpenAI-compatible `/v1/models` entry."""
+    extra = _model_extras(model)
+    for key in ("max_output_tokens", "max_completion_tokens"):
+        val = _pos_int(extra.get(key)) or _pos_int(getattr(model, key, None))
+        if val is not None:
+            return val
+    top = extra.get("top_provider")
+    if isinstance(top, dict):
+        return _pos_int(top.get("max_completion_tokens"))
+    return None

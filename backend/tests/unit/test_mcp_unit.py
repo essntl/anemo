@@ -107,3 +107,50 @@ def test_results_become_text_for_the_model():
 
     tool = tool_from_dump({"name": "t", "inputSchema": {"type": "object"}, "annotations": None})
     assert tool.input_schema == {"type": "object"} and tool.annotations == {}
+
+
+def test_mcp_descriptions_and_field_descriptions_are_trimmed():
+    from types import SimpleNamespace
+
+    from app.tools.mcp_tool import MAX_DESCRIPTION, MAX_FIELD_DESCRIPTION, build
+
+    long_field = "word " * 100
+    schema = {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": long_field},
+            # A property literally named "description" must stay a property schema.
+            "description": {"type": "string", "description": "Short field note"},
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"note": {"type": "string", "description": long_field}},
+                },
+            },
+        },
+    }
+    cleaned = provider_schema(schema)
+    assert len(cleaned["properties"]["query"]["description"]) <= MAX_FIELD_DESCRIPTION
+    assert cleaned["properties"]["query"]["description"].endswith("…")
+    assert cleaned["properties"]["description"] == {
+        "type": "string",
+        "description": "Short field note",
+    }
+    nested_note = cleaned["properties"]["items"]["items"]["properties"]["note"]["description"]
+    assert len(nested_note) <= MAX_FIELD_DESCRIPTION and nested_note.endswith("…")
+
+    server = SimpleNamespace(id="00000000-0000-0000-0000-000000000001", slug="srv", name="Srv")
+    row = SimpleNamespace(
+        name="essay_tool",
+        description="detailed sentence " * 80,
+        input_schema=schema,
+        risk="safe",
+        risk_override=None,
+        annotations={},
+    )
+    tool = build(server, row)  # type: ignore[arg-type]
+    prefix = "[From the MCP server “Srv”] "
+    assert tool.description.startswith(prefix)
+    body = tool.description[len(prefix) :]
+    assert len(body) <= MAX_DESCRIPTION and body.endswith("…")

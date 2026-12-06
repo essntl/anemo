@@ -116,15 +116,20 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
     web_settings = await settings_service.get_section(db, WebSettings, "web")
     snap_policy, snap_ceiling = compile_policy(settings), compile_ceiling(settings)
     skills = [] if chat else [s.meta() for s in await skills_for_profile(db, profile)]
-    # MCP tools (agent mode only, and not when "MCP tools" is set to Never). The user's
-    # per-tool choices become rules that come before the general ones.
+    profile_off = set(profiles.groups_left_out(profile))
+    # MCP tools (agent mode only, not when "MCP tools" is Never or profile leaves mcp out).
+    # The user's per-tool choices become rules that come before the general ones.
     mcp_refs: list[dict[str, str]] = []
-    if not chat and level_for(settings, "mcp.*") != "deny":
+    if not chat and "mcp" not in profile_off and level_for(settings, "mcp.*") != "deny":
         mcp_refs, mcp_rules = await mcp_tool.snapshot(db)
         snap_policy.rules = [*mcp_rules, *snap_policy.rules]
     # Plugins' agent tools (spec 27 §6): the approved versions of the plugins on now.
     plugin_refs: list[dict[str, str]] = []
-    if not chat and level_for(settings, "plugins.tool.*") != "deny":
+    if (
+        not chat
+        and "plugins" not in profile_off
+        and level_for(settings, "plugins.tool.*") != "deny"
+    ):
         plugin_refs = await plugin_tool.snapshot(db)
     # The system prompt is the stable part only (see build_system_prompt); the date,
     # time and the memories that fit this message go into the turn context below.
@@ -151,7 +156,10 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
     project = await projects.for_conversation(db, run.conversation_id)
     system += projects.prompt_section(project)
     has_sandbox = (
-        not chat and browser_client.available() and level_for(settings, "browser.use") != "deny"
+        not chat
+        and "browser" not in profile_off
+        and browser_client.available()
+        and level_for(settings, "browser.use") != "deny"
     )
     if has_sandbox and may_have(BROWSER_TOOL_NAMES):
         system += BROWSER_HINT
@@ -165,6 +173,7 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
     # on, and never for an unattended run (nobody there to approve, or to watch).
     my_browser = (
         not chat
+        and "browser" not in profile_off
         and automation is None
         and not inherited
         and level_for(settings, "browser.mine") != "deny"
@@ -189,6 +198,7 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
     listed = ((automation and automation.tool_allowlist) or (inherited or {}).get("tools")) or []
     may_use_computers = (
         not chat
+        and "computer" not in profile_off
         and any(level_for(settings, cap) != "deny" for cap in computer.COMPUTER_CAPS)
         and (
             (automation is None and not inherited)
@@ -225,7 +235,7 @@ async def snapshot_run(db: AsyncSession, run: Run, transcript: list[Message]) ->
         "memory": memory_settings.enabled,
         # The parts of the app that are turned off: their tools are not offered.
         # A profile's tool groups leave the others out the same way.
-        "off": sorted({*navigation.off, *profiles.groups_left_out(profile)}),
+        "off": sorted({*navigation.off, *profile_off}),
         "mcp_tools": mcp_refs,
         "plugin_tools": plugin_refs,
         # Browser tools are only offered when the browser container is running.

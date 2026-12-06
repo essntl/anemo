@@ -41,6 +41,8 @@ class ResolvedModel:
     pricing: dict[str, float] | None
     provider_options: dict[str, Any]
     config: ProviderConfig = field(repr=False)
+    compact_at_tokens: int | None = None
+    compact_tools: bool = False
 
 
 @dataclass
@@ -109,6 +111,8 @@ async def to_resolved(db: AsyncSession, model: Model) -> ResolvedModel:
         pricing=model.pricing,
         provider_options=model.provider_options,
         config=await build_config(db, model.provider),
+        compact_at_tokens=model.compact_at_tokens,
+        compact_tools=model.compact_tools,
     )
 
 

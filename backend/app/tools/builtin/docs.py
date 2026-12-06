@@ -71,10 +71,8 @@ class ListDocumentsInput(FilterInput):
 class ListDocuments(SharesSentences):
     name = "list_documents"
     description = (
-        "List the user's documents (Markdown files under documents/) with their titles and "
-        "properties, optionally filtered. "
-        "The daily note on the user's Home page is documents/daily/<YYYY-MM-DD>.md "
-        "(documents/<project folder>/daily/... for a project): one '- [ ] note' line each."
+        "List documents (Markdown under documents/) with titles and properties. Daily notes: "
+        "documents/daily/<YYYY-MM-DD>.md (or documents/<project>/daily/...), '- [ ] note' lines."
         + FOLDERS_AND_PROPERTIES
         + LINKING
     )

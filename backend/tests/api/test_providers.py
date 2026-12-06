@@ -220,3 +220,45 @@ async def test_the_runner_status_is_announced_only_when_it_changes(monkeypatch):
     await runner.publish_status()
     await runner.publish_status()
     assert len(sent) == 3
+
+
+async def test_model_context_window_compaction_and_compact_tools_crud(authed):
+    pid = (await _create_fake(authed))["id"]
+    r = await authed.post(
+        "/api/models",
+        json={
+            "provider_id": pid,
+            "model_key": "local-27b",
+            "context_window": 256_000,
+            "max_output": 16_000,
+            "compact_at_tokens": 180_000,
+            "compact_tools": True,
+        },
+    )
+    assert r.status_code == 201, r.text
+    m = r.json()
+    assert m["context_window"] == 256_000
+    assert m["max_output"] == 16_000
+    assert m["compact_at_tokens"] == 180_000
+    assert m["compact_tools"] is True
+
+    # Rejects too-low compaction threshold.
+    bad = await authed.patch(f"/api/models/{m['id']}", json={"compact_at_tokens": 1_000})
+    assert bad.status_code == 422
+
+    # Clearing nullable fields to None and toggling compact_tools off persists cleanly.
+    patched = await authed.patch(
+        f"/api/models/{m['id']}",
+        json={
+            "context_window": None,
+            "max_output": None,
+            "compact_at_tokens": None,
+            "compact_tools": False,
+        },
+    )
+    assert patched.status_code == 200, patched.text
+    out = patched.json()
+    assert out["context_window"] is None
+    assert out["max_output"] is None
+    assert out["compact_at_tokens"] is None
+    assert out["compact_tools"] is False

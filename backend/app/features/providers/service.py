@@ -236,6 +236,8 @@ def model_out(m: Model) -> ModelOut:
         capabilities=m.capabilities,
         context_window=m.context_window,
         max_output=m.max_output,
+        compact_at_tokens=m.compact_at_tokens,
+        compact_tools=m.compact_tools,
         pricing=m.pricing,
         provider_options=m.provider_options,
         enabled=m.enabled,
@@ -272,6 +274,8 @@ async def create_model(db: AsyncSession, data: ModelIn) -> Model:
         capabilities=caps,
         context_window=data.context_window,
         max_output=data.max_output,
+        compact_at_tokens=data.compact_at_tokens,
+        compact_tools=data.compact_tools,
         pricing=data.pricing,
         provider_options={},
         enabled=data.enabled,
@@ -286,7 +290,12 @@ async def update_model(db: AsyncSession, model: Model, data: ModelPatch) -> Mode
         value = getattr(data, name)
         if name == "capabilities" and value is not None:
             value = {**model.capabilities, **value}
-        if value is not None or name in ("context_window", "max_output", "pricing"):
+        if value is not None or name in (
+            "context_window",
+            "max_output",
+            "compact_at_tokens",
+            "pricing",
+        ):
             setattr(model, name, value)
     await db.flush()
     return model

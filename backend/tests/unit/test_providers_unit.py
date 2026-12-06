@@ -113,3 +113,61 @@ def test_cost_estimate():
         )
         is None
     )
+
+
+def test_openai_compatible_context_window_and_max_output_extraction():
+    from app.providers.adapters.openai_chat import extract_context_window, extract_max_output
+
+    # vLLM
+    assert extract_context_window({"id": "qwen", "max_model_len": 131_072}) == 131_072
+    # LM Studio: loaded_context_length preferred over max_context_length / context_length
+    assert (
+        extract_context_window(
+            {"id": "qwen", "loaded_context_length": 65_536, "max_context_length": 262_144}
+        )
+        == 65_536
+    )
+    assert extract_context_window({"id": "qwen", "context_length": 262_144}) == 262_144
+    # llama.cpp server
+    assert extract_context_window({"id": "gemma", "meta": {"n_ctx_train": 131_072}}) == 131_072
+    # OpenAI / missing / invalid values
+    assert extract_context_window({"id": "gpt-4o"}) is None
+    assert extract_context_window({"id": "bad", "max_model_len": True}) is None
+    assert extract_context_window({"id": "bad", "max_model_len": 0}) is None
+
+    assert extract_max_output({"id": "m", "max_output_tokens": 16_384}) == 16_384
+    assert (
+        extract_max_output({"id": "m", "top_provider": {"max_completion_tokens": 8_192}}) == 8_192
+    )
+    assert extract_max_output({"id": "m"}) is None
+
+
+def test_context_budget_scales_with_compact_at_tokens_when_window_unknown():
+    from app.providers.base import ProviderConfig
+    from app.providers.router import ResolvedModel
+    from app.runtime.agent_common import context_budget
+
+    def _model(window: int | None, compact_at: int | None) -> ResolvedModel:
+        return ResolvedModel(
+            model_id=uuid.uuid4(),
+            provider_id=uuid.uuid4(),
+            provider_name="Local",
+            provider_type="openai_compatible",
+            model_key="local-256k",
+            display_name="Local 256k",
+            capabilities={"chat": True, "tools": True},
+            context_window=window,
+            max_output=None,
+            pricing=None,
+            provider_options={},
+            config=ProviderConfig(type="openai_compatible", base_url=None, api_key=None),
+            compact_at_tokens=compact_at,
+        )
+
+    # Unknown window + no override still uses conservative 32k assumption -> 21,600 budget.
+    assert context_budget(_model(None, None)) == 21_600
+    # Unknown window + per-model compact_at_tokens=160k expands budget so trim_to_budget
+    # does not truncate history before compaction fires.
+    assert context_budget(_model(None, 160_000)) > 160_000
+    # Explicit 256k context window gives a large budget directly.
+    assert context_budget(_model(262_144, None)) > 200_000

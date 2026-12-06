@@ -31,7 +31,7 @@ from app.runtime.streaming import (
     RequestBuilder,
     StreamResult,
 )
-from app.tools.say_once import say_once
+from app.tools.compact_proxy import build_specs
 
 log = logging.getLogger(__name__)
 
@@ -54,20 +54,23 @@ class AgentRequests(AgentBase):
         self.tools_off = is_chat
         return is_chat
 
-    def _specs(self) -> list[ToolSpec]:
+    def _default_compact(self) -> bool:
+        candidates = getattr(self, "candidates", ())
+        return bool(candidates and candidates[0].compact_tools)
+
+    def _specs(self, *, compact: bool | None = None) -> list[ToolSpec]:
         """The tool specs every request of the run sends."""
         # Sorted by name, so the tool list (the start of every prompt) is the same
         # bytes on every request of a run and across runs: a prompt-cache prefix.
         # Hidden tools: old names that are still executed, but never offered.
+        use_compact = self._default_compact() if compact is None else compact
         offered = sorted((t for t in self.tools.values() if not t.hidden), key=lambda t: t.name)
-        key = (self.tools_off, tuple(t.name for t in offered))
+        key = (self.tools_off, use_compact, tuple(t.name for t in offered))
         # Building every tool's JSON schema took a few ms per step and gave the same result:
         # built once, again only if the tools offered change.
         if self.spec_cache is not None and self.spec_cache[0] == key:
             return list(self.spec_cache[1])
-        names = frozenset(t.name for t in offered)
-        # A long field description several tools share is said once (tools/say_once.py).
-        specs = [] if self.tools_off else say_once([t.spec(names) for t in offered])
+        specs = [] if self.tools_off else build_specs(offered, compact=use_compact)
         self.spec_cache = (key, specs)
         return list(specs)
 
@@ -77,10 +80,12 @@ class AgentRequests(AgentBase):
         """The first request's size, estimated, on the run (its details show it); a
         `request.large` event when it is over LARGE_REQUEST_TOKENS, so the timeline says
         what made it big. Part of the step's transaction: doesn't commit."""
-        messages = rendered[bool(self.candidates[0].capabilities.get("vision"))]
+        primary = self.candidates[0]
+        messages = rendered[bool(primary.capabilities.get("vision"))]
+        specs = self._specs(compact=primary.compact_tools)
         parts = {
             "system": len(self.system) // CHARS_PER_TOKEN,
-            "tools": sum(len(json.dumps(s.model_dump())) for s in self._specs()) // CHARS_PER_TOKEN,
+            "tools": sum(len(json.dumps(s.model_dump())) for s in specs) // CHARS_PER_TOKEN,
             "messages": estimate_tokens(messages),
         }
         tokens = sum(parts.values())
@@ -89,8 +94,6 @@ class AgentRequests(AgentBase):
             await runs.emit(db, run, "request.large", {"tokens": tokens, **parts})
 
     def _builder(self, rendered: dict[bool, list[Message]]) -> RequestBuilder:
-        specs = self._specs()
-
         def build(model: ResolvedModel) -> ChatRequest:
             history = rendered[bool(model.capabilities.get("vision"))]
             return ChatRequest(
@@ -101,7 +104,7 @@ class AgentRequests(AgentBase):
                 messages=history
                 if holds_session(model.provider_type)
                 else trim_to_budget(history, context_budget(model)),
-                tools=specs,
+                tools=self._specs(compact=model.compact_tools),
                 reasoning=bool(model.capabilities.get("reasoning")),
                 reasoning_effort=self.reasoning_effort,
                 output_limit=model.max_output,

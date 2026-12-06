@@ -107,7 +107,7 @@ class AgentBase:
         self.tools_off = False
         # The specs built for the tools offered now (agent_request._specs): the same for
         # every step while the tools are, so built once.
-        self.spec_cache: tuple[tuple[bool, tuple[str, ...]], list[ToolSpec]] | None = None
+        self.spec_cache: tuple[tuple[bool, bool, tuple[str, ...]], list[ToolSpec]] | None = None
         self.system = system or build_system_prompt(None, [], plan_review)
         self.plan_review = plan_review
         # A computer was online when the run started: the computer tools are offered, and

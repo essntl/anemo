@@ -29,8 +29,41 @@ from app.tools.schema import compact
 from app.tools.untrusted import untrusted
 
 MAX_NAME = 64  # providers limit tool names to 64 of [a-zA-Z0-9_-]
-MAX_DESCRIPTION = 1500
+MAX_DESCRIPTION = 600
+MAX_FIELD_DESCRIPTION = 240
 CALL_TIMEOUT_S = 120.0
+
+_SCHEMA_MAPS = ("properties", "$defs", "definitions", "patternProperties")
+_SCHEMA_VALUES = ("items", "additionalProperties", "not", "contains", "propertyNames")
+_SCHEMA_LISTS = ("anyOf", "oneOf", "allOf", "prefixItems")
+
+
+def _trim_text(text: str, limit: int) -> str:
+    """Collapse excessive whitespace and clip cleanly on a word boundary."""
+    clean = " ".join(text.split())
+    if len(clean) <= limit:
+        return clean
+    cut = clean[: limit - 1].rsplit(" ", 1)[0]
+    return (cut if len(cut) >= limit // 2 else clean[: limit - 1]).rstrip(" ,;:") + "…"
+
+
+def _trim_schema_descriptions(node: Any) -> Any:
+    """Shorten overly verbose MCP property descriptions without altering types or nulls."""
+    if not isinstance(node, dict):
+        return node
+    out: dict[str, Any] = {}
+    for key, value in node.items():
+        if key == "description" and isinstance(value, str):
+            out[key] = _trim_text(value, MAX_FIELD_DESCRIPTION)
+        elif key in _SCHEMA_MAPS and isinstance(value, dict):
+            out[key] = {name: _trim_schema_descriptions(sub) for name, sub in value.items()}
+        elif key in _SCHEMA_VALUES:
+            out[key] = _trim_schema_descriptions(value)
+        elif key in _SCHEMA_LISTS and isinstance(value, list):
+            out[key] = [_trim_schema_descriptions(sub) for sub in value]
+        else:
+            out[key] = value
+    return out
 
 
 def model_name(slug: str, tool: str) -> str:
@@ -51,7 +84,7 @@ def provider_schema(schema: dict[str, Any]) -> dict[str, Any]:
     clean = {k: v for k, v in schema.items() if k not in ("$schema", "$id")}
     clean.setdefault("properties", {})
     # Titles say nothing the property names don't; the nulls stay (tools/schema.py).
-    return compact(clean, keep_nulls=True)
+    return _trim_schema_descriptions(compact(clean, keep_nulls=True))
 
 
 def _brief(arguments: dict[str, Any]) -> str:
@@ -140,7 +173,7 @@ class McpToolBase(Tool):
 
 def build(server: McpServer, tool: McpTool, *, from_plugin: bool = False) -> Tool:
     risk = service.risk_of(tool)
-    description = tool.description[:MAX_DESCRIPTION] or tool.name
+    description = _trim_text(tool.description, MAX_DESCRIPTION) or tool.name
     attributes = {
         "name": model_name(server.slug, tool.name),
         "description": f"[From the MCP server “{server.name}”] {description}",

@@ -98,7 +98,9 @@ def build_request(
     reasoning_effort: ReasoningEffort | None = None,
     compact_window: int | None = None,
 ) -> ChatRequest:
-    context = model.context_window or DEFAULT_CONTEXT_TOKENS
+    context = model.context_window or max(
+        DEFAULT_CONTEXT_TOKENS, int((model.compact_at_tokens or 0) * 1.25)
+    )
     reserve = min(model.max_output or 8_000, context // 4)
     return ChatRequest(
         model=model.model_key,
@@ -282,7 +284,9 @@ async def execute_chat_run(run_id: uuid.UUID) -> None:
         )
         session_key = f"conv:{run.conversation_id}:chat"
         effort = await effort_for(db, run)
-        compact_window = (await compaction.settings(db)).compact_at_tokens
+        override = candidates[0].compact_at_tokens if candidates else None
+        threshold = override or (await compaction.settings(db)).compact_at_tokens
+        compact_window = max(20_000, threshold)
         await db.commit()
 
     def build_for(messages: dict[bool, list[Message]]) -> RequestBuilder:
