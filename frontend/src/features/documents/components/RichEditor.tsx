@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router'
 import { type Editor, EditorContent, useEditor } from '@tiptap/react'
 import { Lingering } from '@/components/ui/Lingering'
 import { SketchPickerDialog } from '@/features/sketch/SketchPickerDialog'
-import { isAppLink, sketchPreviewUrl } from '@/lib/appLinks'
+import { isAppLink, normalizeAppHref, sketchPreviewUrl } from '@/lib/appLinks'
 import { cn } from '@/lib/cn'
 import { useRememberedScroll } from '@/lib/scrollMemory'
 import { useFullWidth } from '@/features/appearance/useFullWidth'
@@ -77,9 +77,11 @@ export function RichEditor({ initial, onChange, onError, variant = 'document', l
 
   /** A click on a link goes there: pages of the app in this tab, other sites in a new one. */
   const openLink = (href: string) => {
-    if (!isAppLink(href)) window.open(href, '_blank', 'noopener,noreferrer')
-    else if (onOpenAppLink) onOpenAppLink(href)
-    else void navigate(href)
+    const resolved = normalizeAppHref(href) ?? href
+    if (!resolved || /^file:/i.test(resolved)) return
+    if (!isAppLink(resolved)) window.open(resolved, '_blank', 'noopener,noreferrer')
+    else if (onOpenAppLink) onOpenAppLink(resolved)
+    else void navigate(resolved)
   }
   // The editor keeps the handlers it was created with; this lets them reach the current one.
   const openLinkRef = useRef(openLink)

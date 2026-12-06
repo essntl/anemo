@@ -1,5 +1,5 @@
 import { createContext, createElement, memo, useContext, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
-import ReactMarkdown, { type ExtraProps, type Options } from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform, type ExtraProps, type Options } from 'react-markdown'
 import { Link } from 'react-router'
 import remarkGfm from 'remark-gfm'
 import { Check, Copy, Image as ImageIcon, PenLine } from 'lucide-react'
@@ -9,7 +9,7 @@ import { isFenceClosed } from '@/components/diagrams/fence'
 import { isDiagramLanguage } from '@/components/diagrams/languages'
 import { useMath } from '@/components/diagrams/useMath'
 import { lazyModule } from '@/hooks/lazyModule'
-import { documentLink, embeddedSketchId, isAppLink, sketchPreviewUrl } from '@/lib/appLinks'
+import { documentLink, embeddedSketchId, isAppLink, normalizeAppHref, normalizeAppImageSrc, sketchPreviewUrl } from '@/lib/appLinks'
 import { useFenceRenderer } from '@/lib/fenceRenderers'
 import { stripCitationMarkup } from '@/lib/citations'
 import { t } from '@/lib/i18n'
@@ -73,9 +73,28 @@ function CodeBlock({ children, node, ...rest }: ComponentPropsWithoutRef<'pre'> 
   return code
 }
 
-/** A link to a page of the app opens here; a link to another site opens in a new tab. */
+/**
+ * Rewrite model-emitted `file://` and workspace-relative paths into canonical Anemo links
+ * before react-markdown's default sanitizer strips `file:` to `""`. Disallowed schemes
+ * (javascript:, data:, traversal) still resolve to `""` and render inert in Anchor.
+ */
+function markdownUrlTransform(url: string, key: string): string {
+  if (key === 'href') {
+    const appHref = normalizeAppHref(url)
+    if (appHref !== null) return appHref
+  } else if (key === 'src') {
+    const appSrc = normalizeAppImageSrc(url)
+    if (appSrc !== null) return appSrc
+  }
+  return defaultUrlTransform(url)
+}
+
+/** A link to a page of the app opens here; a link to another site opens in a new tab.
+ *  A stripped or empty href stays plain text rather than reopening the current page. */
 function Anchor({ href, children }: ComponentPropsWithoutRef<'a'>) {
-  if (href && isAppLink(href)) return <Link to={href}>{children}</Link>
+  if (!href) return <span>{children}</span>
+  if (href.startsWith('#')) return <a href={href}>{children}</a>
+  if (isAppLink(href)) return <Link to={href}>{children}</Link>
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
 }
 
@@ -172,7 +191,7 @@ const MarkdownPart = memo(function MarkdownPart({ source, streaming, fences, rem
   const context = useMemo(() => ({ text: source, streaming, fences }), [source, streaming, fences])
   return (
     <SourceContext.Provider value={context}>
-      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={COMPONENTS}>
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={COMPONENTS} urlTransform={markdownUrlTransform}>
         {source}
       </ReactMarkdown>
     </SourceContext.Provider>

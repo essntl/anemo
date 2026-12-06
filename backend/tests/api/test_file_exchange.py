@@ -116,8 +116,10 @@ async def test_agent_saves_reads_zips_and_attaches_files(authed, workspace):
 
     # The agent was told the attachment's id and how to get at the file.
     assert f'id="{sheet["id"]}"' in sent_text() and "save_attachment" in sent_text()
-    # save_attachment copied the real file; read_file shows its sheets.
+    # save_attachment copied the real file and returned its app link; read_file shows its sheets.
     assert (workspace / "inbox" / "q3.xlsx").read_bytes()[:2] == b"PK"
+    assert "/files?path=inbox/q3.xlsx" in t["tool_calls"][0]["result"]
+    assert t["tool_calls"][0]["result_data"]["link"] == "/files?path=inbox/q3.xlsx"
     assert "Month,Total\nJan,42" in t["tool_calls"][1]["result"]
     # The zip has both, named relative to the folder they share.
     with zipfile.ZipFile(workspace / "out" / "bundle.zip") as zf:

@@ -212,6 +212,9 @@ def test_prepare_workspace_short_system_and_mcp_config(tmp_path: Path) -> None:
     assert ws == tmp_path / expected_slug
     agents_text = (ws / "AGENTS.md").read_text(encoding="utf-8")
     assert launch.WORKSPACE_MCP_NOTE in agents_text
+    assert "Never use `file://` links" in agents_text
+    assert "/documents/<id>" in agents_text
+    assert "/files?path=" in agents_text
     assert agents_text.endswith("You are Anemo.")
     assert not list((ws / ".agents" / "rules").glob("anemo-*.md"))
 
