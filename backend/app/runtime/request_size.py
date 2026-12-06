@@ -20,12 +20,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFound
 from app.features.conversations.models import ChatMessage
+from app.features.providers.models import Model
 from app.features.runs.models import Run
 from app.policy.models import Policy
 from app.providers.base import Message, TextBlock
 from app.runtime.agent_start import run_tools
 from app.runtime.history import CHARS_PER_TOKEN, load_history
-from app.tools.say_once import say_once
+from app.tools.compact_proxy import build_specs
 from app.web.settings import WebSettings
 
 
@@ -94,11 +95,12 @@ async def first_request(db: AsyncSession, run_id: uuid.UUID | None = None) -> Re
         skills=[s["slug"] for s in run.policy.get("skills") or []],
         has_chat=True,
     )
-    # As the agent sends them (AgentRun._builder): each knowing the others' names, and a
-    # long field description they share said once (tools/say_once.py).
-    offered = sorted((t for t in tools if not t.hidden), key=lambda t: t.name)
-    names = frozenset(t.name for t in offered)
-    specs = say_once([t.spec(names) for t in offered])
+    model_id = run.model_id or run.requested_model_id
+    model = await db.get(Model, model_id) if model_id is not None else None
+    compact = bool(model and model.compact_tools)
+    # As the agent sends them (AgentRun._specs): sorted, deduplicated, and compacted when
+    # the model uses compact_tools (tools/compact_proxy.py).
+    specs = build_specs(tools, compact=compact)
 
     history = await load_history(db, run.conversation_id, before_seq=answer.seq)
     earlier, latest = history[:-1], history[-1:]

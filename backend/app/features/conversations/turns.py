@@ -205,9 +205,11 @@ async def _auto_compaction(
     chat_settings = await compaction.settings(db)
     if not chat_settings.auto_compact:
         return None
-    if await compaction.context_tokens(db, conv.id) < chat_settings.compact_at_tokens:
+    model = await compaction.effective_model(db, conv, mode)
+    if compaction.model_compacts_itself(model):
         return None
-    if await compaction.compacts_itself(db, conv, mode):
+    threshold = compaction.effective_compact_at(model, chat_settings)
+    if await compaction.context_tokens(db, conv.id) < threshold:
         return None
     row = compaction.new_row(conv.id, seq, None, auto=True)
     db.add(row)
@@ -246,11 +248,12 @@ async def compact(
 async def context(db: AsyncSession, conversation_id: uuid.UUID) -> ContextOut:
     conv = await get_conversation(db, conversation_id)
     chat_settings = await compaction.settings(db)
+    model = await compaction.effective_model(db, conv, conv.default_mode or "chat")
     return ContextOut(
         tokens=await compaction.context_tokens(db, conv.id),
-        compact_at=chat_settings.compact_at_tokens,
+        compact_at=compaction.effective_compact_at(model, chat_settings),
         auto_compact=chat_settings.auto_compact,
-        compacts_itself=await compaction.compacts_itself(db, conv, conv.default_mode or "chat"),
+        compacts_itself=compaction.model_compacts_itself(model),
     )
 
 

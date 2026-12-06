@@ -64,7 +64,9 @@ class AgentRun(AgentToolCalls):
         auto-compact threshold writes it first (docs/specs/24-chat-compaction.md)."""
         options = await self._options()
         async with get_sessionmaker()() as db:
-            self.compact_window = (await conv_compaction.settings(db)).compact_at_tokens
+            override = self.candidates[0].compact_at_tokens if self.candidates else None
+            threshold = override or (await conv_compaction.settings(db)).compact_at_tokens
+            self.compact_window = max(20_000, threshold)
         if options.get("compact"):
             return await self._compact_only()
         if options.get("compact_first"):

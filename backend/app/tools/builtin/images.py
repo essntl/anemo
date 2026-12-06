@@ -86,12 +86,9 @@ class GenerateImageInput(BaseModel):
 class GenerateImage(Tool):
     name = "generate_image"
     description = (
-        "Make pictures (illustrations, photos, icons, diagrams-as-art, edits of an image) "
-        "with the image model the user set up. The pictures are saved in the workspace and "
-        "shown to the user under your answer; you get their paths (pass a path to "
-        "attach_file, a document, or back here as input_images to change it). You do not "
-        "see the picture: describe what you asked for, not what it shows. Each picture "
-        "costs money: make one unless asked for more."
+        "Generate or edit images (pass workspace paths in input_images to edit). Saves to the "
+        "workspace and shows under your answer; returns paths. You cannot see the output, so "
+        "describe what you asked for. Costs money: make one unless asked for more."
     )
     capability = image_generation.CAPABILITY
     extra_capabilities = ("fs.read", "fs.write")

@@ -8,7 +8,7 @@ function model(id: string, key: string, provider = 'p1', caps: Partial<Model['ca
   return {
     id, model_key: key, display_name: key, provider_id: provider, provider_name: provider, provider_type: 'openai',
     capabilities: { chat: true, ...caps }, enabled, provider_enabled: true,
-    context_window: null, max_output: null, pricing: {}, provider_options: {},
+    context_window: null, max_output: null, compact_at_tokens: null, compact_tools: false, pricing: {}, provider_options: {},
   } as unknown as Model
 }
 

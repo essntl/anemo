@@ -79,14 +79,11 @@ def _delete_scope(cwd: str) -> DeleteScope | None:
 class RunShell(Tool):
     name = "run_shell"
     description = (
-        "Run a bash command in an isolated Linux sandbox (Debian; git, python3, pip, "
-        "node/npm, curl, jq, ripgrep, sqlite3, make, zip). Python has pandas, openpyxl, "
-        "python-docx, python-pptx, reportlab, pypdf and matplotlib for Office files, PDFs and "
-        "charts. The workspace is /workspace; `cwd` is relative to it. Stdin is closed: "
-        "commands must not prompt (use -y). No internet unless network=true; then ssh, scp "
-        "and rsync use the agent's own key (no passwords; the user adds it to their server) "
-        "and host.docker.internal is the Docker host. Long output is shortened. For one "
-        "file, prefer the file tools."
+        "Run bash in a Debian sandbox at /workspace (git, python3 with pandas/openpyxl/"
+        "python-docx/python-pptx/reportlab/pypdf/matplotlib, node/npm, curl, jq, rg, sqlite3, "
+        "make, zip). Non-interactive (stdin closed, use -y); offline unless network=true (ssh/"
+        "scp/rsync use the agent key; host.docker.internal is Docker host). Prefer file tools "
+        "for single files."
     )
     capability = "shell.exec"
     extra_capabilities = ("shell.network",)

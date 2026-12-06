@@ -36,12 +36,8 @@ class SubagentInput(BaseModel):
 class RunSubagent(Tool):
     name = "run_subagent"
     description = (
-        "Hand a self-contained part of the work to a sub-agent and get its result back. "
-        "Use it for larger pieces that can be done independently (researching several "
-        "things, working through separate files); several can run at the same time if "
-        "you call it more than once in one step. A sub-agent has the same tools and may "
-        "do no more than you may; give it only the tools its task needs. For small things, "
-        "just do them yourself."
+        "Delegate a self-contained task to a sub-agent (multiple calls run in parallel). "
+        "Pass only the tools it needs; handle small tasks directly."
     )
     capability = "agent.spawn"
     Input = SubagentInput

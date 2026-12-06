@@ -10,9 +10,11 @@ from typing import Any
 
 from sqlalchemy import Text, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.features.conversations.models import ChatMessage, Conversation
-from app.features.providers.models import Model, Provider
+from app.features.profiles.models import AgentProfile
+from app.features.providers.models import Model
 from app.features.settings import service as settings_service
 from app.features.settings.sections import ChatSettings, ModelDefaults
 from app.providers.registry import holds_session
@@ -127,19 +129,39 @@ async def settings(db: AsyncSession) -> ChatSettings:
     return await settings_service.get_section(db, ChatSettings, "chat")
 
 
-async def compacts_itself(db: AsyncSession, conv: Conversation, mode: str) -> bool:
-    """Whether the chat's model is on a session-holding subscription provider, which
-    compacts its own conversation (best effort: the chat's model, else the default for
-    its mode; the worker checks the model it really uses)."""
+async def effective_model(db: AsyncSession, conv: Conversation, mode: str) -> Model | None:
+    """The model a turn in `conv` will use (best effort: the chat's model, else its
+    profile's default in agent mode, else the default for its mode; the worker resolves
+    fallbacks and capabilities)."""
     model_id = conv.model_id
+    if model_id is None and mode == "agent" and conv.profile_id is not None:
+        profile = await db.get(AgentProfile, conv.profile_id)
+        if profile is not None and profile.default_model_id is not None:
+            model_id = profile.default_model_id
     if model_id is None:
         defaults = await settings_service.get_section(db, ModelDefaults, "models")
         model_id = (defaults.agent if mode == "agent" else None) or defaults.chat
     if model_id is None:
-        return False
-    kind = await db.scalar(
-        select(Provider.type)
-        .join(Model, Model.provider_id == Provider.id)
-        .where(Model.id == model_id)
+        return None
+    return await db.scalar(
+        select(Model).where(Model.id == model_id).options(selectinload(Model.provider))
     )
-    return holds_session(kind)
+
+
+def model_compacts_itself(model: Model | None) -> bool:
+    return holds_session(model.provider.type) if model is not None else False
+
+
+def effective_compact_at(model: Model | None, chat_settings: ChatSettings) -> int:
+    """The token threshold at which a chat on `model` compacts: the model's own setting
+    when configured, else the global Settings > General > Long chats threshold."""
+    if model is not None and model.compact_at_tokens is not None:
+        return model.compact_at_tokens
+    return chat_settings.compact_at_tokens
+
+
+async def compacts_itself(db: AsyncSession, conv: Conversation, mode: str) -> bool:
+    """Whether the chat's model is on a session-holding subscription provider, which
+    compacts its own conversation (best effort: the chat's model, else the default for
+    its mode; the worker checks the model it really uses)."""
+    return model_compacts_itself(await effective_model(db, conv, mode))

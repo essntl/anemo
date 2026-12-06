@@ -70,7 +70,7 @@ def plan_listing(steps: list[dict[str, Any]]) -> str:
 
 def context_budget(model: ResolvedModel) -> int:
     """Tokens available for the conversation in one request to `model`."""
-    context = model.context_window or 32_000
+    context = model.context_window or max(32_000, int((model.compact_at_tokens or 0) * 1.25))
     reserve = min(model.max_output or 8_000, context // 4)
     return int((context - reserve) * 0.9)
 

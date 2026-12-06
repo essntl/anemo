@@ -25,9 +25,21 @@ profile_skills = Table(
 )
 
 
-# The parts of the app whose tools a profile can leave out: the keys of
-# tools/registry.FEATURE_TOOLS (tests/unit/test_tool_groups.py checks they match).
-TOOL_GROUPS = ("tasks", "calendar", "focus", "music", "automations", "code")
+# The groups of tools a profile can leave out: the keys of tools/registry.PROFILE_TOOL_GROUPS
+# plus "mcp" (tests/unit/test_tool_groups.py checks they match).
+TOOL_GROUPS = (
+    "tasks",
+    "calendar",
+    "focus",
+    "music",
+    "automations",
+    "code",
+    "documents",
+    "browser",
+    "computer",
+    "plugins",
+    "mcp",
+)
 
 
 class AgentProfile(Base, IdMixin, TimestampMixin):

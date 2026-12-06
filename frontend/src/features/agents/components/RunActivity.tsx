@@ -50,6 +50,7 @@ const DECISION: Record<string, string> = { allow: msg('allow'), ask: msg('ask'),
 function describe(call: ToolCallView): string {
   if (call.tool_name === 'ask_user') return t('Ask you: {question}', { question: questionOf(call).question })
   if (call.tool_name === 'load_skill') return t('Load skill “{name}”', { name: String(call.args.name ?? '') })
+  if (call.tool_name === 'use_tool') return t('Inspect tool “{name}”', { name: String(call.args.name ?? '') })
   if (call.tool_name === 'update_plan' && call.approval?.kind === 'plan') return t('Propose a plan')
   const summary = call.actions.map((a) => (a as { summary?: string }).summary).find(Boolean)
   return summary && summary !== call.tool_name ? summary : call.tool_name.replaceAll('_', ' ')

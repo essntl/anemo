@@ -136,16 +136,26 @@ class AgentCompaction(AgentRequests):
         *,
         force: bool = False,
     ) -> list[Message]:
-        if holds_session(self.candidates[0].provider_type):
+        model = self.candidates[0]
+        if holds_session(model.provider_type):
             return transcript  # the session provider compacts its own context
-        budget = context_budget(self.candidates[0])
+        budget = context_budget(model)
         used = estimate_tokens(transcript) + len(self.system) // 4
-        # Near the model's limit, or at the auto-compact setting if that comes first
+        # Near the model's limit, or at the per-model / global auto-compact setting if set
         # (a 1M-token model shouldn't carry 700k tokens through every step).
         at = budget * COMPACT_AT
         chat_settings = await conv_compaction.settings(db)
         if chat_settings.auto_compact:
-            at = min(at, chat_settings.compact_at_tokens)
+            if model.compact_at_tokens is not None:
+                # An explicit per-model threshold overrides the 75% heuristic (still capped
+                # by budget when the model's context window is known, so requests fit).
+                at = (
+                    min(float(model.compact_at_tokens), float(budget))
+                    if model.context_window is not None
+                    else float(model.compact_at_tokens)
+                )
+            else:
+                at = min(at, chat_settings.compact_at_tokens)
         if not force and used <= at:
             return transcript
         # What is kept is a share of the budget the threshold stands for.

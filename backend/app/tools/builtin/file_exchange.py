@@ -73,11 +73,8 @@ class SaveAttachmentInput(BaseModel):
 class SaveAttachment(Tool):
     name = "save_attachment"
     description = (
-        "Copy a file the user attached in this chat (spreadsheet, document, PDF, zip, image, "
-        "any file) into the workspace, so you can work on the file itself: open it with "
-        "Python in run_shell, unpack it with extract_zip, change it and attach_file the "
-        "result. The text you were shown of an attachment is only a preview; save it to "
-        "read or change the real file."
+        "Copy a chat attachment into the workspace so you can work on the real file "
+        "(Python/shell, extract_zip, editing)."
     )
     capability = "fs.write"
     Input = SaveAttachmentInput
@@ -155,12 +152,8 @@ class AttachInput(BaseModel):
 class AttachFile(Tool):
     name = "attach_file"
     description = (
-        "Give the user files from the workspace as downloads: each is attached to your "
-        "answer in the chat (any type: spreadsheet, PDF, Word document, zip, script, image, "
-        "...). Create the file first (write_file, run_shell, create_zip, ...), then attach "
-        "it. To hand over a folder or many files, pack them with create_zip and attach the "
-        "zip. What is attached is a copy as it is now: attach again after changing a file "
-        "(the newer copy replaces the older one in your answer)."
+        "Attach workspace files as downloads under your answer (pack folders with create_zip "
+        "first). Attaches a snapshot: re-attach after editing."
     )
     capability = "fs.read"
     Input = AttachInput

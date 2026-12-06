@@ -42,20 +42,14 @@ RUN = "scripts.run"
 MAX_INPUT_CHARS = 64_000
 
 SDK = (
-    "The code is TypeScript (Deno) that exports `default async function main(input, anemo)`. "
-    "It has no network, environment or files except its own folder; it acts only through "
-    "`anemo`: `await anemo.call(tool, args)` → {content, data} (a refused or failed call "
-    "throws ToolError, `.denied` when the permissions or the user said no), short forms "
-    "`anemo.tasks.create/update/list(args)`, `anemo.events.create/update/list(args)`, "
+    "Deno TypeScript exporting `default async function main(input, anemo)`. Isolated (no "
+    "network/env/outside files); use `anemo`: `await anemo.call(tool, args)` → {content, "
+    "data} (throws ToolError, `.denied` if refused), `anemo.tasks/events.create|update|list`, "
     "`anemo.notify(title, message)`, `anemo.state.set(note)`, `anemo.fetch(url, {method, "
-    "headers, json, body})` (http_request, only to the declared hosts), "
-    "`anemo.secret('NAME')` (a placeholder the server fills in request headers only), "
-    "`await anemo.think(prompt, data, {json})` (a model step: the data is passed as "
-    "untrusted data) and `anemo.log(...)`. `input` = {trigger, input, state, change}. "
-    "Return a JSON value; {outcome: '...'} gives the run's one-line outcome. After an "
-    "approval the script starts again from the top and its earlier calls are answered from "
-    "the record, so make the same calls in the same order (no times or random values in "
-    "the arguments of calls before one that may need approval)."
+    "headers, json, body})` (declared hosts only), `anemo.secret('NAME')` (headers only), "
+    "`await anemo.think(prompt, data, {json})`, `anemo.log(...)`. `input` = {trigger, input, "
+    "state, change}; return JSON (`{outcome}` sets one-line summary). After an approval the "
+    "script replays from the top, so keep calls before it deterministic."
 )
 TOOLS = (
     "Every tool the code calls, by name (e.g. create_task, send_notification, "
@@ -232,11 +226,9 @@ class CreateScriptInput(BaseModel):
 class CreateScript(Tool):
     name = "create_script"
     description = (
-        "Write an automation script: code that runs without a model (cheap and the same "
-        "every time), on a schedule or when started, using Anemo's tools. Use it for "
-        "repeated mechanical work; for judgement inside it, anemo.think. It is saved switched "
-        "off: the user reviews the code on the Automations page and approves it before it "
-        "ever runs. Tell them so."
+        "Create a Deno TypeScript automation script (runs without a model; use anemo.think "
+        "for LLM judgement). Saved switched off until the user reviews and approves it under "
+        "Automations > Scripts."
     )
     capability = MANAGE
     Input = CreateScriptInput

@@ -528,11 +528,8 @@ def _ago(then: datetime) -> str:
 class BrowserCurrentTab(Tool):
     name = "browser_current_tab"
     description = (
-        "Read the tab the user last shared from their own Chrome with “Share this tab with "
-        "Anemo”: its URL, title and readable content. Use it when they ask about “this "
-        "page”, “my current tab” or what they are looking at. It is a copy from the moment "
-        "they shared it: you cannot click, scroll or reload it, and you cannot list or read "
-        "any tab they did not share. If nothing is shared it says so; ask the user to share."
+        "Read the Chrome tab the user last shared (“this page” / “my current tab”): URL, "
+        "title and content snapshot (read-only; cannot click or list other tabs)."
     )
     capability = MINE
     Input = CurrentTabInput

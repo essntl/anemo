@@ -103,6 +103,15 @@ FEATURE_TOOLS: dict[str, frozenset[str]] = {
     "automations": frozenset(t.name for t in [*SCHEDULE_TOOLS, *SCRIPT_TOOLS, *TRIGGER_TOOLS]),
     "code": CODE_TOOL_NAMES,
 }
+# Additional tool groups an AgentProfile can exclude (Settings > Agent profiles).
+# "mcp" is also selectable on profiles and gates MCP tools in runtime/agent_snapshot.py.
+PROFILE_TOOL_GROUPS: dict[str, frozenset[str]] = {
+    **FEATURE_TOOLS,
+    "documents": frozenset(t.name for t in DOCUMENT_TOOLS),
+    "browser": frozenset(t.name for t in BROWSER_TOOLS) | {"browser_current_tab"},
+    "computer": frozenset(t.name for t in [*COMPUTER_TOOLS, *DEVICE_FILE_TOOLS]),
+    "plugins": frozenset(t.name for t in PLUGIN_TOOLS),
+}
 
 
 # Offered even when an automation lists its tools: it reads the rest of a long result of
@@ -129,8 +138,13 @@ def allowed(
 
 
 def tools_of(features: Iterable[str]) -> set[str]:
-    """The names of the tools that belong to these parts of the app."""
+    """The names of the tools that belong to these parts of the app (Settings > Pages)."""
     return {name for f in features for name in FEATURE_TOOLS.get(f, ())}
+
+
+def group_tools_of(groups: Iterable[str]) -> set[str]:
+    """The names of the built-in tools that belong to these page or profile tool groups."""
+    return {name for g in groups for name in PROFILE_TOOL_GROUPS.get(g, ())}
 
 
 def get(name: str) -> Tool | None:
@@ -187,7 +201,7 @@ def toolset_for(
         chat_turn=has_chat and not is_subagent,
     )
     offered = []
-    turned_off = tools_of(off)
+    turned_off = group_tools_of(off)
     for tool in BUILTIN_TOOLS:
         is_memory = tool in MEMORY_TOOLS
         # Tools that cannot work in this setup are not offered at all.

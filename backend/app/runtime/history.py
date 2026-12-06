@@ -61,7 +61,14 @@ async def history_cap(db: AsyncSession) -> int:
     window of an enabled model, so whichever model answers (fallbacks included) gets at
     least what its request keeps after trimming."""
     largest = await db.scalar(
-        select(func.max(func.coalesce(Model.context_window, _UNKNOWN_CONTEXT)))
+        select(
+            func.max(
+                func.greatest(
+                    func.coalesce(Model.context_window, _UNKNOWN_CONTEXT),
+                    func.coalesce(Model.compact_at_tokens, 0),
+                )
+            )
+        )
         .join(Provider, Model.provider_id == Provider.id)
         .where(Model.enabled.is_(True), Provider.enabled.is_(True))
     )

@@ -265,13 +265,9 @@ def render_transcript(t: transcripts.Transcript, start: int, max_chars: int) -> 
 class VideoTranscript(Tool):
     name = "video_transcript"
     description = (
-        "Get what is said in an online video as text with timestamps (one line per caption, "
-        "`[mm:ss] text`), plus its title, channel, length and upload date. Works for "
-        "YouTube, and Vimeo, Dailymotion and TED links, when the video has captions "
-        "(written ones are preferred over auto-generated). Use it instead of read_web_page "
-        "to answer what a video says or to quote it. Long transcripts come in parts: call "
-        "again with `start`. It does not transcribe audio itself, so a video without "
-        "captions gives an error, and it cannot read playlists or channels."
+        "Fetch timestamped video captions (`[mm:ss] text`) and metadata for YouTube, Vimeo, "
+        "Dailymotion or TED links (use instead of read_web_page for videos). Paginate long "
+        "transcripts with `start`. Requires captions; no playlists/channels."
     )
     capability = "net.fetch"
     extra_capabilities = ("browser.mine",)

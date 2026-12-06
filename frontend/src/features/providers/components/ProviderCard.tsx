@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Pencil, Plug, Search, Trash2, XCircle, Zap } from 'lucide-react'
+import { CheckCircle2, Pencil, Plug, Search, SlidersHorizontal, Trash2, XCircle, Zap } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -51,6 +51,8 @@ function ModelRow({ model }: { model: Model }) {
         <div className="font-mono text-xs text-muted">
           {model.model_key}
           {model.context_window ? ` · ${Math.round(model.context_window / 1000)}k` : ''}
+          {model.compact_at_tokens ? ' · ' + t('compact {n}k', { n: String(Math.round(model.compact_at_tokens / 1000)) }) : ''}
+          {model.compact_tools ? ' · ' + t('compact tools') : ''}
           {model.pricing ? ' · ' + t('${input}/${output} per M', { input: String(model.pricing.input_per_mtok?.toFixed(2)), output: String(model.pricing.output_per_mtok?.toFixed(2)) }) : ''}
         </div>
       </div>
@@ -64,6 +66,9 @@ function ModelRow({ model }: { model: Model }) {
       <div className="flex items-center gap-1">
         {test.data && <TestOutcome ok={test.data.ok} message={test.data.ok ? t('{n} ms', { n: String(test.data.latency_ms) }) : test.data.message} />}
         {test.isError && <TestOutcome ok={false} message={errorMessage(test.error)} />}
+        <Button size="icon" variant="ghost" aria-label={t('Model settings for {name}', { name: model.display_name })} title={t('Model settings')} onClick={() => setEditingCapabilities(true)}>
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+        </Button>
         <Button size="sm" variant="ghost" loading={test.isPending} icon={<Zap className="h-3.5 w-3.5" />} onClick={() => test.mutate(model.id)}>
           {t('Test')}
         </Button>

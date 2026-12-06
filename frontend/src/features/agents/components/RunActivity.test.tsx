@@ -137,3 +137,17 @@ describe('generated images', () => {
     expect(screen.getAllByRole('img').map((i) => i.getAttribute('src'))).toEqual(['/api/attachments/att-1/content'])
   })
 })
+
+describe('compact toolset proxy', () => {
+  it('labels use_tool inspection calls with the inspected tool name', () => {
+    timeline = {
+      run_id: 'r4', kind: 'agent', status: 'completed', pause_requested: false, plan: null, plan_version: 0, file_changes: [],
+      tool_calls: [
+        call('u', 'use_tool', { args: { name: 'create_task' }, actions: [] }),
+      ],
+    } as Timeline
+    render(<MemoryRouter><RunActivity runId="r4" live={false} /></MemoryRouter>)
+    act(() => screen.getByText('1 action').closest('button')!.click())
+    expect(screen.getByText('Inspect tool “create_task”')).toBeInTheDocument()
+  })
+})

@@ -11095,6 +11095,13 @@ export interface components {
             context_window?: number | null;
             /** Max Output */
             max_output?: number | null;
+            /** Compact At Tokens */
+            compact_at_tokens?: number | null;
+            /**
+             * Compact Tools
+             * @default false
+             */
+            compact_tools: boolean;
             /** Pricing */
             pricing?: {
                 [key: string]: number;
@@ -11133,6 +11140,10 @@ export interface components {
             context_window: number | null;
             /** Max Output */
             max_output: number | null;
+            /** Compact At Tokens */
+            compact_at_tokens: number | null;
+            /** Compact Tools */
+            compact_tools: boolean;
             /** Pricing */
             pricing: {
                 [key: string]: number;
@@ -11158,6 +11169,10 @@ export interface components {
             context_window?: number | null;
             /** Max Output */
             max_output?: number | null;
+            /** Compact At Tokens */
+            compact_at_tokens?: number | null;
+            /** Compact Tools */
+            compact_tools?: boolean | null;
             /** Pricing */
             pricing?: {
                 [key: string]: number;
@@ -12395,7 +12410,7 @@ export interface components {
             /** Skill Ids */
             skill_ids?: string[];
             /** Tool Groups */
-            tool_groups?: ("tasks" | "calendar" | "focus" | "music" | "automations" | "code")[] | null;
+            tool_groups?: ("tasks" | "calendar" | "focus" | "music" | "automations" | "code" | "documents" | "browser" | "computer" | "plugins" | "mcp")[] | null;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -12429,7 +12444,7 @@ export interface components {
             /** Skill Ids */
             skill_ids: string[];
             /** Tool Groups */
-            tool_groups: ("tasks" | "calendar" | "focus" | "music" | "automations" | "code")[] | null;
+            tool_groups: ("tasks" | "calendar" | "focus" | "music" | "automations" | "code" | "documents" | "browser" | "computer" | "plugins" | "mcp")[] | null;
             /**
              * Created At
              * Format: date-time

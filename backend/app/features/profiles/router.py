@@ -25,7 +25,19 @@ from app.policy.presets import CATEGORY_BY_CAP, Level, PlanReview
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
 SkillMode = Literal["all", "selected", "none"]
-ToolGroup = Literal["tasks", "calendar", "focus", "music", "automations", "code"]
+ToolGroup = Literal[
+    "tasks",
+    "calendar",
+    "focus",
+    "music",
+    "automations",
+    "code",
+    "documents",
+    "browser",
+    "computer",
+    "plugins",
+    "mcp",
+]
 
 
 class ProfileIn(BaseModel):
