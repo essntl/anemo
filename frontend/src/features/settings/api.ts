@@ -14,6 +14,7 @@ export function useSettings() {
 export function useSaveGeneral() {
   const qc = useQueryClient()
   return useMutation({
+    scope: { id: 'settings:general' },
     mutationFn: async (body: Schemas['GeneralSettings']) =>
       unwrap(await api.PUT('/api/settings/general', { body })),
     onSuccess: (general) =>
@@ -37,7 +38,12 @@ type PlainSection = 'focus' | 'music' | 'home' | 'navigation' | 'files' | 'setup
  */
 export function useSaveSection<K extends PlainSection>(section: K) {
   const qc = useQueryClient()
+  const mutationKey = ['settings', section] as const
   return useMutation({
+    // Serialise saves to the same section so two rapid updates (e.g. stepping through
+    // setup or flipping toggles) cannot land out of order and overwrite the newer state.
+    scope: { id: `settings:${section}` },
+    mutationKey,
     mutationFn: async (body: AllSettings[K]) => {
       // One PUT route per section; the path is checked by the generated types per call site.
       const put = api.PUT as unknown as (
@@ -53,8 +59,14 @@ export function useSaveSection<K extends PlainSection>(section: K) {
       return { before }
     },
     onError: (_err, _body, context) => {
-      if (context?.before) qc.setQueryData(settingsKey, context.before)
+      if (context?.before && qc.isMutating({ mutationKey }) <= 1) {
+        qc.setQueryData(settingsKey, context.before)
+      }
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: settingsKey }),
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey }) <= 1) {
+        void qc.invalidateQueries({ queryKey: settingsKey })
+      }
+    },
   })
 }
