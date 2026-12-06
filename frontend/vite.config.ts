@@ -12,6 +12,32 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // Bundle initial-entry static dependencies (including statically imported
+            // lucide-react icons that lucide-react/dynamic would otherwise split into
+            // 100+ tiny chunks) into two chunks so cold loads don't fire 160+ parallel
+            // modulepreload requests through the service worker. Lazy routes and heavy
+            // libraries (mermaid, katex, editors, calendar, locales) stay untouched.
+            {
+              name: 'vendor',
+              test: /node_modules/,
+              tags: ['$initial'],
+              priority: 20,
+            },
+            {
+              name: 'app-common',
+              tags: ['$initial'],
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

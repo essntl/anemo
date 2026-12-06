@@ -19,7 +19,7 @@
  * here, in index.html, offline.html and manifest.webmanifest: browsers hold on to
  * tab icons for a long time otherwise.
  */
-const VERSION = 'v4'
+const VERSION = 'v5'
 const CACHE = `anemo-shell-${VERSION}`
 const PRECACHE = ['/offline.html', '/favicon.svg?v=2', '/icons/icon-192.png?v=2']
 // The opt-in flag and the last app page, kept apart from the shell cache.
@@ -79,17 +79,22 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/')) {
     // Hashed/static files never change under the same name: cache first.
+    // Key by URL string so <link rel="modulepreload"> and <script type="module">
+    // share one cache entry without request-mode/credentials mismatches.
+    const cacheKey = url.href
     event.respondWith(
-      caches.match(request).then(
-        (hit) =>
-          hit ||
-          fetch(request).then((response) => {
-            if (response.ok) {
-              const copy = response.clone()
-              caches.open(CACHE).then((cache) => cache.put(request, copy))
-            }
-            return response
-          }),
+      caches.open(CACHE).then((cache) =>
+        cache.match(cacheKey).then(
+          (hit) =>
+            hit ||
+            fetch(request).then((response) => {
+              if (response.ok) {
+                const copy = response.clone()
+                event.waitUntil(cache.put(cacheKey, copy))
+              }
+              return response
+            }),
+        ),
       ),
     )
   }
