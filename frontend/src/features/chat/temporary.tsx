@@ -18,7 +18,8 @@ export function TemporaryLabel({ conversation }: { conversation: Conversation })
   const keep = useUpdateConversation()
   const now = useNow(1000)
   const [open, setOpen] = useState(false)
-  useCloseOnScroll(open, useCallback(() => setOpen(false), []))
+  const contentRef = useRef<HTMLDivElement>(null)
+  useCloseOnScroll(open, useCallback(() => setOpen(false), []), contentRef)
   // With a mouse it opens while the pointer is on the label or the card, with a moment's
   // grace to move from one to the other. A tap is left to the click: touch screens also
   // report the finger "entering" the label, and opening on that would make the click
@@ -62,7 +63,7 @@ export function TemporaryLabel({ conversation }: { conversation: Conversation })
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={6} collisionPadding={12} onPointerEnter={show} onPointerLeave={hide}
+        <Popover.Content ref={contentRef} align="start" sideOffset={6} collisionPadding={12} onPointerEnter={show} onPointerLeave={hide}
           className="pop z-50 w-72 rounded-card border border-border bg-card p-3.5 text-sm shadow-float">
           <p className="flex items-center gap-1.5 font-semibold"><Timer className="h-4 w-4 text-accent" /> {t('Temporary chat')}</p>
           <p className="mt-1.5 text-muted">{when}</p>

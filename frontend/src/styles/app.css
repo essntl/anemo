@@ -612,8 +612,10 @@
 .eq-bar { transform-origin: bottom; }
 
 /* Something on its way out no longer takes clicks. */
-.fade[data-state='closed'], .pop[data-state='closed'], .sheet[data-state='closed'],
-.drawer[data-state='closed'], .drawer-right[data-state='closed'], .toast[data-leaving] { pointer-events: none; }
+.fade[data-state='closed'], .pop[data-state='closed'],
+[data-radix-popper-content-wrapper]:has(> .pop[data-state='closed']),
+.sheet[data-state='closed'], .drawer[data-state='closed'], .drawer-right[data-state='closed'],
+.toast[data-leaving] { pointer-events: none; }
 
 /* Going to another page: only the page area changes, the sidebar stays still.
    React Router starts the view transition; app/router.tsx sets html[data-vt-nav] for it:
