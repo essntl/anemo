@@ -59,3 +59,36 @@ describe('a streaming answer drawn block by block (spec 30 §3, running-chat per
     expect(container.querySelectorAll('p')[1].textContent).toBe('Second paragraph, still coming')
   })
 })
+
+describe('links in Markdown answers', () => {
+  it('rewrites file:// document and file links into in-app chip links instead of stripping them to empty hrefs', () => {
+    show(
+      'Saved [purple-giraffe-plushie.png](file:///workspace/projects/nicole/purple-giraffe-plushie.png) and updated [things-she-wants.md](file:///workspace/documents/nicole/things-she-wants.md#L10-L20).',
+    )
+    const fileAnchor = screen.getByRole('link', { name: 'purple-giraffe-plushie.png' })
+    expect(fileAnchor).toHaveAttribute('href', '/files?path=projects/nicole/purple-giraffe-plushie.png')
+    expect(fileAnchor).not.toHaveAttribute('target')
+
+    const docAnchor = screen.getByRole('link', { name: 'things-she-wants.md' })
+    expect(docAnchor).toHaveAttribute('href', '/documents/nicole/things-she-wants.md')
+    expect(docAnchor).not.toHaveAttribute('target')
+  })
+
+  it('renders stripped or disallowed URLs as plain text instead of an empty link that reopens the chat', () => {
+    const { container } = show('Ignore [script](javascript:alert(1)) and [escape](file:///workspace/../../etc/passwd).')
+    expect(container.querySelectorAll('a')).toHaveLength(0)
+    expect(screen.getByText('script')).toBeInTheDocument()
+    expect(screen.getByText('escape')).toBeInTheDocument()
+  })
+
+  it('keeps in-page #heading anchors in the same tab and external links in a new tab', () => {
+    show('Jump to [Summary](#summary) or visit [Example](https://example.com).')
+    const anchor = screen.getByRole('link', { name: 'Summary' })
+    expect(anchor).toHaveAttribute('href', '#summary')
+    expect(anchor).not.toHaveAttribute('target')
+
+    const ext = screen.getByRole('link', { name: 'Example' })
+    expect(ext).toHaveAttribute('href', 'https://example.com')
+    expect(ext).toHaveAttribute('target', '_blank')
+  })
+})

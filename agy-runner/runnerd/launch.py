@@ -246,6 +246,12 @@ WORKSPACE_MCP_NOTE = (
     "Anemo workspace. Use the `anemo` MCP server tools (e.g. `mcp_anemo_*`) to inspect or "
     "modify the user's Anemo workspace, files, documents, tasks, calendar, memory, settings, "
     "devices, or shell rather than local filesystem or terminal tools.\n\n"
+    "Link format: Never use `file://` links — this chat runs in the Anemo web app, where "
+    "`file://` links do not work. Link Anemo items with app paths instead: "
+    "`[Title](/documents/<id>)` (using the `/documents/<id>` link returned by document tools, "
+    "or `/documents/<folder>/<name>.md`), `[name](/files?path=<workspace-relative-path>)` "
+    "for other workspace files, `[Title](/tasks?task=<id>)` for tasks, "
+    "`[Title](/calendar?event=<id>)` for events, and `[Title](/c/<id>)` for chats.\n\n"
 )
 
 

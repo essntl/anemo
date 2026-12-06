@@ -28,6 +28,7 @@ from app.core.db import get_sessionmaker
 from app.core.errors import AppError
 from app.features.attachments import service as attachments
 from app.features.attachments.models import Attachment
+from app.features.links.parse import file_link
 from app.policy.models import Action
 from app.tools.base import Tool, ToolContext, ToolResult
 from app.tools.builtin.workspace import backup_file, path_action, path_exists
@@ -135,8 +136,8 @@ class SaveAttachment(Tool):
             backup_ref=backup,
         )
         return ToolResult(
-            content=f"Saved '{att.filename}' as {rel} ({_size(len(data))}).",
-            data={"path": rel},
+            content=f"Saved '{att.filename}' as {rel} (link {file_link(rel)}, {_size(len(data))}).",
+            data={"path": rel, "link": file_link(rel)},
         )
 
 
