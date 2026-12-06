@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { Check, MoreHorizontal } from 'lucide-react'
@@ -47,7 +47,8 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
     onOpenChange?.(next)
   }, [onOpenChange])
   const desktop = useMediaQuery(DESKTOP)
-  useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), [setOpen]))
+  const contentRef = useRef<HTMLDivElement>(null)
+  useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), [setOpen]), contentRef)
   const trigger = (
     <button type="button" aria-label={label}
       className={cn('relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted touch-target press hover:bg-surface-hover hover:text-text', className)}>
@@ -81,7 +82,7 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} collisionPadding={12}
+        <Popover.Content ref={contentRef} align="end" sideOffset={4} collisionPadding={12}
           className="glass pop z-50 max-h-[var(--radix-popover-content-available-height)] min-w-48 overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float">
           {list}
         </Popover.Content>

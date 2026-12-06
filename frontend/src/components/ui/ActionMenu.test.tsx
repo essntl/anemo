@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Pencil, Trash2 } from 'lucide-react'
 import { ActionMenu } from './ActionMenu'
@@ -30,10 +30,34 @@ describe('ActionMenu', () => {
 
   it('on a desktop pops up next to the button and can scroll in a low window', async () => {
     desktop = true
-    menu()
+    const onRename = menu()
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Notes' }))
     expect(screen.queryByRole('dialog', { name: 'Actions for Notes' })).toBeNull()
     const item = screen.getByRole('button', { name: 'Delete' })
-    expect(item.parentElement).toHaveClass('pop', 'overflow-y-auto')
+    const popover = item.parentElement!
+    expect(popover).toHaveClass('pop', 'overflow-y-auto')
+
+    // Scrolling the popover itself (e.g. a tall menu in a short window) must keep it open.
+    fireEvent.scroll(popover)
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    expect(onRename).toHaveBeenCalledOnce()
+  })
+
+  it('on a desktop closes when a container outside the menu scrolls', async () => {
+    desktop = true
+    const { container } = render(
+      <div>
+        <div data-testid="scroller" />
+        <ActionMenu label="Actions for Notes" actions={[
+          { label: 'Rename', icon: <Pencil /> },
+        ]} />
+      </div>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Notes' }))
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeVisible()
+
+    fireEvent.scroll(container.querySelector('[data-testid="scroller"]')!)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull())
   })
 })

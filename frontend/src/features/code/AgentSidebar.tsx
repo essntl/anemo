@@ -6,7 +6,7 @@
  *  - `AgentBar`: a full-width row under the thread's top bar that names the agent shown
  *    and opens the list (a popup from `md` up, a sheet along the bottom edge on a phone).
  */
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { Ban, CheckCircle2, ChevronDown, Loader2, Network, XCircle } from 'lucide-react'
@@ -100,7 +100,8 @@ export function AgentList({ agents, selected, onSelect }: { agents: readonly Thr
 export function AgentBar({ agents, selected, onSelect }: { agents: readonly ThreadAgent[]; selected: string; onSelect: (agent: string) => void }) {
   const [open, setOpen] = useState(false)
   const desktop = useMediaQuery(DESKTOP)
-  useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), []))
+  const contentRef = useRef<HTMLDivElement>(null)
+  useCloseOnScroll(open && desktop, useCallback(() => setOpen(false), []), contentRef)
   const current = agents.find((a) => a.id === selected)
   const running = agents.filter((a) => a.status === 'running').length
   const pick = (agent: string) => {
@@ -140,7 +141,7 @@ export function AgentBar({ agents, selected, onSelect }: { agents: readonly Thre
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} collisionPadding={12} aria-label={t('Agents')}
+        <Popover.Content ref={contentRef} align="start" sideOffset={4} collisionPadding={12} aria-label={t('Agents')}
           className="pop z-50 max-h-[min(28rem,var(--radix-popover-content-available-height))] w-[min(var(--radix-popover-trigger-width),36rem)] overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float">
           {list}
         </Popover.Content>

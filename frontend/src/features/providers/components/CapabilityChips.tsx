@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Info } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
@@ -34,7 +34,8 @@ export function CapabilityChips({ capabilities }: { capabilities: Record<string,
  */
 export function CapabilityInfo({ name, capabilities }: { name: string; capabilities: Record<string, boolean> }) {
   const [open, setOpen] = useState(false)
-  useCloseOnScroll(open, useCallback(() => setOpen(false), []))
+  const contentRef = useRef<HTMLDivElement>(null)
+  useCloseOnScroll(open, useCallback(() => setOpen(false), []), contentRef)
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
@@ -44,7 +45,7 @@ export function CapabilityInfo({ name, capabilities }: { name: string; capabilit
         <Info className="h-4 w-4" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} collisionPadding={12}
+        <Popover.Content ref={contentRef} align="end" sideOffset={4} collisionPadding={12}
           className="pop z-50 max-w-[16rem] rounded-card border border-border bg-card p-3 shadow-float">
           <CapabilityChips capabilities={capabilities} />
         </Popover.Content>
