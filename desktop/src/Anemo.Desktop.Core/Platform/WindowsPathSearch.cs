@@ -11,10 +11,10 @@ public static class WindowsPathSearch
     /// <summary>Default executable extensions when PATHEXT is unset.</summary>
     public const string DefaultPathExt = ".COM;.EXE;.BAT;.CMD";
 
-    /// <summary>Well-known per-user CLI bin folders on Windows (Antigravity, Claude Code, npm).</summary>
+    /// <summary>Well-known per-user CLI bin folders on Windows (Antigravity, Claude Code, OpenCode, npm).</summary>
     public static IReadOnlyList<string> DefaultUserBinDirs(string? localAppData, string? userProfile, string? appData)
     {
-        var dirs = new List<string>(3);
+        var dirs = new List<string>(4);
         if (!string.IsNullOrWhiteSpace(localAppData))
         {
             dirs.Add(JoinWindows(localAppData, "agy", "bin"));
@@ -23,6 +23,7 @@ public static class WindowsPathSearch
         if (!string.IsNullOrWhiteSpace(userProfile))
         {
             dirs.Add(JoinWindows(userProfile, ".local", "bin"));
+            dirs.Add(JoinWindows(userProfile, ".opencode", "bin"));
         }
 
         if (!string.IsNullOrWhiteSpace(appData))

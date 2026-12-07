@@ -275,7 +275,7 @@ public sealed class PosixPathTests
         var path = PosixPath.Augmented("/usr/bin:/bin:.::bin:/usr/sbin:/sbin", "/Users/me/", ["/usr/local/bin", "/System/Cryptexes/App/usr/bin"]);
 
         Assert.Equal(
-            "/Users/me/.local/bin:/Users/me/.claude/local:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/System/Cryptexes/App/usr/bin",
+            "/Users/me/.local/bin:/Users/me/.claude/local:/Users/me/.opencode/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/System/Cryptexes/App/usr/bin",
             path);
     }
 

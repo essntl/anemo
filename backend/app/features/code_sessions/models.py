@@ -26,12 +26,21 @@ from app.db.base import Base, IdMixin, TimestampMixin
 State = Literal["running", "done", "failed", "cancelled", "exited_without_result"]
 STATES: tuple[str, ...] = ("running", "done", "failed", "cancelled", "exited_without_result")
 TERMINAL: frozenset[str] = frozenset(STATES) - {"running"}
-CodeEngine = Literal["claude", "antigravity"]
-CODE_ENGINES: tuple[str, ...] = ("claude", "antigravity")
+CodeEngine = Literal["claude", "antigravity", "opencode"]
+CODE_ENGINES: tuple[str, ...] = ("claude", "antigravity", "opencode")
+ENGINE_LABELS: dict[str, str] = {
+    "claude": "Claude Code",
+    "antigravity": "Antigravity",
+    "opencode": "OpenCode",
+}
+
+
+def engine_label(engine: str | None) -> str:
+    return ENGINE_LABELS.get(engine or "", "Claude Code")
 
 
 class CodeJob(Base, IdMixin, TimestampMixin):
-    """One coding job (Claude Code or Antigravity) on one computer, as its client
+    """One coding job (Claude Code, Antigravity or OpenCode) on one computer, as its client
     reported it. `job_key` is the job's folder name on that computer."""
 
     __tablename__ = "code_jobs"
@@ -42,7 +51,7 @@ class CodeJob(Base, IdMixin, TimestampMixin):
             name="state",
         ),
         CheckConstraint(
-            "engine IN ('claude', 'antigravity')",
+            "engine IN ('claude', 'antigravity', 'opencode')",
             name="engine",
         ),
         Index("ix_code_jobs_started_at", "started_at"),
@@ -83,7 +92,7 @@ class CodeJob(Base, IdMixin, TimestampMixin):
     session_id: Mapped[str | None] = mapped_column(String(100))
     # The id of the first job of its thread (its own id when it starts one; D8).
     thread_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
-    model: Mapped[str | None] = mapped_column(String(100))
+    model: Mapped[str | None] = mapped_column(String(200))
     # What Anemo started it with (spec 45 §3): --effort, and the sub-agent model
     # (CLAUDE_CODE_SUBAGENT_MODEL); None: the computer's own settings. Set only when Anemo
     # starts it, never by what the computer reports.

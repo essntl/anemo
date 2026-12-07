@@ -134,10 +134,11 @@ public sealed class DesktopAgent
             Files.Offered,
             () => (Permissions.Version, Permissions.Pending),
             // code.commands: code_command; code.options: code_start's effort and subagent_model (1.11.0);
-            // code.engines: code_engines in device.offer and engine in code_start / code_command / code.job (1.12.0).
+            // code.engines: code_engines in device.offer and engine in code_start / code_command / code.job (1.12.0);
+            // code.opencode: opencode engine, models command, and job-scoped proxy config (1.13.0).
             Permissions.CanAnalyze
-                ? ["profiles", "shell.analyze", "code.commands", "code.options", "code.engines"]
-                : ["profiles", "code.commands", "code.options", "code.engines"],
+                ? ["profiles", "shell.analyze", "code.commands", "code.options", "code.engines", "code.opencode"]
+                : ["profiles", "code.commands", "code.options", "code.engines", "code.opencode"],
             _codeControl.AvailableEngines);
         Permissions.Changed += Connection.OfferNow;
         _sharedScreen = new SharedScreenClient(parts.Http);

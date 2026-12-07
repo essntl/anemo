@@ -71,6 +71,7 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
         <div className="flex min-w-0 items-start gap-2">
           <span className="min-w-0 flex-1 break-words text-base font-medium leading-snug [overflow-wrap:anywhere] line-clamp-2">{jobTitle(thread.first) || t('(no title)')}</span>
           {job.engine === 'antigravity' && <Badge tone="neutral" className="shrink-0">Antigravity</Badge>}
+          {job.engine === 'opencode' && <Badge tone="neutral" className="shrink-0">OpenCode</Badge>}
           <StateBadge state={job.state} />
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
@@ -81,10 +82,14 @@ function ThreadRow({ thread, selected, search }: { thread: CodeThread; selected:
           <span>{t('started {when}', { when: formatWhen(job.started_at) })}</span>
           {running ? <Elapsed since={job.started_at} /> : ms !== null && <span>{formatDuration(ms / 1000)}</span>}
           {thread.turns !== null && <span>{plural(thread.turns, '{n} turn', '{n} turns')}</span>}
-          {thread.costUsd !== null && (
-            <span title={t('API-equivalent cost: what these tokens would cost on the API, not money spent')}>
-              {t('{cost} API-equivalent', { cost: formatCost(thread.costUsd) })}
-            </span>
+          {thread.costUsd !== null && (job.engine === 'opencode' ? thread.costUsd > 0 : true) && (
+            job.engine === 'opencode' ? (
+              <span>{formatCost(thread.costUsd)}</span>
+            ) : (
+              <span title={t('API-equivalent cost: what these tokens would cost on the API, not money spent')}>
+                {t('{cost} API-equivalent', { cost: formatCost(thread.costUsd) })}
+              </span>
+            )
           )}
           {hits !== null && (
             <span data-testid="thread-cache-hits" className={cn(lowHits && 'font-medium text-warning')}
@@ -139,9 +144,9 @@ function EngineSwitch({ value, onChange }: { value: CodeEngine; onChange: (v: Co
       role="radiogroup"
       aria-label={t('Coding engine')}
       data-testid="code-engine-switch"
-      className="mt-2 grid grid-cols-2 rounded-lg bg-surface-2 p-0.5 text-xs font-medium"
+      className="mt-2 grid grid-cols-3 rounded-lg bg-surface-2 p-0.5 text-xs font-medium"
     >
-      {(['claude', 'antigravity'] as const).map((eng) => {
+      {(['claude', 'antigravity', 'opencode'] as const).map((eng) => {
         const active = value === eng
         return (
           <button
@@ -151,7 +156,7 @@ function EngineSwitch({ value, onChange }: { value: CodeEngine; onChange: (v: Co
             aria-checked={active}
             onClick={() => { if (!active) onChange(eng) }}
             className={cn(
-              'rounded-md px-2 py-1 text-center transition-colors',
+              'truncate rounded-md px-1.5 py-1 text-center transition-colors',
               active ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text',
             )}
           >

@@ -21,12 +21,13 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { useSettings } from '@/features/settings/api'
 import {
-  type CodeDevice, type CodeEffort, type CodeEngine, type CodeModel, type CodeSubagentModel, startErrorMessage, useCodeDevices, useCodeProjects, useStartJob,
+  type CodeDevice, type CodeEffort, type CodeEngine, type CodeModel, type CodeSubagentModel, startErrorMessage,
+  useCodeDevices, useCodeProjects, useOpenCodeModels, useStartJob,
 } from './api'
 import { ENGINE_LABELS, slashCommand } from './codeCommands'
 import { type CodeImage, imageIds, useCodeImages, useImageDrop } from './codeImages'
 import { openCodeCommand } from './commandStore'
-import { CodeOptionFields } from './CodeOptionFields'
+import { CodeOptionFields, MODEL_ID_RE } from './CodeOptionFields'
 import { useSlashMenu } from './SlashMenu'
 import { AddImagesButton, ImageChips } from './ImageAttachments'
 import { newJobDraft } from './newJobDraft'
@@ -38,6 +39,7 @@ const refuse = (message: string) => toast({ message })
 function supportsEngine(d: CodeDevice | undefined, engine: CodeEngine): boolean {
   if (!d) return false
   if (engine === 'antigravity') return Boolean(d.engines_known && d.engines?.includes('antigravity'))
+  if (engine === 'opencode') return Boolean(d.opencode_supported && d.engines_known && d.engines?.includes('opencode'))
   return !d.engines_known || Boolean(d.engines?.includes('claude'))
 }
 
@@ -52,9 +54,12 @@ export function NewJobDialog({
 }) {
   const navigate = useNavigate()
   const codeSettings = useSettings().data?.code
-  const initialEngine: CodeEngine = defaultEngine ?? (codeSettings?.engine === 'antigravity' ? 'antigravity' : 'claude')
+  const initialEngine: CodeEngine =
+    defaultEngine
+    ?? (codeSettings?.engine === 'antigravity' || codeSettings?.engine === 'opencode' ? codeSettings.engine : 'claude')
   const [engine, setEngine] = useState<CodeEngine>(initialEngine)
   const isAgy = engine === 'antigravity'
+  const isOpenCode = engine === 'opencode'
 
   const devices = useCodeDevices(open)
   const usable = useMemo(() => (devices.data ?? []).filter((d) => d.online && d.start), [devices.data])
@@ -91,14 +96,23 @@ export function NewJobDialog({
       : !current.online ? t('{device} is offline now.', { device: current.name })
         : t('{device} doesn’t let Anemo start jobs right now.', { device: current.name })
   const engineWhy = !device || !usableNow || hasEngine ? null
-    : isAgy && !device.engines_known
-      ? t('{device} needs Anemo Desktop 1.12.0 or later for Antigravity.', { device: device.name })
-      : isAgy
-        ? t('Antigravity CLI (agy) wasn’t found on {device}. Install it and sign in with agy.', { device: device.name })
-        : t('Claude Code wasn’t found on {device}.', { device: device.name })
+    : isOpenCode && !device.opencode_supported
+      ? t('{device} needs Anemo Desktop 1.13.0 or later for OpenCode.', { device: device.name })
+      : isOpenCode
+        ? t('OpenCode CLI (opencode) wasn’t found on {device}. Install OpenCode on that computer first.', { device: device.name })
+        : isAgy && !device.engines_known
+          ? t('{device} needs Anemo Desktop 1.12.0 or later for Antigravity.', { device: device.name })
+          : isAgy
+            ? t('Antigravity CLI (agy) wasn’t found on {device}. Install it and sign in with agy.', { device: device.name })
+            : t('Claude Code wasn’t found on {device}.', { device: device.name })
   const projects = useCodeProjects(open && device && usableNow ? device.id : null)
+  const openCodeModels = useOpenCodeModels(hasEngine && usableNow && device ? device.id : null, open && isOpenCode)
   // The options start as the computer's defaults for this engine (Settings → Devices).
-  const defaultsMap = isAgy ? codeSettings?.agy_defaults : codeSettings?.defaults
+  const defaultsMap = isOpenCode
+    ? codeSettings?.opencode_defaults
+    : isAgy
+      ? codeSettings?.agy_defaults
+      : codeSettings?.defaults
   const deviceDefaults = device ? defaultsMap?.[device.id] : undefined
   const pickKey = `${device?.id ?? ''}:${engine}`
   const own = picks.key === pickKey ? picks : {}
@@ -110,17 +124,19 @@ export function NewJobDialog({
   // "/usage" and the others run on the computer picked (no job starts).
   const runCommand = (command: ReturnType<typeof slashCommand> & string) => {
     setPrompt('')
-    openCodeCommand({ command, ...(isAgy ? { engine: 'antigravity' as const } : {}), deviceId: device && usableNow ? device.id : null })
+    openCodeCommand({ command, ...(engine !== 'claude' ? { engine } : {}), deviceId: device && usableNow ? device.id : null })
   }
   const slash = useSlashMenu(prompt, runCommand, Boolean(device?.commands && hasEngine), engine)
   // The usable computers, and the picked one wherever it went.
   const choices = picked && !usable.some((d) => d.id === picked.id) ? [...usable, device ?? picked] : usable
 
   const name = project.trim()
+  const cleanModel = model.trim()
   // "New project" only means something for a name the computer can't resolve (§12.1, §12.5).
   const offerNew = name !== '' && validProjectName(name) && projects.isSuccess && !knownProject(projects.data, name)
   const badName = name !== '' && !validProjectName(name)
-  const ready = Boolean(device) && usableNow && hasEngine && validProjectName(name) && prompt.trim() !== '' && !start.isPending && !pictures.uploading
+  const badModel = isOpenCode && cleanModel !== '' && !MODEL_ID_RE.test(cleanModel)
+  const ready = Boolean(device) && usableNow && hasEngine && validProjectName(name) && !badModel && prompt.trim() !== '' && !start.isPending && !pictures.uploading
 
   const submit = () => {
     const command = device?.commands && hasEngine ? slashCommand(prompt, engine) : null
@@ -129,7 +145,7 @@ export function NewJobDialog({
       return
     }
     if (!ready || !device) return
-    const sendEngine = isAgy || codeSettings?.engine === 'antigravity'
+    const sendEngine = engine !== 'claude' || codeSettings?.engine === 'antigravity' || codeSettings?.engine === 'opencode'
     start.mutate(
       {
         // "Default" is sent as '' only to override the computer's own default; else null / left out.
@@ -138,9 +154,9 @@ export function NewJobDialog({
         project: name,
         prompt,
         new: offerNew && isNew,
-        model: model || (deviceDefaults?.model ? '' : null),
+        model: cleanModel || (deviceDefaults?.model ? '' : null),
         ...(options && (effort || deviceDefaults?.effort) ? { effort } : {}),
-        ...(!isAgy && options && (subagents || deviceDefaults?.subagent_model) ? { subagent_model: subagents } : {}),
+        ...(!isAgy && !isOpenCode && options && (subagents || deviceDefaults?.subagent_model) ? { subagent_model: subagents } : {}),
         ...imageIds(images),
       },
       {
@@ -161,14 +177,16 @@ export function NewJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}
-      title={isAgy ? t('New Antigravity job') : t('New Claude Code job')}
+      title={isOpenCode ? t('New OpenCode job') : isAgy ? t('New Antigravity job') : t('New Claude Code job')}
       className="md:w-[min(92vw,560px)]"
       // Into the form, not onto Close: the project first, the prompt when a project is there.
       onOpenAutoFocus={(e) => { e.preventDefault(); (project.trim() ? promptField.current : projectField.current)?.focus() }}
       description={
-        isAgy
-          ? t('Antigravity runs on the computer without permission prompts (--dangerously-skip-permissions), in the project’s folder.')
-          : t('Claude Code runs on the computer with every permission (bypassPermissions), in the project’s folder.')
+        isOpenCode
+          ? t('OpenCode runs on the computer with automatic approvals (--auto), in the project’s folder. Models from Anemo Providers are proxied securely without sending API keys to the computer.')
+          : isAgy
+            ? t('Antigravity runs on the computer without permission prompts (--dangerously-skip-permissions), in the project’s folder.')
+            : t('Claude Code runs on the computer with every permission (bypassPermissions), in the project’s folder.')
       }
       footer={
         <>
@@ -196,7 +214,7 @@ export function NewJobDialog({
             <Field label={t('Engine')} error={engineWhy ?? undefined}>
               <Select aria-label={t('Engine')} value={engine}
                 onValueChange={(v) => setEngine(v as CodeEngine)}
-                options={(['claude', 'antigravity'] as const).map((eng) => ({ value: eng, label: ENGINE_LABELS[eng] }))} />
+                options={(['claude', 'antigravity', 'opencode'] as const).map((eng) => ({ value: eng, label: ENGINE_LABELS[eng] }))} />
             </Field>
           </div>
         )}
@@ -222,9 +240,11 @@ export function NewJobDialog({
             <Textarea ref={promptField} value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5} maxLength={100_000} className="resize-none"
               placeholder={
                 drop.dragging ? t('Drop images to add them')
-                  : isAgy
-                    ? (device?.commands ? t('What should Antigravity do? (/ for commands)') : t('What should Antigravity do?'))
-                    : (device?.commands ? t('What should Claude Code do? (/ for commands)') : t('What should Claude Code do?'))
+                  : isOpenCode
+                    ? (device?.commands ? t('What should OpenCode do? (/ for commands)') : t('What should OpenCode do?'))
+                    : isAgy
+                      ? (device?.commands ? t('What should Antigravity do? (/ for commands)') : t('What should Antigravity do?'))
+                      : (device?.commands ? t('What should Claude Code do? (/ for commands)') : t('What should Claude Code do?'))
               }
               onPaste={drop.onPaste} {...slash.aria}
               onKeyDown={(e) => {
@@ -242,7 +262,8 @@ export function NewJobDialog({
         </div>
 
         <CodeOptionFields engine={engine} model={model} onModel={(v) => pick({ model: v })} effort={effort} onEffort={(v) => pick({ effort: v })}
-          subagents={subagents} onSubagents={(v) => pick({ subagents: v })} options={options} deviceName={device?.name} />
+          subagents={subagents} onSubagents={(v) => pick({ subagents: v })} options={options} deviceName={device?.name}
+          openCodeModels={openCodeModels.data} openCodeModelsLoading={openCodeModels.isFetching} />
         {start.isPending && <p className="text-sm text-muted">{t('Starting… Cloning a repository can take a few minutes.')}</p>}
       </form>
     </Dialog>

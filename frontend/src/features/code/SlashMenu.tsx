@@ -59,7 +59,7 @@ export function useSlashMenu(
   }
 
   const menu = matches.length ? (
-    <div id={id} role="listbox" aria-label={engine === 'antigravity' ? t('Antigravity commands') : t('Claude Code commands')} data-testid="code-slash-menu"
+    <div id={id} role="listbox" aria-label={engine === 'opencode' ? t('OpenCode commands') : engine === 'antigravity' ? t('Antigravity commands') : t('Claude Code commands')} data-testid="code-slash-menu"
       className="pop mb-1.5 max-h-56 overflow-y-auto rounded-card border border-border bg-card p-1 shadow-float">
       {matches.map((c, i) => (
         <div key={c.name} id={`${id}-${c.name}`} role="option" aria-selected={i === current}

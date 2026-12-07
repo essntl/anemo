@@ -223,6 +223,26 @@ export function useCodeUsage() {
 export type CodeCommandName = Schemas['CodeCommandIn']['command']
 export type CodeCommandResult = Schemas['CodeCommandOut']
 export type CodeCache = Schemas['CodeCacheOut']
+export type CodeOpenCodeModel = Schemas['CodeOpenCodeModelOut']
+export type CodeOpenCodeModels = Schemas['CodeOpenCodeModelsOut']
+
+export const codeOpenCodeModelsKey = (deviceId: string | null) => ['code-opencode-models', deviceId ?? 'none'] as const
+
+/** Models available to OpenCode: Anemo Providers (proxied) plus what `opencode models` finds on a computer. */
+export function useOpenCodeModels(deviceId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: codeOpenCodeModelsKey(deviceId),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/code/opencode/models', {
+          params: { query: deviceId ? { device_id: deviceId } : {} },
+        }),
+      ),
+  })
+}
 
 /** The jobs' prompt-cache hit rates of the last 24 hours and 7 days (spec 45 §2). */
 export function useCodeCache(enabled = true) {
@@ -236,8 +256,7 @@ export function useCodeCache(enabled = true) {
 
 /**
  * Runs an allowlisted coding CLI command (/usage, /context, /mcp for Claude Code; /usage,
- * /models for Antigravity) on a computer: no job starts, no model is called. `/usage` also
- * brings the computer's usage up to date.
+ * /models for Antigravity; /models for OpenCode) on a computer: no job starts, no model is called.
  */
 export function useRunCodeCommand() {
   const qc = useQueryClient()

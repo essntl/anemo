@@ -28,6 +28,7 @@ public static partial class JobFolder
     public const string Meta = "meta.json";
     public const string Prompt = "prompt.txt";
     public const string PromptJsonl = "prompt.jsonl";
+    public const string OpenCodeConfig = "opencode.json";
     public const string Out = "out.jsonl";
     public const string Err = "err.txt";
     public const string Cancelled = "cancelled";

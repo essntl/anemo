@@ -669,6 +669,7 @@ async def test_old_jobs_are_pruned(authed, monkeypatch):
         "engine": "",
         "defaults": {},
         "agy_defaults": {},
+        "opencode_defaults": {},
     }
     assert (await authed.put("/api/settings/code", json={"keep_days": 2})).status_code == 200
     assert await service.prune(now) == 1

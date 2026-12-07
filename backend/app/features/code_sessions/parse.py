@@ -26,7 +26,7 @@ Kind = Literal["system", "assistant", "user", "result", "raw", "other"]
 KINDS: tuple[str, ...] = ("system", "assistant", "user", "result", "raw", "other")
 
 MAX_ID = 100
-MAX_MODEL = 100
+MAX_MODEL = 200
 MAX_BRANCH = 255
 MAX_PR_URL = 500
 MAX_RESULT_TEXT = 16_000
@@ -139,6 +139,12 @@ class PullOuts:
     # A message Claude Code took in, echoed with `isReplay` and the uuid it was sent with
     # (§15: --replay-user-messages): the proof it was delivered.
     replay_uuid: str | None = None
+    # OpenCode per-step deltas accumulated across `step_finish` / `text` events.
+    step_tokens: Tokens | None = None
+    step_cost: Decimal | None = None
+    step_text: str | None = None
+    step_turn: bool = False
+    step_final: bool = False
 
 
 def kind(event: dict[str, Any]) -> Kind:
@@ -146,6 +152,10 @@ def kind(event: dict[str, Any]) -> Kind:
         from app.features.code_sessions import parse_agy
 
         return parse_agy.kind(event)
+    from app.features.code_sessions import parse_opencode
+
+    if parse_opencode.is_opencode_event(event):
+        return parse_opencode.kind(event)
     value = event.get("type")
     if value == "system":
         return "system"
@@ -180,7 +190,7 @@ def _int(value: Any) -> int | None:
     return number if 0 <= number <= MAX_INT else None
 
 
-def _cost(value: Any) -> Decimal | None:
+def parse_cost(value: Any) -> Decimal | None:
     if not _number(value):
         return None
     try:
@@ -302,7 +312,7 @@ def _result(event: dict[str, Any]) -> Result:
         is_error=event.get("is_error") is True,
         num_turns=_int(event.get("num_turns")),
         duration_ms=_int(event.get("duration_ms")),
-        cost_usd=_cost(event.get("total_cost_usd")),
+        cost_usd=parse_cost(event.get("total_cost_usd")),
         text=_text(event.get("result"), MAX_RESULT_TEXT),
         session_id=_text(event.get("session_id"), MAX_ID),
         tokens=_tokens(event.get("usage"), _int(event.get("num_turns"))),
@@ -421,6 +431,10 @@ def pull_outs(event: dict[str, Any]) -> PullOuts:
         from app.features.code_sessions import parse_agy
 
         return parse_agy.pull_outs(event)
+    from app.features.code_sessions import parse_opencode
+
+    if parse_opencode.is_opencode_event(event):
+        return parse_opencode.pull_outs(event)
     out = PullOuts()
     kind_ = kind(event)
     texts: list[str] = []

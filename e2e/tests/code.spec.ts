@@ -367,3 +367,123 @@ test('first-run setup prompt, switching to Antigravity, and running an Antigravi
     await computer?.remove()
   }
 })
+
+test('OpenCode job with Anemo Provider proxy, local model discovery, live timeline, and follow-up', async ({ page, baseURL }) => {
+  await login(page)
+  await page.request.put('/api/settings/code', { data: { engine: 'claude' } })
+  const s = suffix()
+  const project = `e2e-oc-${s}`
+  const name = `E2E OpenCode PC ${s}`
+  let computer: FakeComputer | undefined
+  try {
+    computer = await FakeComputer.connect(page.request, baseURL!, name, 'trusted', {
+      version: '1.13.0',
+      capabilities: ['code.commands', 'code.options', 'code.engines', 'code.opencode'],
+    })
+    computer.offer({ control: true, code_start: true, code_engines: ['claude', 'antigravity', 'opencode'] })
+    const firstId = jobId()
+    const followId = jobId()
+    let startCount = 0
+    computer.answer = (command) => {
+      if (command.action === 'code_projects') return { projects: [{ name: project, dir: `/dev/${project}`, remote: null }], remote: [], note: null }
+      if (command.action === 'code_command' && command.engine === 'opencode' && command.command === 'models') {
+        return { command: 'models', engine: 'opencode', text: 'ollama/qwen3-coder:30b\nopenai/gpt-4o\n' }
+      }
+      if (command.action === 'code_start') {
+        startCount += 1
+        return { job_id: startCount === 1 ? firstId : followId, dir: `/dev/${project}`, project }
+      }
+      throw new Error(`unexpected ${command.action}`)
+    }
+
+    await page.goto('/code')
+    const switcher = page.getByTestId('code-engine-switch')
+    await switcher.getByRole('radio', { name: 'OpenCode' }).click()
+    await expect(switcher.getByRole('radio', { name: 'OpenCode' })).toHaveAttribute('aria-checked', 'true')
+
+    // Open New OpenCode job dialog and verify both Anemo Provider & computer local models appear.
+    await page.getByRole('button', { name: 'New job' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New OpenCode job' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Sub-agents’ model' })).toHaveCount(0)
+    await dialog.getByRole('combobox', { name: 'Computer', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await dialog.getByRole('combobox', { name: /^Project/ }).fill(project)
+    await dialog.getByRole('textbox', { name: 'Prompt' }).fill('Fix parser bug with OpenCode')
+
+    await dialog.getByRole('combobox', { name: 'Model', exact: true }).click()
+    await expect(page.getByRole('option', { name: /qwen3-coder:30b · Ollama \(local\)/ })).toBeVisible()
+    const anemoOption = page.getByRole('option', { name: /echo.*Fake models/i }).first()
+    await expect(anemoOption).toBeVisible()
+    await anemoOption.click()
+
+    await dialog.getByRole('button', { name: 'Start job' }).click()
+    const startCmd = await computer.command('code_start')
+    expect(startCmd).toMatchObject({ engine: 'opencode', project, prompt: 'Fix parser bug with OpenCode' })
+    expect(String(startCmd.model ?? '')).toMatch(/^anemo\//)
+    const proxy = startCmd.opencode_proxy as { protocol: string; token: string; model_id: string } | undefined
+    expect(proxy).toBeTruthy()
+    expect(proxy!.protocol).toBe('openai')
+    expect(proxy!.token).toBeTruthy()
+
+    // Verify the job-scoped LLM proxy accepts the ephemeral token while the job runs.
+    const proxyRes = await page.request.post('/api/code/llm-proxy/openai/v1/chat/completions', {
+      headers: { Authorization: `Bearer ${proxy!.token}` },
+      data: { model: proxy!.model_id, messages: [{ role: 'user', content: 'hi' }], stream: false },
+    })
+    expect(proxyRes.status()).toBe(200)
+
+    await expect(page).toHaveURL(/\/code\/[0-9a-f-]{36}/)
+    // Live stdin box is hidden while an OpenCode job runs.
+    await expect(page.getByRole('textbox', { name: 'Message for this job' })).toHaveCount(0)
+
+    // Stream OpenCode NDJSON events live and mark the job done.
+    const ocSession = 'ses_e2e_oc_1'
+    computer.events(firstId, 1, [
+      { type: 'step_start', sessionID: ocSession, part: { model: String(startCmd.model), cwd: `/dev/${project}` } },
+      { type: 'reasoning', sessionID: ocSession, part: { text: 'Checking edge cases first.' } },
+      {
+        type: 'tool_use',
+        sessionID: ocSession,
+        part: {
+          callID: 'oc_c1',
+          tool: 'bash',
+          state: { status: 'completed', input: { command: 'pytest -q' }, output: '8 passed' },
+        },
+      },
+      { type: 'text', sessionID: ocSession, part: { text: 'Fixed the parser and all 8 tests pass.' } },
+      { type: 'step_finish', sessionID: ocSession, part: { reason: 'stop', cost: 0.04, tokens: { input: 200, output: 80, cache: { read: 50, write: 0 } } } },
+    ])
+    expect(await computer.ackAtLeast(firstId, 5)).toBe(5)
+    computer.job({ ...job(firstId, project, 'Fix parser bug with OpenCode', 'done'), engine: 'opencode', model: String(startCmd.model) })
+
+    await expect(page.getByText('OpenCode started').first()).toBeVisible()
+    await expect(page.getByText('pytest -q').first()).toBeVisible()
+    await expect(page.getByText('Fixed the parser and all 8 tests pass.').first()).toBeVisible()
+    await expect(page.getByText('Finished', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('$0.04').first()).toBeVisible()
+    await expect(page.getByText('API-equivalent cost')).toHaveCount(0)
+
+    // Ephemeral proxy token is revoked immediately once the job finishes.
+    const revokedRes = await page.request.post('/api/code/llm-proxy/openai/v1/chat/completions', {
+      headers: { Authorization: `Bearer ${proxy!.token}` },
+      data: { model: proxy!.model_id, messages: [{ role: 'user', content: 'after done' }], stream: false },
+    })
+    expect(revokedRes.status()).toBe(401)
+
+    // Follow-up inherits engine=opencode, resume_session, and mints a fresh proxy token.
+    const followBox = page.getByRole('textbox', { name: 'Follow-up' })
+    await expect(followBox).toBeVisible()
+    await followBox.fill('Now add one more edge-case test')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect.poll(() => computer!.commands.filter((c) => c.action === 'code_start').length).toBe(2)
+    const followCmd = computer.commands.filter((c) => c.action === 'code_start')[1]
+    expect(followCmd).toMatchObject({ engine: 'opencode', resume_session: ocSession, prompt: 'Now add one more edge-case test' })
+    const followProxy = followCmd.opencode_proxy as { token: string } | undefined
+    expect(followProxy?.token).toBeTruthy()
+    expect(followProxy?.token).not.toBe(proxy!.token)
+  } finally {
+    await page.request.put('/api/settings/code', { data: { engine: 'claude' } }).catch(() => undefined)
+    await computer?.remove()
+  }
+})

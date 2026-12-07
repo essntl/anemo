@@ -79,6 +79,6 @@ export const percent = (used: number): string => `${Math.round(used * 100)}%`
 export const usageOf = (
   all: readonly CodeUsage[] | undefined,
   deviceId: string | undefined,
-  engine: 'claude' | 'antigravity' = 'claude',
+  engine: 'claude' | 'antigravity' | 'opencode' = 'claude',
 ): CodeUsage | undefined =>
-  deviceId ? all?.find((u) => u.device_id === deviceId && (u.engine ?? 'claude') === engine) : undefined
+  deviceId && engine !== 'opencode' ? all?.find((u) => u.device_id === deviceId && (u.engine ?? 'claude') === engine) : undefined

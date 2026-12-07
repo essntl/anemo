@@ -15,6 +15,7 @@ export interface CodeCommandSpec {
 export const ENGINE_LABELS: Record<CodeEngine, string> = {
   claude: 'Claude Code',
   antigravity: 'Antigravity',
+  opencode: 'OpenCode',
 }
 
 export const CODE_COMMANDS: readonly CodeCommandSpec[] = [
@@ -28,9 +29,14 @@ export const AGY_COMMANDS: readonly CodeCommandSpec[] = [
   { name: 'models', hint: msg('The models available in Antigravity on this computer') },
 ]
 
+export const OPENCODE_COMMANDS: readonly CodeCommandSpec[] = [
+  { name: 'models', hint: msg('The models available in OpenCode on this computer') },
+]
+
 export const CODE_COMMANDS_BY_ENGINE: Record<CodeEngine, readonly CodeCommandSpec[]> = {
   claude: CODE_COMMANDS,
   antigravity: AGY_COMMANDS,
+  opencode: OPENCODE_COMMANDS,
 }
 
 /**
@@ -98,13 +104,16 @@ export const AGY_MODELS: readonly { slug: string; label: string }[] = [
 
 export const AGY_MODEL_LABELS: Record<string, string> = Object.fromEntries(AGY_MODELS.map((m) => [m.slug, m.label]))
 
-/** A short model name: "claude-opus-5-5" → "Opus 5.5"; a family as it is ("sonnet" → "Sonnet"). */
+/** A short model name: "claude-opus-5-5" → "Opus 5.5"; "anemo/openai/gpt-5.2" → "gpt-5.2". */
 export function shortModel(model: string | null | undefined): string | null {
   if (!model) return null
   const known = MODEL_LABELS[model] ?? AGY_MODEL_LABELS[model]
   if (known) return known
-  const match = /claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d{1,2}))?(?!\d)/i.exec(model)
-  if (!match) return model
+  const raw = model.startsWith('anemo/')
+    ? model.split('/').slice(2).join('/') || model
+    : model
+  const match = /claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d{1,2}))?(?!\d)/i.exec(raw)
+  if (!match) return raw
   const family = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase()
   return match[3] ? `${family} ${match[2]}.${match[3]}` : `${family} ${match[2]}`
 }

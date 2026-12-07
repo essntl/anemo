@@ -42,23 +42,35 @@ public sealed record JobLaunch(
     string? Feeder = null,
     string? Effort = null,
     string? SubagentModel = null,
-    string Engine = CodeEngines.Claude)
+    string Engine = CodeEngines.Claude,
+    string? OpenCodeConfigPath = null,
+    string? OpenCodeProxyToken = null,
+    int OpenCodeMajorVersion = 2,
+    IReadOnlyList<string>? ImagePaths = null)
 {
     /// <summary>True when this job launches the Antigravity CLI (<c>agy</c>) instead of Claude Code.</summary>
     public bool IsAntigravity => Engine == CodeEngines.Antigravity;
 
+    /// <summary>True when this job launches the OpenCode CLI (<c>opencode</c>).</summary>
+    public bool IsOpenCode => Engine == CodeEngines.OpenCode;
+
     /// <summary>
     /// The job takes messages while it runs (§15): its stdin comes from
     /// <see cref="JobFeeder"/>'s script, run by <see cref="Feeder"/> (Windows PowerShell), instead
-    /// of <c>prompt.txt</c>. Never enabled for Antigravity.
+    /// of <c>prompt.txt</c>. Only enabled for Claude Code.
     /// </summary>
-    public bool Input => !IsAntigravity && Feeder is not null;
+    public bool Input => !IsAntigravity && !IsOpenCode && Feeder is not null;
 
     /// <summary>The CLI's arguments, each as it is (no quoting).</summary>
     public IReadOnlyList<string> Arguments
     {
         get
         {
+            if (IsOpenCode)
+            {
+                return OpenCodeSupport.BuildRunArguments(Resume, Model, Effort, OpenCodeMajorVersion, ImagePaths);
+            }
+
             if (IsAntigravity)
             {
                 var agyArgs = new List<string> { "--input-format", "stream-json", "--output-format", "stream-json", "--dangerously-skip-permissions" };
@@ -115,7 +127,13 @@ public sealed record JobLaunch(
 /// <summary>How Windows starts a <see cref="JobLaunch"/>: through <c>cmd.exe</c>, as <c>cc.ps1</c> does.</summary>
 public static class WindowsJobCommand
 {
-    public static DetachedStart For(JobLaunch launch) => launch.IsAntigravity
+    public static DetachedStart For(JobLaunch launch) => launch.IsOpenCode
+        ? new(
+            "cmd.exe",
+            OpenCodeSupport.BuildCommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.Effort, launch.OpenCodeMajorVersion, launch.ImagePaths),
+            launch.WorkingDirectory,
+            CodeJobControl.EnvironmentFor(launch, CodeJobControl.StartEnvironment))
+        : launch.IsAntigravity
         ? new(
             "cmd.exe",
             CodeJobControl.AgyCommandLine(launch.Claude, launch.JobFolder, launch.Resume, launch.Model, launch.Effort),

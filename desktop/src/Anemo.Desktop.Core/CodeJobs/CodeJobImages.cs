@@ -112,11 +112,18 @@ public static partial class CodeJobImages
     /// full paths after it (<see cref="Prompt"/>). Throws <see cref="IOException"/> (or
     /// <see cref="UnauthorizedAccessException"/>) when a file can't be written.
     /// </summary>
-    public static string Write(string jobFolder, IReadOnlyList<CodeJobImage> images, string prompt)
+    public static string Write(string jobFolder, IReadOnlyList<CodeJobImage> images, string prompt) =>
+        WriteWithPaths(jobFolder, images, prompt).Prompt;
+
+    /// <summary>
+    /// Writes the images into <c>&lt;jobFolder&gt;\images\</c> and returns both the augmented prompt
+    /// and the written file paths (so engines like OpenCode can also pass <c>--file</c>).
+    /// </summary>
+    public static (string Prompt, IReadOnlyList<string> Paths) WriteWithPaths(string jobFolder, IReadOnlyList<CodeJobImage> images, string prompt)
     {
         if (images.Count == 0)
         {
-            return prompt;
+            return (prompt, []);
         }
 
         var folder = Path.Combine(jobFolder, Folder);
@@ -136,7 +143,7 @@ public static partial class CodeJobImages
             paths.Add(path);
         }
 
-        return Prompt(prompt, paths);
+        return (Prompt(prompt, paths), paths);
     }
 
     /// <summary>

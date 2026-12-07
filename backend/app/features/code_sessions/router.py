@@ -29,6 +29,7 @@ from redis.exceptions import RedisError
 from app.api.deps import Db
 from app.api.sse import comment, frame, sse_response
 from app.core.db import get_sessionmaker
+from app.core.errors import AppError
 from app.events import bus
 from app.features.code_sessions import (
     autocontinue,
@@ -36,7 +37,9 @@ from app.features.code_sessions import (
     commands,
     control,
     git,
+    llm_proxy,
     messages,
+    parse_opencode,
     service,
     usage,
 )
@@ -55,6 +58,8 @@ from app.features.code_sessions.schemas import (
     CodeJobOut,
     CodeMessageIn,
     CodeMessageOut,
+    CodeOpenCodeModelOut,
+    CodeOpenCodeModelsOut,
     CodeProjectsOut,
     CodeUsageListOut,
 )
@@ -108,6 +113,31 @@ async def run_command(body: CodeCommandIn, db: Db) -> CodeCommandOut:
     """Run an allowlisted CLI command on a computer and answer its text; no job starts."""
     return await commands.run(
         db, body.command, engine=body.engine, device_id=body.device_id, job_id=body.job_id
+    )
+
+
+@router.get("/opencode/models", response_model=CodeOpenCodeModelsOut)
+async def opencode_models(
+    db: Db, device_id: uuid.UUID | None = Query(None)
+) -> CodeOpenCodeModelsOut:
+    """Models available to OpenCode: Anemo's configured non-subscription providers plus, when a
+    computer is given, what `opencode models` reports on that computer (Ollama, LM Studio, etc.)."""
+    anemo_models = await llm_proxy.list_anemo_models(db)
+    device_models: list[CodeOpenCodeModelOut] = []
+    device_error: str | None = None
+    if device_id is not None:
+        try:
+            out = await commands.run(db, "models", engine="opencode", device_id=device_id)
+            device_models = [
+                parse_opencode.format_device_model(m)
+                for m in parse_opencode.parse_opencode_models(out.text)
+            ]
+        except AppError as exc:
+            device_error = exc.message
+    return CodeOpenCodeModelsOut(
+        anemo_models=anemo_models,
+        device_models=device_models,
+        device_error=device_error,
     )
 
 

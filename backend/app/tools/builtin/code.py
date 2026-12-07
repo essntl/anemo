@@ -61,7 +61,7 @@ DEVICE_DESCRIPTION = "The computer's name (Settings > Devices; case doesn't matt
 JOB_DESCRIPTION = (
     "The job: its Anemo id (from code_start) or the computer's job id (yyyyMMdd-HHmmss-xxxx)"
 )
-SESSION = r"^[A-Za-z0-9-]{1,100}$"
+SESSION = r"^[A-Za-z0-9_-]{1,100}$"
 
 ACTIVITIES = 8
 RECENT_EVENTS = 80  # the events looked at for the last activities
@@ -202,7 +202,7 @@ class StartInput(BaseModel):
     device: str = Field(min_length=1, max_length=100, description=DEVICE_DESCRIPTION)
     project: ProjectName = Field(description="Folder name in projects (clones GitHub repo if new)")
     prompt: str = Field(min_length=1, max_length=100_000, description="What the coding agent does")
-    engine: CodeEngine | None = Field(None, description="claude or antigravity (default: settings)")
+    engine: CodeEngine | None = Field(None, description="claude, antigravity, or opencode")
     new: bool = Field(False, description="Make an empty project (git init) when none exists")
     resume_session: str | None = Field(
         None, pattern=SESSION, description="Continue this session (a follow-up)"
@@ -216,7 +216,7 @@ class StartInput(BaseModel):
 class CodeStart(Tool):
     name = "code_start"
     description = (
-        "Start a coding job (Claude Code or Antigravity) in a project on a trusted computer "
+        "Start a coding job (Claude Code, Antigravity, or OpenCode) on a trusted computer "
         "(Anemo Desktop). Follow with code_status (wait_s waits for it to end); the user sees "
         "it live on the Code page. For long jobs, ask to be woken by code_job.ended if "
         "create_trigger is offered. Use this instead of computer_shell with a script."
@@ -227,7 +227,7 @@ class CodeStart(Tool):
     timeout_s = control.START_TIMEOUT_S + 30
 
     def actions(self, args: StartInput, ctx: ToolContext) -> list[Action]:
-        eng = "Antigravity" if args.engine == "antigravity" else "Claude Code"
+        eng = ingest.engine_label(args.engine)
         return [
             Action(
                 capability=RUN,
@@ -265,7 +265,7 @@ class CodeStart(Tool):
                 )
         except AppError as exc:
             return _error(exc)
-        label = "Antigravity" if job.engine == "antigravity" else "Claude Code"
+        label = ingest.engine_label(job.engine)
         await device_log.record(
             device_id=device.id,
             device_name=device.name,

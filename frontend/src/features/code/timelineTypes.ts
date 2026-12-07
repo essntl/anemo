@@ -44,7 +44,7 @@ interface Base {
 }
 
 export type TimelineItem =
-  | (Base & { kind: 'init'; engine?: 'claude' | 'antigravity'; model?: string; cwd?: string })
+  | (Base & { kind: 'init'; engine?: 'claude' | 'antigravity' | 'opencode'; model?: string; cwd?: string })
   | (Base & { kind: 'system'; subtype: string })
   | (Base & { kind: 'text'; text: string })
   | (Base & { kind: 'thinking'; text: string })

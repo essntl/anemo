@@ -280,7 +280,7 @@ class Connection:
                 extra["profile_pending"] = "1" if message.get("profile_pending") is True else "0"
             raw_engines = message.get("code_engines")
             if isinstance(raw_engines, list):
-                known = [e for e in ("claude", "antigravity") if e in raw_engines]
+                known = [e for e in ("claude", "antigravity", "opencode") if e in raw_engines]
                 extra["code_engines"] = ",".join(known)
             if extra:
                 await relay.annotate(self.device_id, self.conn, **extra)
@@ -408,13 +408,15 @@ async def _hello(ws: WebSocket) -> dict[str, Any] | None:
     return hello
 
 
-# 1.10.0: profiles, shell.analyze; 1.11.0: code.commands, code.options; 1.12.0: code.engines.
+# 1.10.0: profiles, shell.analyze; 1.11.0: code.commands, code.options;
+# 1.12.0: code.engines; 1.13.0: code.opencode.
 KNOWN_CAPABILITIES = (
     "profiles",
     "shell.analyze",
     "code.commands",
     "code.options",
     "code.engines",
+    "code.opencode",
 )
 
 
