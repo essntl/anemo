@@ -29,8 +29,8 @@ export interface FakeJob {
   stderr_tail: string | null
   /** It takes messages while it runs (code-sessions.md §15, Anemo Desktop 1.9.0). */
   input?: boolean
-  /** Coding engine (Anemo Desktop 1.12.0): claude (default) or antigravity. */
-  engine?: 'claude' | 'antigravity'
+  /** Coding engine (Anemo Desktop 1.12.0+): claude (default), antigravity or opencode. */
+  engine?: 'claude' | 'antigravity' | 'opencode'
 }
 
 /** A `device.command` as the server sends it. */
@@ -114,7 +114,7 @@ export class FakeComputer {
   }
 
   /** Sends an offer: what this computer lets Anemo do (sharing jobs is always on here). */
-  offer(fields: { control?: boolean; shell?: boolean; code_start?: boolean; code_input?: boolean; code_engines?: ('claude' | 'antigravity')[]; profile_version?: number }) {
+  offer(fields: { control?: boolean; shell?: boolean; code_start?: boolean; code_input?: boolean; code_engines?: ('claude' | 'antigravity' | 'opencode')[]; profile_version?: number }) {
     this.send({ type: 'device.offer', control: false, shell: false, code: true, ...fields })
   }
 

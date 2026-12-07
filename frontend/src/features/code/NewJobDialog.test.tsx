@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/client'
-import type { CodeDevice, CodeProjects, StartJobInput } from './api'
+import type { CodeDevice, CodeOpenCodeModels, CodeProjects, StartJobInput } from './api'
 
 let devices: CodeDevice[] = []
 let projects: Record<string, CodeProjects> = {}
+let openCodeModels: CodeOpenCodeModels | undefined
 const askedProjects: (string | null)[] = []
 const started: StartJobInput[] = []
 let fail: unknown = null
@@ -18,6 +19,7 @@ vi.mock('./api', async (importOriginal) => ({
     const data = id ? projects[id] : undefined
     return { data, isSuccess: Boolean(data), isFetching: false, isError: false }
   },
+  useOpenCodeModels: () => ({ data: openCodeModels, isFetching: false }),
   useStartJob: () => ({
     isPending: false,
     mutate: (body: StartJobInput, cb: { onSuccess?: (job: { id: string }) => void; onError?: (e: unknown) => void }) => {
@@ -70,6 +72,7 @@ beforeEach(() => {
   started.length = 0
   askedProjects.length = 0
   fail = null
+  openCodeModels = undefined
   settings.defaults = {}
   useCodeCommand.setState({ request: null })
   devices = [pc('d0', 'Watched PC', { start: false }), pc('d1', 'Desk PC'), pc('d2', 'Laptop'), pc('d3', 'Away PC', { online: false, start: false })]
@@ -398,6 +401,69 @@ describe('New job', () => {
     await userEvent.keyboard('{Enter}')
     await userEvent.click(await screen.findByRole('option', { name: 'Antigravity' }))
     expect(dialog()).toHaveTextContent('Old PC needs Anemo Desktop 1.12.0 or later for Antigravity.')
+    await userEvent.type(projectBox(), 'anemo')
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Go')
+    expect(within(dialog()).getByRole('button', { name: 'Start job' })).toBeDisabled()
+  })
+
+  it('switches to OpenCode, lists Anemo Providers + computer models, and starts with engine=opencode', async () => {
+    devices = [pc('d1', 'Desk PC', {
+      options: true, commands: true, engines: ['claude', 'opencode'], engines_known: true, opencode_supported: true,
+    })]
+    openCodeModels = {
+      anemo_models: [{ id: 'anemo/openai/gpt-4o', label: 'GPT-4o', provider: 'OpenAI', source: 'anemo', local: false }],
+      device_models: [{ id: 'ollama/qwen3-coder:30b', label: 'qwen3-coder:30b', provider: 'Ollama', source: 'opencode', local: true }],
+      device_error: null,
+    }
+    show()
+    const engineSelect = within(dialog()).getByRole('combobox', { name: 'Engine' })
+    engineSelect.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'OpenCode' }))
+    expect(within(dialog()).queryByRole('combobox', { name: 'Sub-agents’ model' })).not.toBeInTheDocument()
+
+    await userEvent.type(projectBox(), 'anemo')
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Refactor router')
+    within(dialog()).getByRole('combobox', { name: 'Model' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByRole('option', { name: 'GPT-4o · OpenAI' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('option', { name: 'qwen3-coder:30b · Ollama (local)' }))
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Start job' }))
+    expect(started).toEqual([{
+      device_id: 'd1', engine: 'opencode', project: 'anemo', prompt: 'Refactor router', new: false, model: 'ollama/qwen3-coder:30b',
+    }])
+  })
+
+  it('accepts a custom OpenCode model ID and blocks Desktop < 1.13.0', async () => {
+    devices = [pc('d1', 'Desk PC', {
+      options: true, commands: true, engines: ['claude', 'opencode'], engines_known: true, opencode_supported: true,
+    })]
+    openCodeModels = { anemo_models: [], device_models: [], device_error: null }
+    show()
+    const engineSelect = within(dialog()).getByRole('combobox', { name: 'Engine' })
+    engineSelect.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'OpenCode' }))
+    within(dialog()).getByRole('combobox', { name: 'Model' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'Custom model ID…' }))
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Custom OpenCode model ID' }), 'lmstudio/deepseek-r1')
+    await userEvent.type(projectBox(), 'anemo')
+    await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Run checks')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Start job' }))
+    expect(started).toEqual([{
+      device_id: 'd1', engine: 'opencode', project: 'anemo', prompt: 'Run checks', new: false, model: 'lmstudio/deepseek-r1',
+    }])
+  })
+
+  it('blocks starting OpenCode when Desktop is older than 1.13.0 or CLI is missing', async () => {
+    devices = [pc('d1', 'Old PC', { engines: ['claude'], engines_known: true, opencode_supported: false })]
+    show()
+    const engineSelect = within(dialog()).getByRole('combobox', { name: 'Engine' })
+    engineSelect.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'OpenCode' }))
+    expect(dialog()).toHaveTextContent('Old PC needs Anemo Desktop 1.13.0 or later for OpenCode.')
     await userEvent.type(projectBox(), 'anemo')
     await userEvent.type(within(dialog()).getByRole('textbox', { name: 'Prompt' }), 'Go')
     expect(within(dialog()).getByRole('button', { name: 'Start job' })).toBeDisabled()

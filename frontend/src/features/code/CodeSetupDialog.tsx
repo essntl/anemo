@@ -3,7 +3,7 @@
  * Antigravity (or dismiss until the next visit), showing setup steps and which
  * connected computers already have each CLI installed.
  */
-import { CheckCircle2, Copy, Monitor, Sparkles, SquareTerminal } from 'lucide-react'
+import { CheckCircle2, Copy, Cpu, Monitor, Sparkles, SquareTerminal } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
@@ -13,9 +13,12 @@ import { type CodeDevice, type CodeEngine, useCodeDevices } from './api'
 
 const AGY_INSTALL_UNIX = 'curl -fsSL https://antigravity.google/cli/install.sh | bash'
 const AGY_INSTALL_WIN = 'irm https://antigravity.google/cli/install.ps1 | iex'
+const OPENCODE_INSTALL_UNIX = 'curl -fsSL https://opencode.ai/v2/install | bash'
+const OPENCODE_INSTALL_NPM = 'npm install -g @opencode/cli'
 
 function hasEngine(d: CodeDevice, engine: CodeEngine): boolean {
   if (!d.online) return false
+  if (engine === 'opencode') return Boolean(d.opencode_supported && d.engines_known && d.engines?.includes('opencode'))
   if (engine === 'antigravity') return Boolean(d.engines_known && d.engines?.includes('antigravity'))
   return d.engines_known ? Boolean(d.engines?.includes('claude')) : d.share || d.start
 }
@@ -82,19 +85,20 @@ export function CodeSetupDialog({
   const devices = useCodeDevices(open).data ?? []
   const claudeReady = devices.filter((d) => hasEngine(d, 'claude'))
   const agyReady = devices.filter((d) => hasEngine(d, 'antigravity'))
+  const openCodeReady = devices.filter((d) => hasEngine(d, 'opencode'))
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => { if (!next) onDismiss() }}
       title={t('Set up coding')}
-      description={t('Choose which coding assistant you want to use on your computers. You can switch between Claude Code and Antigravity at any time.')}
-      className="md:w-[min(92vw,680px)]"
+      description={t('Choose which coding assistant you want to use on your computers. You can switch between Claude Code, Antigravity, and OpenCode at any time.')}
+      className="md:w-[min(94vw,920px)]"
       footer={
         <Button variant="ghost" onClick={onDismiss}>{t('Not now')}</Button>
       }
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <section
           data-testid="setup-card-claude"
           className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface-2/40 p-4"
@@ -145,6 +149,36 @@ export function CodeSetupDialog({
           </div>
           <Button variant="primary" size="sm" disabled={busy} onClick={() => onChoose('antigravity')}>
             {t('Use Antigravity')}
+          </Button>
+        </section>
+
+        <section
+          data-testid="setup-card-opencode"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface-2/40 p-4"
+        >
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Cpu aria-hidden="true" className="h-4 w-4 text-accent" />
+                <h3 className="text-base font-semibold">OpenCode</h3>
+              </div>
+              <Badge>{t('Local & API')}</Badge>
+            </div>
+            <ol className="list-decimal space-y-1 pl-4 text-xs text-muted">
+              <li>
+                <span>{t('Install OpenCode on your computer (Anemo Desktop 1.13.0+):')}</span>
+                <InstallLine label="macOS / Linux" command={OPENCODE_INSTALL_UNIX} />
+                <InstallLine label="npm (Windows / macOS / Linux)" command={OPENCODE_INSTALL_NPM} />
+              </li>
+              <li>{t('Run local models (Ollama, LM Studio, vLLM) or pick any provider configured in Anemo Settings → Providers.')}</li>
+            </ol>
+            <p className="text-xs text-subtle">
+              {t('API keys stay on the Anemo server: jobs using Anemo Providers authenticate with a short-lived proxy token.')}
+            </p>
+            <ReadyDevices devices={openCodeReady} />
+          </div>
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => onChoose('opencode')}>
+            {t('Use OpenCode')}
           </Button>
         </section>
       </div>

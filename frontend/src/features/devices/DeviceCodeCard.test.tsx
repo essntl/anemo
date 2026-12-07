@@ -9,7 +9,11 @@ vi.mock('@/features/settings/api', () => ({
   useSaveSection: () => ({ mutate, isPending: false }),
 }))
 let devices: object[] = []
-vi.mock('@/features/code/api', () => ({ useCodeDevices: () => ({ data: devices }) }))
+let openCodeModels: object | undefined
+vi.mock('@/features/code/api', () => ({
+  useCodeDevices: () => ({ data: devices }),
+  useOpenCodeModels: () => ({ data: openCodeModels, isFetching: false }),
+}))
 
 const { DeviceCodeCard } = await import('./DeviceCodeCard')
 
@@ -23,6 +27,7 @@ beforeEach(() => {
   mutate.mockClear()
   code = { keep_days: 30, auto_continue: false }
   devices = []
+  openCodeModels = undefined
 })
 
 describe('Settings → Devices: Claude Code', () => {
@@ -49,5 +54,34 @@ describe('Settings → Devices: Claude Code', () => {
     // An older Anemo Desktop takes only the model.
     expect(within(old).queryByRole('combobox', { name: 'Effort' })).not.toBeInTheDocument()
     expect(old).toHaveTextContent('need Anemo Desktop 1.11.0 or later on Old PC')
+  })
+
+  it('offers OpenCode as default coding engine and saves per-computer OpenCode defaults', async () => {
+    devices = [pc('d1', 'Desk PC', { engines: ['claude', 'opencode'], engines_known: true, opencode_supported: true })]
+    openCodeModels = {
+      anemo_models: [{ id: 'anemo/openai/gpt-4o', label: 'GPT-4o', provider: 'OpenAI', source: 'anemo', local: false }],
+      device_models: [],
+      device_error: null,
+    }
+    code = { keep_days: 30, auto_continue: false, engine: 'claude' }
+    render(<DeviceCodeCard />)
+
+    const engineSelect = screen.getByRole('combobox', { name: 'Default coding engine' })
+    engineSelect.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'OpenCode' }))
+    expect(mutate).toHaveBeenCalledWith({ keep_days: 30, auto_continue: false, engine: 'opencode' })
+
+    const oc = screen.getByTestId('code-device-opencode-defaults')
+    expect(within(oc).queryByRole('combobox', { name: 'Sub-agents’ model' })).not.toBeInTheDocument()
+    within(oc).getByRole('combobox', { name: 'Model' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('option', { name: 'GPT-4o · OpenAI' }))
+    expect(mutate).toHaveBeenLastCalledWith({
+      keep_days: 30,
+      auto_continue: false,
+      engine: 'claude',
+      opencode_defaults: { d1: { model: 'anemo/openai/gpt-4o', effort: '', subagent_model: '' } },
+    })
   })
 })

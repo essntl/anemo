@@ -43,6 +43,59 @@ public static class JobState
     }
 
     /// <summary>
+    /// Engine-aware outcome of a single <c>out.jsonl</c> line: Claude Code / Antigravity
+    /// delegate to <see cref="ResultOf(string)"/>; OpenCode reports <c>true</c> on <c>error</c>
+    /// and <c>false</c> on <c>step_finish</c> or <c>text</c> (evaluated only once the process exits,
+    /// because OpenCode v2 emits these per step and may exit cleanly right after <c>text</c>).
+    /// </summary>
+    public static bool? ResultOf(string line, string engine)
+    {
+        if (engine != CodeEngines.OpenCode)
+        {
+            return ResultOf(line);
+        }
+
+        if (!line.Contains("\"type\"", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        if (!line.Contains("\"error\"", StringComparison.Ordinal)
+            && !line.Contains("\"step_finish\"", StringComparison.Ordinal)
+            && !line.Contains("\"text\"", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (JsonNode.Parse(line) is JsonObject ev)
+            {
+                var type = Protocol.Wire.Str(ev, "type");
+                if (type == "error")
+                {
+                    return true;
+                }
+
+                if (type == "step_finish")
+                {
+                    return ev["part"] is JsonObject part && Protocol.Wire.Str(part, "reason") == "error";
+                }
+
+                if (type == "text")
+                {
+                    return false;
+                }
+            }
+        }
+        catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException)
+        {
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// The job counts as running: its process lives (<see cref="ProcessLiveness"/>), or Anemo
     /// Desktop is still cloning or making its project (a <c>starting</c> file, no pid yet), for
     /// at most 15 minutes after the job was made (§12.5).
@@ -66,21 +119,21 @@ public static class JobState
         }
 
         var alive = IsAlive(folder, meta, probe, now);
-        if (meta.Input && alive)
+        if ((meta.Input || meta.Engine == CodeEngines.OpenCode) && alive)
         {
-            return JobStates.Running; // it answers more than once while it runs (§15)
+            return JobStates.Running; // stays running while alive (Claude input mode §15 or OpenCode multi-step)
         }
 
-        return ResultState(folder) ?? (alive ? JobStates.Running : JobStates.ExitedWithoutResult);
+        return ResultState(folder, meta.Engine) ?? (alive ? JobStates.Running : JobStates.ExitedWithoutResult);
     }
 
-    /// <summary><c>done</c> or <c>failed</c> when <c>out.jsonl</c> holds a <c>result</c> event (the last one counts); else null.</summary>
-    public static string? ResultState(string folder)
+    /// <summary><c>done</c> or <c>failed</c> when <c>out.jsonl</c> holds an outcome event (the last one counts); else null.</summary>
+    public static string? ResultState(string folder, string engine = CodeEngines.Claude)
     {
         bool? failed = null;
         JsonlTail.Each(Path.Combine(folder, JobFolder.Out), LinePosition.Start, line =>
         {
-            if (ResultOf(line.Text) is { } f)
+            if (ResultOf(line.Text, engine) is { } f)
             {
                 failed = f;
             }

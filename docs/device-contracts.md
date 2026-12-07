@@ -558,9 +558,38 @@ Anemo Desktop 1.12.0 supports running both **Claude Code** (`claude`) and **Anti
   - `subagent_model` and live `input` (stdin streaming messages while running) are refused.
   - Job state parses Antigravity `{"event":"result","result":{"status":"SUCCESS"|…}}` lines;
     `conversation_id` acts as the session id for follow-ups (`--conversation`).
-- **`code_command`:** Accepts optional `"engine"` (`"claude"` | `"antigravity"`, default
-  `"claude"`). For `"antigravity"`, only `"usage"` (`agy usage --output-format json`) and
-  `"models"` (`agy models`) are allowed (never starting a turn, 30 s timeout).
+- **`code_command`:** Accepts optional `"engine"` (`"claude"` | `"antigravity"` | `"opencode"`,
+  default `"claude"`). For `"antigravity"`, only `"usage"` (`agy usage --output-format json`)
+  and `"models"` (`agy models`) are allowed (never starting a turn, 30 s timeout).
+
+### 7.8 OpenCode engine & job-scoped LLM proxy (Anemo Desktop 1.13.0)
+
+Anemo Desktop 1.13.0 adds **OpenCode** (`opencode`) as a third coding engine alongside Claude
+Code and Antigravity so jobs can run against local models (Ollama, LM Studio, vLLM) or any
+non-subscription API provider configured in Anemo Settings → Providers.
+
+- **Capability & discovery:** Clients that support OpenCode include `"code.opencode"` alongside
+  `"code.engines"` in `hello.capabilities`, and include `"opencode"` in `device.offer.code_engines`
+  when `opencode` is found on PATH (including `~/.opencode/bin`). `GET /api/code/devices` exposes
+  `opencode_supported: true` only when `"code.opencode"` was advertised.
+- **`code_start` (`"engine": "opencode"`):**
+  - Spawns `opencode run [--standalone] --format json [--auto] --thinking [--session <id>] [--model <m>] [--file <img...>]`
+    (adapting flags for OpenCode v2 vs v1 via cached `opencode --version`), reading the prompt
+    from `prompt.txt` on stdin and writing NDJSON events (`step_start`, `reasoning`, `text`,
+    `tool_use`, `step_finish`, `error`, `retry`, `background_wait`) to `out.jsonl`.
+  - `subagent_model` and live `input` (mid-run stdin messages) are refused; follow-ups resume
+    via `--session <sessionID>`.
+  - **Anemo Provider proxy (`opencode_proxy`):** When a job picks an Anemo-configured provider
+    model (`anemo/<provider_slug>/<model_key>`), the server mints a short-lived, model-locked,
+    job-scoped bearer token (stored SHA-256 hashed in Valkey with a 6 h TTL and revoked
+    immediately on job completion or cancellation) and passes `opencode_proxy` (`protocol`,
+    `base_url`, `token`, `provider_id`, `provider_name`, `model_id`, `model_name`, limits) in
+    `code_start`. The client writes `<jobFolder>/opencode.json` referencing
+    `"{env:ANEMO_OPENCODE_PROXY_KEY}"` and supplies the token exclusively via process
+    environment (`OPENCODE_CONFIG` + `ANEMO_OPENCODE_PROXY_KEY`) — plaintext provider API keys
+    never leave the Anemo backend and proxy tokens are never persisted to disk or CLI arguments.
+- **`code_command` (`"engine": "opencode"`):** Only `"models"` (`opencode models`, 30 s timeout)
+  is allowed, used by `/models` and `GET /api/code/opencode/models`.
 
 ## 8. Files between the computer and the workspace (Anemo Desktop 1.7.0)
 

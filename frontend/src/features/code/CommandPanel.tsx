@@ -32,7 +32,13 @@ export function CodeCommandPanel() {
   const able = useMemo(
     () =>
       (devices.data ?? []).filter(
-        (d) => d.online && d.start && d.commands && (engine === 'antigravity' ? Boolean(d.engines_known && d.engines?.includes('antigravity')) : !d.engines_known || d.engines?.includes('claude')),
+        (d) => d.online && d.start && d.commands && (
+          engine === 'opencode'
+            ? Boolean(d.opencode_supported && d.engines_known && d.engines?.includes('opencode'))
+            : engine === 'antigravity'
+              ? Boolean(d.engines_known && d.engines?.includes('antigravity'))
+              : !d.engines_known || d.engines?.includes('claude')
+        ),
       ),
     [devices.data, engine],
   )
@@ -104,7 +110,9 @@ export function CodeCommandPanel() {
       ) : result ? (
         <div className="min-w-0 break-words text-sm [overflow-wrap:anywhere]">
           {result.text.trim() ? <Markdown text={asMarkdown(result.text)} /> : (
-            <p className="text-muted">{engine === 'antigravity' ? t('Antigravity printed nothing.') : t('Claude Code printed nothing.')}</p>
+            <p className="text-muted">
+              {engine === 'opencode' ? t('OpenCode printed nothing.') : engine === 'antigravity' ? t('Antigravity printed nothing.') : t('Claude Code printed nothing.')}
+            </p>
           )}
         </div>
       ) : null}

@@ -20,6 +20,7 @@ public static class PosixPath
         {
             home0 + "/.local/bin",
             home0 + "/.claude/local",
+            home0 + "/.opencode/bin",
             "/opt/homebrew/bin",
             "/opt/homebrew/sbin",
             "/usr/local/bin",

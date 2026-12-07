@@ -38,7 +38,7 @@ const window = (name: '24h' | '7d', more: Partial<CodeCache['windows'][number]> 
 
 beforeEach(() => {
   runs.length = 0
-  devices = [{ id: 'd1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: true, options: true, engines: ['claude'], engines_known: true }]
+  devices = [{ id: 'd1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: true, options: true, engines: ['claude'], engines_known: true, opencode_supported: false }]
   cache = [window('24h'), window('7d', { input: 400_000, cache_read: 100_000, cache_creation: 0, hit_rate: 0.2, avg_context: 50_000 })]
   useCodeCommand.setState({ request: null, contributing: {} })
 })

@@ -75,6 +75,7 @@ public sealed partial class CodeJobControl
     public const string StartOffMessage = "Starting Claude Code jobs is switched off in Anemo Desktop on this computer.";
     public const string NoClaudeMessage = "Claude Code (claude) isn't on this computer's PATH.";
     public const string NoAgyMessage = "Antigravity CLI (agy) isn't on this computer's PATH.";
+    public const string NoOpenCodeMessage = "OpenCode CLI (opencode) isn't on this computer's PATH.";
 
     public const string NoOwnerNote =
         "Sign in to GitHub's command line tool (gh auth login) or set a GitHub owner in Anemo Desktop's settings to list the repositories not cloned yet.";
@@ -115,6 +116,9 @@ public sealed partial class CodeJobControl
     /// <summary>The read-only commands <c>code_command</c> runs against Antigravity (<c>agy</c>) (1.12.0).</summary>
     public static readonly IReadOnlyList<string> AgyCommands = ["usage", "models"];
 
+    /// <summary>The read-only commands <c>code_command</c> runs against OpenCode (<c>opencode</c>) (1.13.0).</summary>
+    public static readonly IReadOnlyList<string> OpenCodeCommands = ["models"];
+
     /// <summary>The longest command output sent back.</summary>
     private const int MaxCommandTextChars = 100_000;
 
@@ -139,11 +143,33 @@ public sealed partial class CodeJobControl
 
     /// <summary>
     /// The environment for a <see cref="JobLaunch"/> on top of <paramref name="environment"/>:
-    /// Antigravity sets <c>AGY_CLI_DISABLE_AUTO_UPDATE=true</c> (no sub-agent model); Claude Code
-    /// delegates to <see cref="WithSubagentModel"/>.
+    /// OpenCode injects <c>OPENCODE_CONFIG</c> and <c>ANEMO_OPENCODE_PROXY_KEY</c> when proxied;
+    /// Antigravity sets <c>AGY_CLI_DISABLE_AUTO_UPDATE=true</c>; Claude Code delegates to
+    /// <see cref="WithSubagentModel"/>.
     /// </summary>
     public static IReadOnlyDictionary<string, string> EnvironmentFor(JobLaunch launch, IReadOnlyDictionary<string, string> environment)
     {
+        if (launch.IsOpenCode)
+        {
+            if (launch.OpenCodeConfigPath is null && launch.OpenCodeProxyToken is null)
+            {
+                return environment;
+            }
+
+            var env = new Dictionary<string, string>(environment);
+            if (launch.OpenCodeConfigPath is not null)
+            {
+                env["OPENCODE_CONFIG"] = launch.OpenCodeConfigPath;
+            }
+
+            if (launch.OpenCodeProxyToken is not null)
+            {
+                env[OpenCodeSupport.ProxyKeyEnv] = launch.OpenCodeProxyToken;
+            }
+
+            return env;
+        }
+
         if (launch.IsAntigravity)
         {
             return new Dictionary<string, string>(environment)
@@ -201,6 +227,8 @@ public sealed partial class CodeJobControl
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Starting> _starting = new(StringComparer.Ordinal);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset At, IReadOnlyList<RemoteProject> List)> _repoLists =
         new(StringComparer.Ordinal);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _openCodeVersions =
+        new(StringComparer.OrdinalIgnoreCase);
 
     private readonly GitRepoCache? _cache;
     private readonly string? _hooksFolder;
@@ -333,7 +361,7 @@ public sealed partial class CodeJobControl
                 return await ProjectsAsync(args.Bool("local_only", false), ct);
             case "code_start":
                 RequireStart(device);
-                return Start(args);
+                return await StartAsync(args, ct);
             case "code_cancel":
                 RequireStart(device);
                 return await CancelAsync(args);
@@ -654,11 +682,12 @@ public sealed partial class CodeJobControl
 
     // -- code_start ----------------------------------------------------------------------
 
-    private JsonNode Start(Args args)
+    private async Task<JsonNode> StartAsync(Args args, CancellationToken ct)
     {
         // 1. Validate. A follow-up names its earlier job and runs in its folder: project is ignored.
         var engine = EngineOf(args);
         var isAgy = engine == CodeEngines.Antigravity;
+        var isOpenCode = engine == CodeEngines.OpenCode;
         var follow = args.OptionalString("follow_job_id");
         if (follow is not null && !JobFolder.IsJobId(follow))
         {
@@ -674,34 +703,42 @@ public sealed partial class CodeJobControl
 
         var prompt = args.String("prompt", 100_000);
         var isNew = args.Bool("new", false);
-        var resume = Optional(args, "resume_session", SessionPattern(), "“resume_session” must be a Claude Code session id (letters, digits and dashes).");
-        var model = Optional(args, "model", ModelPattern(), "“model” must be a model name of at most 100 letters, digits, dots, dashes, underscores and brackets.");
+        var resume = Optional(args, "resume_session", SessionPattern(), "“resume_session” must be a session id (letters, digits, dashes and underscores).");
+        var model = Optional(args, "model", ModelPattern(), "“model” must be a model name of at most 200 letters, digits, dots, slashes, colons, hashes, dashes, underscores and brackets.");
         int? maxTurns = args.Has("max_turns") ? args.Int("max_turns", 1, 500) : null;
         var effort = OneOf(args, "effort", Efforts);
-        if (isAgy && args.Has("subagent_model"))
+        if ((isAgy || isOpenCode) && args.Has("subagent_model"))
         {
-            throw CommandException.Failed("“subagent_model” isn't supported by Antigravity.");
+            var engLabel = isOpenCode ? "OpenCode" : "Antigravity";
+            throw CommandException.Failed($"“subagent_model” isn't supported by {engLabel}.");
         }
 
-        var subagentModel = isAgy ? null : OneOf(args, "subagent_model", SubagentModels);
-        if (isAgy)
+        var subagentModel = isAgy || isOpenCode ? null : OneOf(args, "subagent_model", SubagentModels);
+        if (isAgy || isOpenCode)
         {
             maxTurns = null;
         }
 
+        var openCodeProxy = isOpenCode ? OpenCodeSupport.ParseProxy(args) : null;
+        var openCodeProxyUrl = openCodeProxy is not null
+            ? OpenCodeSupport.BuildBaseUrl(_settings().Address, openCodeProxy.Path)
+            : null;
+
         var images = CodeJobImages.Parse(args);
         // Messages while it runs (§15, 1.9.0): only for Claude Code, where the platform can feed
         // them, and only with Windows PowerShell there; else the job runs as before (the server
-        // falls back to a follow-up after it). Ignored for Antigravity (1.12.0).
-        var feeder = !isAgy && args.Bool("input", false) && _platform.JobsTakeInput ? _host.WindowsPowerShell() : null;
+        // falls back to a follow-up after it). Ignored for Antigravity (1.12.0) and OpenCode (1.13.0).
+        var feeder = !isAgy && !isOpenCode && args.Bool("input", false) && _platform.JobsTakeInput ? _host.WindowsPowerShell() : null;
 
-        // The full path, so a claude.cmd / agy.cmd in the project folder (a cloned repository's) never runs.
-        var program = isAgy
-            ? _host.FindOnPath("agy") ?? throw CommandException.Failed(NoAgyMessage)
-            : _host.FindOnPath("claude") ?? throw CommandException.Failed(NoClaudeMessage);
+        // The full path, so a claude.cmd / agy.cmd / opencode.cmd in the project folder never runs.
+        var program = isOpenCode
+            ? _host.FindOnPath("opencode") ?? throw CommandException.Failed(NoOpenCodeMessage)
+            : isAgy
+                ? _host.FindOnPath("agy") ?? throw CommandException.Failed(NoAgyMessage)
+                : _host.FindOnPath("claude") ?? throw CommandException.Failed(NoClaudeMessage);
         if (_platform.JobsThroughCmdExe && !CommandLineSafe(program))
         {
-            var label = isAgy ? "Antigravity CLI (agy)" : "Claude Code (claude)";
+            var label = isOpenCode ? "OpenCode CLI (opencode)" : isAgy ? "Antigravity CLI (agy)" : "Claude Code (claude)";
             throw CommandException.Failed($"The path of {label} has a \" or % in it, which a command line can't carry.");
         }
 
@@ -711,6 +748,8 @@ public sealed partial class CodeJobControl
             throw CommandException.Failed("The jobs folder's path has a \" or % in it, which a command line can't carry; choose another one in Anemo Desktop's settings.");
         }
 
+        var openCodeMajor = isOpenCode ? await DetectOpenCodeMajorAsync(program, ct) : 2;
+
         // 2. Resolve the project at once when it is a folder already (a follow-up never clones
         // or makes one); a clone or git init is planned for after the answer (§12.5).
         if (feeder is not null && !CommandLineSafe(feeder))
@@ -718,7 +757,6 @@ public sealed partial class CodeJobControl
             feeder = null;
         }
 
-        var job = new PlannedJob(program, prompt, resume, model, maxTurns, feeder, effort, subagentModel, engine);
         string dir;
         Func<CancellationToken, Task>? prepare = null;
         if (follow is not null)
@@ -736,19 +774,51 @@ public sealed partial class CodeJobControl
         }
 
         // 3. The job folder and its prompt. Images go into the folder's images\, and the prompt
-        // lists their full paths after the user's text (1.3.0).
+        // lists their full paths after the user's text (1.3.0). OpenCode also gets --file args.
         var started = _time.GetLocalNow();
         var (id, folder) = NewJobFolder(jobs, started);
         string fullPrompt;
+        IReadOnlyList<string> imagePaths;
         try
         {
-            fullPrompt = CodeJobImages.Write(folder, images, prompt);
+            (fullPrompt, imagePaths) = CodeJobImages.WriteWithPaths(folder, images, prompt);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             TryDelete(folder);
             throw CommandException.Failed("The images couldn't be written into the job's folder.");
         }
+
+        string? openCodeConfigPath = null;
+        if (isOpenCode && openCodeProxy is not null)
+        {
+            openCodeConfigPath = Path.Combine(folder, JobFolder.OpenCodeConfig);
+            try
+            {
+                var configJson = OpenCodeSupport.BuildConfigJson(openCodeProxy, openCodeProxyUrl!, openCodeMajor);
+                File.WriteAllText(openCodeConfigPath, configJson, new UTF8Encoding(false));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                TryDelete(folder);
+                throw CommandException.Failed("The OpenCode config couldn't be written into the job's folder.");
+            }
+        }
+
+        var job = new PlannedJob(
+            program,
+            prompt,
+            resume,
+            model,
+            maxTurns,
+            feeder,
+            effort,
+            subagentModel,
+            engine,
+            openCodeConfigPath,
+            openCodeProxy?.Token,
+            openCodeMajor,
+            isOpenCode && imagePaths.Count > 0 ? imagePaths : null);
 
         File.WriteAllText(Path.Combine(folder, JobFolder.Prompt), fullPrompt, new UTF8Encoding(false));
         if (isAgy)
@@ -903,7 +973,21 @@ public sealed partial class CodeJobControl
         int pid;
         try
         {
-            pid = _host.StartJob(new JobLaunch(job.Program, folder, dir, job.Resume, job.Model, job.MaxTurns, job.Feeder, job.Effort, job.SubagentModel, job.Engine));
+            pid = _host.StartJob(new JobLaunch(
+                job.Program,
+                folder,
+                dir,
+                job.Resume,
+                job.Model,
+                job.MaxTurns,
+                job.Feeder,
+                job.Effort,
+                job.SubagentModel,
+                job.Engine,
+                job.OpenCodeConfigPath,
+                job.OpenCodeProxyToken,
+                job.OpenCodeMajorVersion,
+                job.ImagePaths));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -966,16 +1050,28 @@ public sealed partial class CodeJobControl
 
     /// <summary>What the start of a job needs, all validated.</summary>
     private sealed record PlannedJob(
-        string Program, string Prompt, string? Resume, string? Model, int? MaxTurns, string? Feeder, string? Effort, string? SubagentModel, string Engine = CodeEngines.Claude);
+        string Program,
+        string Prompt,
+        string? Resume,
+        string? Model,
+        int? MaxTurns,
+        string? Feeder,
+        string? Effort,
+        string? SubagentModel,
+        string Engine = CodeEngines.Claude,
+        string? OpenCodeConfigPath = null,
+        string? OpenCodeProxyToken = null,
+        int OpenCodeMajorVersion = 2,
+        IReadOnlyList<string>? ImagePaths = null);
 
-    // -- code_command (1.11.0, Antigravity 1.12.0) -----------------------------------------
+    // -- code_command (1.11.0, Antigravity 1.12.0, OpenCode 1.13.0) ------------------------
 
     /// <summary>
     /// Runs one of <see cref="Commands"/> with Claude Code (or one of <see cref="AgyCommands"/>
-    /// with Antigravity) and answers its text (<c>{"command", "text"}</c>). With <c>job_id</c>
-    /// and <c>session</c> (only for Claude Code's <c>context</c>): in that job's folder, against
-    /// its session as a fork. Otherwise in the projects folder. Stdin closed,
-    /// <see cref="CodeJobControlOptions.CommandTimeout"/>.
+    /// with Antigravity, or <see cref="OpenCodeCommands"/> with OpenCode) and answers its text
+    /// (<c>{"command", "text"}</c>). With <c>job_id</c> and <c>session</c> (only for Claude Code's
+    /// <c>context</c>): in that job's folder, against its session as a fork. Otherwise in the
+    /// projects folder. Stdin closed, <see cref="CodeJobControlOptions.CommandTimeout"/>.
     /// </summary>
     private async Task<JsonNode> CommandAsync(Args args, CancellationToken ct)
     {
@@ -984,6 +1080,11 @@ public sealed partial class CodeJobControl
         if (engine == CodeEngines.Antigravity)
         {
             return await AgyCommandAsync(name, args, ct);
+        }
+
+        if (engine == CodeEngines.OpenCode)
+        {
+            return await OpenCodeCommandAsync(name, args, ct);
         }
 
         if (!Commands.Contains(name))
@@ -997,7 +1098,7 @@ public sealed partial class CodeJobControl
             throw CommandException.Failed("“job_id” must be a job id like 20261123-101500-ab12.");
         }
 
-        var session = Optional(args, "session", SessionPattern(), "“session” must be a Claude Code session id (letters, digits and dashes).");
+        var session = Optional(args, "session", SessionPattern(), "“session” must be a session id (letters, digits, dashes and underscores).");
         if ((follow is null) != (session is null) || (session is not null && name != "context"))
         {
             throw CommandException.Failed("Only “context” runs against a job, given its “job_id” and “session”.");
@@ -1070,6 +1171,75 @@ public sealed partial class CodeJobControl
         }
 
         return new JsonObject { ["command"] = name, ["text"] = JobFolder.Cut(result.Stdout.Trim(), MaxCommandTextChars) };
+    }
+
+    private async Task<JsonNode> OpenCodeCommandAsync(string name, Args args, CancellationToken ct)
+    {
+        if (!OpenCodeCommands.Contains(name))
+        {
+            throw CommandException.Failed($"“{name}” isn't a command Anemo may run for OpenCode ({string.Join(", ", OpenCodeCommands)}).");
+        }
+
+        if (args.Has("job_id") || args.Has("session"))
+        {
+            throw CommandException.Failed("OpenCode commands don't run against a job or session.");
+        }
+
+        var opencode = _host.FindOnPath("opencode") ?? throw CommandException.Failed(NoOpenCodeMessage);
+        var dir = WorkingFolder(ProjectsFolder);
+        ToolResult result;
+        try
+        {
+            result = await _host.RunAsync(
+                new ToolRun(opencode, OpenCodeSupport.BuildModelsArguments(), dir, StartEnvironment),
+                _options.CommandTimeout,
+                ct);
+        }
+        catch (TimeoutException)
+        {
+            throw CommandException.Failed($"opencode {name} didn't answer within {(int)_options.CommandTimeout.TotalSeconds} s.");
+        }
+
+        if (result.ExitCode != 0)
+        {
+            var why = JobFolder.Cut((!string.IsNullOrWhiteSpace(result.Stderr) ? result.Stderr : result.Stdout).Trim(), 300);
+            throw CommandException.Failed($"opencode {name} failed" + (why.Length > 0 ? $": {why}" : $" (exit code {result.ExitCode})."));
+        }
+
+        return new JsonObject { ["command"] = name, ["text"] = JobFolder.Cut(result.Stdout.Trim(), MaxCommandTextChars) };
+    }
+
+    private async Task<int> DetectOpenCodeMajorAsync(string opencodePath, CancellationToken ct)
+    {
+        if (_openCodeVersions.TryGetValue(opencodePath, out var cached))
+        {
+            return cached;
+        }
+
+        var major = 2;
+        try
+        {
+            var result = await _host.RunAsync(
+                new ToolRun(opencodePath, ["--version"], Path.GetTempPath(), StartEnvironment),
+                TimeSpan.FromSeconds(5),
+                ct);
+            if (result.ExitCode == 0)
+            {
+                major = OpenCodeSupport.ParseMajorVersion(
+                    !string.IsNullOrWhiteSpace(result.Stdout) ? result.Stdout : result.Stderr);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Default to OpenCode 2 when --version isn't available or times out.
+        }
+
+        _openCodeVersions[opencodePath] = major;
+        return major;
     }
 
     /// <summary>The engine of a command: <c>claude</c> by default; any unknown engine is <c>refused</c>.</summary>
@@ -1301,8 +1471,8 @@ public sealed partial class CodeJobControl
         }
 
         // It may have finished between the look above and the kill: its result wins (§12.5).
-        // Not for a job that takes messages: it writes a result per answer while it runs (§15).
-        if (!meta.Input && JobState.ResultState(folder) is { } finished)
+        // Not for a job that takes messages (§15) or OpenCode (which emits intermediate steps while running).
+        if (!meta.Input && meta.Engine != CodeEngines.OpenCode && JobState.ResultState(folder, meta.Engine) is { } finished)
         {
             TryDeleteFile(marker);
             return new JsonObject { ["job_id"] = id, ["state"] = finished };
@@ -1553,9 +1723,9 @@ public sealed partial class CodeJobControl
         }
     }
 
-    [GeneratedRegex(@"^[A-Za-z0-9-]{1,100}\z")]
+    [GeneratedRegex(@"^[A-Za-z0-9_-]{1,100}\z")]
     private static partial Regex SessionPattern();
 
-    [GeneratedRegex(@"^[A-Za-z0-9._\[\]-]{1,100}\z")]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._:/#\[\]-]{0,199}\z")]
     private static partial Regex ModelPattern();
 }

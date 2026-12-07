@@ -103,11 +103,13 @@ const messages: Messages = {
   "Defaults for new jobs": "Типові параметри нових завдань",
   "What a job Anemo starts on each computer runs with, unless you choose otherwise. Default: Claude Code’s own setting there.": "З якими параметрами працює завдання, яке Anemo запускає на кожному комп’ютері, якщо ви не оберете інше. «Типово» — власне налаштування Claude Code там.",
   "Coding engines": "Інструменти кодування",
-  "Default coding assistant for the Code page and new jobs. You can switch between Claude Code and Antigravity on the Code page at any time.": "Типовий помічник кодування для сторінки «Код» і нових запусків. На сторінці «Код» можна перемикатися між Claude Code та Antigravity будь-коли.",
+  "Default coding assistant for the Code page and new jobs. You can switch between Claude Code, Antigravity and OpenCode on the Code page at any time.": "Типовий помічник кодування для сторінки «Код» і нових запусків. На сторінці «Код» можна перемикатися між Claude Code, Antigravity та OpenCode будь-коли.",
   "Default coding engine": "Типовий інструмент кодування",
   "Ask on first visit": "Запитати під час першого відкриття",
   "Defaults for Antigravity jobs": "Типові параметри запусків Antigravity",
   "Model and effort for Antigravity jobs started on each computer. Default: Antigravity’s own setting there.": "Модель і зусилля для запусків Antigravity на кожному комп’ютері. «Типова» — власне налаштування Antigravity там.",
+  "Defaults for OpenCode jobs": "Типові параметри запусків OpenCode",
+  "Model and effort for OpenCode jobs started on each computer. Default: OpenCode’s own setting there.": "Модель і зусилля для запусків OpenCode на кожному комп’ютері. «Типова» — власне налаштування OpenCode там.",
 }
 
 export default messages

@@ -220,10 +220,11 @@ public sealed class CodeJobsSession
         var cancelled = JobFolder.IsCancelled(job.Folder);
         var alive = JobState.IsAlive(job.Folder, job.Meta, _probe, _time.GetUtcNow());
         ScanForResult(job); // after the liveness check: a job that just ended is read to its end once more
-        // A job that takes messages (§15) writes a result per answer and goes on while its
-        // process lives: only its last result, once it has ended, says how it ended.
+        // A job that takes messages (§15) or runs OpenCode writes intermediate outcome events
+        // while its process lives: only its final outcome, once it has ended, says how it ended.
+        var waitForExit = job.Meta.Input || job.Meta.Engine == CodeEngines.OpenCode;
         var state = cancelled ? JobStates.Cancelled
-            : job.Meta.Input && alive ? JobStates.Running
+            : waitForExit && alive ? JobStates.Running
             : job.ResultFailed is { } failed ? (failed ? JobStates.Failed : JobStates.Done)
             : alive ? JobStates.Running
             : JobStates.ExitedWithoutResult;
@@ -250,12 +251,12 @@ public sealed class CodeJobsSession
         job.State = state;
     }
 
-    /// <summary>Looks for a <c>result</c> event in the lines written since the last look.</summary>
+    /// <summary>Looks for an outcome event in the lines written since the last look.</summary>
     private static void ScanForResult(Job job)
     {
         job.ResultScan = JsonlTail.Each(job.OutPath, job.ResultScan, line =>
         {
-            if (JobState.ResultOf(line.Text) is { } failed)
+            if (JobState.ResultOf(line.Text, job.Meta.Engine) is { } failed)
             {
                 job.ResultFailed = failed;
             }

@@ -43,6 +43,7 @@ vi.mock('./api', async (importOriginal) => ({
   }),
   useRemoveMessage: () => ({ isPending: false, variables: null, mutate: (id: string, cb: Callbacks) => { removeMessage(id); if (fail) cb.onError?.(fail); else cb.onSuccess?.(undefined) } }),
   useSendMessageNow: () => ({ isPending: false, variables: null, mutate: (id: string, cb: Callbacks) => { sendNow(id); if (fail) cb.onError?.(fail); else cb.onSuccess?.({}) } }),
+  useOpenCodeModels: () => ({ data: undefined, isFetching: false }),
 }))
 const sendMessage = vi.fn()
 const removeMessage = vi.fn()
@@ -85,7 +86,7 @@ const { useCodeCommand } = await import('./commandStore')
 // Radix Select scrolls to the chosen option, which jsdom can't do.
 Element.prototype.scrollIntoView ??= () => {}
 
-const device = (more: object = {}) => ({ id: 'dev-1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false, engines: ['claude' as const], engines_known: true, ...more })
+const device = (more: object = {}) => ({ id: 'dev-1', name: 'Desk PC', online: true, last_seen_at: null, share: true, start: true, cancel: true, commands: false, options: false, engines: ['claude' as const], engines_known: true, opencode_supported: false, ...more })
 const client = new QueryClient()
 const wrap = (ui: ReactNode) => <QueryClientProvider client={client}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 const show = (ui: ReactNode) => render(wrap(ui))

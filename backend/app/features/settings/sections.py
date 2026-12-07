@@ -438,7 +438,9 @@ class ImageSettings(BaseModel):
 class CodeDeviceDefaults(BaseModel):
     """A computer's defaults for Code jobs (docs/specs/45-code-commands.md §3)."""
 
-    model: Annotated[str, Field(max_length=100, pattern=r"^([A-Za-z0-9._\[\]-]{1,100})?$")] = ""
+    model: Annotated[
+        str, Field(max_length=200, pattern=r"^([A-Za-z0-9][A-Za-z0-9._:/#\[\]-]{0,199})?$")
+    ] = ""
     effort: Literal["", "low", "medium", "high", "xhigh", "max"] = ""
     subagent_model: Literal["", "haiku", "sonnet", "opus"] = ""
 
@@ -447,14 +449,15 @@ class CodeSettings(BaseModel):
     """The Code page: coding jobs that computers share (features/code_sessions)."""
 
     # Default coding engine: "" until the user picks one on the Code page first-run prompt.
-    engine: Literal["", "claude", "antigravity"] = ""
+    engine: Literal["", "claude", "antigravity", "opencode"] = ""
     # Jobs started longer ago than this are deleted, with their events.
     keep_days: int = Field(30, ge=1, le=365)
     # A job that stops at the subscription's usage limit continues by itself once it resets.
     auto_continue: bool = False
-    # Per-computer defaults by device id (Claude Code, and Antigravity).
+    # Per-computer defaults by device id (Claude Code, Antigravity, OpenCode).
     defaults: dict[str, CodeDeviceDefaults] = Field(default_factory=dict, max_length=50)
     agy_defaults: dict[str, CodeDeviceDefaults] = Field(default_factory=dict, max_length=50)
+    opencode_defaults: dict[str, CodeDeviceDefaults] = Field(default_factory=dict, max_length=50)
 
 
 class PluginSettings(BaseModel):

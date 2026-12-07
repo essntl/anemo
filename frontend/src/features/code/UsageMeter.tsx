@@ -190,8 +190,9 @@ export function UsageMeter({ usage, name, className }: { usage: CodeUsage; name?
 }
 
 /** Every computer's usage for the chosen engine, for the top of the job list; nothing while none has reported one. */
-export function CodeUsageBar({ engine = 'claude' }: { engine?: 'claude' | 'antigravity' }) {
+export function CodeUsageBar({ engine = 'claude' }: { engine?: 'claude' | 'antigravity' | 'opencode' }) {
   const usage = useCodeUsage()
+  if (engine === 'opencode') return null
   const all = (usage.data ?? []).filter((u) => (u.engine ?? 'claude') === engine)
   if (!all.length) return null
   return (
@@ -202,7 +203,7 @@ export function CodeUsageBar({ engine = 'claude' }: { engine?: 'claude' | 'antig
 }
 
 /** The usage of the job's computer, for the thread's header. */
-export function JobUsage({ deviceId, engine = 'claude' }: { deviceId: string; engine?: 'claude' | 'antigravity' }) {
+export function JobUsage({ deviceId, engine = 'claude' }: { deviceId: string; engine?: 'claude' | 'antigravity' | 'opencode' }) {
   const usage = usageOf(useCodeUsage().data, deviceId, engine)
   return usage ? <UsageMeter usage={usage} className="mt-2" /> : null
 }

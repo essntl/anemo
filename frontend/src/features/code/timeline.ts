@@ -23,6 +23,7 @@
 import type { Schemas } from '@/api/client'
 import { t } from '@/lib/i18n'
 import { applyAgyEvent, createAgyState } from './timelineAgy'
+import { applyOpenCodeEvent, createOpenCodeState, isOpenCodeEvent } from './timelineOpenCode'
 import type { ResultInfo, TimelineItem, ToolCall, ToolResult } from './timelineTypes'
 
 /** The text inside <tag>…</tag> (the first one), trimmed; null when it isn't there. */
@@ -167,6 +168,7 @@ export function buildTimeline(events: readonly CodeEvent[]): TimelineItem[] {
   const top: TimelineItem[] = []
   const calls = new Map<string, ToolCall>()
   const agy = createAgyState()
+  const oc = createOpenCodeState()
   let dropped: Dropped | null = null
   let replays = 0
 
@@ -199,6 +201,15 @@ export function buildTimeline(events: readonly CodeEvent[]): TimelineItem[] {
       if (!tooLarge) applyAgyEvent(e, seq, trimmed, key, top, agy)
       if (tooLarge && top.length === before && e.event !== 'result') {
         top.push({ kind: 'too_large', key: key(), seq, trimmed: true, type: e.event || '?' })
+      }
+      continue
+    }
+    // OpenCode stream-json lines use OpenCode-specific event types (step_start, tool_use, ...).
+    if (isOpenCodeEvent(e)) {
+      const before = top.length
+      if (!tooLarge) applyOpenCodeEvent(e, seq, trimmed, key, top, oc)
+      if (tooLarge && top.length === before && type !== 'step_finish') {
+        top.push({ kind: 'too_large', key: key(), seq, trimmed: true, type: type || '?' })
       }
       continue
     }
@@ -307,16 +318,18 @@ export function resultOf(items: readonly TimelineItem[]): ResultInfo | undefined
 
 // ---- Reading a tool call ----
 
-export const TASK_TOOLS = ['Task', 'Agent']
-export const EDIT_TOOLS = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit']
+export const TASK_TOOLS = ['Task', 'Agent', 'task', 'subagent']
+export const EDIT_TOOLS = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit', 'edit', 'write', 'patch', 'apply_patch']
 
 /** The file a call is about. */
 export function pathOf(call: ToolCall): string | undefined {
   const i = call.input
   return (
     str(i.file_path)
+    ?? str(i.filePath)
     ?? str(i.notebook_path)
     ?? str(i.path)
+    ?? str(i.file)
     ?? str(i.AbsolutePath)
     ?? str(i.TargetFile)
     ?? str(call.result?.data?.filePath)
@@ -330,26 +343,37 @@ export function subjectOf(call: ToolCall): string {
   const firstLine = (s: string | undefined) => (s ?? '').split('\n').find((l) => l.trim())?.trim() ?? ''
   switch (call.name) {
     case 'Bash':
+    case 'bash':
+    case 'shell':
+    case 'terminal':
+    case 'command':
     case 'run_command':
       return firstLine(str(i.command) ?? str(i.CommandLine))
     case 'Grep':
     case 'Glob':
+    case 'grep':
+    case 'glob':
     case 'grep_search':
     case 'find_by_name': {
       const pattern = str(i.pattern) ?? str(i.query) ?? str(i.Query) ?? str(i.Pattern) ?? ''
-      const where = str(i.path) ?? str(i.glob) ?? str(i.SearchPath) ?? str(i.SearchDirectory)
+      const where = str(i.path) ?? str(i.glob) ?? str(i.include) ?? str(i.SearchPath) ?? str(i.SearchDirectory)
       return where ? `${pattern}  ·  ${where}` : pattern
     }
     case 'WebFetch':
+    case 'webfetch':
     case 'read_url':
       return str(i.url) ?? str(i.Url) ?? ''
     case 'WebSearch':
+    case 'websearch':
     case 'search_web':
       return str(i.query) ?? str(i.Query) ?? ''
     case 'Task':
     case 'Agent':
+    case 'task':
+    case 'subagent':
       return firstLine(str(i.description) ?? str(i.prompt))
     case 'TodoWrite':
+    case 'todowrite':
       return ''
     default: {
       const path = pathOf(call)
@@ -419,6 +443,19 @@ function fromPatch(hunks: unknown[]): DiffLine[] {
   return out
 }
 
+/** Unified/apply_patch text (`patchText` / `patch` from OpenCode). */
+function fromPatchText(text: string): DiffLine[] {
+  const out: DiffLine[] = []
+  for (const raw of splitLines(text)) {
+    if (raw.startsWith('@@') || raw.startsWith('***')) out.push({ kind: 'hunk', text: raw })
+    else if (raw.startsWith('+++') || raw.startsWith('---')) out.push({ kind: 'note', text: raw })
+    else if (raw.startsWith('+')) out.push({ kind: 'add', text: raw.slice(1) })
+    else if (raw.startsWith('-')) out.push({ kind: 'del', text: raw.slice(1) })
+    else out.push({ kind: 'ctx', text: raw.startsWith(' ') ? raw.slice(1) : raw })
+  }
+  return out
+}
+
 /** The old text replaced by the new one: the lines they share at both ends as context. */
 function fromStrings(before: string, after: string): DiffLine[] {
   const a = before === '' ? [] : splitLines(before)
@@ -448,10 +485,12 @@ export function diffOf(call: ToolCall): FileDiff | undefined {
     if (lines.length > 0) return finish(lines)
   }
   const i = call.input
-  if (call.name === 'Edit' || call.name === 'NotebookEdit') {
-    const before = str(i.old_string) ?? str(data?.oldString) ?? ''
-    const after = str(i.new_string) ?? str(i.new_source) ?? str(data?.newString) ?? ''
+  if (call.name === 'Edit' || call.name === 'NotebookEdit' || call.name === 'edit' || call.name === 'patch' || call.name === 'apply_patch') {
+    const before = str(i.old_string) ?? str(i.oldString) ?? str(data?.oldString) ?? ''
+    const after = str(i.new_string) ?? str(i.newString) ?? str(i.new_source) ?? str(data?.newString) ?? ''
     if (before || after) return finish(fromStrings(before, after))
+    const patchText = str(i.patchText) ?? str(i.patch)
+    if (patchText) return finish(fromPatchText(patchText))
     return undefined
   }
   if (call.name === 'MultiEdit') {
@@ -463,7 +502,7 @@ export function diffOf(call: ToolCall): FileDiff | undefined {
     })
     return lines.length ? finish(lines) : undefined
   }
-  // Write: the whole content is new.
+  // Write / write: the whole content is new.
   const content = str(i.content) ?? str(data?.content)
   return content ? finish(splitLines(content).map((text) => ({ kind: 'add', text }))) : undefined
 }

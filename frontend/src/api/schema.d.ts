@@ -4458,6 +4458,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/code/opencode/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opencode Models
+         * @description Models available to OpenCode: Anemo's configured non-subscription providers plus, when a
+         *     computer is given, what `opencode models` reports on that computer (Ollama, LM Studio, etc.).
+         */
+        get: operations["opencode_models_api_code_opencode_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/code/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -7784,7 +7805,7 @@ export interface components {
              * @default claude
              * @enum {string}
              */
-            engine: "claude" | "antigravity";
+            engine: "claude" | "antigravity" | "opencode";
             /**
              * Device Id
              * @description The computer (default: the job's, else the first that can)
@@ -7808,7 +7829,7 @@ export interface components {
              * @default claude
              * @enum {string}
              */
-            engine: "claude" | "antigravity";
+            engine: "claude" | "antigravity" | "opencode";
             /**
              * Device Id
              * Format: uuid
@@ -7900,12 +7921,17 @@ export interface components {
              * Engines
              * @default []
              */
-            engines: ("claude" | "antigravity")[];
+            engines: ("claude" | "antigravity" | "opencode")[];
             /**
              * Engines Known
              * @default false
              */
             engines_known: boolean;
+            /**
+             * Opencode Supported
+             * @default false
+             */
+            opencode_supported: boolean;
         };
         /** CodeEventOut */
         CodeEventOut: {
@@ -8038,9 +8064,9 @@ export interface components {
             device_id: string;
             /**
              * Engine
-             * @description Coding engine (claude or antigravity; omitted: user's default)
+             * @description Coding engine (claude, antigravity, or opencode; default: settings)
              */
-            engine?: ("claude" | "antigravity") | null;
+            engine?: ("claude" | "antigravity" | "opencode") | null;
             /**
              * Project
              * @description A folder name in the projects folder
@@ -8097,7 +8123,7 @@ export interface components {
              * @default claude
              * @enum {string}
              */
-            engine: "claude" | "antigravity";
+            engine: "claude" | "antigravity" | "opencode";
             device: components["schemas"]["CodeDeviceOut"];
             /** Project */
             project: string;
@@ -8286,6 +8312,43 @@ export interface components {
             /** Follow Up Job Id */
             follow_up_job_id: string | null;
         };
+        /**
+         * CodeOpenCodeModelOut
+         * @description One selectable OpenCode model (proxied from Anemo Providers or discovered on a computer).
+         */
+        CodeOpenCodeModelOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "anemo" | "opencode";
+            /**
+             * Local
+             * @default false
+             */
+            local: boolean;
+        };
+        /** CodeOpenCodeModelsOut */
+        CodeOpenCodeModelsOut: {
+            /**
+             * Anemo Models
+             * @default []
+             */
+            anemo_models: components["schemas"]["CodeOpenCodeModelOut"][];
+            /**
+             * Device Models
+             * @default []
+             */
+            device_models: components["schemas"]["CodeOpenCodeModelOut"][];
+            /** Device Error */
+            device_error?: string | null;
+        };
         /** CodeProjectOut */
         CodeProjectOut: {
             /** Name */
@@ -8325,7 +8388,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            engine: "" | "claude" | "antigravity";
+            engine: "" | "claude" | "antigravity" | "opencode";
             /**
              * Keep Days
              * @default 30
@@ -8342,6 +8405,10 @@ export interface components {
             };
             /** Agy Defaults */
             agy_defaults?: {
+                [key: string]: components["schemas"]["CodeDeviceDefaults"];
+            };
+            /** Opencode Defaults */
+            opencode_defaults?: {
                 [key: string]: components["schemas"]["CodeDeviceDefaults"];
             };
         };
@@ -8404,7 +8471,7 @@ export interface components {
              * @default claude
              * @enum {string}
              */
-            engine: "claude" | "antigravity";
+            engine: "claude" | "antigravity" | "opencode";
             /** Status */
             status: string | null;
             /** Limit Type */
@@ -26127,6 +26194,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CodeCommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opencode_models_api_code_opencode_models_get: {
+        parameters: {
+            query?: {
+                device_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aiw_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeOpenCodeModelsOut"];
                 };
             };
             /** @description Validation Error */

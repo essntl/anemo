@@ -212,7 +212,7 @@ test('a command runs with the allowlisted name; /context of a job resumes its se
 })
 
 test('engines, config.agy, and findAgy', () => {
-  assert.deepEqual(ENGINES, ['claude', 'antigravity'])
+  assert.deepEqual(ENGINES, ['claude', 'antigravity', 'opencode'])
   assert.deepEqual(AGY_COMMANDS, ['usage', 'models'])
   assert.equal(config({}).agy, null)
   assert.equal(config({ ANEMO_AGY: '/custom/bin/agy' }).agy, '/custom/bin/agy')
@@ -460,3 +460,75 @@ test('formatEvent formats Antigravity init, step_update (agent_response and tool
   )
 })
 
+test('OpenCode engine runs jobs, models command, parses sessionID, and formats events', async () => {
+  const fakeOpenCode = fileURLToPath(new URL('./fixtures/fake-opencode.mjs', import.meta.url))
+  const cfg = {
+    devRoot: path.join(root, 'oc-dev'),
+    jobsDir: path.join(root, 'oc-jobs'),
+    owner: null,
+    claude: null,
+    agy: null,
+    opencode: fakeOpenCode,
+    home: root,
+  }
+  const project = path.join(cfg.devRoot, 'app')
+  fs.mkdirSync(project, { recursive: true })
+
+  // openCodeArgs handles v2 (#variant) and v1 (--variant)
+  const { openCodeArgs } = await import('./cc.mjs')
+  assert.deepEqual(openCodeArgs({ resume: 'ses_abc_1', model: 'ollama/qwen3-coder:30b', effort: 'high', majorVersion: 2 }), [
+    'run', '--standalone', '--format', 'json', '--auto', '--thinking', '--session', 'ses_abc_1', '--model', 'ollama/qwen3-coder:30b#high',
+  ])
+  assert.deepEqual(openCodeArgs({ resume: 'ses_abc_1', model: 'openai/o3#medium', majorVersion: 1 }), [
+    'run', '--format', 'json', '--thinking', '--session', 'ses_abc_1', '--model', 'openai/o3', '--variant', 'medium',
+  ])
+
+  // Models command
+  const modelLines = []
+  await main(['command', '--engine', 'opencode', '--name', 'models'], cfg, (l) => modelLines.push(l))
+  assert.equal(modelLines[0], 'ollama/qwen3-coder:30b\nopenai/gpt-5.2')
+  assert.throws(() => runCommand(cfg, { name: 'usage', engine: 'opencode' }), BridgeError)
+
+  // Start OpenCode job and wait for completion
+  const started = startJob(cfg, {
+    prompt: 'Fix parser',
+    dir: project,
+    engine: 'opencode',
+    model: 'ollama/qwen3-coder:30b',
+    effort: 'medium',
+  })
+  let state
+  for (let i = 0; i < 60; i++) {
+    state = jobState(started.jobDir)
+    if (state.state !== 'running') break
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  assert.equal(state.engine, 'opencode')
+  assert.equal(state.state, 'done')
+  assert.equal(state.session_id, 'ses_oc_fake1')
+
+  // Reject subagentModel on OpenCode
+  assert.throws(
+    () => startJob(cfg, { prompt: 'x', dir: project, engine: 'opencode', subagentModel: 'haiku' }),
+    BridgeError,
+  )
+
+  // Synthetic OpenCode v2 text-only exit -> done, error -> failed
+  const synDir = path.join(root, 'oc-syn')
+  fs.mkdirSync(synDir, { recursive: true })
+  const meta = { id: '20261207-100000-oc01', pid: 0, dir: project, started: localIso(), prompt_preview: 'hi', engine: 'opencode' }
+  assert.equal(jobState(synDir, meta, [{ type: 'text', sessionID: 'ses_2', part: { text: 'ok' } }]).state, 'done')
+  assert.equal(jobState(synDir, meta, [{ type: 'error', sessionID: 'ses_3', error: { name: 'APIError', data: { message: 'boom' } } }]).state, 'failed')
+  assert.equal(jobState(synDir, meta, [{ type: 'step_start', sessionID: 'ses_4' }]).state, 'exited_without_result')
+
+  // formatEvent covers OpenCode event types
+  assert.deepEqual(formatEvent({ type: 'text', part: { text: 'Hello' } }), ['AI: Hello'])
+  assert.deepEqual(
+    formatEvent({ type: 'tool_use', part: { tool: 'bash', state: { status: 'completed', input: { command: 'ls' }, output: 'a.txt' } } }),
+    ['TOOL bash: {"command":"ls"}', 'TOOL OUTPUT bash: a.txt'],
+  )
+  assert.deepEqual(
+    formatEvent({ type: 'error', error: { name: 'APIError', data: { message: '429' } } }),
+    ['ERROR: 429'],
+  )
+})

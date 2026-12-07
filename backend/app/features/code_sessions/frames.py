@@ -33,7 +33,7 @@ class JobIn(BaseModel):
     started: datetime
     prompt: str = Field(max_length=20_000)
     resume_session: str | None = Field(None, max_length=100)
-    model: str | None = Field(None, max_length=100)
+    model: str | None = Field(None, max_length=200)
     pid: int | None = Field(None, ge=0, le=2**31 - 1)
     state: State
     ended: datetime | None = None

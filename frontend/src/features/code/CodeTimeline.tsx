@@ -27,11 +27,14 @@ const pre = 'max-h-80 overflow-auto whitespace-pre-wrap break-words p-2.5 font-m
 
 const ICONS: Record<string, LucideIcon> = {
   Bash: SquareTerminal, BashOutput: SquareTerminal, KillShell: SquareTerminal, run_command: SquareTerminal,
+  bash: SquareTerminal, shell: SquareTerminal, terminal: SquareTerminal, command: SquareTerminal,
   Edit: FilePen, MultiEdit: FilePen, Write: FilePen, NotebookEdit: FilePen, write_file: FilePen, write_to_file: FilePen, edit_file: FilePen, replace_file_content: FilePen,
-  Read: FileText, read_file: FileText, view_file: FileText,
+  edit: FilePen, write: FilePen, patch: FilePen, apply_patch: FilePen,
+  Read: FileText, read_file: FileText, view_file: FileText, read: FileText,
   Grep: FileSearch, Glob: FileSearch, grep_search: FileSearch, find_by_name: FileSearch, list_dir: FileSearch,
-  WebFetch: Globe, read_url: Globe, WebSearch: Search, search_web: Search,
-  TodoWrite: ListTodo, Task: Bot, Agent: Bot,
+  grep: FileSearch, glob: FileSearch, list: FileSearch,
+  WebFetch: Globe, read_url: Globe, webfetch: Globe, WebSearch: Search, search_web: Search, websearch: Search,
+  TodoWrite: ListTodo, todowrite: ListTodo, Task: Bot, Agent: Bot, task: Bot, subagent: Bot,
 }
 
 /** Plain text of a tool's result, red when it is an error. */
@@ -202,17 +205,23 @@ function Collapsible({ text, limit = 400 }: { text: string; limit?: number }) {
   )
 }
 
+const SHELL_TOOLS = ['Bash', 'bash', 'shell', 'terminal', 'command']
+const READ_TOOLS = ['Read', 'read']
+const WEB_TOOLS = ['WebFetch', 'WebSearch', 'webfetch', 'websearch']
+const SEARCH_TOOLS = ['Grep', 'Glob', 'grep', 'glob']
+const TODO_TOOLS = ['TodoWrite', 'todowrite']
+
 function ToolBody({ call, depth }: { call: ToolCall; depth: number }) {
-  if (call.name === 'Bash') return <ShellBody call={call} />
+  if (SHELL_TOOLS.includes(call.name)) return <ShellBody call={call} />
   if (EDIT_TOOLS.includes(call.name)) return <EditBody call={call} />
-  if (call.name === 'Read') return <ReadBody call={call} />
-  if (call.name === 'WebFetch' || call.name === 'WebSearch') return <WebBody call={call} />
+  if (READ_TOOLS.includes(call.name)) return <ReadBody call={call} />
+  if (WEB_TOOLS.includes(call.name)) return <WebBody call={call} />
   if (TASK_TOOLS.includes(call.name)) return <TaskBody call={call} depth={depth} />
-  if (call.name === 'TodoWrite') {
+  if (TODO_TOOLS.includes(call.name)) {
     const todos = toTodos(call.input.todos)
     return todos.length ? <TodoChecklist todos={todos} running={false} /> : null
   }
-  if (call.name === 'Grep' || call.name === 'Glob') return <ResultText call={call} />
+  if (SEARCH_TOOLS.includes(call.name)) return <ResultText call={call} />
   // Any other tool: its arguments and its result as text.
   return (
     <>
@@ -236,7 +245,7 @@ function ToolRow({ call, depth }: { call: ToolCall; depth: number }) {
   const subject = subjectOf(call)
   const diff = diffOf(call)
   // The whole subject, which the row cuts short (the command and a link show it themselves).
-  const full = ['Bash', 'WebFetch', 'TodoWrite', ...TASK_TOOLS].includes(call.name) ? '' : (pathOf(call) ?? subject)
+  const full = [...SHELL_TOOLS, 'WebFetch', 'webfetch', ...TODO_TOOLS, ...TASK_TOOLS].includes(call.name) ? '' : (pathOf(call) ?? subject)
   const name = call.name || t('Tool result')
   const isError = call.result?.isError
   return (
@@ -295,7 +304,11 @@ function Item({ item, depth }: { item: TimelineItem; depth: number }) {
       return (
         <Quiet>
           <span className="break-words">
-            {[item.engine === 'antigravity' ? t('Antigravity started') : t('Claude Code started'), item.model, item.cwd].filter(Boolean).join(' · ')}
+            {[
+              item.engine === 'opencode' ? t('OpenCode started') : item.engine === 'antigravity' ? t('Antigravity started') : t('Claude Code started'),
+              item.model,
+              item.cwd,
+            ].filter(Boolean).join(' · ')}
           </span>
         </Quiet>
       )

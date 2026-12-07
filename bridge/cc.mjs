@@ -42,10 +42,10 @@ import { fileURLToPath } from 'node:url'
 
 export const IS_WINDOWS = process.platform === 'win32'
 export const JOB_ID = /^\d{8}-\d{6}-[A-Za-z0-9]{4}$/
-const SESSION = /^[A-Za-z0-9-]{1,100}$/
-const MODEL = /^[A-Za-z0-9._[\]-]{1,100}$/
+const SESSION = /^[A-Za-z0-9_-]{1,100}$/
+const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/#[\]-]{0,199}$/
 /** Supported coding CLI engines; defaults to 'claude' everywhere for backwards compatibility. */
-export const ENGINES = ['claude', 'antigravity']
+export const ENGINES = ['claude', 'antigravity', 'opencode']
 /** Claude Code's `--effort` levels; none given: Claude Code's own default. */
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 /** The sub-agent models a job can force (CLAUDE_CODE_SUBAGENT_MODEL); none: the computer's own settings. */
@@ -60,11 +60,14 @@ export const SUBAGENT_MODELS = ['haiku', 'sonnet', 'opus']
 export const COMMANDS = ['usage', 'context', 'mcp']
 /** The read-only commands Anemo may run against the Antigravity CLI (`agy`). */
 export const AGY_COMMANDS = ['usage', 'models']
+/** The read-only commands Anemo may run against the OpenCode CLI (`opencode`). */
+export const OPENCODE_COMMANDS = ['models']
 /** How long a command may take. */
 export const COMMAND_TIMEOUT_MS = 30_000
 const PREVIEW_CHARS = 200
 // A process that started later than this after the job did is another program with the same pid.
 const PID_REUSE_SLACK_MS = 60_000
+const _openCodeMajorCache = new Map()
 
 /** The folders and names this run uses, from the environment (tests set their own). */
 export function config(env = process.env) {
@@ -75,6 +78,7 @@ export function config(env = process.env) {
     owner: env.ANEMO_GITHUB_OWNER || null,
     claude: env.ANEMO_CLAUDE || null,
     agy: env.ANEMO_AGY || null,
+    opencode: env.ANEMO_OPENCODE || null,
     home,
   }
 }
@@ -139,6 +143,25 @@ export function findAgy(cfg) {
   }
   const found = findOnPath('agy', process.env, IS_WINDOWS ? [] : ['/opt/homebrew/bin', '/usr/local/bin'])
   if (!found) throw new BridgeError("Antigravity CLI (agy) isn't on PATH; set ANEMO_AGY to its full path")
+  return found
+}
+
+/** OpenCode CLI's full path: ANEMO_OPENCODE, else ~/.opencode/bin, ~/.local/bin, else PATH. */
+export function findOpenCode(cfg) {
+  if (cfg.opencode) return cfg.opencode
+  const bin = IS_WINDOWS ? 'opencode.exe' : 'opencode'
+  for (const candidate of [
+    path.join(cfg.home, '.opencode', 'bin', bin),
+    path.join(cfg.home, '.local', 'bin', bin),
+  ]) {
+    if (fs.existsSync(candidate)) return candidate
+  }
+  const found = findOnPath(
+    'opencode',
+    process.env,
+    IS_WINDOWS ? [] : [path.join(cfg.home, '.opencode', 'bin'), '/opt/homebrew/bin', '/usr/local/bin'],
+  )
+  if (!found) throw new BridgeError("OpenCode CLI (opencode) isn't on PATH; set ANEMO_OPENCODE to its full path")
   return found
 }
 
@@ -276,6 +299,42 @@ export function agyArgs({ resume, model, effort } = {}) {
   return args
 }
 
+/** OpenCode CLI's arguments for a job (the prompt goes on stdin, never here). */
+export function openCodeArgs({ resume, model, effort, majorVersion = 2 } = {}) {
+  const args = ['run']
+  if (majorVersion >= 2) {
+    args.push('--standalone', '--format', 'json', '--auto', '--thinking')
+  } else {
+    args.push('--format', 'json', '--thinking')
+  }
+  if (resume) {
+    if (!SESSION.test(resume)) throw new BridgeError('--resume must be an OpenCode session id')
+    args.push('--session', resume)
+  }
+  if (effort && !EFFORTS.includes(effort)) {
+    throw new BridgeError(`--effort must be one of ${EFFORTS.join(', ')}`)
+  }
+  if (model && !MODEL.test(model)) {
+    throw new BridgeError('--model must be a model name (e.g. ollama/qwen3-coder:30b)')
+  }
+  if (majorVersion >= 2) {
+    if (model) {
+      const full = effort && !model.includes('#') ? `${model}#${effort}` : model
+      args.push('--model', full)
+    }
+  } else {
+    let variant = effort || null
+    if (model) {
+      const hash = model.indexOf('#')
+      const base = hash >= 0 ? model.slice(0, hash) : model
+      if (!variant && hash >= 0 && hash + 1 < model.length) variant = model.slice(hash + 1)
+      args.push('--model', base)
+    }
+    if (variant) args.push('--variant', variant)
+  }
+  return args
+}
+
 /**
  * What a job's process gets in its environment for a sub-agent model: the model, forced
  * (Claude Code otherwise lets a sub-agent's own definition pick). None: nothing is set, and
@@ -314,6 +373,35 @@ export function agyCommandArgs(name) {
   return ['models']
 }
 
+/** OpenCode CLI's arguments for a read-only command (OPENCODE_COMMANDS). */
+export function openCodeCommandArgs(name) {
+  if (!OPENCODE_COMMANDS.includes(name)) throw new BridgeError(`Unknown command '${name}': ${OPENCODE_COMMANDS.join(', ')}`)
+  return ['models']
+}
+
+function detectOpenCodeMajor(binary) {
+  if (_openCodeMajorCache.has(binary)) return _openCodeMajorCache.get(binary)
+  let major = 2
+  try {
+    const command = commandFor(binary, ['--version'])
+    const res = spawnSync(command.file, command.args, {
+      encoding: 'utf8',
+      timeout: 5_000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      windowsVerbatimArguments: command.verbatim,
+      env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' },
+    })
+    const out = (res.stdout || res.stderr || '').trim()
+    const m = /\b(\d+)\.\d+/.exec(out)
+    if (res.status === 0 && m && Number(m[1]) >= 1) major = Number(m[1])
+  } catch {
+    // default to 2
+  }
+  _openCodeMajorCache.set(binary, major)
+  return major
+}
+
 /**
  * The program and arguments that run the CLI: a JavaScript file through this Node, a
  * .cmd on Windows through cmd.exe (Node refuses to start one directly), else itself.
@@ -322,7 +410,7 @@ function commandFor(program, args) {
   if (/\.(mjs|cjs|js)$/i.test(program)) return { file: process.execPath, args: [program, ...args], verbatim: false }
   if (IS_WINDOWS && /\.(cmd|bat)$/i.test(program)) {
     if (/["%\r\n]/.test(program)) throw new BridgeError("CLI path has a \" or % in it, which cmd.exe can't carry")
-    // The arguments are validated tokens without spaces or quotes (claudeArgs / agyArgs).
+    // The arguments are validated tokens without spaces or quotes (claudeArgs / agyArgs / openCodeArgs).
     return { file: 'cmd.exe', args: ['/d', '/v:off', '/s', '/c', `""${program}" ${args.join(' ')}"`], verbatim: true }
   }
   return { file: program, args, verbatim: false }
@@ -339,10 +427,16 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
   if (!prompt) throw new BridgeError('Give --prompt or --prompt-file')
   if (!ENGINES.includes(engine)) throw new BridgeError(`Unknown engine '${engine}': ${ENGINES.join(', ')}`)
   const isAgy = engine === 'antigravity'
-  if (isAgy && subagentModel) throw new BridgeError('--subagent-model is only supported for Claude Code')
-  const args = isAgy ? agyArgs({ resume, model, effort }) : claudeArgs({ resume, model, maxTurns, effort })
-  const extraEnv = isAgy ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' } : subagentEnv(subagentModel)
-  const binary = isAgy ? findAgy(cfg) : findClaude(cfg)
+  const isOpenCode = engine === 'opencode'
+  if ((isAgy || isOpenCode) && subagentModel) throw new BridgeError('--subagent-model is only supported for Claude Code')
+  const binary = isOpenCode ? findOpenCode(cfg) : isAgy ? findAgy(cfg) : findClaude(cfg)
+  const majorVersion = isOpenCode ? detectOpenCodeMajor(binary) : 2
+  const args = isOpenCode
+    ? openCodeArgs({ resume, model, effort, majorVersion })
+    : isAgy
+      ? agyArgs({ resume, model, effort })
+      : claudeArgs({ resume, model, maxTurns, effort })
+  const extraEnv = isAgy ? { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' } : isOpenCode ? {} : subagentEnv(subagentModel)
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
   fs.mkdirSync(cfg.jobsDir, { recursive: true })
   let id
@@ -384,7 +478,7 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
     fs.closeSync(stdout)
     fs.closeSync(stderr)
   }
-  if (!child.pid) throw new BridgeError(isAgy ? 'Antigravity CLI did not start' : 'Claude Code did not start')
+  if (!child.pid) throw new BridgeError(isOpenCode ? 'OpenCode CLI did not start' : isAgy ? 'Antigravity CLI did not start' : 'Claude Code did not start')
   child.unref()
   writeJsonAtomic(path.join(jobDir, 'meta.json'), {
     id,
@@ -397,7 +491,7 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
     // Only when chosen, as Anemo Desktop writes them (device-contracts.md §7, 1.11.0).
     ...(effort ? { effort } : {}),
     ...(subagentModel ? { subagent_model: subagentModel } : {}),
-    ...(isAgy ? { engine } : {}),
+    ...(engine !== 'claude' ? { engine } : {}),
   })
   return { id, pid: child.pid, dir, jobDir }
 }
@@ -405,17 +499,18 @@ export function startJob(cfg, { prompt, dir, resume = null, model = null, maxTur
 // -- commands ------------------------------------------------------------------------------
 
 /**
- * Runs an allowed command (COMMANDS for claude, AGY_COMMANDS for antigravity) and returns its
- * text. With a job id (claude only): /context of that job's session, in its folder. Otherwise in
- * the projects folder (or the home folder). Stdin is closed; it may take COMMAND_TIMEOUT_MS.
+ * Runs an allowed command (COMMANDS for claude, AGY_COMMANDS for antigravity, OPENCODE_COMMANDS
+ * for opencode) and returns its text. With a job id (claude only): /context of that job's session,
+ * in its folder. Otherwise in the projects folder (or the home folder). Stdin is closed.
  */
 export function runCommand(cfg, { name, jobId = null, engine = 'claude', timeoutMs = COMMAND_TIMEOUT_MS }) {
   if (!ENGINES.includes(engine)) throw new BridgeError(`Unknown engine '${engine}': ${ENGINES.join(', ')}`)
   let cwd = fs.existsSync(cfg.devRoot) ? cfg.devRoot : cfg.home
-  if (engine === 'antigravity') {
-    const args = agyCommandArgs(name)
-    if (jobId) throw new BridgeError(`Antigravity '${name}' command does not take a job id`)
-    const command = commandFor(findAgy(cfg), args)
+  if (engine === 'antigravity' || engine === 'opencode') {
+    const isOpenCode = engine === 'opencode'
+    const args = isOpenCode ? openCodeCommandArgs(name) : agyCommandArgs(name)
+    if (jobId) throw new BridgeError(`${isOpenCode ? 'OpenCode' : 'Antigravity'} '${name}' command does not take a job id`)
+    const command = commandFor(isOpenCode ? findOpenCode(cfg) : findAgy(cfg), args)
     const result = spawnSync(command.file, command.args, {
       cwd,
       encoding: 'utf8',
@@ -423,7 +518,11 @@ export function runCommand(cfg, { name, jobId = null, engine = 'claude', timeout
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       windowsVerbatimArguments: command.verbatim,
-      env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1', AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
+      env: {
+        ...process.env,
+        NoDefaultCurrentDirectoryInExePath: '1',
+        ...(isOpenCode ? {} : { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' }),
+      },
     })
     if (result.error?.code === 'ETIMEDOUT') throw new BridgeError(`${name} didn't answer within ${Math.round(timeoutMs / 1000)} s`)
     if (result.error) throw new BridgeError(`${name} failed: ${result.error.message}`)
@@ -525,14 +624,34 @@ function isResultFailed(result) {
   return false
 }
 
+function openCodeOutcome(events) {
+  let failed = null
+  for (const e of events) {
+    if (e.type === 'error') failed = true
+    else if (e.type === 'step_finish') failed = e.part?.reason === 'error'
+    else if (e.type === 'text') failed = false
+  }
+  return failed
+}
+
 function eventSessionId(e) {
-  return e.session_id || e.conversation_id || e.init?.conversation_id || e.result?.conversation_id || e.step_update?.conversation_id || null
+  return (
+    e.session_id ||
+    e.sessionID ||
+    e.part?.sessionID ||
+    e.conversation_id ||
+    e.init?.conversation_id ||
+    e.result?.conversation_id ||
+    e.step_update?.conversation_id ||
+    null
+  )
 }
 
 /** The state, by the rules of device-contracts.md §7.2. */
 export function jobState(jobDir, meta, events) {
   meta = meta ?? readMeta(jobDir)
   events = events ?? readEvents(jobDir)
+  const engine = meta.engine || 'claude'
   const result = events.filter(isResultEvent).pop() || null
   let session = null
   for (const e of events) {
@@ -544,12 +663,18 @@ export function jobState(jobDir, meta, events) {
   }
   let state
   if (fs.existsSync(path.join(jobDir, 'cancelled'))) state = 'cancelled'
-  else if (result) state = isResultFailed(result) ? 'failed' : 'done'
+  else if (engine === 'opencode') {
+    if (jobProcessAlive(meta)) state = 'running'
+    else {
+      const outcome = openCodeOutcome(events)
+      state = outcome === null ? 'exited_without_result' : outcome ? 'failed' : 'done'
+    }
+  } else if (result) state = isResultFailed(result) ? 'failed' : 'done'
   else if (jobProcessAlive(meta)) state = 'running'
   else state = 'exited_without_result'
   return {
     id: meta.id,
-    engine: meta.engine || 'claude',
+    engine,
     state,
     dir: meta.dir,
     started: meta.started,
@@ -574,6 +699,23 @@ export function formatEvent(e) {
     }
   } else if (e.type === 'result') {
     lines.push(`RESULT (${e.subtype}, ${Math.round((e.duration_ms || 0) / 1000)}s, ${e.num_turns} turns, cost ${e.total_cost_usd} USD)`)
+  } else if (e.type === 'text' && e.part?.text?.trim()) {
+    lines.push('AI: ' + short(e.part.text, 300))
+  } else if (e.type === 'tool_use' && e.part) {
+    const name = e.part.tool || 'tool'
+    const st = e.part.state || {}
+    if (st.input && Object.keys(st.input).length) lines.push(`TOOL ${name}: ` + short(JSON.stringify(st.input), 200))
+    else lines.push(`TOOL ${name}`)
+    if (st.status === 'error' && st.output) lines.push(`TOOL ERROR ${name}: ` + short(st.output, 200))
+    else if (st.output) lines.push(`TOOL OUTPUT ${name}: ` + short(st.output, 200))
+  } else if (e.type === 'step_finish' && e.part) {
+    const t = e.part.tokens || {}
+    const total = (t.input || 0) + (t.output || 0)
+    const cost = e.part.cost != null ? `, cost ${e.part.cost} USD` : ''
+    lines.push(`STEP (${e.part.reason || 'done'}${total ? `, ${total} tokens` : ''}${cost})`)
+  } else if (e.type === 'error') {
+    const msg = e.error?.data?.message || e.error?.message || e.error?.name || 'error'
+    lines.push(`ERROR: ${short(msg, 200)}`)
   } else if (e.event === 'init') {
     const info = e.init || {}
     const parts = [

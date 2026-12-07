@@ -29,6 +29,7 @@ from app.features.calendar.router import router as calendar_router
 from app.features.calendar.subscriptions_router import public_router as calendar_public_router
 from app.features.calendar.subscriptions_router import router as calendar_subscriptions_router
 from app.features.capture.router import router as capture_router
+from app.features.code_sessions.proxy_router import router as code_proxy_router
 from app.features.code_sessions.router import router as code_router
 from app.features.conversations.router import router as conversations_router
 from app.features.daily_brief.router import router as daily_brief_router
@@ -90,6 +91,7 @@ api_router.include_router(extension_router)  # WebSocket; authenticates with an 
 api_router.include_router(devices_ws_router)  # WebSocket; authenticates with a device's token
 api_router.include_router(plugin_frame_router)  # the plugin frame document: static, no data
 api_router.include_router(hooks_router)  # incoming webhooks; each request is signed (HMAC)
+api_router.include_router(code_proxy_router)  # OpenCode LLM proxy; ephemeral job bearer token
 
 protected = APIRouter(dependencies=[Depends(require_session)])
 protected.include_router(settings_router)

@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
-from app.features.code_sessions import images, ingest, resume, service
+from app.features.code_sessions import images, ingest, llm_proxy, resume, service
 from app.features.code_sessions.models import STATES, TERMINAL, CodeEngine, CodeJob, State
 from app.features.code_sessions.schemas import (
     CodeDeviceOut,
@@ -248,14 +248,19 @@ async def computer_defaults(
 ) -> Options:
     """The computer's defaults for jobs (Settings → Code); one not set is ""."""
     code = await settings_service.get_section(db, CodeSettings, "code")
-    table = code.agy_defaults if engine == "antigravity" else code.defaults
+    if engine == "antigravity":
+        table = code.agy_defaults
+    elif engine == "opencode":
+        table = code.opencode_defaults
+    else:
+        table = code.defaults
     found = table.get(str(device_id))
     if found is None:
         return Options(model="", effort="", subagent_model="")
     return Options(
         model=found.model,
         effort=found.effort,
-        subagent_model="" if engine == "antigravity" else found.subagent_model,
+        subagent_model="" if engine != "claude" else found.subagent_model,
     )
 
 
@@ -267,10 +272,11 @@ def _checked_options(
     engine: CodeEngine = "claude",
 ) -> Options:
     """`wanted` as the computer can take it: effort and the sub-agent model need Anemo
-    Desktop 1.11.0 (`code.options`); Antigravity has no sub-agent model."""
-    if engine == "antigravity":
+    Desktop 1.11.0 (`code.options`); Antigravity and OpenCode have no sub-agent model."""
+    if engine in ("antigravity", "opencode"):
         if asked.subagent_model:
-            raise OptionsUnsupported("Antigravity jobs do not support a separate sub-agent model.")
+            label = "OpenCode" if engine == "opencode" else "Antigravity"
+            raise OptionsUnsupported(f"{label} jobs do not support a separate sub-agent model.")
         wanted = Options(model=wanted.model, effort=wanted.effort, subagent_model="")
     if "code.options" in offer.capabilities:
         return wanted
@@ -283,10 +289,19 @@ def _checked_options(
 
 
 def check_engine(device: Device, offer: relay.Offer, engine: CodeEngine) -> None:
-    """Verify the computer supports `engine` (Anemo Desktop 1.12.0 + CLI on PATH)."""
+    """Verify the computer supports `engine` (Desktop version capability + CLI on PATH)."""
     if engine == "claude":
         if "code.engines" in offer.capabilities and "claude" not in offer.code_engines:
             raise EngineUnsupported(f"Claude Code (claude) isn't installed on “{device.name}”.")
+        return
+    if engine == "opencode":
+        if "code.opencode" not in offer.capabilities:
+            raise EngineUnsupported(
+                f"Anemo Desktop on “{device.name}” can't run OpenCode jobs yet: "
+                "update it to 1.13.0 or later."
+            )
+        if "opencode" not in offer.code_engines:
+            raise EngineUnsupported(f"OpenCode CLI (opencode) isn't installed on “{device.name}”.")
         return
     if "code.engines" not in offer.capabilities:
         raise EngineUnsupported(
@@ -299,7 +314,9 @@ def check_engine(device: Device, offer: relay.Offer, engine: CodeEngine) -> None
 
 async def default_engine(db: AsyncSession) -> CodeEngine:
     code = await settings_service.get_section(db, CodeSettings, "code")
-    return "antigravity" if code.engine == "antigravity" else "claude"
+    if code.engine in ("claude", "antigravity", "opencode"):
+        return code.engine
+    return "claude"
 
 
 async def start_job(
@@ -334,7 +351,13 @@ async def start_job(
     if follow_job_id is None and resume_session:
         resumed = (
             await db.execute(
-                select(CodeJob.job_key, CodeJob.effort, CodeJob.subagent_model, CodeJob.engine)
+                select(
+                    CodeJob.job_key,
+                    CodeJob.model,
+                    CodeJob.effort,
+                    CodeJob.subagent_model,
+                    CodeJob.engine,
+                )
                 .where(CodeJob.device_id == device.id, CodeJob.session_id == resume_session)
                 .order_by(CodeJob.started_at.desc(), CodeJob.id.desc())
                 .limit(1)
@@ -344,7 +367,11 @@ async def start_job(
             follow_job_id = resumed.job_key
             resumed_engine = resumed.engine
             if inherited is None:
-                inherited = Options(effort=resumed.effort, subagent_model=resumed.subagent_model)
+                inherited = Options(
+                    model=resumed.model if resumed.engine == "opencode" else None,
+                    effort=resumed.effort,
+                    subagent_model=resumed.subagent_model,
+                )
     chosen: CodeEngine = engine or resumed_engine or await default_engine(db)
     check_engine(device, offer, chosen)
     asked = Options(model=model, effort=effort, subagent_model=subagent_model)
@@ -356,7 +383,7 @@ async def start_job(
         "new": new,
         "resume_session": resume_session,
         "model": options.model or None,
-        "max_turns": None if chosen == "antigravity" else max_turns,
+        "max_turns": None if chosen in ("antigravity", "opencode") else max_turns,
     }
     if chosen != "claude":
         fields["engine"] = chosen
@@ -371,11 +398,26 @@ async def start_job(
     if offer.code_input and chosen == "claude":
         # Live messages while running (§15) are Claude Code only.
         fields["input"] = True
+    proxy_grant: llm_proxy.MintedGrant | None = None
+    if chosen == "opencode" and llm_proxy.is_anemo_model(options.model):
+        assert options.model is not None
+        resolved = await llm_proxy.resolve_anemo_model(db, options.model)
+        proxy_grant = await llm_proxy.mint_grant(resolved, device_id=device.id)
+        fields["opencode_proxy"] = proxy_grant.command_payload
     await db.close()  # nothing is held while the computer answers
-    state = await send_command(device, "code_start", fields, START_TIMEOUT_S)
+    try:
+        state = await send_command(device, "code_start", fields, START_TIMEOUT_S)
+    except Exception:
+        if proxy_grant is not None:
+            await llm_proxy.revoke_hash(proxy_grant.token_hash)
+        raise
     job_key = state.get("job_id")
     if not isinstance(job_key, str) or not JOB_KEY.match(job_key):
+        if proxy_grant is not None:
+            await llm_proxy.revoke_hash(proxy_grant.token_hash)
         raise DeviceFailed(f"“{device.name}” started the job, but its answer could not be read.")
+    if proxy_grant is not None:
+        await llm_proxy.bind_job(proxy_grant, device.id, job_key)
     job = await ingest.started(
         device.id,
         ingest.Started(
@@ -444,7 +486,11 @@ async def follow_up(
         image_ids=image_ids,
         effort=effort,
         subagent_model=subagent_model,
-        inherited=Options(effort=last.effort, subagent_model=last.subagent_model),
+        inherited=Options(
+            model=last.model if last.engine == "opencode" else None,
+            effort=last.effort,
+            subagent_model=last.subagent_model,
+        ),
     )
 
 
@@ -458,6 +504,8 @@ async def cancel_job(db: AsyncSession, job_id: uuid.UUID) -> CodeJobOut:
         await db.commit()  # a cancel also stops a continue that waits (§16)
         await ingest.publish_job(job.id)
     if job.state not in TERMINAL:
+        if job.engine == "opencode":
+            await llm_proxy.revoke_for_job(job.device_id, job.job_key)
         device, _ = await checked_computer(db, job.device_id, need="cancel")
         await db.close()
         state = await send_command(device, "code_cancel", {"job_id": job.job_key}, CANCEL_TIMEOUT_S)

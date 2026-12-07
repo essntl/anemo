@@ -20,8 +20,8 @@ import { cn } from '@/lib/cn'
 import { useFullWidth } from '@/features/appearance/useFullWidth'
 import { t } from '@/lib/i18n'
 import {
-  type CodeMessage, isWaiting, startErrorMessage, useCancelJob, useFollowUp, useRemoveMessage, useSendMessage, useSendMessageNow,
-  useThreadMessages,
+  type CodeEngine, type CodeMessage, isWaiting, startErrorMessage, useCancelJob, useFollowUp, useOpenCodeModels,
+  useRemoveMessage, useSendMessage, useSendMessageNow, useThreadMessages,
 } from './api'
 import { type CodeImage, MAX_IMAGES, useCodeImages, useImageDrop } from './codeImages'
 import { choiceGiven, slashCommand } from './codeCommands'
@@ -40,9 +40,11 @@ export function useCancelJobAction(job: CodeJob | undefined): { available: boole
   const run = async () => {
     if (!job) return
     // Messages waiting for this job go out when it stops: say so before it does.
-    const stops = job.engine === 'antigravity'
-      ? t('Antigravity stops on {device}. What it changed so far stays.', { device: job.device.name })
-      : t('Claude Code stops on {device}. What it changed so far stays.', { device: job.device.name })
+    const stops = job.engine === 'opencode'
+      ? t('OpenCode stops on {device}. What it changed so far stays.', { device: job.device.name })
+      : job.engine === 'antigravity'
+        ? t('Antigravity stops on {device}. What it changed so far stays.', { device: job.device.name })
+        : t('Claude Code stops on {device}. What it changed so far stays.', { device: job.device.name })
     const ok = await confirmDialog({
       title: t('Cancel this job?'),
       message: waiting.length ? `${stops} ${t('Your queued message is then sent as a follow-up; remove it first to only stop.')}` : stops,
@@ -132,7 +134,7 @@ const refuse = (message: string) => toast({ message })
  * Shift+Enter for a new line (on a touch screen Enter adds a line). After the last job has
  * ended (with a session to resume, on a computer that lets Anemo start jobs) it sends a
  * follow-up. While a Claude Code job runs it sends a message for the job (§15); for
- * Antigravity jobs live messages aren't offered while running (follow-ups work once done).
+ * Antigravity and OpenCode jobs live messages aren't offered while running (follow-ups work once done).
  */
 export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | null; onSent?: () => void }) {
   const followUp = useFollowUp(job.id)
@@ -155,17 +157,18 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
   // Touch screens: the on-screen keyboard's Enter adds a line, as in the chat.
   const touch = useMediaQuery('(pointer: coarse)')
   const phone = !useMediaQuery(DESKTOP)
-  const engine = job.engine === 'antigravity' ? 'antigravity' : 'claude'
-  const isAgy = engine === 'antigravity'
+  const engine: CodeEngine = job.engine
+  const isClaude = engine === 'claude'
   const running = job.state === 'running'
   const canStart = job.device.online && job.device.start
   // The options for what is sent next (spec 45 §3); undefined keeps the thread's.
   const [choice, setChoice] = useState<CodeOptionChoice>({})
   const [showOptions, setShowOptions] = useState(false)
   const changed = choiceGiven(choice)
+  const openCodeModels = useOpenCodeModels(job.device.id, engine === 'opencode' && (showOptions || changed))
   const runCommand = (command: NonNullable<ReturnType<typeof slashCommand>>) => {
     setText('')
-    if (isAgy) openCodeCommand({ command, engine: 'antigravity', deviceId: job.device.id })
+    if (!isClaude) openCodeCommand({ command, engine, deviceId: job.device.id })
     else openCodeCommand(command === 'context' && job.session_id ? { command, jobId: job.id } : { command, deviceId: job.device.id })
   }
   const commands = Boolean(job.device.commands && job.device.online && job.device.start)
@@ -205,8 +208,8 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
     </div>
   )
 
-  // Live stdin messages are not supported for Antigravity jobs; hide the box while running.
-  if (running && isAgy) {
+  // Live stdin messages are only supported for Claude Code jobs; hide the box while running for others.
+  if (running && !isClaude) {
     return cards ? <Dock>{cards}</Dock> : null
   }
 
@@ -302,7 +305,8 @@ export function FollowUpBox({ job, onSent }: { job: CodeJob; title?: string | nu
         </div>
         {(showOptions || changed) && (
           <div className="space-y-1 px-1 pb-0.5 pt-1.5">
-            <CodeOptionPills engine={engine} value={choice} onChange={setChoice} options={Boolean(job.device.options)} disabled={pending} />
+            <CodeOptionPills engine={engine} value={choice} onChange={setChoice} options={Boolean(job.device.options)}
+              openCodeModels={openCodeModels.data} disabled={pending} />
             {running && changed && (
               <p className="text-xs text-muted">{t('Changing these stops Claude Code and resumes the session with them and your message.')}</p>
             )}

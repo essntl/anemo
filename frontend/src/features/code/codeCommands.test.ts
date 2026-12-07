@@ -18,6 +18,9 @@ describe('Claude Code commands in a box', () => {
     expect(slashCommand('/clear')).toBeNull()
     expect(slashCommand('/usage please')).toBeNull()
     expect(slashCommand('usage')).toBeNull()
+    expect(slashMatches('/', 'opencode').map((c) => c.name)).toEqual(['models'])
+    expect(slashCommand('/models', 'opencode')).toBe('models')
+    expect(slashCommand('/usage', 'opencode')).toBeNull()
   })
 })
 
@@ -55,6 +58,9 @@ describe('a job’s model and options', () => {
     expect(shortModel('claude-sonnet-4-20250514')).toBe('Sonnet 4')
     expect(shortModel('sonnet')).toBe('Sonnet')
     expect(shortModel('gpt-x')).toBe('gpt-x')
+    expect(shortModel('anemo/openai/gpt-5.2')).toBe('gpt-5.2')
+    expect(shortModel('anemo/anthropic/claude-sonnet-4-5')).toBe('Sonnet 4.5')
+    expect(shortModel('ollama/qwen3-coder:30b')).toBe('ollama/qwen3-coder:30b')
     expect(shortModel(null)).toBeNull()
   })
 

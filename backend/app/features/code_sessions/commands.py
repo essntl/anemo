@@ -27,6 +27,7 @@ from app.features.code_sessions.parse import RateLimit, UsageWindow
 from app.features.code_sessions.schemas import (
     AGY_COMMANDS,
     COMMANDS,
+    OPENCODE_COMMANDS,
     CodeCommand,
     CodeCommandOut,
     CodeContributingOut,
@@ -142,9 +143,21 @@ async def _default_computer(db: AsyncSession, engine: CodeEngine = "claude") -> 
         for d in await control.devices(db)
         if d.start
         and d.commands
-        and (engine == "claude" or (d.engines_known and engine in d.engines))
+        and (
+            engine == "claude"
+            or (
+                d.engines_known
+                and engine in d.engines
+                and (engine != "opencode" or d.opencode_supported)
+            )
+        )
     ]
     if not able:
+        if engine == "opencode":
+            raise NoComputer(
+                "No computer can run OpenCode commands now: one needs Anemo Desktop 1.13.0 "
+                "with OpenCode CLI (opencode) installed, online, and job starting enabled."
+            )
         if engine == "antigravity":
             raise NoComputer(
                 "No computer can run Antigravity commands now: one needs Anemo Desktop 1.12.0 "
@@ -175,12 +188,18 @@ async def run(
     job_id: uuid.UUID | None = None,
 ) -> CodeCommandOut:
     """Run an allowlisted command on a computer and answer its text."""
-    allowed = AGY_COMMANDS if engine == "antigravity" else COMMANDS
-    if command not in allowed:
-        raise CommandNeedsJob(
-            f"/{command} is not available for "
-            f"{'Antigravity' if engine == 'antigravity' else 'Claude Code'}."
-        )
+    allowed_by_engine: dict[CodeEngine, tuple[str, ...]] = {
+        "claude": COMMANDS,
+        "antigravity": AGY_COMMANDS,
+        "opencode": OPENCODE_COMMANDS,
+    }
+    labels: dict[CodeEngine, str] = {
+        "claude": "Claude Code",
+        "antigravity": "Antigravity",
+        "opencode": "OpenCode",
+    }
+    if command not in allowed_by_engine[engine]:
+        raise CommandNeedsJob(f"/{command} is not available for {labels[engine]}.")
     job: CodeJob | None = None
     if job_id is not None:
         if engine != "claude" or command != "context":

@@ -56,7 +56,7 @@ function show(url = '/code', jobId?: string) {
 const JOBS = [
   codeJob({ id: 'a1', title: 'Bump the version', project: 'anemo', started_at: '2026-11-23T08:00:00Z', num_turns: 10, cost_usd: 1.25, branch: 'feat/version' }),
   codeJob({ id: 'a2', thread_id: 'a1', title: 'Also the changelog', project: 'anemo', started_at: '2026-11-23T09:00:00Z', num_turns: 2, cost_usd: 0.25, state: 'running', pr_url: 'https://github.com/essntl/anemo/pull/68' }),
-  codeJob({ id: 's1', title: 'Fix the footer', project: 'site', started_at: '2026-11-23T07:00:00Z', state: 'failed', device: { id: 'd2', name: 'Laptop', online: false, last_seen_at: null, share: false, start: false, cancel: false, commands: false, options: false, engines: ['claude'], engines_known: true } }),
+  codeJob({ id: 's1', title: 'Fix the footer', project: 'site', started_at: '2026-11-23T07:00:00Z', state: 'failed', device: { id: 'd2', name: 'Laptop', online: false, last_seen_at: null, share: false, start: false, cancel: false, commands: false, options: false, engines: ['claude'], engines_known: true, opencode_supported: false } }),
   codeJob({ id: 'a3', title: 'Old cleanup', project: 'anemo', started_at: '2026-11-20T07:00:00Z' }),
 ]
 
@@ -219,18 +219,32 @@ describe('the usage indicator', () => {
     expect(within(bar).queryByText('Desk PC')).toBeNull()
   })
 
-  it('switches between Claude Code and Antigravity and badges Antigravity jobs', async () => {
+  it('switches between Claude Code, Antigravity and OpenCode and badges jobs with engine cost format', async () => {
     const onEngine = vi.fn()
-    state = { jobs: [codeJob({ id: 'agy-1', engine: 'antigravity', title: 'Add tests', project: 'anemo' })], projects: ['anemo'] }
+    state = {
+      jobs: [
+        codeJob({ id: 'agy-1', engine: 'antigravity', title: 'Add tests', project: 'anemo', cost_usd: 0.4, started_at: '2026-11-23T10:05:00Z' }),
+        codeJob({ id: 'oc-1', engine: 'opencode', title: 'Local refactor', project: 'anemo', cost_usd: 0.12, started_at: '2026-11-23T10:00:00Z' }),
+      ],
+      projects: ['anemo'],
+    }
     render(
       <MemoryRouter initialEntries={['/code']}>
         <Routes><Route path="*" element={<CodeJobList engine="claude" onEngine={onEngine} />} /></Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByTestId('code-thread')).toHaveTextContent('Antigravity')
+    const rows = screen.getAllByTestId('code-thread')
+    expect(rows[0]).toHaveTextContent('Antigravity')
+    expect(rows[0]).toHaveTextContent('$0.40 API-equivalent')
+    expect(rows[1]).toHaveTextContent('OpenCode')
+    expect(rows[1]).toHaveTextContent('$0.12')
+    expect(rows[1]).not.toHaveTextContent('API-equivalent')
+
     const switcher = screen.getByTestId('code-engine-switch')
     await userEvent.click(within(switcher).getByRole('radio', { name: 'Antigravity' }))
     expect(onEngine).toHaveBeenCalledWith('antigravity')
+    await userEvent.click(within(switcher).getByRole('radio', { name: 'OpenCode' }))
+    expect(onEngine).toHaveBeenCalledWith('opencode')
   })
 })
 

@@ -18328,6 +18328,73 @@
         }
       }
     },
+    "/api/code/opencode/models": {
+      "get": {
+        "tags": [
+          "code"
+        ],
+        "summary": "Opencode Models",
+        "description": "Models available to OpenCode: Anemo's configured non-subscription providers plus, when a\ncomputer is given, what `opencode models` reports on that computer (Ollama, LM Studio, etc.).",
+        "operationId": "opencode_models_api_code_opencode_models_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "aiw_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aiw Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeOpenCodeModelsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -29883,7 +29950,8 @@
             "type": "string",
             "enum": [
               "claude",
-              "antigravity"
+              "antigravity",
+              "opencode"
             ],
             "title": "Engine",
             "default": "claude"
@@ -29937,7 +30005,8 @@
             "type": "string",
             "enum": [
               "claude",
-              "antigravity"
+              "antigravity",
+              "opencode"
             ],
             "title": "Engine",
             "default": "claude"
@@ -30009,8 +30078,8 @@
         "properties": {
           "model": {
             "type": "string",
-            "maxLength": 100,
-            "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$",
+            "maxLength": 200,
+            "pattern": "^([A-Za-z0-9][A-Za-z0-9._:/#\\[\\]-]{0,199})?$",
             "title": "Model",
             "default": ""
           },
@@ -30100,7 +30169,8 @@
               "type": "string",
               "enum": [
                 "claude",
-                "antigravity"
+                "antigravity",
+                "opencode"
               ]
             },
             "type": "array",
@@ -30110,6 +30180,11 @@
           "engines_known": {
             "type": "boolean",
             "title": "Engines Known",
+            "default": false
+          },
+          "opencode_supported": {
+            "type": "boolean",
+            "title": "Opencode Supported",
             "default": false
           }
         },
@@ -30208,7 +30283,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$"
+                "pattern": "^([A-Za-z0-9][A-Za-z0-9._:/#\\[\\]-]{0,199})?$"
               },
               {
                 "type": "null"
@@ -30435,7 +30510,8 @@
                 "type": "string",
                 "enum": [
                   "claude",
-                  "antigravity"
+                  "antigravity",
+                  "opencode"
                 ]
               },
               {
@@ -30443,7 +30519,7 @@
               }
             ],
             "title": "Engine",
-            "description": "Coding engine (claude or antigravity; omitted: user's default)"
+            "description": "Coding engine (claude, antigravity, or opencode; default: settings)"
           },
           "project": {
             "type": "string",
@@ -30467,7 +30543,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$"
+                "pattern": "^([A-Za-z0-9][A-Za-z0-9._:/#\\[\\]-]{0,199})?$"
               },
               {
                 "type": "null"
@@ -30589,7 +30665,8 @@
             "type": "string",
             "enum": [
               "claude",
-              "antigravity"
+              "antigravity",
+              "opencode"
             ],
             "title": "Engine",
             "default": "claude"
@@ -31046,7 +31123,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^([A-Za-z0-9._\\[\\]-]{1,100})?$"
+                "pattern": "^([A-Za-z0-9][A-Za-z0-9._:/#\\[\\]-]{0,199})?$"
               },
               {
                 "type": "null"
@@ -31230,6 +31307,77 @@
         "title": "CodeMessageOut",
         "description": "A message written for a thread while its job ran (\u00a715)."
       },
+      "CodeOpenCodeModelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "anemo",
+              "opencode"
+            ],
+            "title": "Source"
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "provider",
+          "source"
+        ],
+        "title": "CodeOpenCodeModelOut",
+        "description": "One selectable OpenCode model (proxied from Anemo Providers or discovered on a computer)."
+      },
+      "CodeOpenCodeModelsOut": {
+        "properties": {
+          "anemo_models": {
+            "items": {
+              "$ref": "#/components/schemas/CodeOpenCodeModelOut"
+            },
+            "type": "array",
+            "title": "Anemo Models",
+            "default": []
+          },
+          "device_models": {
+            "items": {
+              "$ref": "#/components/schemas/CodeOpenCodeModelOut"
+            },
+            "type": "array",
+            "title": "Device Models",
+            "default": []
+          },
+          "device_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Error"
+          }
+        },
+        "type": "object",
+        "title": "CodeOpenCodeModelsOut"
+      },
       "CodeProjectOut": {
         "properties": {
           "name": {
@@ -31343,7 +31491,8 @@
             "enum": [
               "",
               "claude",
-              "antigravity"
+              "antigravity",
+              "opencode"
             ],
             "title": "Engine",
             "default": ""
@@ -31375,6 +31524,14 @@
             "type": "object",
             "maxProperties": 50,
             "title": "Agy Defaults"
+          },
+          "opencode_defaults": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CodeDeviceDefaults"
+            },
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Opencode Defaults"
           }
         },
         "type": "object",
@@ -31472,7 +31629,8 @@
             "type": "string",
             "enum": [
               "claude",
-              "antigravity"
+              "antigravity",
+              "opencode"
             ],
             "title": "Engine",
             "default": "claude"

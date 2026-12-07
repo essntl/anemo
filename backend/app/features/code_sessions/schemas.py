@@ -29,6 +29,8 @@ class CodeDeviceOut(BaseModel):
     # Anemo Desktop 1.12.0 (`code.engines`): which coding CLIs are found on PATH.
     engines: list[CodeEngine] = []
     engines_known: bool = False
+    # Anemo Desktop 1.13.0 (`code.opencode`): computer supports launching OpenCode jobs.
+    opencode_supported: bool = False
 
 
 class CodeTodoOut(BaseModel):
@@ -190,11 +192,11 @@ class CodeEventsOut(BaseModel):
 # -- phase 2: starting, following up, cancelling ----------------------------------------------
 
 PROJECT = r"^[A-Za-z0-9._-]{1,100}$"  # a folder name, as Anemo Desktop takes it
-MODEL = r"^[A-Za-z0-9._\[\]-]{1,100}$"
+MODEL = r"^[A-Za-z0-9][A-Za-z0-9._:/#\[\]-]{0,199}$"
 # Claude Code's --effort levels and the sub-agent models (spec 45 §3). On a request, None
 # takes the computer's default (Settings → Code) and "" Claude Code's own default.
-# A request's model: "" takes Claude Code's own default over the computer's.
-MODEL_IN = r"^([A-Za-z0-9._\[\]-]{1,100})?$"
+# A request's model: "" takes the engine's own default over the computer's.
+MODEL_IN = r"^([A-Za-z0-9][A-Za-z0-9._:/#\[\]-]{0,199})?$"
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 SUBAGENT_MODELS = ("haiku", "sonnet", "opus")
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
@@ -269,7 +271,7 @@ class CodeProjectsOut(BaseModel):
 class CodeJobIn(BaseModel):
     device_id: uuid.UUID
     engine: CodeEngine | None = Field(
-        None, description="Coding engine (claude or antigravity; omitted: user's default)"
+        None, description="Coding engine (claude, antigravity, or opencode; default: settings)"
     )
     project: ProjectName = Field(description="A folder name in the projects folder")
     prompt: str = Field(min_length=1, max_length=100_000)
@@ -337,6 +339,7 @@ class CodeFollowUpIn(BaseModel):
 CodeCommand = Literal["usage", "context", "mcp", "models"]
 COMMANDS: tuple[str, ...] = ("usage", "context", "mcp")
 AGY_COMMANDS: tuple[str, ...] = ("usage", "models")
+OPENCODE_COMMANDS: tuple[str, ...] = ("models",)
 
 
 class CodeCommandIn(BaseModel):
@@ -383,3 +386,19 @@ class CodeCacheWindowOut(BaseModel):
 
 class CodeCacheOut(BaseModel):
     windows: list[CodeCacheWindowOut]
+
+
+class CodeOpenCodeModelOut(BaseModel):
+    """One selectable OpenCode model (proxied from Anemo Providers or discovered on a computer)."""
+
+    id: str  # e.g. "anemo/openai/gpt-4o" or "ollama/qwen3-coder:30b"
+    label: str
+    provider: str  # display name (e.g. "OpenAI", "Ollama")
+    source: Literal["anemo", "opencode"]
+    local: bool = False
+
+
+class CodeOpenCodeModelsOut(BaseModel):
+    anemo_models: list[CodeOpenCodeModelOut] = []
+    device_models: list[CodeOpenCodeModelOut] = []
+    device_error: str | None = None

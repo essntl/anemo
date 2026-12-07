@@ -20,7 +20,7 @@ from app.core.db import get_sessionmaker
 from app.core.errors import NotFound
 from app.features.attachments import service as attachments
 from app.features.code_sessions import images, inbox
-from app.features.code_sessions.models import CodeJob, CodeJobEvent, State
+from app.features.code_sessions.models import CodeEngine, CodeJob, CodeJobEvent, State
 from app.features.code_sessions.schemas import (
     CodeDeviceOut,
     CodeEventOut,
@@ -161,12 +161,12 @@ def can(offer: relay.Offer, need: Need) -> bool:
 
 def _engines_of(
     offer: relay.Offer | None,
-) -> tuple[list[Literal["claude", "antigravity"]], bool]:
+) -> tuple[list[CodeEngine], bool]:
     if offer is None:
         return [], False
     if "code.engines" in offer.capabilities:
-        found: list[Literal["claude", "antigravity"]] = [
-            e for e in ("claude", "antigravity") if e in offer.code_engines
+        found: list[CodeEngine] = [
+            e for e in ("claude", "antigravity", "opencode") if e in offer.code_engines
         ]
         return found, True
     return (["claude"] if (offer.code or offer.code_start) else []), False
@@ -202,6 +202,7 @@ async def devices_out(
             options=bool(offer and "code.options" in offer.capabilities),
             engines=engines,
             engines_known=engines_known,
+            opencode_supported=bool(offer and "code.opencode" in offer.capabilities),
         )
     return out
 

@@ -46,7 +46,8 @@ export function CodePage() {
   const settings = useSettings()
   const saveCode = useSaveSection('code')
   const codeSettings = settings.data?.code
-  const engine: CodeEngine = codeSettings?.engine === 'antigravity' ? 'antigravity' : 'claude'
+  const engine: CodeEngine =
+    codeSettings?.engine === 'antigravity' ? 'antigravity' : codeSettings?.engine === 'opencode' ? 'opencode' : 'claude'
   const [dismissedSetup, setDismissedSetup] = useState(false)
   const [setupManual, setSetupManual] = useState(false)
   const showSetup = setupManual || (codeSettings !== undefined && codeSettings.engine === '' && !dismissedSetup)
