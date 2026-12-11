@@ -19,7 +19,7 @@ export function OfflineCopyCard() {
     if (on) void offlineCopySavedAt().then(setSavedAt)
   }, [on])
   return (
-    <Card>
+    <Card id="offline-copy">
       <CardHeader title={t('Offline copy')}
         description={t('Off by default: your data stays on your server. On, this device keeps what the pages showed, so Anemo opens at once and can be read without a connection; captures made offline are sent when you are back.')} />
       <SettingRows>

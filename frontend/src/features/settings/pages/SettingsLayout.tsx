@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react'
+import { useBackLink } from '@/hooks/historyTrail'
 import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { cn } from '@/lib/cn'
 import { useOffPages } from '../navigation'
@@ -45,16 +46,33 @@ export function SettingsLayout() {
   const isIndex = useMatch('/settings') !== null
   const { pathname, hash, key } = useLocation()
   const navigate = useNavigate()
+  const back = useBackLink((address) => address.split(/[?#]/)[0] === '/settings')
   const { device, wide } = useDeviceClass()
   const content = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (!hash) return
-    const target = document.getElementById(hash.slice(1))
-    if (!target || !content.current?.contains(target)) return
-    // The card changes position when moving between stacked and split layouts.
-    target.scrollIntoView?.({ block: 'start' })
-    target.dataset.settingTarget = ''
-    return () => { delete target.dataset.settingTarget }
+    const column = content.current
+    if (!hash || !column) return
+    // A list above the destination (e.g. active sessions) can arrive after the
+    // first paint. Keep the target in view until the user takes control.
+    let target: HTMLElement | null = null
+    const align = () => {
+      const next = document.getElementById(hash.slice(1))
+      if (!next || !column.contains(next)) return
+      target = next
+      target.dataset.settingTarget = ''
+      target.scrollIntoView?.({ block: 'start' })
+    }
+    align()
+    const observer = new ResizeObserver(align)
+    observer.observe(column)
+    const stop = () => observer.disconnect()
+    const events = ['pointerdown', 'wheel', 'keydown', 'touchstart']
+    for (const event of events) window.addEventListener(event, stop, { passive: true })
+    return () => {
+      stop()
+      for (const event of events) window.removeEventListener(event, stop)
+      if (target) delete target.dataset.settingTarget
+    }
   }, [hash, key, device, wide])
   const sections = visibleSections(useOffPages())
   const [filter, setFilter] = useState('')
@@ -74,7 +92,7 @@ export function SettingsLayout() {
     <PageBody className="flex gap-8">
       <PageHeader title={current && !isIndex ? t(current.label) : t('Settings')}
         before={phoneSection ? (
-          <Link to="/settings" aria-label={t('Back to Settings')}
+          <Link to="/settings" replace onClick={back} aria-label={t('Back to Settings')}
             className="-ml-2 flex h-10 w-8 items-center justify-center rounded-control text-muted hover:text-text pointer-coarse:h-11 pointer-coarse:w-11">
             <ChevronLeft className="h-5 w-5" />
           </Link>

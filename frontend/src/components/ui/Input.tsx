@@ -36,18 +36,20 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 )
 
 export function Field({
+  id,
   label,
   hint,
   error,
   children,
 }: {
+  id?: string
   label: ReactNode
   hint?: ReactNode
   error?: ReactNode
   children: ReactNode
 }) {
   return (
-    <label className="block">
+    <label id={id} className="block">
       <span className="mb-1.5 block text-sm font-medium">{label}</span>
       {children}
       {error ? (

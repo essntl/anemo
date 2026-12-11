@@ -85,6 +85,11 @@ test('exact page names precede actions and a setting opens directly at its card'
   await expect(page.locator('#fonts')).toBeInViewport()
   await filter.press('Escape')
   await expect(filter).toHaveValue('')
+  for (const [query, target] of [['device tokens', 'device-tokens'], ['start page', 'start-page'], ['time zone', 'time-zone']]) {
+    await filter.fill(query)
+    await filter.press('Enter')
+    await expect(page.locator(`#${target}[data-setting-target]`)).toBeInViewport()
+  }
 })
 
 test('search never opens a previous hit while the next query is loading', async ({ page }) => {

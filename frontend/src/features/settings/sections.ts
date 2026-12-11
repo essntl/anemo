@@ -14,7 +14,9 @@ export interface SectionLink {
 
 export const SECTION_GROUPS: { title: string; links: SectionLink[] }[] = [
   { title: msg('Personalization'), links: [
-    { to: 'general', label: msg('General'), topics: [msg('Language'), msg('Time zone'), msg('Start page'), msg('Default mode for new chats'), msg('Long chats'), msg('Active sessions'), msg('Keyboard shortcuts')] },
+    { to: 'general', label: msg('General'), topics: [msg('Language'), msg('Time zone'), msg('Start page'), msg('Default mode for new chats'), msg('Long chats'), msg('Active sessions'), msg('Keyboard shortcuts'),
+      msg('Offline copy'), msg('Extension and device tokens'), msg('Carry unticked notes in the daily note over to the next day'),
+      msg('Ask for confirmation before destructive actions in the UI')] },
     { to: 'appearance', label: msg('Appearance'), topics: [msg('Theme'), msg('Light'), msg('Dark mode'), msg('Density'), msg('Full width'), msg('Accent color'), msg('Fonts'), msg('Background'), msg('Frosted glass'), msg('Power use')] },
     { to: 'pages', label: msg('Pages'), topics: [msg('Rail'), msg('Phone tabs'), msg('All pages'), msg('Sidebar')] },
     { to: 'island', label: msg('Island') },
@@ -54,9 +56,14 @@ export function visibleSections(off: readonly PageId[]): SectionLink[] {
 
 // Stable fragment IDs let either search open the matching card on a long page.
 const anchors: Record<string, string> = {
+  Language: 'language', 'Time zone': 'time-zone', 'Default mode for new chats': 'chat-mode', 'Start page': 'start-page',
+  'Offline copy': 'offline-copy', 'Extension and device tokens': 'device-tokens',
+  'Carry unticked notes in the daily note over to the next day': 'carry-over',
+  'Ask for confirmation before destructive actions in the UI': 'confirm-actions',
   'Long chats': 'long-chats', 'Active sessions': 'sessions', 'Keyboard shortcuts': 'keyboard-shortcuts',
   Theme: 'theme', Light: 'theme', 'Dark mode': 'theme', Density: 'theme', 'Full width': 'theme',
   'Accent color': 'accent', Fonts: 'fonts', Background: 'background', 'Frosted glass': 'glass',
+  Rail: 'rail', Sidebar: 'rail', 'All pages': 'all-pages',
   'Power use': 'power', 'Phone tabs': 'phone-tabs', 'System status': 'system-status', 'Security log': 'security-log',
 }
 

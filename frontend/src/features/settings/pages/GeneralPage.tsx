@@ -24,7 +24,7 @@ function GeneralForm({ initial }: { initial: General }) {
     <Card>
       <CardHeader title={t('General')} description={t('Basic application behaviour.')} />
       <CardBody className="flex flex-col gap-4">
-        <Field label={t('Language')} hint={t('The language of the menus, pages and buttons.')}>
+        <Field id="language" label={t('Language')} hint={t('The language of the menus, pages and buttons.')}>
           <Select
             aria-label={t('Language')}
             value={form.language ?? 'system'}
@@ -36,10 +36,10 @@ function GeneralForm({ initial }: { initial: General }) {
             ]}
           />
         </Field>
-        <Field label={t('Time zone')} hint={t('IANA name, e.g. Europe/Amsterdam. Used for schedules and reminders.')}>
+        <Field id="time-zone" label={t('Time zone')} hint={t('IANA name, e.g. Europe/Amsterdam. Used for schedules and reminders.')}>
           <Input value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} />
         </Field>
-        <Field label={t('Default mode for new chats')}>
+        <Field id="chat-mode" label={t('Default mode for new chats')}>
           <Select
             aria-label={t('Default mode for new chats')}
             value={form.default_chat_mode}
@@ -50,7 +50,7 @@ function GeneralForm({ initial }: { initial: General }) {
             ]}
           />
         </Field>
-        <Field label={t('Start page')} hint={t('What opening Anemo shows. The New chat button always starts a chat.')}>
+        <Field id="start-page" label={t('Start page')} hint={t('What opening Anemo shows. The New chat button always starts a chat.')}>
           <Select
             aria-label={t('Start page')}
             value={form.start_page}
@@ -61,7 +61,7 @@ function GeneralForm({ initial }: { initial: General }) {
             ]}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+        <label id="carry-over" className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -70,7 +70,7 @@ function GeneralForm({ initial }: { initial: General }) {
           />
           {t('Carry unticked notes in the daily note over to the next day')}
         </label>
-        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+        <label id="confirm-actions" className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -136,19 +136,22 @@ function SessionsCard() {
   const sessions = useSessions()
   const revoke = useRevokeSession()
   const logout = useLogout()
+  const [expanded, setExpanded] = useState(false)
+  const rows = [...(sessions.data ?? [])].sort((a, b) => Number(b.current) - Number(a.current))
+  const visible = expanded ? rows : rows.slice(0, 3)
   return (
     <Card id="sessions">
       <CardHeader title={t('Active sessions')} description={t('Browsers currently signed in to this workspace.')} />
       <CardBody className="flex flex-col divide-y divide-border py-2">
-        {sessions.data?.map((s) => (
+        {visible.map((s) => (
           <div key={s.id} className="flex items-center gap-3 py-3">
             <Monitor className="h-4 w-4 shrink-0 text-muted" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">
+              {s.current && <div className="text-sm font-semibold">{t('This browser')}</div>}
+              <div className="truncate text-sm font-medium" title={s.user_agent ?? undefined}>
                 {s.user_agent ?? t('Unknown browser')}
-                {s.current && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t('This browser')}</span>}
               </div>
-              <div className="text-xs text-muted">
+              <div className="wrap-anywhere text-xs text-muted">
                 {t('{ip} · last active {when}', { ip: s.ip ?? t('unknown IP'), when: new Date(s.last_seen_at).toLocaleString(dateLocale()) })}
               </div>
             </div>
@@ -160,6 +163,11 @@ function SessionsCard() {
             </Button>
           </div>
         ))}
+        {rows.length > 3 && (
+          <Button variant="ghost" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? t('Show less') : `${t('Show all')} (${rows.length})`}
+          </Button>
+        )}
       </CardBody>
     </Card>
   )

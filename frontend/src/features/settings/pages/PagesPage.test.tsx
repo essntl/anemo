@@ -27,17 +27,28 @@ function show(navigation: unknown = DEFAULT_NAVIGATION) {
 const names = (region: string) => within(screen.getByRole('region', { name: region })).queryAllByRole('listitem').map((li) => li.querySelector('[data-page-name]')?.textContent)
 
 beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
   puts.calls.length = 0
   // What Radix Select needs from a browser and jsdom lacks.
   Element.prototype.hasPointerCapture = () => false
   Element.prototype.releasePointerCapture = () => {}
   Element.prototype.scrollIntoView = () => {}
 })
-afterEach(() => setLocaleForTest('en'))
+afterEach(() => {
+  setLocaleForTest('en')
+  vi.unstubAllGlobals()
+})
 
 describe('Settings > Pages', () => {
+  it('starts with the tabs when using the phone layout', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+    show()
+    expect(screen.getAllByRole('heading')[0]).toHaveTextContent('Phone tabs')
+  })
+
   it('lists every page where it is', () => {
     show()
+    expect(screen.getAllByRole('heading')[0]).toHaveTextContent('Pages')
     expect(names('Rail')).toEqual(['Home', 'Inbox', 'Chats', 'Tasks', 'Documents', 'Code'])
     expect(names('All pages')).toEqual(['Calendar', 'Files', 'Projects', 'Focus', 'Music', 'Runs', 'Automations', 'Profiles & Skills', 'Memory', 'Activity'])
     expect(screen.getByText('Every page is on.')).toBeInTheDocument()

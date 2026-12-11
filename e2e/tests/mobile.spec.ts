@@ -332,7 +332,8 @@ test('the phone tabs are chosen in Settings > Pages, and the bar follows', async
   const before = await navigationOf(page)
   try {
     await page.request.put('/api/settings/navigation', { data: { ...before, phone_tabs: ['home', 'chats', 'tasks', 'more'] } })
-    await page.goto('/settings/pages#phone-tabs')
+    await page.goto('/settings/pages')
+    await expect(page.getByRole('combobox', { name: 'Tab 4' })).toBeInViewport()
     // A slot's list is long: its last options sit under the list's scroll button, which
     // scrolls the list as a tap lands (on GitHub a tap meant for More chose Activity). The
     // keyboard picks by name: open the slot, type the start of the page's name, Enter.
@@ -545,6 +546,34 @@ test('model dropdowns fit the screen, also with a long model name', async ({ pag
   } finally {
     await page.request.delete(`/api/models/${model.id}`)
   }
+})
+
+test('a late list of sessions keeps the selected setting in view and this browser first', async ({ page }) => {
+  await login(page)
+  let release!: () => void
+  const waiting = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/api/auth/sessions', async (route) => {
+    await waiting
+    await route.fulfill({ json: Array.from({ length: 5 }, (_, index) => ({
+      id: String(index), user_agent: `Browser ${index}`, ip: '192.0.2.1',
+      last_seen_at: '2026-01-01T12:00:00Z', current: index === 4,
+    })) })
+  })
+  await page.goto('/settings/general#device-tokens')
+  const tokens = page.locator('#device-tokens h3')
+  try {
+    await expect(tokens).toBeInViewport()
+  } finally {
+    release()
+  }
+  const sessions = page.locator('#sessions')
+  await expect(sessions.getByText('This browser')).toBeAttached()
+  await expect(tokens).toBeInViewport()
+  await expect(sessions.getByRole('button', { name: 'Sign out' })).toHaveCount(3)
+  await expect(sessions.getByText(/^Browser /).first()).toHaveText('Browser 4')
+  await sessions.getByRole('button', { name: 'Show all (5)' }).tap()
+  await expect(sessions.getByRole('button', { name: 'Sign out' })).toHaveCount(5)
+  await expect(sessions.getByRole('button', { name: 'Show less' })).toBeInViewport()
 })
 
 test('on a phone you sign out under Settings > General', async ({ page }) => {
@@ -1058,6 +1087,22 @@ test('Settings opens a section at the top and remembers the list position on ret
   await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0)
   await page.getByRole('link', { name: 'Back to Settings' }).tap()
   await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(top)
+})
+
+test('Back from a filtered setting returns to results without trapping the next Back', async ({ page }) => {
+  await login(page)
+  await page.goto('/home')
+  await page.getByRole('button', { name: 'Account' }).tap()
+  await page.getByRole('button', { name: 'Settings', exact: true }).tap()
+  await expect(page).toHaveURL(/\/settings$/)
+  const search = page.getByRole('searchbox', { name: 'Filter sections' })
+  await search.fill('offline copy')
+  await page.getByRole('link', { name: /General.*Offline copy/ }).tap()
+  await expect(page.locator('#offline-copy[data-setting-target]')).toBeInViewport()
+  await page.getByRole('link', { name: 'Back to Settings' }).tap()
+  await expect(search).toHaveValue('offline copy')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/home$/)
 })
 
 test('planning on a narrow phone keeps the draft editable and the selected date in view', async ({ page }) => {

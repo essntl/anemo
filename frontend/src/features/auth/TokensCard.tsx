@@ -67,7 +67,7 @@ export function TokensCard() {
   }
 
   return (
-    <Card>
+    <Card id="device-tokens">
       <CardHeader
         title={t('Extension and device tokens')}
         description={t('Long-lived logins for Anemo Companion (the browser extension) or other devices. Each is shown once when created and can be revoked here.')}

@@ -1,13 +1,14 @@
 /**
  * Settings > Pages: where each page of the app goes: on the rail (tablets and computers),
- * in the launcher ("All", a phone's More), or off; and in what order. Below that, a phone's
+ * in the launcher ("All", a phone's More), or off; and in what order. On phones, start with the phone's
  * four tabs (`phone_tabs`, spec 28 §3). Saved at once (settings section `navigation`).
  */
-import { ArrowDown, ArrowUp, Plus, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowUp, LayoutGrid, Plus, RotateCcw } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
+import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { cn } from '@/lib/cn'
 import { msg, t } from '@/lib/i18n'
 import { useSaveSection } from '../api'
@@ -35,9 +36,9 @@ function PageRow({ id, index, count, place, onMove, onShift }: {
   const name = t(title ?? label)
   const places = ALWAYS_ON.includes(id) ? PLACES.filter((p) => p !== 'off') : PLACES
   return (
-    <li className="flex items-center gap-2 py-1.5 max-sm:flex-wrap max-sm:py-3">
-      <Icon className={cn('h-[17px] w-[17px] shrink-0', place === 'off' ? 'text-subtle' : 'text-muted')} aria-hidden />
-      <span data-page-name className={cn('min-w-0 flex-1 text-base font-medium break-words', place === 'off' && 'text-muted')}>{name}</span>
+    <li className="flex items-center gap-1 py-1.5 sm:gap-2">
+      <Icon className={cn('h-[17px] w-[17px] shrink-0 max-[360px]:hidden', place === 'off' ? 'text-subtle' : 'text-muted')} aria-hidden />
+      <span data-page-name className={cn('min-w-0 flex-1 text-base font-medium wrap-anywhere max-[380px]:text-sm', place === 'off' && 'text-muted')}>{name}</span>
       {place !== 'off' && (
         <>
           <button type="button" className={ARROW} disabled={index === 0} onClick={() => onShift(-1)}
@@ -50,7 +51,10 @@ function PageRow({ id, index, count, place, onMove, onShift }: {
           </button>
         </>
       )}
-      <Select className="w-full shrink-0 sm:w-40" aria-label={t('Where {page} goes', { page: name })} value={place}
+      <Select className={cn(
+        'w-24 shrink-0 gap-1 px-1.5 text-sm max-[380px]:w-20 sm:w-40 sm:px-3 sm:text-base',
+        'max-sm:h-auto! max-sm:min-h-11 max-sm:leading-tight max-sm:[&>span:first-child]:whitespace-normal max-sm:[&>span:first-child]:wrap-anywhere',
+      )} aria-label={t('Where {page} goes', { page: name })} value={place}
         onValueChange={(v) => onMove(v as Place)}
         options={places.map((p) => ({ value: p, label: t(PLACE_LABEL[p]) }))} />
     </li>
@@ -68,11 +72,12 @@ const tabName = (tab: PhoneTab) => (tab === 'more' ? t('More') : t(PAGE_INFO[tab
 function PhoneTabs({ navigation, onChange }: { navigation: Navigation; onChange: (next: Navigation) => void }) {
   const slot = (index: number) => {
     const tab = navigation.phone_tabs[index]
+    const Icon = tab === 'more' ? LayoutGrid : PAGE_INFO[tab].icon
     const label = t('Tab {n}', { n: index + 1 })
     return (
       <li key={index} className="flex items-center gap-2 py-1.5">
         <span className="w-14 shrink-0 text-sm text-muted">{label}</span>
-        <Select className="min-w-0 flex-1 md:max-w-64" aria-label={label} value={tab}
+        <Select icon={<Icon className="size-4 shrink-0" aria-hidden />} className="min-w-0 flex-1 md:max-w-64" aria-label={label} value={tab}
           onValueChange={(v) => onChange({ ...navigation, phone_tabs: setPhoneTab(navigation.phone_tabs, index, v as PhoneTab) })}
           options={phoneTabChoices(navigation, index).map((choice) => ({ value: choice, label: tabName(choice) }))} />
       </li>
@@ -94,6 +99,7 @@ function PhoneTabs({ navigation, onChange }: { navigation: Navigation; onChange:
 }
 
 export function PagesPage() {
+  const phone = useDeviceClass().device === 'phone'
   const navigation = useNavigation()
   const save = useSaveSection('navigation')
   const change = (next: Navigation) => {
@@ -102,9 +108,20 @@ export function PagesPage() {
   const isDefault = JSON.stringify(navigation) === JSON.stringify(DEFAULT_NAVIGATION)
   const withTools = (Object.keys(PAGE_INFO) as PageId[]).filter((id) => PAGE_INFO[id].hasTools).map((id) => t(PAGE_INFO[id].label)).join(', ')
 
+  const tabs = (
+    <Card id="phone-tabs">
+      <CardHeader title={t('Phone tabs')}
+        description={t('The four tabs along the bottom of a phone, around the button for a new chat. More is always one of them: it opens every other page.')} />
+      <CardBody>
+        <PhoneTabs navigation={navigation} onChange={change} />
+      </CardBody>
+    </Card>
+  )
+
   return (
     <div className="flex flex-col gap-(--card-gap)">
-      <Card>
+      {phone && tabs}
+      <Card className="max-[380px]:[--card-x:0.625rem]">
         <CardHeader title={t('Pages')}
           description={t('Choose which pages are on the rail, which wait one step away under “All”, and which you don’t use at all.')}
           actions={
@@ -115,7 +132,7 @@ export function PagesPage() {
           } />
         <CardBody className="flex flex-col gap-5">
           {PLACES.map((place) => (
-            <section key={place} aria-label={t(PLACE_LABEL[place])}>
+            <section key={place} id={place === 'pinned' ? 'rail' : place === 'more' ? 'all-pages' : 'off'} aria-label={t(PLACE_LABEL[place])}>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-subtle">{t(PLACE_LABEL[place])}</h4>
               <p className="mt-0.5 text-sm text-muted">{t(PLACE_HINT[place])}</p>
               {navigation[place].length === 0 ? (
@@ -137,15 +154,7 @@ export function PagesPage() {
         </CardBody>
       </Card>
 
-      <div id="phone-tabs" className="scroll-mt-4">
-        <Card>
-          <CardHeader title={t('Phone tabs')}
-            description={t('The four tabs along the bottom of a phone, around the button for a new chat. More is always one of them: it opens every other page.')} />
-          <CardBody>
-            <PhoneTabs navigation={navigation} onChange={change} />
-          </CardBody>
-        </Card>
-      </div>
+      {!phone && tabs}
 
       <Card>
         <CardHeader title={t('What turning a page off does')} />
