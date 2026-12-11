@@ -11,6 +11,7 @@ const messages: Messages = {
   "View": "Вид",
   "Previous": "Предыдущий",
   "Trash": "Корзина",
+  "Add an event": "Добавить событие",
   "New event": "Новое событие",
   "Deleted events": "Удалённые события",
   "Calendar tools": "Инструменты календаря",

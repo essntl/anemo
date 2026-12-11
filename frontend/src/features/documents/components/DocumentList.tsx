@@ -247,12 +247,12 @@ export function DocumentList({ currentFolder, projectFolder, outside, search, ov
       </div>
       {overview && !q && recent.length > 3 && (
         <section aria-label={t('Recent documents')} className="hidden shrink-0 px-3 pb-4 pt-2 lg:[@media(min-height:680px)]:block">
-          <h2 className="mb-2 text-base font-semibold">{t('Recent documents')}</h2>
+          <h2 className="mb-2 text-lg font-semibold tracking-tight">{t('Recent documents')}</h2>
           <div className="grid grid-cols-3 gap-3">
             {recent.slice(0, 3).map((doc) => (
               <button key={doc.id} type="button" onClick={() => void navigate(`/documents/${doc.id}`)}
                 onPointerEnter={() => prefetch(doc.id)} onFocus={() => prefetch(doc.id)}
-                className="group flex min-w-0 flex-col items-start gap-2 rounded-card border border-border bg-card p-3.5 text-left shadow-soft transition-colors hover:border-accent">
+                className="group flex min-w-0 flex-col items-start gap-3 rounded-card border border-border bg-card p-4 text-left shadow-soft transition-colors hover:border-accent">
                 <span className="flex w-full items-center gap-2 text-sm text-muted">
                   {doc.kind === 'sketch' ? <PenLine className="size-4 shrink-0 text-accent" /> : <FileText className="size-4 shrink-0 text-accent" />}
                   <span className="truncate">{doc.folder || t('Documents')}</span>
@@ -327,7 +327,7 @@ function GroupHeading({ row, groupBy, first, onToggle }: {
       : groupBy === 'folder' ? <Folder className="h-3 w-3" /> : null
   return (
     <button type="button" data-row-focus aria-expanded={!row.folded} onClick={onToggle}
-      className={cn('flex w-full items-center gap-1.5 pointer-coarse:min-h-11 rounded-control px-2 pb-1 pt-2 text-left text-xs font-semibold uppercase tracking-wider text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft', !first && 'mt-2')}>
+      className={cn('flex w-full items-center gap-1.5 pointer-coarse:min-h-11 rounded-control px-2 pb-1 pt-2 text-left text-sm font-semibold text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft', !first && 'mt-2')}>
       <ChevronRight aria-hidden className={cn('h-3 w-3 shrink-0 transition-transform', !row.folded && 'rotate-90')} />
       {icon}
       <span className="min-w-0 truncate">{row.label}</span>
@@ -369,10 +369,9 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
       <NavLink to={`/documents/${doc.id}`} data-row-focus title={doc.title}
         onPointerEnter={() => prefetch(doc.id)} onFocus={() => prefetch(doc.id)}
         className={({ isActive }) =>
-          cn('group/row flex items-start gap-2 rounded-control py-(--list-row-y) pl-2 pr-8 text-base leading-snug transition-colors',
+          cn('group/row flex items-center gap-3 rounded-xl py-(--list-row-y) pl-2 pr-9 text-base leading-snug transition-colors',
             isActive ? 'bg-accent-soft text-text' : 'press-row')}>
-        {/* As tall as one line of the title, so the icon sits in the middle of the first line. */}
-        <span aria-hidden className="flex h-[1lh] shrink-0 items-center opacity-75">
+        <span aria-hidden className={cn('section-symbol grid size-8 shrink-0 place-items-center rounded-lg', doc.kind === 'sketch' && '[--place-ink:var(--violet)]')}>
           {doc.kind === 'sketch' ? <PenLine className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
         </span>
         {doc.kind === 'sketch' && <span className="sr-only">{t('Drawing sheet')}</span>}
@@ -395,7 +394,7 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
         </span>
       </NavLink>
       <ActionMenu actions={actions} label={t('Actions for {title}', { title: doc.title })} open={menuOpen} onOpenChange={onMenu}
-        className="absolute right-0 top-0 h-8 w-8 opacity-0 focus:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100" />
+        className="absolute right-0 top-1/2 -translate-y-1/2 h-8 w-8 opacity-0 focus:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100" />
     </div>
   )
 }

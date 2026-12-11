@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 
 /**
  * What a list shows while it has nothing in it. `compact`: a smaller block inside a
- * dashed frame, for a page where it sits under a header and tabs (Automations); extra
+ * card, for a page where it sits under a header and tabs (Automations); extra
  * content (templates to start from) goes in `children`, under the action.
  */
 export function EmptyState({
@@ -23,14 +23,14 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center text-center',
-      compact ? 'rounded-card border border-dashed border-border-strong px-5 py-8' : 'px-6 py-16')}>
+      compact ? 'rounded-card border border-border bg-card px-5 py-8 shadow-soft' : 'px-5 py-12 md:py-16')}>
       {icon && (
-        <div className={cn('flex items-center justify-center rounded-2xl bg-accent-soft text-accent', compact ? 'mb-3 h-10 w-10' : 'mb-4 h-12 w-12')}>
+        <div className={cn('empty-symbol relative isolate flex items-center justify-center rounded-2xl', compact ? 'mb-4 size-12' : 'mb-6 size-16 [&>svg]:size-7')}>
           {icon}
         </div>
       )}
-      <h3 className="text-lg font-semibold">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
+      <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+      {description && <p className="mt-2 max-w-sm text-base text-muted">{description}</p>}
       {action && <div className={compact ? 'mt-4' : 'mt-5'}>{action}</div>}
       {children}
     </div>

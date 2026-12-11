@@ -46,6 +46,26 @@ test('the rail lists the pinned places in order, with the Inbox count, and leads
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+test('an empty Code workspace offers one starting point and keeps Git available', async ({ page }) => {
+  await ignoreAppEvents(page)
+  await page.route('**/api/code/jobs?*', route => route.fulfill({ json: { jobs: [], projects: [], has_more: false } }))
+  await page.route('**/api/settings', async route => {
+    const response = await route.fetch()
+    const settings = await response.json()
+    await route.fulfill({ response, json: { ...settings, code: { ...settings.code, engine: 'claude' } } })
+  })
+  await login(page)
+  await page.goto('/code')
+  const start = page.getByRole('button', { name: 'Start a job' })
+  await expect(start).toBeVisible()
+  await expect(page.getByText('Pick a job', { exact: true })).toBeHidden()
+  await start.click()
+  await expect(page.getByRole('dialog', { name: 'New Claude Code job' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Git', exact: true }).click()
+  await expect(page.getByRole('tabpanel', { name: 'Git' })).toBeVisible()
+})
+
 test('the launcher opens from All, its tiles lead to pages, and Recent holds a chat just opened', async ({ page }) => {
   await login(page)
   const title = `E2E recent ${Math.random().toString(36).slice(2, 8)}`

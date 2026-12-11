@@ -11,6 +11,7 @@ const messages: Messages = {
   "View": "Вигляд",
   "Previous": "Попередній",
   "Trash": "Кошик",
+  "Add an event": "Додати подію",
   "New event": "Нова подія",
   "Deleted events": "Видалені події",
   "Calendar tools": "Інструменти календаря",

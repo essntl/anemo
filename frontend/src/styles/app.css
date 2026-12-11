@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './appearance.css';
+@import './workspace.css';
 
 /* `dark:` variant follows our data-theme attribute instead of the OS setting. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
@@ -84,8 +85,8 @@
   --container-chat: var(--chat-max);
 
   --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-panel: 16px;
+  --radius-card: 18px;
+  --radius-panel: 20px;
 
   /* --font-ui / --font-code: the fonts chosen in Settings > Appearance (features/appearance/fonts.ts). */
   --font-sans: var(--font-ui, 'Inter', 'MiSans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);

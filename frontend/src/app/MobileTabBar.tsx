@@ -19,8 +19,8 @@ import { t } from '@/lib/i18n'
 import { LauncherContent } from './Launcher'
 import { pageEntry } from './pageList'
 
-const TAB = 'press relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium leading-none transition-colors'
-const ICON = 'relative flex h-6 items-center justify-center rounded-full px-3 [&>svg]:h-5 [&>svg]:w-5'
+const TAB = 'press relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium leading-none transition-colors'
+const ICON = 'relative flex h-7 items-center justify-center rounded-full px-3.5 [&>svg]:h-5 [&>svg]:w-5'
 
 /** Which tab the address belongs to: a new chat (`/`) is the ＋, a page that is no tab is More's. */
 export function activeTab(pathname: string, tabs: readonly PhoneTab[]): PhoneTab | 'new' | undefined {
@@ -110,9 +110,9 @@ export function MobileTabBar() {
               the app icon's shortcuts and Save… on answers: spec 34, Artem's decision 2 Dec.) */}
           <Link to="/" aria-label={t('New chat')} title={t('New chat')} aria-current={active === 'new' ? 'page' : undefined}
             className="flex h-full min-w-0 flex-1 items-center justify-center">
-            <span aria-hidden className={cn('flex h-9 w-11 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-soft press',
+            <span aria-hidden className={cn('brand-tile flex size-11 items-center justify-center rounded-2xl bg-accent text-accent-contrast shadow-soft press',
               active === 'new' && 'ring-2 ring-accent/35')}>
-              <Plus className="h-5 w-5" strokeWidth={2.25} />
+              <Plus className="size-6" strokeWidth={2.25} />
             </span>
           </Link>
           {tabs.slice(2).map(tab)}

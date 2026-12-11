@@ -79,12 +79,12 @@ type Surface = 'bg' | 'surface' | 'surface-2' | 'surface-hover' | 'card'
 /** The theme's own colours: a copy of tokens.css (apply.test.ts checks they match). */
 export const BASE: Record<Resolved, Record<Surface | 'text' | 'text-muted', string>> = {
   light: {
-    bg: '#eceef2', surface: '#ffffff', 'surface-2': '#e9ebf0', 'surface-hover': '#dfe2e8', card: '#ffffff',
-    text: '#15171c', 'text-muted': '#3d434e',
+    bg: '#f2f5fa', surface: '#ffffff', 'surface-2': '#e8edf6', 'surface-hover': '#dce5f2', card: '#ffffff',
+    text: '#172137', 'text-muted': '#46536b',
   },
   dark: {
-    bg: '#0e1014', surface: '#15181e', 'surface-2': '#1c2027', 'surface-hover': '#242933', card: '#181b22',
-    text: '#eceef2', 'text-muted': '#bcc2cd',
+    bg: '#0e1420', surface: '#131c2b', 'surface-2': '#222f43', 'surface-hover': '#2b3a51', card: '#192437',
+    text: '#f0f4fc', 'text-muted': '#c1cbde',
   },
 }
 

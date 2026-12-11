@@ -144,7 +144,7 @@ function EngineSwitch({ value, onChange }: { value: CodeEngine; onChange: (v: Co
       role="radiogroup"
       aria-label={t('Coding engine')}
       data-testid="code-engine-switch"
-      className="mt-2 grid grid-cols-3 rounded-lg bg-surface-2 p-0.5 text-xs font-medium"
+      className="code-engines mt-3 grid grid-cols-3 rounded-xl bg-surface-2 p-1 text-xs font-medium"
     >
       {(['claude', 'antigravity', 'opencode'] as const).map((eng) => {
         const active = value === eng
@@ -156,7 +156,7 @@ function EngineSwitch({ value, onChange }: { value: CodeEngine; onChange: (v: Co
             aria-checked={active}
             onClick={() => { if (!active) onChange(eng) }}
             className={cn(
-              'truncate rounded-md px-1.5 py-1 text-center transition-colors',
+              'truncate rounded-lg px-1.5 py-2 text-center transition-colors',
               active ? 'bg-surface text-text shadow-soft' : 'text-muted hover:text-text',
             )}
           >
@@ -244,7 +244,7 @@ export function CodeJobList({
               options={[{ value: '', label: t('All states') }, ...JOB_STATES.map((s) => ({ value: s, label: t(STATE_FILTER[s]) }))]} />
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}
             <Link to={`/code/git${search}`} title={t('Git: the branches and commits of a repository')}
-              className="press relative touch-target ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9 lg:hidden">
+              data-code-git className="press relative touch-target ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9 lg:hidden">
               <GitBranch aria-hidden="true" className="h-3.5 w-3.5 max-[360px]:hidden" />{t('Git')}
             </Link>
           </>
@@ -266,9 +266,16 @@ export function CodeJobList({
             <EmptyState title={t('No jobs match these filters')}
               action={<Button size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>{t('Clear filters')}</Button>} />
           ) : (
-            <EmptyState icon={<SquareTerminal className="h-5 w-5" />} title={t('No coding jobs yet')}
-              description={t('Turn on “Share Claude Code jobs with Anemo” in Anemo Desktop on a computer you trust (Settings → Devices), and the jobs that run on it show up here.')}
-              action={<Link to="/settings/devices"><Button size="sm">{t('Open Devices')}</Button></Link>} />
+            <div data-empty-jobs>
+              <EmptyState icon={<SquareTerminal className="size-5" />} title={t('No coding jobs yet')}
+                description={t('Start a job here or connect Anemo Desktop to follow jobs running on your computer.')}
+                action={
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setStarting(true)}>{t('Start a job')}</Button>
+                    <Link to="/settings/devices" className="press-row inline-flex h-(--btn-h) items-center rounded-control border border-border bg-card px-4 text-base font-medium">{t('Open Devices')}</Link>
+                  </div>
+                } />
+            </div>
           )
         ) : (
           <>

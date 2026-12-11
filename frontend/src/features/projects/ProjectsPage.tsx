@@ -140,7 +140,10 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
   return (
     <Card className={cn('flex min-w-0 flex-col', current && 'border-accent/60')}>
       <div className="flex items-center gap-2 px-4 py-3">
-        <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl"
+          style={{ background: `color-mix(in srgb, ${project.color} 16%, var(--card))` }}>
+          <FolderKanban className="size-5" style={{ color: `color-mix(in srgb, ${project.color} 75%, var(--text))` }} />
+        </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
             {project.archived ? project.name : (
@@ -219,17 +222,18 @@ export function ProjectsPage() {
   return (
     <PageBody width="wide">
       <PageHeader title={t('Projects')}
-        primary={
+        primary={all.length > 0 && (
           <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ project: null })}>
             <span className="max-md:sr-only">{t('New project')}</span>
           </Button>
-        } />
+        )} />
       {(all.length > 1 || filter) && (
         <FilterField className="mb-4 lg:max-w-sm" label={t('Find a project')} value={filter} onChange={setFilter} />
       )}
       {projects.error && <p className="mb-2 text-sm text-error">{errorMessage(projects.error)}</p>}
       {projects.isSuccess && all.length === 0 ? (
-        <EmptyState icon={<FolderKanban className="h-5 w-5" />} title={t('No projects yet')}
+        <EmptyState compact icon={<FolderKanban className="size-6" />} title={t('No projects yet')}
+          action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing({ project: null })}>{t('New project')}</Button>}
           description={t('Create one to keep the chats, tasks, events, documents and files of one piece of work together.')} />
       ) : (
         <>

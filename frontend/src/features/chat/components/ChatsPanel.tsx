@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { ListChecks, Loader2, Plus, Search, Star, Timer, X } from 'lucide-react'
+import { ListChecks, Loader2, MessageSquare, Plus, Search, Star, Timer, X } from 'lucide-react'
 import { useProjectStore, useScope } from '@/app/projectStore'
 import { FilterField } from '@/components/ui/FilterField'
 import { Button } from '@/components/ui/Button'
@@ -86,16 +86,15 @@ function useSettled(value: string, ms = 200): string {
   return settled
 }
 
-/** A chat on a phone's Chats page: a dot (its project's colour; a spinner while it runs), its title and time, and the matching text while searching. */
+/** A chat on a phone's Chats page: a chat symbol in the project colour or a spinner while it runs, its title and time, and the matching text while searching. */
 function ListRow({ conv, project }: { conv: Conversation; project?: Project }) {
   const prefetch = usePrefetchChat()
   return (
     <Link to={`/c/${conv.id}`} onFocus={() => prefetch(conv.id)} onPointerDown={() => prefetch(conv.id)}
-      className="flex min-h-14 items-start gap-3 border-b border-border/45 px-2.5 py-2.5 last:border-0 active:bg-surface-hover">
-      <span aria-hidden className="mt-1.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center">
-        {conv.active_run_id ? <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-          : project ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} />
-            : <span className="h-2 w-2 rounded-full border border-border-strong" />}
+      className="flex min-h-14 items-center gap-3 rounded-xl border-b border-border/60 px-2.5 py-3 last:border-0 press-row">
+      <span aria-hidden className="section-symbol flex size-9 shrink-0 items-center justify-center rounded-xl"
+        style={project ? { color: `color-mix(in srgb, ${project.color} 75%, var(--text))` } : undefined}>
+        {conv.active_run_id ? <Loader2 className="size-4 animate-spin" /> : <MessageSquare className="size-4" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
@@ -207,7 +206,7 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
               {group === 'pinned' && <Star className="h-3 w-3" />}
               {group === 'temporary' && <Timer className="h-3 w-3 text-accent" />} {t(GROUP_LABELS[group])}
             </div>
-            <div className={cn(page && 'rounded-2xl border border-border/50 bg-card/85 px-1')}>
+            <div className={cn(page && 'rounded-card border border-border bg-card px-1 shadow-soft')}>
               {inGroup.map((c) => (page ? <ListRow key={c.id} conv={c} project={projectOf(c)} /> : <ChatRow key={c.id} conv={c} quickDelete={shift} />))}
             </div>
           </section>

@@ -17,18 +17,18 @@
   --accent-contrast: #ffffff;
   --selection: color-mix(in oklch, var(--accent) 22%, transparent);
 
-  --bg: #eceef2;
+  --bg: #f2f5fa;
   --surface: #ffffff;
-  --surface-2: #e9ebf0;
-  --surface-hover: #dfe2e8;
+  --surface-2: #e8edf6;
+  --surface-hover: #dce5f2;
   --card: #ffffff;
   --overlay: rgb(255 255 255 / 0.78);
-  --text: #15171c;
+  --text: #172137;
   /* Secondary text stays readable on cards and on the grey ground (7:1 and up). */
-  --text-muted: #3d434e;
-  --text-subtle: #555c69;
-  --border: rgb(15 20 30 / 0.1);
-  --border-strong: rgb(15 20 30 / 0.2);
+  --text-muted: #46536b;
+  --text-subtle: #5b687e;
+  --border: rgb(30 52 92 / 0.12);
+  --border-strong: rgb(30 52 92 / 0.23);
 
   --success: #1f9d55;
   --warning: #d97706;
@@ -83,7 +83,7 @@
   --artwork-scrim: rgb(0 0 0 / 0.45);
   --on-artwork: #ffffff;
 
-  --shadow-soft: 0 1px 2px rgb(18 28 56 / 0.07), 0 4px 14px rgb(18 28 56 / 0.06);
+  --shadow-soft: 0 1px 2px rgb(24 44 84 / 0.04), 0 6px 18px rgb(24 44 84 / 0.045);
   --shadow-float: 0 2px 6px rgb(18 28 56 / 0.08), 0 14px 36px rgb(18 28 56 / 0.12);
 }
 
@@ -95,17 +95,17 @@
   --accent-soft: color-mix(in oklch, var(--accent) 20%, transparent);
   --selection: color-mix(in oklch, var(--accent) 32%, transparent);
 
-  --bg: #0e1014;
-  --surface: #15181e;
-  --surface-2: #1c2027;
-  --surface-hover: #242933;
-  --card: #181b22;
-  --overlay: rgb(21 24 30 / 0.8);
-  --text: #eceef2;
-  --text-muted: #bcc2cd;
-  --text-subtle: #a0a7b4;
-  --border: rgb(255 255 255 / 0.09);
-  --border-strong: rgb(255 255 255 / 0.16);
+  --bg: #0e1420;
+  --surface: #131c2b;
+  --surface-2: #222f43;
+  --surface-hover: #2b3a51;
+  --card: #192437;
+  --overlay: rgb(19 28 43 / 0.86);
+  --text: #f0f4fc;
+  --text-muted: #c1cbde;
+  --text-subtle: #a3b2ca;
+  --border: rgb(191 211 255 / 0.13);
+  --border-strong: rgb(191 211 255 / 0.24);
 
   --success: #3ccf7a;
   --warning: #f2a93b;
@@ -122,10 +122,10 @@
   --git-lane-8: #8a95f2;
 
   --island-bg: #000000;
-  --ring-track: #272c35;
+  --ring-track: #394861;
   --island-ring: rgb(255 255 255 / 0.12);
 
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+  --shadow-soft: 0 2px 4px rgb(0 6 20 / 0.12), 0 8px 20px rgb(0 6 20 / 0.14);
   --shadow-float: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.45);
 }
 
@@ -150,9 +150,9 @@
   --chat-max: 760px;
 }
 
-/* Slightly larger reading sizes on phones and large displays. Keep captions
+/* Slightly larger reading sizes on phones and wide desktops. Keep captions
    and compact density stable so navigation and controls still fit. */
-@media (width < 48rem), (width >= 96rem) {
+@media (width < 48rem), (width >= 80rem) {
   :root:not([data-density='compact']) {
     --t-sm: 14px;
     --t-base: 15px;
@@ -167,7 +167,7 @@
  */
 :root {
   --nav-row-h: 2rem; /* sidebar pages, the chat list (+0.25rem) */
-  --list-row-y: 0.5rem; /* a row in a list: a task, a document, a run */
+  --list-row-y: 0.625rem; /* a row in a list: a task, a document, a run */
   --row-y: 0.875rem; /* a setting row in a card */
   --card-x: 1rem;
   --card-y: 1.25rem;
@@ -178,7 +178,7 @@
   --item-gap: 0.5rem; /* between the lines inside such a card */
   --msg-gap: 1.5rem; /* between the messages of a chat */
   --btn-h: 2.5rem; /* Button md */
-  --btn-sm-h: 2rem; /* Button sm */
+  --btn-sm-h: 2.25rem; /* Button sm */
 }
 @media (min-width: 768px) {
   :root {

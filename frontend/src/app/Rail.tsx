@@ -8,7 +8,7 @@
  */
 import { type DragEvent, type ReactNode, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { LayoutGrid, ListPlus, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, UserRound } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Logo } from '@/components/ui/Logo'
@@ -32,12 +32,12 @@ import { hasPanel, panelBesidePage, placeAt } from './placePanels'
 import { useSidebar } from './sidebarStore'
 
 const ITEM = 'group relative flex w-16 shrink-0 flex-col items-center gap-1 rounded-control py-1.5 text-xs font-medium leading-tight press'
-const ROW = 'group relative flex min-h-10 w-full shrink-0 items-center gap-2.5 rounded-control px-3 py-1.5 text-left text-base font-medium press-row'
+const ROW = 'group relative flex min-h-11 w-full shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-left text-base font-medium press-row'
 const ICON = 'relative flex h-8 w-11 items-center justify-center rounded-control transition-colors [&>svg]:h-5 [&>svg]:w-5'
 
 function iconClass(active: boolean, expanded: boolean) {
-  if (expanded) return 'relative flex w-5 shrink-0 justify-center [&>svg]:h-4.5 [&>svg]:w-4.5'
-  return cn(ICON, active ? 'bg-accent-soft text-accent' : 'text-muted group-hover:bg-surface-hover group-hover:text-text')
+  if (expanded) return 'relative flex size-5 shrink-0 items-center justify-center [&>svg]:size-5'
+  return cn(ICON, active ? 'text-accent' : 'text-muted group-hover:bg-surface-hover group-hover:text-text')
 }
 
 /** One place on the rail. */
@@ -53,7 +53,7 @@ function RailLink({ expanded, to, label, title, icon, badge, active, onActiveCli
   onActiveClick?: () => boolean
 }) {
   return (
-    <Link to={to} title={title ?? label} aria-current={active ? 'page' : undefined}
+    <Link to={to} data-rail-page title={title ?? label} aria-current={active ? 'page' : undefined}
       // Its code is on its way as the pointer reaches it, before the click (app/warmPages.ts).
       {...warmOnIntent(to)}
       onClick={(e) => {
@@ -101,8 +101,8 @@ function AccountMenu({ expanded }: { expanded: boolean }) {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button type="button" aria-label={t('Account')} title={t('Account')}
-          className={expanded ? ROW : 'press flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-hover'}>
-          <Avatar size={expanded ? 24 : 32} />
+          className={expanded ? cn(ROW, 'min-w-0 flex-1 shrink pl-2') : 'press flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-hover'}>
+          <Avatar size={expanded ? 30 : 32} />
           {expanded && t('Account')}
         </button>
       </Popover.Trigger>
@@ -123,6 +123,7 @@ function AccountMenu({ expanded }: { expanded: boolean }) {
 
 export function Rail({ className }: { className?: string }) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const here = placeAt(pathname)
   // Each item opens its section where you were (lastPlaces.ts).
   const places = useLastPlaces((s) => s.places)
@@ -173,21 +174,21 @@ export function Rail({ className }: { className?: string }) {
 
   const search = (
       <button type="button" aria-label={t('Search')} title={t('Search ({keys})', { keys: shortcutText('app.search') })} onClick={() => openSearch(true)}
-        className={cn(expanded ? cn(ROW, 'mb-4 bg-surface-2') : ITEM, 'text-muted hover:text-text')}>
+        className={cn(expanded ? cn(ROW, 'mb-5 border border-border bg-bg') : ITEM, 'text-muted hover:text-text')}>
         <span className={iconClass(false, expanded)}><Search /></span>
         {t('Search')}
-        {expanded && <span aria-hidden className="ml-auto text-xs text-subtle pointer-coarse:hidden">{shortcutText('app.search')}</span>}
+        {expanded && <span aria-hidden className="ml-auto rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs text-subtle pointer-coarse:hidden">{shortcutText('app.search')}</span>}
       </button>
   )
 
   return (
     <nav aria-label={t('Places')} data-plugin-anchor="sidebar" data-dropping={dropping || undefined}
       onDragOver={onDragOver} onDragLeave={() => setDropping(false)} onDrop={onDrop}
-      className={cn('glass flex h-full w-18 shrink-0 flex-col items-center border-r border-border bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] transition-colors',
-        expanded && 'w-52 px-3', dropping && 'bg-accent-soft', className)}>
+      className={cn('workspace-rail glass flex h-full w-18 shrink-0 flex-col items-center border-r border-border bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] transition-colors',
+        expanded && 'w-56 px-3.5', dropping && 'bg-accent-soft', className)}>
       {desktop && (
-        <div className={cn('mb-3 flex w-full shrink-0 items-center justify-center', expanded && 'justify-between pl-2')}>
-          {expanded && <span className="flex items-center gap-2 text-lg font-bold tracking-tight"><Logo className="h-7 w-7 text-accent" />Anemo</span>}
+        <div className={cn('mb-4 flex w-full shrink-0 items-center justify-center', expanded && 'justify-between pl-2')}>
+          {expanded && <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight"><span className="brand-tile grid size-9 place-items-center rounded-xl"><Logo className="size-7" /></span>Anemo</span>}
           <button type="button" title={toggleLabel} aria-label={toggleLabel} onClick={() => useSidebar.getState().setCompactRail(!compact)}
             className="press grid h-9 w-9 place-items-center rounded-control text-muted hover:bg-surface-hover hover:text-text">
             {expanded ? <PanelLeftClose className="h-4.5 w-4.5" /> : <PanelLeftOpen className="h-4.5 w-4.5" />}
@@ -195,6 +196,7 @@ export function Rail({ className }: { className?: string }) {
         </div>
       )}
       {expanded && search}
+      {expanded && <span className="mb-2 w-full px-3 text-xs font-semibold uppercase tracking-wider text-subtle">{t('Workspace')}</span>}
       <div className="flex min-h-0 w-full flex-col items-center gap-1 overflow-y-auto">
         {destinations.map((id) => {
           const page = pageEntry(id)
@@ -208,13 +210,21 @@ export function Rail({ className }: { className?: string }) {
       <AllButton expanded={expanded} />
       <div className="flex-1" />
       <button type="button" aria-label={t('Capture')} title={t('Capture ({keys})', { keys: shortcutText('app.capture') })} onClick={() => openCapture()}
-        className={cn(expanded ? ROW : ITEM, 'text-muted hover:text-text')}>
-        <span className={iconClass(false, expanded)}><ListPlus /></span>
+        className={cn(expanded ? cn(ROW, 'border border-border bg-accent-soft font-semibold text-text') : ITEM, 'hover:text-text')}>
+        <span className={cn(iconClass(false, expanded), 'text-accent')}><ListPlus /></span>
         {t('Capture')}
+        {expanded && <kbd aria-hidden className="ml-auto rounded-md border border-border bg-surface px-1.5 text-xs text-muted pointer-coarse:hidden">{shortcutText('app.capture')}</kbd>}
       </button>
       {!expanded && search}
-      <div className={cn('mt-2 shrink-0', expanded && 'w-full border-t border-border pt-2')}>
+      <div className={cn('mt-2 shrink-0', expanded && 'flex w-full items-center border-t border-border pt-2')}>
         <AccountMenu expanded={expanded} />
+        {expanded && (
+          <button type="button" aria-label={t('Settings')} title={t('Settings')} onClick={() => void navigate('/settings')}
+            className={cn('press grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-surface-hover hover:text-text',
+              pathname.startsWith('/settings') && 'bg-accent-soft text-accent')}>
+            <Settings className="size-5" />
+          </button>
+        )}
       </div>
     </nav>
   )

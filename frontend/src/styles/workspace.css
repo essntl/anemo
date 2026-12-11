@@ -1,0 +1,142 @@
+/* A small set of wayfinding colours. They only decorate icons and washes,
+   leaving text, actions and focus rings on the user's own palette. */
+:root {
+  --violet: #7547d7;
+  --teal: #007768;
+  --orange: #b95310;
+  --rose: #bc396c;
+  --sky: #1265ba;
+}
+[data-theme='dark'] {
+  --violet: #b89bff;
+  --teal: #53d8be;
+  --orange: #ffb064;
+  --rose: #ff92b5;
+  --sky: #80bdff;
+}
+
+:where(#main-column) { --place-ink: var(--accent-text, var(--accent)); }
+:is([data-place='chats'], [data-place='memory'], [data-place='agents'], [data-place='music'], [data-widget='daily'], [data-widget='continue'], [data-setting-tone='violet']) { --place-ink: var(--violet); }
+:is([data-place='tasks'], [data-place='code'], [data-place='activity'], [data-widget='today'], [data-widget='tasks'], [data-widget='running'], [data-setting-tone='teal']) { --place-ink: var(--teal); }
+:is([data-place='projects'], [data-place='files'], [data-place='notifications'], [data-widget='daily_brief'], [data-widget='needs'], [data-setting-tone='orange']) { --place-ink: var(--orange); }
+:is([data-place='calendar'], [data-place='focus'], [data-widget='focus'], [data-widget='upcoming'], [data-setting-tone='rose']) { --place-ink: var(--rose); }
+:is([data-place='documents'], [data-place='runs'], [data-place='automations'], [data-widget='recent'], [data-widget='documents'], [data-setting-tone='sky']) { --place-ink: var(--sky); }
+
+.brand-tile {
+  color: var(--accent-contrast);
+  background: linear-gradient(140deg, color-mix(in oklch, var(--accent), white 12%), var(--accent) 60%, var(--accent-active));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 4px 12px color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.workspace-rail {
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 40%);
+}
+.workspace-rail [aria-current='page'] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.workspace-rail [aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 27.5%;
+  height: 45%;
+  width: 3px;
+  border-radius: 9px;
+  background: var(--accent);
+}
+.tabbar { box-shadow: 0 -4px 20px rgb(8 18 44 / 0.06); }
+.tabbar [aria-current='page'] { font-weight: 650; }
+
+html:not([data-background='on']) #main-column {
+  background: radial-gradient(ellipse 90% 320px at 28% -80px, color-mix(in srgb, var(--place-ink) 9%, transparent), transparent);
+}
+.page-emblem, .section-symbol, .widget-symbol, .launcher-symbol {
+  color: var(--place-ink, var(--accent-text, var(--accent)));
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.page-emblem {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.topbar h1 {
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+.topbar [data-page-count] { font-variant-numeric: tabular-nums; }
+.topbar button.bg-accent {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 3px 9px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+html:not([data-background='on']) [data-page-chips] > button[aria-haspopup='menu'] {
+  background-color: var(--card);
+  color: var(--text);
+}
+[data-widget] {
+  box-shadow: var(--shadow-soft);
+}
+[data-widget='ask'] {
+  background-image: radial-gradient(ellipse 80% 150% at 95% 0%, color-mix(in srgb, var(--violet) 14%, transparent), transparent), linear-gradient(120deg, var(--accent-soft), transparent);
+}
+[data-widget='focus'] {
+  background-image: radial-gradient(ellipse 95% 95% at 0 0, color-mix(in srgb, var(--rose) 9%, transparent), transparent);
+}
+@media (min-width: 768px) {
+  html:not([data-density='compact']) #main-column[data-place='home'] .topbar { min-height: 5rem; }
+  html:not([data-density='compact']) #main-column[data-place='home'] h1 { font-size: clamp(var(--t-2xl), 2.3vw, 2rem); }
+  html[data-density='compact'] .topbar { min-height: 3.5rem; }
+  html[data-density='compact'] .workspace-rail [data-rail-page] { min-height: 2rem; padding-block: 0.25rem; }
+}
+@media (max-height: 480px) {
+  .topbar { min-height: 3rem !important; }
+  .tabbar > div { height: 3.25rem; }
+  .workspace-rail { overflow-y: auto; }
+  .workspace-rail > div:has([data-rail-page]) { min-height: 5rem; }
+}
+
+.empty-symbol {
+  color: var(--place-ink, var(--accent-text, var(--accent)));
+  background: color-mix(in srgb, currentColor 12%, var(--card));
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: 0 6px 20px color-mix(in srgb, currentColor 12%, transparent);
+}
+.empty-symbol::before, .empty-symbol::after {
+  content: '';
+  position: absolute;
+  inset: 5% -6%;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: inherit;
+  z-index: -1;
+  transform: rotate(-12deg);
+}
+.empty-symbol::after { transform: rotate(12deg); }
+.empty-symbol > svg { filter: drop-shadow(0 0 5px var(--card)); }
+
+/* Keep the artwork off custom backgrounds and away from header actions. */
+.home-wind {
+  color: var(--accent-text, var(--accent));
+  opacity: 0.26;
+  mask-image: linear-gradient(90deg, transparent 22%, black 58%, transparent 88%);
+}
+html[data-background='on'] .home-wind { display: none; }
+@media (width < 48rem) {
+  .home-wind { opacity: 0.12; }
+}
+@media (width >= 48rem) {
+  .chat-welcome { font-size: clamp(var(--t-2xl), 2vw, 2rem); }
+}
+@media (width >= 64rem) {
+  /* With no job to select, give the list the whole pane and keep its Git
+     shortcut visible. A job, Git or plugin view always keeps its own pane. */
+  [data-code-overview]:has([data-empty-jobs]) > section { display: none; }
+  [data-code-overview]:has([data-empty-jobs]) > aside {
+    width: 100%;
+    border-inline-end: 0;
+    max-width: var(--chat-max);
+    margin-inline: auto;
+  }
+  [data-code-overview]:has([data-empty-jobs]) [data-code-git] { display: inline-flex; }
+  [data-code-overview]:has([data-empty-jobs]) [data-page-chips] { padding-top: 1.25rem; }
+  [data-code-overview]:has([data-empty-jobs]) .code-engines {
+    font-size: var(--t-sm);
+    max-width: 28rem;
+  }
+}

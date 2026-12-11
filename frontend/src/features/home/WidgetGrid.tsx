@@ -229,7 +229,7 @@ function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: stri
   const Icon = isPluginWidget(id) ? undefined : SHORTCUT_ICONS[id]
   const body = (
     <>
-      {Icon && <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent" aria-hidden><Icon className="size-4" /></span>}
+      {Icon && <span className="widget-symbol flex size-8 shrink-0 items-center justify-center rounded-xl" aria-hidden><Icon className="size-4" /></span>}
       <span className="flex min-w-0 flex-1 flex-col leading-tight md:gap-0.5">
         <span className="text-base font-semibold text-text max-md:leading-tight">{name}</span>
         <span className="text-sm text-muted max-md:leading-tight">{note}</span>

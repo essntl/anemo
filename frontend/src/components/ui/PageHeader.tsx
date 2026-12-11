@@ -60,10 +60,10 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, hideSc
           wide as its word, without a gap before the count. */}
       {/* Words are never broken ("Task / s" beside the Island): a word that doesn't fit is
           cut, which useIslandSide measures, so the Island gives up room instead. */}
-      <h1 className="line-clamp-2 min-w-[min(6rem,100%)] wrap-normal text-lg font-semibold leading-tight tracking-tight md:min-w-[min(3rem,100%)] md:text-xl md:font-bold">{title}</h1>
+      <h1 className="line-clamp-2 min-w-[min(6rem,100%)] wrap-normal text-xl font-bold leading-tight tracking-tight md:min-w-[min(3rem,100%)] md:text-2xl">{title}</h1>
       {after}
       {note !== undefined && note !== null && note !== false && (
-        <span data-page-count className="min-w-0 shrink-[4] truncate whitespace-nowrap text-base text-muted max-md:hidden">{note}</span>
+        <span data-page-count className="min-w-0 shrink-[4] truncate whitespace-nowrap rounded-full border border-border bg-surface px-2.5 py-1 text-sm font-medium text-muted max-md:hidden">{note}</span>
       )}
     </>
   )
