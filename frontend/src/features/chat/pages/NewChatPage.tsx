@@ -1,4 +1,3 @@
-import { Logo } from '@/components/ui/Logo'
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -185,12 +184,9 @@ export function NewChatPage() {
           </button>
         }
         chipsClassName="flex w-full max-w-chat flex-wrap items-center gap-2 px-1 pt-1.5 md:pt-0" />
-      <div className="flex min-h-0 w-full max-w-chat flex-1 flex-col md:flex-none md:pt-[6vh]">
-        <div className="px-1 pt-4 md:mb-5 md:flex md:flex-col md:items-center md:pt-0 md:text-center">
-          <span aria-hidden className="brand-tile mb-4 hidden size-14 place-items-center rounded-2xl md:[@media(min-height:680px)]:grid">
-            <Logo className="size-10" />
-          </span>
-          <h2 className="chat-welcome text-2xl font-bold leading-tight tracking-tight">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
+      <div className="flex min-h-0 w-full max-w-chat flex-1 flex-col md:flex-none md:pt-[9vh]">
+        <div className="px-1 pt-4 md:mb-4 md:pt-0">
+          <h2 className="text-xl font-semibold leading-tight tracking-tight md:text-2xl md:font-bold">{temporary ? t('Temporary chat') : t('What do you need done?')}</h2>
           {temporary && (
             <p className="mt-1.5 max-w-md text-base text-muted">
               {t('Deleted 5 minutes after the last message, unless you keep it. Nothing is remembered from it.')}

@@ -175,7 +175,7 @@ export function HomePage() {
   const calendar = offPages.includes('calendar') ? (
     <span className="ml-auto text-sm text-muted">{date}</span>
   ) : (
-    <Link to="/calendar" title={t('Calendar')} className="press-row inline-flex min-h-8 items-center gap-2 rounded-full px-2.5 text-sm font-medium text-muted pointer-coarse:min-h-10">
+    <Link to="/calendar" title={t('Calendar')} className="press-row ml-auto inline-flex min-h-8 items-center gap-2 rounded-control px-2 text-sm font-medium text-text pointer-coarse:min-h-10">
       <CalendarDays className="size-4" aria-hidden /> {date}
     </Link>
   )
@@ -183,9 +183,9 @@ export function HomePage() {
   return (
     <PageBody width="wide" full={fullWidth}>
       <PageHeader
-        title={phone ? <>{greetingText}<span className="text-sm font-medium tracking-normal text-muted max-[370px]:block"><span className="max-[370px]:sr-only"> · </span>{date}</span></> : <span className="font-bold">{greetingText}<span className="text-accent">.</span></span>}
+        title={phone ? `${greetingText} · ${date}` : <span className="text-2xl">{greetingText}<span className="text-accent">.</span></span>}
         chips={phone ? undefined : calendar}
-        chipsClassName="mb-2.5 flex flex-wrap items-center gap-2 md:mb-5">
+        chipsClassName="mb-2.5 flex flex-wrap items-center gap-2 md:mb-4">
         {tools}
       </PageHeader>
 

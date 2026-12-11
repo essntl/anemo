@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Archive, CalendarDays, CheckSquare, ChevronRight, KanbanSquare, List, Plus, Search, Tag, Trash2, X } from 'lucide-react'
+import { CalendarDays, CheckSquare, ChevronRight, KanbanSquare, List, Plus, Search, Tag, Trash2, X } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { inScope, useProjectStore, useScope } from '@/app/projectStore'
 import { Button } from '@/components/ui/Button'
@@ -170,21 +170,6 @@ export function TasksPage() {
     .filter((t) => (t.status === 'done' || t.status === 'cancelled') && onItsOwn(t))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
 
-  const emptyList = tasks.isSuccess && all.length === 0 && !due && !tagFilter && !search.trim()
-  const archiveToggle = (
-    <button type="button" aria-pressed={showArchived}
-      onClick={() => {
-        const next = !showArchived
-        setShowArchived(next)
-        if (next) setShowDone(true)
-      }}
-      className={cn('press-row inline-flex min-h-9 items-center gap-2 rounded-control px-3 text-sm font-medium pointer-coarse:min-h-11',
-        showArchived ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-hover hover:text-text',
-        emptyList && 'border border-border bg-card')}>
-      <Archive aria-hidden className="size-4" />
-      {showArchived ? t('Hide archived') : t('Show archived')}
-    </button>
-  )
   const visibleFinished = finished.slice(0, Math.max(finishedLimit, finished.findIndex((task) => task === linked) + 1))
   const { task, parsed, project } = readCapture(quick, projects.data, ignored, now)
   const defaultToday = due === 'today' && !task.due_date && !!task.title
@@ -319,8 +304,8 @@ export function TasksPage() {
             )}
           </div>
 
-          {emptyList && (
-            <EmptyState icon={<CheckSquare className="h-5 w-5" />} title={t('No tasks yet')} action={archiveToggle}
+          {tasks.isSuccess && all.length === 0 && !due && !tagFilter && !search.trim() && (
+            <EmptyState icon={<CheckSquare className="h-5 w-5" />} title={t('No tasks yet')}
               description={t('Add one above, or ask an agent: “remind me to renew my passport next Friday”.')} />
           )}
           {BUCKETS.map((bucket) => {
@@ -328,8 +313,8 @@ export function TasksPage() {
             if (!items.length) return null
             return (
               <section key={bucket} className="relative mb-4 max-md:mb-3.5">
-                <h2 className={cn('mb-2 flex items-center gap-2 px-1 text-base font-semibold tracking-tight', bucket === 'overdue' ? 'text-error' : 'text-text')}>
-                  {t(BUCKET_LABELS[bucket])} <span className="rounded-full border border-border bg-card px-2 text-xs font-medium tabular-nums text-muted">{items.length}</span>
+                <h2 className={cn('mb-1.5 px-2 text-xs font-semibold uppercase tracking-wider', bucket === 'overdue' ? 'text-error' : 'text-subtle')}>
+                  {t(BUCKET_LABELS[bucket])} <span className="font-normal">{items.length}</span>
                 </h2>
                 <div className={TASK_GROUP}>
                   <MotionList>
@@ -344,7 +329,7 @@ export function TasksPage() {
               </section>
             )
           })}
-          {!emptyList && !due && (finished.length > 0 || showArchived || tasks.isSuccess) && (
+          {!due && (finished.length > 0 || showArchived || tasks.isSuccess) && (
             <section className="relative mb-4">
               <div className="mb-1 flex items-center gap-2">
                 {finished.length > 0 && (
@@ -354,7 +339,16 @@ export function TasksPage() {
                     {t('Finished')} <span className="font-normal">{finished.length}</span>
                   </button>
                 )}
-                {archiveToggle}
+                <button type="button" aria-pressed={showArchived}
+                  onClick={() => {
+                    const next = !showArchived
+                    setShowArchived(next)
+                    if (next) setShowDone(true)
+                  }}
+                  className={cn('rounded-full px-2 py-0.5 text-xs transition-colors',
+                    showArchived ? 'bg-accent-soft font-medium text-accent' : 'text-subtle hover:bg-surface-hover hover:text-text')}>
+                  {showArchived ? t('Hide archived') : t('Show archived')}
+                </button>
               </div>
               {finished.length > 0 && (
                 <div className={cn('relative', showDone && TASK_GROUP)}>

@@ -130,7 +130,7 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
       className={cn('group relative flex min-w-0 items-center rounded-control press-row focus-visible:bg-surface-hover',
         narrow ? 'flex-col gap-1 px-0.5 py-1.5 text-center' : 'min-h-11 gap-2 px-2 py-1.5',
         current && 'bg-accent-soft text-accent')}>
-      <span data-place={tile.page} className={cn('launcher-symbol relative flex shrink-0 items-center justify-center',
+      <span className={cn('relative flex shrink-0 items-center justify-center',
         narrow ? 'h-10 w-10 rounded-xl border border-border/50 bg-card [&>svg]:h-4.5 [&>svg]:w-4.5' : 'h-8 w-8 rounded-control bg-surface-2 text-accent [&>svg]:h-4.5 [&>svg]:w-4.5')}>
         {tile.icon}
         {tile.badge && <span className="absolute -right-2 -top-2 scale-90 empty:hidden">{tile.badge}</span>}

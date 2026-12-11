@@ -94,7 +94,6 @@ export function AppLayout() {
   const ownHeader = handles.some((h) => h?.ownMobileHeader)
   const ownPhoneHeader = handles.some((h) => h?.ownPhoneHeader)
   const scoped = SCOPED.some((p) => (p === '/' ? location.pathname === '/' : location.pathname === p || location.pathname.startsWith(`${p}/`)))
-  const place = placeAt(location.pathname) ?? (location.pathname.startsWith('/settings') ? 'settings' : undefined)
   const scopeChip = useMemo(() => (scoped ? <ScopeControl /> : null), [scoped])
 
   return (
@@ -106,8 +105,8 @@ export function AppLayout() {
       {!phone && !zen && <ContextPanel />}
       {/* The page column. The Dynamic Island floats at the top centre of it (not of the
           window), over the page header; see features/island/Island.tsx. */}
-      <div id="main-column" data-place={place} className="relative flex min-w-0 flex-1 flex-col">
-        {!ownHeader && !zen && <TopBar phoneHidden={ownPhoneHeader} place={place} />}
+      <div id="main-column" className="relative flex min-w-0 flex-1 flex-col">
+        {!ownHeader && !zen && <TopBar phoneHidden={ownPhoneHeader} />}
         {!zen && <Island />}
         {/* relative: anything absolutely placed inside a page is held (and clipped) here,
             so it can never make the whole window scroll. */}

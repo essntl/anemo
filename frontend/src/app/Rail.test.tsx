@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePalette } from '@/features/search/paletteStore'
 import { DEFAULT_NAVIGATION, type Navigation } from '@/features/settings/navigation'
@@ -48,15 +48,6 @@ describe('the rail', () => {
     navigation = { ...DEFAULT_NAVIGATION, pinned: ['tasks', 'chats', 'music'], more: [] }
     show()
     expect(within(screen.getAllByRole('navigation', { name: 'Places' })[1]).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tasks', 'Chats', 'Music', 'Home'])
-  })
-
-  it('opens Settings directly from the expanded rail', async () => {
-    function Path() {
-      return <output>{useLocation().pathname}</output>
-    }
-    render(<MemoryRouter><Rail /><Path /></MemoryRouter>)
-    await userEvent.click(places().getByRole('button', { name: 'Settings' }))
-    expect(screen.getByRole('status')).toHaveTextContent('/settings')
   })
 
   it('carries the Inbox count', () => {

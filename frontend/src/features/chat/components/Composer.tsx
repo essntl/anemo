@@ -484,7 +484,7 @@ export function Composer({
           placeholder={
             dragging ? t('Drop files to attach')
               : chosen ? (chosen.hint || chosen.description)
-                : (placeholder ?? (slashSkills.length && !resting && (width === null || width >= TIGHT) ? t('Message the assistant… (/ for skills)') : t('Message the assistant…')))
+                : (placeholder ?? (slashSkills.length && !resting ? t('Message the assistant… (/ for skills)') : t('Message the assistant…')))
           }
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}

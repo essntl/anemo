@@ -113,7 +113,7 @@ export function FocusPage() {
         <Card className="flex flex-col items-center bg-linear-to-b from-accent-soft/60 to-card to-55% px-4 py-6 lg:min-h-[34rem] lg:justify-center">
           <Segmented<Phase>
             label={t('Timer phase')}
-            className="mb-6 [&_button]:h-auto [&_button]:min-h-10 [&_button]:py-1 max-sm:[&_button]:px-2 [&_button>span]:whitespace-normal [&_button>span]:leading-tight"
+            className="mb-6"
             value={timer.phase}
             onChange={(p) => p !== timer.phase && timerActions.choosePhase(p)}
             options={(['focus', 'short_break', 'long_break'] as const).map((p) => ({ value: p, label: t(PHASE_LABEL[p]) }))}

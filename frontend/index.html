@@ -22,8 +22,8 @@
          first paint, before the app's CSS and JS arrive (the script below sets data-theme
          and, for a custom look, --bg). Keep in step with --bg in src/styles/tokens.css. -->
     <style>
-      html { background: var(--bg, #f2f5fa); color-scheme: light; }
-      html[data-theme='dark'] { background: var(--bg, #0e1420); color-scheme: dark; }
+      html { background: var(--bg, #eceef2); color-scheme: light; }
+      html[data-theme='dark'] { background: var(--bg, #0e1014); color-scheme: dark; }
     </style>
     <script>
       // Apply the cached appearance before first paint, so nothing flashes in the default
@@ -50,7 +50,7 @@
         } else if (old.accent) {
           root.style.setProperty('--accent', old.accent)
         }
-        var bg = (vars && vars['--bg']) || (mode === 'dark' ? '#0e1420' : '#f2f5fa')
+        var bg = (vars && vars['--bg']) || (mode === 'dark' ? '#0e1014' : '#eceef2')
         document.querySelector('meta[name=theme-color]').content = bg
       } catch (e) {}
     </script>

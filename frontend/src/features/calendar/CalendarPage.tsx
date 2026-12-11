@@ -7,7 +7,6 @@
  * dots and the chosen day's list under it, "Week" is three days, the agenda two weeks,
  * and "+" sits with the date controls.
  */
-import { EmptyState } from '@/components/ui/EmptyState'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -441,10 +440,7 @@ export function CalendarPage() {
           }}
           eventDrop={onMoved}
           eventResize={onMoved}
-          noEventsContent={() => (
-            <EmptyState icon={<CalendarDays />} title={t('Nothing planned')}
-              action={<Button variant="secondary" icon={<Plus className="size-4" />} onClick={newEvent}>{t('Add an event')}</Button>} />
-          )}
+          noEventsContent={t('Nothing planned')}
         />
       </div>
       </div>

@@ -14,7 +14,7 @@ import { colorsOf, SPEED_SECONDS, SPOTS } from './gradients'
 
 /** The page colour the spots fade into: read from <html>, which the theme sets. */
 export function pageColor(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#f2f5fa'
+  return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#eceef2'
 }
 
 /** The canvas's longest side in pixels. */

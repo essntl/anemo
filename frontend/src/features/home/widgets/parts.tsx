@@ -9,15 +9,15 @@ import { bucketOf, formatDue } from '@/features/tasks/dates'
 import { useToggleDone } from '@/features/tasks/useToggleDone'
 
 /**
- * A widget's title row: icon, name, extra bits, and ↗ to its full page. On a phone
+ * A widget's title row: icon, name, extra bits, and ↗ to its full page. On a phone the
  * the name itself (with a ›) leads to the page
  * instead of a button of its own.
  */
 export function WidgetHeader({ title, icon, to, children }: { title: string; icon: ReactNode; to?: string; children?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-4 pb-2 pt-3.5 max-md:min-h-10 max-md:px-3.5 max-md:pb-1 max-md:pt-2.5">
-      <span className="widget-symbol grid size-8 shrink-0 place-items-center rounded-xl [&>svg]:size-4.5" aria-hidden>{icon}</span>
-      <h2 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight text-text">
+      <span className="text-accent [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{icon}</span>
+      <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-text">
         {to ? (
           <>
             <span className="max-md:hidden">{title}</span>

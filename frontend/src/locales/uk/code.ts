@@ -172,8 +172,6 @@ const messages: Messages = {
   "Changing these stops Claude Code and resumes the session with them and your message.": "Зміна зупинить Claude Code і відновить сеанс із новими параметрами та вашим повідомленням.",
   "Coding engine": "Інструмент кодування",
   "Set up coding engines": "Налаштувати інструменти кодування",
-  "Start a job": "Запустити завдання",
-  "Start a job here or connect Anemo Desktop to follow jobs running on your computer.": "Запустіть завдання тут або підключіть Anemo Desktop, щоб стежити за завданнями на комп’ютері.",
   "No coding jobs yet": "Запусків кодування ще немає",
   "Choose a job on the left to follow what the coding assistant does, step by step.": "Виберіть запуск ліворуч, щоб крок за кроком стежити за роботою помічника кодування.",
   "No connected computer has it ready yet": "Ще жоден під’єднаний комп’ютер не готовий",

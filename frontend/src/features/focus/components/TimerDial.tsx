@@ -43,22 +43,18 @@ export function TimerDial({ size = 'lg' }: { size?: 'lg' | 'md' }) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative aspect-square max-w-full" style={{ width: px }}>
+      <div className="relative" style={{ width: px, height: px }}>
         {/* A soft glow in the phase colour, brighter while running. */}
         <div aria-hidden className="absolute -inset-[8%] rounded-full transition-opacity duration-(--motion-meter)"
           style={{ background: `radial-gradient(closest-side, ${color}, transparent)`, opacity: timer.running ? 0.18 : 0.06 }} />
-        <svg viewBox={`0 0 ${px} ${px}`} className="relative size-full -rotate-90" aria-hidden>
-          <circle cx={px / 2} cy={px / 2} r={r} fill="none" stroke={`color-mix(in srgb, ${color} 20%, var(--ring-track))`} strokeWidth={stroke} />
-          {size === 'lg' && (
-            <circle cx={px / 2} cy={px / 2} r={r - stroke - 2} fill="none" stroke="var(--text-muted)" opacity="0.55"
-              pathLength={60} strokeDasharray="0.1 0.9" strokeWidth={4} />
-          )}
+        <svg width={px} height={px} className="relative -rotate-90" aria-hidden>
+          <circle cx={px / 2} cy={px / 2} r={r} fill="none" stroke="var(--ring-track)" strokeWidth={stroke} />
           <circle cx={px / 2} cy={px / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
             strokeDasharray={c} strokeDashoffset={c * (1 - timer.progress)}
             className="transition-[stroke-dashoffset,stroke] duration-(--motion-slow) ease-linear motion-reduce:transition-none" />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: timer.phase === 'focus' ? 'var(--accent-text, var(--accent))' : 'var(--text-muted)' }}>
+          <span className="mb-1 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color }}>
             {timer.status === 'paused' ? t('Paused') : t(PHASE_LABEL[timer.phase])}
           </span>
           <RollingText value={formatClock(timer.remaining)}

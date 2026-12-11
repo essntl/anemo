@@ -645,15 +645,6 @@ test('a document on a phone: small bars, one row of formatting, the panel slides
   }
 })
 
-test('an empty agenda opens the event form directly', async ({ page }) => {
-  await login(page)
-  await page.route('**/api/calendar/events?*', route => route.fulfill({ json: [] }))
-  await page.route('**/api/tasks?*', route => route.fulfill({ json: [] }))
-  await page.goto('/calendar')
-  await page.getByRole('button', { name: 'Add an event' }).click()
-  await expect(page.getByRole('dialog').getByLabel('Title')).toBeVisible()
-})
-
 test('calendar on a phone: month with dots and the chosen day listed, + adds to that day', async ({ page }) => {
   await login(page)
   const title = `E2E phone event ${Math.random().toString(36).slice(2, 8)}`

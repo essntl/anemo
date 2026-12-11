@@ -152,12 +152,11 @@ describe('the Code list', () => {
     expect(screen.getByLabelText('Loading…')).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('offers a new job and device setup when there are no jobs', () => {
+  it('says how to start sharing when there are no jobs', () => {
     state = { jobs: [] }
     show()
     expect(screen.getByText('No coding jobs yet')).toBeInTheDocument()
-    expect(screen.getByText(/connect Anemo Desktop/)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Start a job' })).toBeEnabled()
+    expect(screen.getByText(/Share Claude Code jobs with Anemo/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open Devices' })).toHaveAttribute('href', '/settings/devices')
   })
 

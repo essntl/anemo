@@ -33,8 +33,8 @@ export function CardHeader({
   return (
     <div className="flex items-center justify-between gap-4 px-(--card-x) pt-(--card-y) last:pb-(--card-y)">
       <div className="min-w-0">
-        <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-        {description && <p className="mt-1 max-w-prose text-sm text-muted">{description}</p>}
+        <h3 className="text-lg font-semibold">{title}</h3>
+        {description && <p className="mt-0.5 max-w-prose text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center">{actions}</div>}
     </div>
