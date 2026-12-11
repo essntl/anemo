@@ -199,3 +199,57 @@ test('calendar: add an event, see it, open and delete it', async ({ page }) => {
     for (const o of found.filter((x) => x.title === title)) await page.request.delete(`/api/calendar/events/${o.event_id}`)
   }
 })
+
+test('quick add saves the preview and date filters follow the view', async ({ page }) => {
+  const title = `Review ${suffix()}`
+  const other = `Backlog ${suffix()}`
+  await login(page)
+  try {
+    await page.request.post('/api/tasks', { data: { title: other } })
+    await page.goto('/tasks')
+    const add = page.getByLabel('Add a task', { exact: true })
+    await add.fill(`${title} today 16:30 ~45m !high #planning remind 10m`)
+    await expect(page.getByTestId('capture-chips')).toContainText('16:30')
+    await add.press('Enter')
+    await expect(add).toHaveValue('')
+    const tasks = await (await page.request.get('/api/tasks?status=all')).json() as { title: string }[]
+    expect(tasks.find((task) => task.title === title)).toMatchObject({
+      due_date: day(new Date()), due_time: '16:30:00', estimate_minutes: 45, priority: 3, tags: ['planning'], remind_minutes: 10,
+    })
+    await page.getByRole('combobox', { name: 'Due date' }).click()
+    await page.getByRole('option', { name: /^Today/ }).click()
+    await expect(page.getByText(other, { exact: true })).toHaveCount(0)
+    await page.getByRole('radio', { name: 'List' }).press('ArrowRight')
+    await expect(page.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
+    const board = page.getByRole('group', { name: 'Tasks by status' })
+    await expect(board.getByText(title, { exact: true })).toBeVisible()
+    await expect(board.getByText(other, { exact: true })).toHaveCount(0)
+    await page.getByLabel('Search tasks').fill('#missing')
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await expect(board.getByText(other, { exact: true })).toBeVisible()
+  } finally {
+    await deleteTasks(page, title)
+    await deleteTasks(page, other)
+  }
+})
+
+test('calendar date jump sets event and task defaults across views', async ({ page }) => {
+  await login(page)
+  await page.goto('/calendar?date=2027-02-30')
+  await page.getByRole('button', { name: 'Jump to date' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Date', { exact: true })).toHaveValue(day(new Date()))
+  await dialog.getByLabel('Date', { exact: true }).fill('2028-02-29')
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(page.locator('.fc [data-date="2028-02-29"]').first()).toBeVisible()
+  await page.getByRole('radio', { name: 'Day', exact: true }).click()
+  await page.getByRole('button', { name: 'New event' }).click()
+  await expect(dialog.getByLabel('Starts')).toHaveValue('2028-02-29')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.locator('.fc [data-date="2028-03-01"]').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Page actions' }).click()
+  await page.getByRole('button', { name: 'New task' }).click()
+  await expect(dialog.getByLabel('Due date')).toHaveValue('2028-03-01')
+})

@@ -17,13 +17,14 @@ function weekdays(): string[] {
  * A small month beside the calendar: today, the days the calendar is showing, and a
  * click on a day takes the calendar there. Its arrows page this month only.
  */
-export function MiniMonth({ shown, today, onPick }: {
+export function MiniMonth({ shown, today, selected, onPick }: {
   /** The days the calendar shows: the first, and the day after the last. */
   shown: { start: string; end: string } | null
   today: string
+  selected: string
   onPick: (day: string) => void
 }) {
-  const anchor = shown?.start ?? today
+  const anchor = selected
   // The month on show; it follows the calendar until its own arrows are used.
   const [paged, setPaged] = useState<{ from: string; year: number; month: number } | null>(null)
   const base = new Date(`${anchor}T12:00:00`)
@@ -49,10 +50,11 @@ export function MiniMonth({ shown, today, onPick }: {
           const inMonth = Number(day.slice(5, 7)) === month + 1
           const inView = partOfMonth && day >= shown.start && day < shown.end
           return (
-            <button key={day} type="button" onClick={() => onPick(day)} aria-label={new Date(`${day}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
+            <button key={day} type="button" onClick={() => { setPaged(null); onPick(day) }} aria-pressed={day === selected} aria-label={new Date(`${day}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
               aria-current={day === today ? 'date' : undefined}
               className={cn('press mx-auto my-px flex h-7 w-7 items-center justify-center rounded-full tabular-nums hover:bg-surface-hover',
                 !inMonth && 'text-subtle/60', inView && day !== today && 'bg-surface-2',
+                day === selected && day !== today && 'ring-2 ring-inset ring-accent font-semibold',
                 day === today && 'bg-accent font-semibold text-accent-contrast hover:bg-accent-hover')}>
               {Number(day.slice(8))}
             </button>

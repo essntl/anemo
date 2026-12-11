@@ -97,7 +97,7 @@ export function useNeedsYou(): { rows: NeedsRow[]; ready: boolean } {
     const overdue = (tasks.data ?? []).filter(
       (t) => t.due_date && t.due_date < now && t.status !== 'done' && t.status !== 'cancelled' && inScope(scope, t.project_id),
     ).length
-    if (overdue) rows.push({ key: 'overdue', kind: 'overdue', count: overdue, title: plural(overdue, '{n} overdue task', '{n} overdue tasks'), to: '/tasks' })
+    if (overdue) rows.push({ key: 'overdue', kind: 'overdue', count: overdue, title: plural(overdue, '{n} overdue task', '{n} overdue tasks'), to: '/tasks?due=overdue' })
     const u = updates.data
     if (u?.whats_new) {
       rows.push({ key: 'whats-new', kind: 'update', title: t('Anemo was updated'), detail: t('See what’s new'), to: '/settings/advanced' })

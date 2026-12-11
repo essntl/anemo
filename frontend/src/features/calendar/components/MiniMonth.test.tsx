@@ -19,17 +19,18 @@ describe('monthGrid', () => {
 describe('MiniMonth', () => {
   it('marks today and takes the calendar to a clicked day', async () => {
     const onPick = vi.fn()
-    render(<MiniMonth shown={{ start: '2026-11-09', end: '2026-11-16' }} today="2026-11-10" onPick={onPick} />)
+    render(<MiniMonth shown={{ start: '2026-11-09', end: '2026-11-16' }} today="2026-11-10" selected="2026-11-12" onPick={onPick} />)
     expect(screen.getByText('November 2026')).toBeInTheDocument()
     const today = screen.getByRole('button', { current: 'date' })
     expect(today).toHaveTextContent('10')
+    expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('12')
     await userEvent.click(screen.getByRole('button', { name: /November 19/ }))
     expect(onPick).toHaveBeenCalledWith('2026-11-19')
   })
 
   it('its arrows page the month without moving the calendar', async () => {
     const onPick = vi.fn()
-    render(<MiniMonth shown={{ start: '2026-11-09', end: '2026-11-16' }} today="2026-11-10" onPick={onPick} />)
+    render(<MiniMonth shown={{ start: '2026-11-09', end: '2026-11-16' }} today="2026-11-10" selected="2026-11-12" onPick={onPick} />)
     await userEvent.click(screen.getByRole('button', { name: 'Next month' }))
     expect(screen.getByText('December 2026')).toBeInTheDocument()
     expect(onPick).not.toHaveBeenCalled()

@@ -6,7 +6,7 @@
  */
 import { type KeyboardEvent, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { MessageSquarePlus, X } from 'lucide-react'
+import { MessageSquarePlus } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { offlineCopyOn, queueCapture } from '@/lib/offlineCopy'
 import { Button } from '@/components/ui/Button'
@@ -17,26 +17,15 @@ import { useSaveEvent } from '@/features/calendar/api'
 import { addNote } from '@/features/home/dailyNote'
 import { useDailyNote } from '@/features/home/useDailyNote'
 import { useCreateTask, useProjects } from '@/features/tasks/api'
-import { formatDay, today } from '@/features/tasks/dates'
+import { today } from '@/features/tasks/dates'
 import { saveDraft } from '@/lib/drafts'
 import { cn } from '@/lib/cn'
 import { msg, t } from '@/lib/i18n'
 import { type CaptureKind, useCapture } from './captureStore'
-import { type Capture, type Part, parseCapture, withDefaultDay } from './parse'
+import { CaptureChips } from './CaptureChips'
+import { readCapture } from './readCapture'
 
 const KIND_LABELS: Record<CaptureKind, string> = { task: msg('Task'), event: msg('Event'), note: msg('Daily note') }
-
-/** How a recognised part reads on its chip. */
-function chipLabel(part: Part, c: Capture): string {
-  switch (part.kind) {
-    case 'day': return c.date ? formatDay(c.date) : part.text
-    case 'time': return c.time ?? part.text
-    case 'length': return `~${c.minutes} min`
-    case 'priority': return [t('Low'), t('Medium'), t('High')][c.priority - 1] ?? part.text
-    case 'reminder': return t('Remind {n} min before', { n: c.remind ?? 0 })
-    default: return part.text
-  }
-}
 
 /** The local time `date` at `time` as an instant (what the events API takes). */
 function instant(date: string, time: string): string {
@@ -59,12 +48,7 @@ function CaptureBody() {
   const saveEvent = useSaveEvent()
   const projects = useProjects()
   const daily = useDailyNote('today', null)
-  const parsed = useMemo(() => withDefaultDay(parseCapture(text, undefined, ignored)), [text, ignored])
-  const project = parsed.project
-    ? (projects.data ?? []).find((p) => p.name.toLowerCase().startsWith(parsed.project!.toLowerCase()))
-    : undefined
-  // The length is an event's length, or a task's estimate (spec 36).
-  const parts = parsed.parts.filter((p) => kind !== 'note' || p.kind === 'tag')
+  const { parsed, project, task } = useMemo(() => readCapture(text, projects.data, ignored), [text, projects.data, ignored])
   const busy = createTask.isPending || saveEvent.isPending
 
   const done = (message: string) => {
@@ -99,10 +83,7 @@ function CaptureBody() {
       )
       return
     }
-    const body = {
-      title, due_date: parsed.date, due_time: parsed.time, priority: parsed.priority, tags: parsed.tags,
-      rrule: parsed.rrule, remind_minutes: parsed.remind, estimate_minutes: parsed.minutes, project_id: project?.id ?? null,
-    }
+    const body = task
     // Offline, with "Keep a copy on this device": it waits on the device and goes when the
     // connection is back (useOfflineSync), instead of being lost.
     const keep = () => void queueCapture('task', body).then(() => done(t('Saved on this device: it is sent when you are back online.')))
@@ -151,22 +132,8 @@ function CaptureBody() {
           placeholder={kind === 'note' ? t('A line for today’s note') : t('Call the bank fri 14:00 !high')}
           className="h-11 w-full rounded-control border border-border bg-surface px-3 text-base focus:border-accent focus:outline-none" />
         {/* What was understood: each chip can be taken back (its words stay in the title). */}
-        {parts.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label={t('Understood')} data-testid="capture-chips">
-            {parts.map((p) => (
-              <li key={p.id}>
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-sm">
-                  {p.kind === 'project' ? (project?.name ?? p.text) : chipLabel(p, parsed)}
-                  <button type="button" aria-label={t('Keep “{text}” in the title', { text: p.text })}
-                    onClick={() => setIgnored(new Set([...ignored, p.id]))}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-muted hover:text-text relative touch-target">
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <CaptureChips parsed={parsed} project={project?.name} tagsOnly={kind === 'note'}
+          onIgnore={(id) => setIgnored(new Set([...ignored, id]))} />
         <p className={cn('text-xs text-muted', kind === 'note' && 'hidden')}>
           {t('At the end: a day (fri, tomorrow, in 3 days, 12.12), a time (14:00), ~45m, every monday, +project, #tag, !high, remind 15m.')}
         </p>

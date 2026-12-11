@@ -81,11 +81,12 @@ export function TaskMeta({ task, project, info, nested = false, inlineStatus = f
         </span>
       )}
       {project && (
-        <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} /> {project.name}
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
+          <span className="truncate">{project.name}</span>
         </span>
       )}
-      {task.tags.map((tag) => <span key={tag}>#{tag}</span>)}
+      {task.tags.map((tag) => <span key={tag} className="truncate">#{tag}</span>)}
       <SourceBadge item={task} />
       {checklist && (
         <span className="flex items-center gap-1" aria-label={t('Checklist: {done} of {total} done', { done: checklist.done, total: checklist.total })}>

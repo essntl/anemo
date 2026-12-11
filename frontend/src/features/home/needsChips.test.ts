@@ -8,13 +8,13 @@ describe('Needs you chips (phone)', () => {
   // What Artem's phone showed: a badge of 3 over "9 memory suggestions".
   const artem = [
     row({ key: 'memory', kind: 'memory', count: 9, to: '/memory?tab=pending' }),
-    row({ key: 'overdue', kind: 'overdue', count: 3, to: '/tasks' }),
+    row({ key: 'overdue', kind: 'overdue', count: 3, to: '/tasks?due=overdue' }),
     row({ key: 'whats-new', kind: 'update', to: '/settings/advanced' }),
   ]
 
   it('gives each kind one chip whose number is what it stands for', () => {
     expect(needsChips(artem).map((c) => [c.label, c.count, c.to])).toEqual([
-      ['3 overdue', 3, '/tasks'],
+      ['3 overdue', 3, '/tasks?due=overdue'],
       ['9 memories', 9, '/memory?tab=pending'],
       ['Updated', 1, '/settings/advanced'],
     ])

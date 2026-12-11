@@ -55,6 +55,12 @@ describe('parseCapture', () => {
     expect(again).toMatchObject({ title: 'Buy flowers fri', date: null, priority: 3 })
   })
 
+  it('removing one chip preserves its neighbours and keeps the original wording', () => {
+    const c = parseCapture('Send tomorrow at 2pm !high #work', NOW, new Set(['time:2pm', 'priority:!high']))
+    expect(c).toMatchObject({ title: 'Send at 2pm !high', time: null, priority: 0, date: '2026-12-01', tags: ['work'] })
+    expect(c.parts.map((part) => part.kind)).toEqual(['day', 'tag'])
+  })
+
   it('never takes the whole line', () => {
     expect(parseCapture('tomorrow', NOW)).toMatchObject({ title: 'tomorrow', date: null })
   })

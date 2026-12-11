@@ -837,9 +837,9 @@ html[data-power='saver'] :is(.animate-spin, .progress-sweep) {
 /* Tasks on their due date: outlined, to tell them apart from events. */
 .fc .fc-task, .fc .fc-task .fc-event-main { background: transparent; color: var(--text); }
 .fc .fc-task { border: 1px dashed var(--border-strong); }
-.fc .fc-task .fc-event-title::before, .fc .fc-task .fc-list-event-title a::before { content: '☐ '; }
-.fc .fc-task-done .fc-event-title { text-decoration: line-through; opacity: 0.6; }
-.fc .fc-task-done .fc-event-title::before, .fc .fc-task-done .fc-list-event-title a::before { content: '☑ '; }
+.fc .fc-task .fc-event-title::before, .fc .fc-task .fc-list-event-title a::before { content: ''; display: inline-block; width: .78em; height: .78em; margin-right: .4em; border: 1.5px solid currentColor; border-radius: .18em; }
+.fc .fc-task-done .fc-event-title, .fc .fc-task-done .fc-list-event-title a { text-decoration: line-through; color: var(--text-muted); }
+.fc .fc-task-done .fc-event-title::before, .fc .fc-task-done .fc-list-event-title a::before { background: currentColor; }
 .fc .fc-task .fc-list-event-dot { border-style: dashed; border-color: var(--border-strong); }
 
 /* Agenda: one label per day ("Sat, Oct 3 · Today"), a colour bar instead of a dot,

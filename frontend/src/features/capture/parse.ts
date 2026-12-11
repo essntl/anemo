@@ -11,8 +11,7 @@
  *   parseCapture('Call the bank fri 14:00 !high')
  *   → title "Call the bank", Friday, 14:00, High
  *
- * `ignore` holds the parts whose chips were removed: reading stops there, so their text
- * stays in the title.
+ * `ignore` holds the parts whose chips were removed: their words stay in the title.
  */
 import { addDays, today } from '@/features/tasks/dates'
 
@@ -96,7 +95,7 @@ function nextWeekday(index: number, now: string): string {
 /** "12.12", "12/12", "12.12.2026", "2026-12-12" → YYYY-MM-DD (a past day of this year means next year). */
 function dateOf(word: string, now: string): string | null {
   let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(word)
-  if (m) return word
+  if (m) return addDays(word, 0) === word ? word : null
   m = /^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?$/.exec(word)
   if (!m) return null
   const day = Number(m[1])
@@ -105,7 +104,7 @@ function dateOf(word: string, now: string): string | null {
   const year = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : Number(now.slice(0, 4))
   let iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
   if (!m[3] && iso < now) iso = `${year + 1}${iso.slice(4)}`
-  return iso
+  return addDays(iso, 0) === iso ? iso : null
 }
 
 /** "14:00", "9:30", "9am", "2pm", "9.30" → HH:MM. */
@@ -113,7 +112,7 @@ function timeOf(word: string): string | null {
   let m = /^(\d{1,2})[:.](\d{2})$/.exec(word)
   if (m && Number(m[1]) < 24 && Number(m[2]) < 60) return `${m[1].padStart(2, '0')}:${m[2]}`
   m = /^(\d{1,2})(?::(\d{2}))?(am|pm)$/.exec(word)
-  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return null
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12 || Number(m[2] ?? 0) > 59) return null
   const hour = (Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)
   return `${String(hour).padStart(2, '0')}:${m[2] ?? '00'}`
 }
@@ -130,11 +129,10 @@ export function parseCapture(text: string, now: string = today(), ignore: Readon
   const words = text.trim().split(/\s+/).filter(Boolean)
   const out: Capture = { title: '', date: null, time: null, minutes: null, rrule: null, project: null, tags: [], priority: 0, remind: null, parts: [] }
   const lower = (i: number) => (words[i] ?? '').toLowerCase()
-  /** Take the last `n` words as a part (unless its chip was removed: then stop). */
+  /** Take the last `n` words as a part. */
   const take = (kind: PartKind, n: number): boolean => {
     const typed = words.slice(words.length - n).join(' ')
     const id = `${kind}:${typed.toLowerCase()}`
-    if (ignore.has(id)) return false
     out.parts.unshift({ kind, text: typed, id })
     words.splice(words.length - n, n)
     // "… by friday", "… at 14:00": the word that led up to it goes with it.
@@ -183,11 +181,40 @@ export function parseCapture(text: string, now: string = today(), ignore: Readon
     if (!out.project && /^\+[\p{L}\p{N}_-]+$/u.test(last) && take('project', 1)) { out.project = last.slice(1); continue }
     break
   }
+  // Remove chips after parsing the whole suffix. Discarding a priority in
+  // "tomorrow !high #work" must not silently discard the date to its left.
+  if (ignore.size) {
+    const kept: Part[] = []
+    for (const part of out.parts) {
+      if (!ignore.has(part.id)) {
+        kept.push(part)
+        continue
+      }
+      words.push(part.text)
+      switch (part.kind) {
+        case 'day': out.date = null; break
+        case 'time': out.time = null; break
+        case 'length': out.minutes = null; break
+        case 'repeat': out.rrule = null; break
+        case 'project': out.project = null; break
+        case 'priority': out.priority = 0; break
+        case 'reminder': out.remind = null; break
+        case 'tag': out.tags = out.tags.filter((tag) => tag !== part.text.slice(1)); break
+      }
+    }
+    out.parts = kept
+  }
   out.title = words.join(' ')
   return out
 }
 
-/** A time without a day means today (a reminder at 14:00 for "call the bank 14:00"). */
+/** Times, repeats and reminders need a date. Start a weekday series on
+ * its first matching day, including today, unless the user chose a date. */
 export function withDefaultDay(c: Capture, now: string = today()): Capture {
-  return c.time && !c.date ? { ...c, date: now } : c
+  if (c.date || (!c.time && !c.rrule && c.remind === null)) return c
+  const weekdays = c.rrule?.split('BYDAY=')[1]?.split(',')
+  if (!weekdays) return { ...c, date: now }
+  const first = new Date(`${now}T12:00:00`).getDay()
+  const offsets = weekdays.map((day) => (RRULE_DAYS.indexOf(day) - first + 7) % 7)
+  return { ...c, date: addDays(now, Math.min(...offsets)) }
 }

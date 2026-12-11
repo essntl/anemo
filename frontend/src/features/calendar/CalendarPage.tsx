@@ -5,8 +5,10 @@
  *
  * On a phone it is laid out like a phone's calendar: the month is a grid of days with
  * dots and the chosen day's list under it, "Week" is three days, the agenda two weeks,
- * and "+" floats at the bottom.
+ * and "+" sits with the date controls.
  */
+import { Dialog } from '@/components/ui/Dialog'
+import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DayCellContentArg, EventDropArg, EventInput, LocaleInput } from '@fullcalendar/core'
@@ -18,7 +20,7 @@ import listPlugin from '@fullcalendar/list'
 import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import { useSearchParams } from 'react-router'
-import { CalendarRange, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, CalendarRange, CheckSquare, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { CalendarsDialog } from './components/CalendarsDialog'
 import { ItemTrashDialog } from '@/features/trash/ItemTrashDialog'
 import { errorMessage } from '@/api/client'
@@ -78,15 +80,20 @@ type Open =
   | { kind: 'event'; occurrence: Occurrence | null; defaults?: NewEventDefaults }
   // An event opened by its link (/calendar?event=<id>): the stored event, a series as a whole.
   | { kind: 'stored'; event: CalendarEvent }
-  | { kind: 'task'; task: Task }
+  | { kind: 'task'; task: Task | null }
   | null
+
+function validDay(day: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day
+}
 
 export function CalendarPage() {
   const calendar = useRef<FullCalendar>(null)
   // /calendar?date=2026-10-10 starts on that day; /calendar?event=<id> (an event's link, e.g.
   // from search or a document) goes to the event's day and opens it.
   const [params, setParams] = useSearchParams()
-  const startDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') ?? '') ? params.get('date')! : undefined
+  const requestedDay = params.get('date') ?? ''
+  const startDate = validDay(requestedDay) ? requestedDay : undefined
   const desktop = useMediaQuery(DESKTOP)
   const device = desktop ? 'desktop' : 'phone'
   const portraitTablet = useMediaQuery(PORTRAIT_TABLET_QUERY)
@@ -95,7 +102,8 @@ export function CalendarPage() {
   // Remembered on this device (spec 30): the calendar opens in the view chosen last.
   const [chosen, setChosen] = useStoredState<View | null>('anemo.calendar.view', null, (v): v is View | null => v === null || (typeof v === 'string' && v in FC_VIEW))
   const view = chosen ?? defaultView({ desktop, portraitTablet })
-  // Phone month: the day whose entries are listed under the grid.
+  // The date used by the day list, view switches and both create actions.
+  const [jump, setJump] = useState<string | null>(null)
   const [selected, setSelected] = useState(startDate ?? today())
   const phoneMonth = !desktop && view === 'month'
   const [range, setRange] = useState<{ start: string; end: string } | null>(null)
@@ -187,15 +195,20 @@ export function CalendarPage() {
     const shownView = api()?.view
     return shownView ? dateMotion(day, shownView.currentStart, shownView.currentEnd) : 'fade'
   }
+  const pickDay = (day: string) => {
+    moveCalendar(towards(new Date(`${day}T00:00`)), () => { api()?.gotoDate(day); setSelected(day) }, settled)
+  }
   const changeView = (next: View) => {
     if (next === view) return
     // Every view switch is the same cross-fade (viewMotion.ts).
-    moveCalendar('fade', () => { setChosen(next); api()?.changeView(FC_VIEW[next][device]) }, settled)
+    moveCalendar('fade', () => { setChosen(next); api()?.changeView(FC_VIEW[next][device], selected) }, settled)
   }
   // Turning a tablet or resizing the window: the same choice, in the other layout (or the
   // view that suits it, while none was chosen).
   useEffect(() => {
-    api()?.changeView(FC_VIEW[view][device]) // motion-ok: the same view in the other layout (a tablet turned); a no-op after a switch
+    if (api()?.view.type !== FC_VIEW[view][device]) {
+      api()?.changeView(FC_VIEW[view][device], selected) // motion-ok: tablet turned
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [device, view])
   // A time grid opens at 7:00 (scrollTime only applies to the first view shown, and a
@@ -232,12 +245,18 @@ export function CalendarPage() {
     else setOpen({ kind: 'event', occurrence: entry.extendedProps?.occurrence as Occurrence })
   }
   const newEvent = () =>
-    setOpen({ kind: 'event', occurrence: null, defaults: { date: phoneMonth ? selected : dayOf(new Date()), time: '09:00' } })
+    setOpen({ kind: 'event', occurrence: null, defaults: { date: selected, time: '09:00' } })
 
   const onDateClick = (arg: DateClickArg) => {
     // Phone month: a tap chooses the day (its list shows below); "+" adds to it.
-    if (phoneMonth) return setSelected(arg.dateStr.slice(0, 10))
+    if (phoneMonth) {
+      const day = arg.dateStr.slice(0, 10)
+      if (shown && (day < shown.start || day >= shown.end)) pickDay(day)
+      else setSelected(day)
+      return
+    }
     const defaults = arg.allDay ? { date: arg.dateStr.slice(0, 10) } : { date: dayOf(arg.date), time: arg.date.toTimeString().slice(0, 5) }
+    setSelected(defaults.date)
     setOpen({ kind: 'event', occurrence: null, defaults })
   }
 
@@ -245,7 +264,7 @@ export function CalendarPage() {
   // Open tasks of what the switcher shows that have no date: dragged onto a day, they get one.
   const allTasks = useTasks()
   const unscheduled = useMemo(
-    () => (allTasks.data ?? []).filter((t) => !t.due_date && t.status !== 'done' && t.status !== 'cancelled' && inScope(scope, t.project_id)).slice(0, 50),
+    () => (allTasks.data ?? []).filter((t) => !t.due_date && t.status !== 'done' && t.status !== 'cancelled' && inScope(scope, t.project_id)),
     [allTasks.data, scope],
   )
   const onDropTask = (arg: DropArg) => {
@@ -293,55 +312,70 @@ export function CalendarPage() {
   const previous = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Previous')} onClick={() => moveCalendar('prev', () => api()?.prev(), settled)}><ChevronLeft className="h-4 w-4" /></Button>
   const next = <Button size="icon" variant="ghost" className={ARROW} aria-label={t('Next')} onClick={() => moveCalendar('next', () => api()?.next(), settled)}><ChevronRight className="h-4 w-4" /></Button>
   return (
-    <div className={cn('flex h-full flex-col px-3 pb-3 pt-2 md:px-6 md:pb-6 md:pt-1', phoneMonth && 'overflow-y-auto pb-24')}>
+    <div className={cn('flex h-full flex-col px-3 pb-3 pt-2 md:px-6 md:pb-6 md:pt-1', phoneMonth && 'overflow-y-auto')}>
       {/* The month or week shown is the page's title, with the arrows around it. On a phone the
           title is short and stands alone (what is shown is the line under it) and the arrows sit
           at the right; the view switch and Today are the page's chips, the Trash is in its ⋯. */}
       <PageHeader title={<span aria-live="polite" className="calendar-title inline-block">{(desktop || !shown ? title : shortTitle(shown, view === 'month', dateLocale() ?? navigator.language)) || t('Calendar')}</span>}
         before={desktop ? previous : undefined} after={desktop ? next : undefined}
-        // On a phone "+" floats at the bottom instead.
+        // On a phone the action sits in the date row to keep the schedule clear.
         primary={desktop && (
           <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={newEvent}>{t('New event')}</Button>
         )}
         menu={[
+          { label: t('New task'), icon: <CheckSquare />, onSelect: () => setOpen({ kind: 'task', task: null }) },
           { label: t('Calendars…'), icon: <CalendarRange />, onSelect: () => setCalendarsOpen(true) },
           { label: t('Trash'), icon: <Trash2 />, onSelect: () => setTrashOpen(true) },
         ]}
         // On a phone the view switch has a line of its own under the project chip and Today:
         // in one line with them it was squeezed, and Today's touch area covered "Agenda".
-        chipsClassName="mb-3 flex flex-wrap items-center gap-2"
+        chipsClassName="flex items-center gap-2 max-md:shrink-0 max-[360px]:gap-1.5 md:mb-3 md:flex-wrap"
         chips={
           <>
-            <div className="min-w-0 max-md:order-last max-md:basis-full">{segmented}</div>
+            {desktop && <div className="min-w-0">{segmented}</div>}
             {/* A pill like the project chip beside it: same height and shape on every screen;
                 on touch its 44 px tap area is invisible (touch-target), not a bigger pill. */}
             <button type="button" onClick={() => moveCalendar(towards(new Date()), () => { api()?.today(); setSelected(today()) }, settled)}
               className="relative touch-target flex h-8 shrink-0 items-center rounded-full border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-border-strong hover:text-text">
               {t('Today')}
             </button>
+            <button type="button" onClick={() => setJump(selected)} aria-label={t('Jump to date')} title={desktop ? t('Jump to date') : undefined}
+              className="press relative flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium text-muted touch-target hover:border-border-strong hover:text-text">
+              <CalendarDays aria-hidden className="size-4" />
+              <span className="max-[410px]:sr-only">{new Date(`${selected}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}</span>
+            </button>
+            {!desktop && (
+              <button type="button" aria-label={t('New event')} onClick={newEvent}
+                className="press relative ml-auto flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-soft touch-target">
+                <Plus className="size-5" />
+              </button>
+            )}
           </>
         }>
         {!desktop && <span className="-mr-1 flex shrink-0 items-center">{previous}{next}</span>}
       </PageHeader>
+      {!desktop && <div className="mb-3 mt-2 shrink-0">{segmented}</div>}
       {error && <p className="mb-2 text-sm text-error">{errorMessage(error)}</p>}
       {missing && <MissingEventNotice eventId={missing} onOpenTrash={() => setTrashOpen(true)} onClose={() => setMissing(null)} />}
 
       <div className={desktop ? 'flex min-h-0 flex-1 gap-3' : 'contents'}>
       {/* Wide screens: a column with a small month, the projects' colours (in All) and the tasks without a date. */}
       {desktop && (
-        <aside aria-label={t('Calendar tools')} className="hidden w-60 shrink-0 flex-col gap-3 lg:flex">
-          <MiniMonth shown={shown} today={today()} onPick={(day) => moveCalendar(towards(new Date(`${day}T00:00`)), () => { api()?.gotoDate(day); setSelected(day) }, settled)} />
+        <aside aria-label={t('Calendar tools')} className="hidden w-60 shrink-0 flex-col gap-3 overflow-y-auto lg:flex">
+          <MiniMonth shown={shown} today={today()} selected={selected} onPick={pickDay} />
           {legend.length > 0 && (
-            <section aria-label={t('Projects')} className="rounded-card border border-border bg-card p-3 text-sm shadow-soft">
+            <section aria-label={t('Projects')} className="shrink-0 rounded-card border border-border bg-card p-3 text-sm shadow-soft">
               <h2 className="pb-1 text-xs font-semibold">{t('Projects')}</h2>
-              {legend.map((p) => (
-                <div key={p.id} className="flex h-7 items-center gap-2">
-                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
-                  <span className="min-w-0 truncate">{p.name}</span>
+              <div className="max-h-28 overflow-y-auto">
+                {legend.map((p) => (
+                  <div key={p.id} className="flex h-7 items-center gap-2">
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+                    <span className="min-w-0 truncate">{p.name}</span>
+                  </div>
+                ))}
+                <div className="flex h-7 items-center gap-2 text-muted">
+                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" /> {t('No project')}
                 </div>
-              ))}
-              <div className="flex h-7 items-center gap-2 text-muted">
-                <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" /> {t('No project')}
               </div>
             </section>
           )}
@@ -388,7 +422,12 @@ export function CalendarPage() {
             setMissing((id) => (id && shown ? null : id))
             setRange({ start: arg.start.toISOString(), end: arg.end.toISOString() })
             setTitle(arg.view.title)
-            setShown({ start: dayOf(arg.view.currentStart), end: dayOf(arg.view.currentEnd) })
+            const start = dayOf(arg.view.currentStart)
+            const end = dayOf(arg.view.currentEnd)
+            setShown({ start, end })
+            // FullCalendar includes neighbouring days in its fetch range. They
+            // must not keep last month's selection after paging to a new month.
+            setSelected((day) => day >= start && day < end ? day : start)
           }}
           dateClick={onDateClick}
           eventClick={(arg) => {
@@ -408,12 +447,21 @@ export function CalendarPage() {
       {/* A phone's month lists the chosen day's entries under it; it comes and goes with the month (viewMotion.ts). */}
       {phoneMonth && <div className="calendar-daylist"><DayList day={selected} entries={entries} onOpen={openEntry} /></div>}
 
-      {/* Phones: "+" where the thumb is. */}
-      {!desktop && (
-        <button type="button" aria-label={t('New event')} onClick={newEvent}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-float press">
-          <Plus className="h-6 w-6" />
-        </button>
+      {jump !== null && (
+        <Dialog open onOpenChange={(value) => { if (!value) setJump(null) }} title={t('Jump to date')}>
+          <form className="flex flex-col gap-4" onSubmit={(e) => {
+            e.preventDefault()
+            if (!validDay(jump)) return
+            setJump(null)
+            pickDay(jump)
+          }}>
+            <Input type="date" aria-label={t('Date')} value={jump} onChange={(e) => setJump(e.target.value)} />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setJump(null)}>{t('Cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={!validDay(jump)}>{t('Open')}</Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
       <Lingering value={open?.kind === 'event' && open}>
@@ -422,7 +470,10 @@ export function CalendarPage() {
       <Lingering value={open?.kind === 'stored' && open}>
         {(shown) => <StoredEventDialog event={shown.event} onClose={closeLinked} />}
       </Lingering>
-      <Lingering value={open?.kind === 'task' && open}>{(shown) => <TaskDialog task={shown.task} onClose={() => setOpen(null)} />}</Lingering>
+      <Lingering value={open?.kind === 'task' && open}>
+        {(shown) => <TaskDialog task={shown.task} onClose={() => setOpen(null)}
+          defaults={shown.task ? undefined : { due_date: selected, project_id: scope.kind === 'project' ? scope.project.id : null }} />}
+      </Lingering>
       <ItemTrashDialog kind="event" open={trashOpen} onOpenChange={setTrashOpen} />
       {calendarsOpen && <CalendarsDialog onClose={() => setCalendarsOpen(false)} />}
     </div>

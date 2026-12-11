@@ -1,6 +1,7 @@
 import type { Messages } from '@/lib/i18n'
 
 const messages: Messages = {
+  "Jump to date": "Перейти до дати",
   "Month": "Місяць",
   "Week": "Тиждень",
   "3 days": "3 дні",

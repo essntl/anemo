@@ -1,5 +1,5 @@
 import type { EventInput } from '@fullcalendar/core'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, Square, SquareCheck } from 'lucide-react'
 import { formatDay } from '@/features/tasks/dates'
 import { cn } from '@/lib/cn'
 import { dateLocale, t } from '@/lib/i18n'
@@ -43,8 +43,10 @@ export function DayList({ day, entries, onOpen }: { day: string; entries: EventI
                   <span className="w-12 shrink-0 text-sm tabular-nums text-muted">
                     {e.allDay ? t('All day') : new Date(String(e.start)).toLocaleTimeString(dateLocale() ?? [], TIME)}
                   </span>
-                  <span className={cn('min-w-0 flex-1 line-clamp-2 text-lg', done && 'text-muted line-through')}>
-                    {task && <span aria-hidden>{done ? '☑ ' : '☐ '}</span>}
+                  <span className={cn('min-w-0 flex-1 line-clamp-2 text-base [overflow-wrap:anywhere]', done && 'text-muted line-through')}>
+                    {task && (done
+                      ? <SquareCheck aria-hidden className="mr-1.5 inline size-4 align-text-bottom" />
+                      : <Square aria-hidden className="mr-1.5 inline size-4 align-text-bottom text-muted" />)}
                     {e.title}
                   </span>
                 </button>
