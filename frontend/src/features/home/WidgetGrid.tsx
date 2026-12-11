@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { m, useDragControls } from 'motion/react'
-import { CalendarDays, ChevronDown, ChevronRight, EyeOff, FileText, GripVertical, KanbanSquare, MessagesSquare, Music, Plus, SquareTerminal, Workflow } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronRight, ChevronUp, EyeOff, FileText, GripVertical, KanbanSquare, MessagesSquare, Music, SquareTerminal, Workflow } from 'lucide-react'
 import { Link } from 'react-router'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
+import { WidgetControls } from './LayoutTools'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
@@ -29,8 +30,8 @@ function gridMetrics(grid: HTMLElement) {
 const SETTLE_MS = 280
 
 export interface GridActions {
-  move: (id: WidgetId, toIndex: number) => void
-  resize: (id: WidgetId, w: number, h: number) => void
+  move: (id: WidgetId, toIndex: number, gesture?: symbol) => void
+  resize: (id: WidgetId, w: number, h: number, gesture?: symbol) => void
   setHidden: (id: WidgetId, hidden: boolean) => void
 }
 
@@ -52,6 +53,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
 }) {
   const controls = useDragControls()
   const frameRef = useRef<HTMLDivElement>(null)
+  const gesture = useRef<symbol | undefined>(undefined)
   const lastTarget = useRef<string | null>(null)
   const lastMove = useRef(0)
   const resize = useRef<{ x: number; y: number; w: number; h: number; cols: number; colStep: number; rowStep: number } | null>(null)
@@ -73,6 +75,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
     const { cols, gap, colWidth } = gridMetrics(grid)
     const rect = frame.getBoundingClientRect()
     resize.current = { x: e.clientX, y: e.clientY, w: Math.min(item.w, cols), h: item.h, cols, colStep: colWidth + gap, rowStep: (rect.height + gap) / item.h }
+    gesture.current = Symbol()
     setResizing(true)
   }
 
@@ -82,7 +85,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
     const w = Math.max(1, Math.min(r.cols, r.w + Math.round((e.clientX - r.x) / r.colStep)))
     const h = Math.max(1, Math.min(MAX_SPAN, r.h + Math.round((e.clientY - r.y) / r.rowStep)))
     // On a narrower screen keep the saved (wider) width unless it was really changed.
-    actions.resize(item.id, w === r.w ? item.w : w, h)
+    actions.resize(item.id, w === r.w ? item.w : w, h, gesture.current)
   }
 
   function endResize() {
@@ -135,6 +138,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
       dragMomentum={false}
       whileDrag={{ scale: 1.02, boxShadow: 'var(--shadow-float)' }}
       onDragStart={() => {
+        gesture.current = Symbol()
         lastTarget.current = null
         setLifted(true)
       }}
@@ -156,7 +160,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
         if (id && id !== lastTarget.current) {
           const to = Number(target!.dataset.index)
           if (!Number.isNaN(to)) {
-            actions.move(item.id, to)
+            actions.move(item.id, to, gesture.current)
             lastMove.current = performance.now()
           }
         }
@@ -174,7 +178,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
       onKeyDown={onKeyDown}
       tabIndex={editing ? 0 : undefined}
       role={editing ? 'group' : undefined}
-      aria-label={editing ? t('{name}, {w} by {h}. Arrow keys move it, Shift and arrows resize it.', { name, w: item.w, h: item.h }) : undefined}
+      aria-label={editing && phone ? name : editing ? t('{name}, {w} by {h}. Arrow keys move it, Shift and arrows resize it.', { name, w: item.w, h: item.h }) : undefined}
       className={cn(
         'relative flex min-h-[9.5rem] min-w-0 flex-col rounded-card border border-border bg-card',
         // Phones: calm, lightly framed surfaces sized to their content.
@@ -184,32 +188,37 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
         folded ? 'min-h-0' : ROW_SPAN[item.h],
         !folded && item.h === 2 && (fitContent && !editing ? 'md:min-h-40' : 'md:min-h-[20rem]'),
         !folded && item.h === 3 && 'md:min-h-[30.5rem]',
-        editing && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
+        editing && !phone && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
         editing && (lifted ? 'outline-transparent' : 'outline-border-strong focus-visible:outline-accent'),
         (lifted || resizing) && 'z-20',
       )}
     >
       {folded && <FoldedLine id={item.id} name={name} note={folded} />}
       {compactSecondary && <CompactLine id={item.id} name={name} onExpand={() => setExpanded(true)} />}
-      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', folded && 'hidden', compactSecondary && 'max-md:hidden')}>
+      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', (folded || (editing && phone)) && 'hidden', compactSecondary && 'max-md:hidden')}>
         <EmptyNoteContext.Provider value={setEmptyNote}>{children}</EmptyNoteContext.Provider>
       </div>
 
-      {editing && (
-        <>
-          <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-control border border-border bg-card p-0.5 shadow-soft">
-            <span data-grip title={t('Drag to move')} aria-hidden
-              className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
-              <GripVertical className="h-4 w-4" />
-            </span>
-            <button type="button" data-no-drag aria-label={t('Hide {name}', { name })} title={t('Hide')} onClick={() => actions.setHidden(item.id, true)}
-              className="press flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
-              <EyeOff className="h-4 w-4" />
-            </button>
-          </div>
-          <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-muted tabular-nums max-md:hidden">
-            {item.w} × {item.h}
+      {editing && phone && (
+        <div className="flex min-h-14 items-center gap-0.5 px-1">
+          <span data-grip title={t('Drag to move')} aria-hidden className="flex size-10 shrink-0 touch-none items-center justify-center text-muted">
+            <GripVertical className="size-4" />
           </span>
+          <span className="min-w-0 flex-1 wrap-anywhere text-base font-medium">{name}</span>
+          <button type="button" data-no-drag aria-label={t('Move up')} disabled={prevIndex === index}
+            className="press-row grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-30"
+            onClick={() => actions.move(item.id, prevIndex)}><ChevronUp className="size-5" /></button>
+          <button type="button" data-no-drag aria-label={t('Move down')} disabled={nextIndex === index}
+            className="press-row grid size-11 shrink-0 place-items-center rounded-control disabled:opacity-30"
+            onClick={() => actions.move(item.id, nextIndex)}><ChevronDown className="size-5" /></button>
+          <button type="button" data-no-drag aria-label={t('Hide {name}', { name })}
+            className="press-row grid size-11 shrink-0 place-items-center rounded-control text-muted"
+            onClick={() => actions.setHidden(item.id, true)}><EyeOff className="size-4" /></button>
+        </div>
+      )}
+      {editing && !phone && (
+        <>
+          <WidgetControls name={name} width={item.w} height={item.h} onHide={() => actions.setHidden(item.id, true)} />
           <div data-no-drag role="presentation" title={t('Drag to resize')}
             onPointerDown={startResize} onPointerMove={onResizeMove} onPointerUp={endResize} onPointerCancel={endResize}
             className="absolute bottom-0 right-0 z-10 flex h-7 w-7 cursor-nwse-resize touch-none items-center justify-center max-md:hidden">
@@ -288,7 +297,6 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
   render: (item: WidgetLayout, adaptive: boolean) => ReactNode
 }) {
   const gridRef = useRef<HTMLDivElement>(null)
-  const hidden = layout.filter((w) => w.hidden && available(w))
   const visible = layout.flatMap((w, i) => (!w.hidden && available(w) && (editing || shown(w)) ? [i] : []))
 
   // Keep the same keyed frames mounted as data arrives. Empty shortcuts follow the
@@ -300,12 +308,13 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
   const folded = (id: WidgetId) => foldedNote(notes[id] ?? null, editing || (!phone && id === 'music'))
   const cards = visible.filter((i) => !folded(layout[i].id))
   const shortcuts = visible.filter((i) => folded(layout[i].id))
-  const adaptive = shortcuts.length > 0 && !phone
+  // A full-width board starts a row. Let the preceding cards share any
+  // leftover space when Needs you disappears or another widget folds.
+  const adaptive = !editing && !phone && (shortcuts.length > 0 || cards.some((i) => layout[i].w === MAX_SPAN))
   const compactAsk = cards.length <= 3 && cards.every((i) => layout[i].id === 'ask' || layout[i].w === 1)
-  const order = adaptive ? [...cards, ...(cards.length ? [null] : []), ...shortcuts] : visible
+  const order = adaptive && shortcuts.length ? [...cards, ...(cards.length ? [null] : []), ...shortcuts] : visible
   return (
     <>
-      {editing && <AddWidgets hidden={hidden} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
       <div ref={gridRef} data-testid="widget-grid"
         className={cn('grid grid-cols-1 gap-2.5 md:gap-4 md:grid-cols-2 lg:grid-cols-3', adaptive && 'home-adaptive',
           adaptive && compactAsk && 'home-compact-ask', adaptive && shortcuts.length === 3 && 'home-three-shortcuts')}
@@ -322,24 +331,5 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
         })}
       </div>
     </>
-  )
-}
-
-/** While editing: the hidden widgets, to put back on the page. */
-export function AddWidgets({ hidden, onShow, nameOf = (id) => widgetName(id) }: { hidden: WidgetLayout[]; onShow: (id: WidgetId) => void; nameOf?: (id: WidgetId) => string }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border-strong px-4 py-3" aria-label={t('Add a widget')} role="group">
-      <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">{t('Add a widget')}</span>
-      {hidden.length === 0 ? (
-        <span className="text-sm text-muted">{t('Every widget is on the page. Hide one with its eye button.')}</span>
-      ) : (
-        hidden.map((w) => (
-          <button key={w.id} type="button" onClick={() => onShow(w.id)}
-            className="press flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-10">
-            <Plus className="h-3.5 w-3.5" /> {nameOf(w.id)}
-          </button>
-        ))
-      )}
-    </div>
   )
 }

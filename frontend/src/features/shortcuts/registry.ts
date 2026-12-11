@@ -109,6 +109,7 @@ export const SHORTCUTS = {
 
   'home.edit': { area: 'home', keys: [{ key: 'e' }], description: msg('Edit the layout, or stop editing') },
   'home.stopEditing': { area: 'home', keys: [{ key: 'Escape' }], description: msg('Stop editing the layout') },
+  'home.undo': { area: 'home', keys: [{ key: 'z', mod: true, shift: false }], description: msg('Undo') },
   'home.move': { area: 'home', keys: ARROWS.map((k) => ({ ...k, shift: false })), description: msg('While editing: move the focused widget') },
   'home.resize': { area: 'home', keys: ARROWS.map((k) => ({ ...k, shift: true })), description: msg('While editing: make the focused widget wider, narrower, taller or shorter') },
   'home.hide': { area: 'home', keys: [{ key: 'Delete', shift: false }, { key: 'Backspace', shift: false, quiet: true }], description: msg('While editing: hide the focused widget') },

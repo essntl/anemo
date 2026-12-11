@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizeLayout, widgetName } from '@/features/home/layout'
-import { WidgetGrid } from '@/features/home/WidgetGrid'
+import { LayoutTools } from '@/features/home/LayoutTools'
 import { contributionsOut, mockApi, renderWithProviders, stubMatchMedia } from '@/test/pluginFixtures'
 import { PluginHomeWidget } from './homeWidgets'
 import { homeWidgetId, usePluginHomeWidgets } from './slotData'
@@ -17,12 +17,12 @@ const ui: ContributionUi = {
   entry: 'ui/widget.html', sizes: { min: [1, 1], default: [2, 1], max: [3, 2] },
 }
 
-function Tray() {
+function Tray({ onShow }: { onShow: (id: string) => void }) {
   const { widgets } = usePluginHomeWidgets()
   const layout = normalizeLayout([], widgets)
   return (
-    <WidgetGrid layout={layout} editing shown={() => true} nameOf={(id) => widgetName(id, widgets)}
-      actions={{ move: () => {}, resize: () => {}, setHidden: () => {} }} render={() => null} />
+    <LayoutTools layout={layout} defaults={layout} available={() => true} nameOf={(id) => widgetName(id, widgets)}
+      onShow={onShow} onApply={() => {}} />
   )
 }
 
@@ -42,9 +42,11 @@ describe('plugin Home widgets', () => {
 
   it('waits in "Add a widget" under its title until it is put on Home', async () => {
     mockApi({ 'GET /api/plugins/contributions': () => contributionsOut({ ui: [ui] }) })
-    renderWithProviders(<Tray />)
+    const onShow = vi.fn()
+    renderWithProviders(<Tray onShow={onShow} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Add a widget' }))
     const add = await screen.findByRole('button', { name: 'Next departures' })
     await userEvent.click(add)
-    expect(add).toBeInTheDocument()
+    expect(onShow).toHaveBeenCalledWith(homeWidgetId(ui))
   })
 })

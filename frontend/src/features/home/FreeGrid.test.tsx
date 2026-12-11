@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { LayoutTools } from './LayoutTools'
 import { FreeGrid } from './FreeGrid'
 import { placesOf } from './gridPlaces'
 import { normalizeLayout, type WidgetLayout } from './layout'
@@ -53,7 +54,10 @@ describe('Home on the free grid', () => {
 
   it('offers the hidden widgets to put back', () => {
     const { actions } = renderGrid(true)
-    fireEvent.click(screen.getByRole('button', { name: /Upcoming/ }))
+    render(<LayoutTools layout={layout} defaults={layout} available={() => true} nameOf={(id) => id}
+      onShow={(id) => actions.setHidden(id, false)} onApply={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a widget' }))
+    fireEvent.click(screen.getByRole('button', { name: 'upcoming' }))
     expect(actions.setHidden).toHaveBeenCalledWith('upcoming', false)
   })
 })

@@ -7,11 +7,11 @@
  * The top bar holds the greeting and layout tools. A phone keeps the date
  * in the greeting and the layout editor under the avatar menu.
  */
-import { confirmDialog } from '@/components/ui/dialogs'
+import { LayoutTools } from './LayoutTools'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageActions, PageHeader } from '@/components/ui/PageHeader'
 import { useNow } from '@/hooks/useNow'
-import { Bell, CalendarDays, Check, LayoutGrid, RotateCcw, Settings, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, Check, LayoutGrid, Undo2, Settings, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { InboxBadge } from '@/features/notifications/InboxBadge'
@@ -25,7 +25,7 @@ import { useFullWidth, useFullWidthAction } from '@/features/appearance/useFullW
 import { useOffPages } from '@/features/settings/navigation'
 import { FreeGrid, type FreeGridActions } from './FreeGrid'
 import { firstFree, moveTo, placesOf, toFullGrid, withPlaces } from './gridPlaces'
-import { isPluginWidget, moveWidget, patchWidget, resetLayout, resizeWidget, STARTERS, starterLayout, spanLimits, widgetAvailable, type WidgetId, type WidgetLayout, widgetName } from './layout'
+import { isPluginWidget, moveWidget, patchWidget, resetLayout, resizeWidget, spanLimits, widgetAvailable, type WidgetId, type WidgetLayout, widgetName } from './layout'
 import { PluginHomeWidget } from '@/features/plugins/homeWidgets'
 import { usePluginHomeWidgets } from '@/features/plugins/slotData'
 import { useHomeLayout } from './useHomeLayout'
@@ -76,13 +76,13 @@ function greeting(hour: number): string {
 export function HomePage() {
   // Plugins' widgets (enabled, approved plugins): in the tray like the built-in ones.
   const plugins = usePluginHomeWidgets()
-  const { layout, update, ready, phone } = useHomeLayout(plugins.widgets)
+  const [editing, setEditing] = useState(false)
+  const { layout, update, ready, phone, undo, canUndo } = useHomeLayout(plugins.widgets, editing)
   const nameOf = (id: WidgetId) => widgetName(id, plugins.widgets)
   // A plugin widget whose plugin is off (or still loading) keeps its place but isn't shown.
   const available = (w: WidgetLayout) => (isPluginWidget(w.id) ? plugins.uis.has(w.id) : widgetAvailable(w.id, offPages))
   const needs = useNeedsYou()
   const offPages = useOffPages()
-  const [editing, setEditing] = useState(false)
   // "Edit home layout" from the search box opens /home?edit=1.
   const [params, setParams] = useSearchParams()
   const editParam = params.get('edit') === '1'
@@ -92,6 +92,9 @@ export function HomePage() {
   }, [editParam, setParams])
   useShortcut('home.edit', () => setEditing((x) => !x))
   useShortcut('home.stopEditing', () => setEditing(false), editing)
+  useShortcut('home.undo', () => {
+    if (!document.querySelector('[role="dialog"], [role="menu"]')) undo()
+  }, { enabled: editing && canUndo, whileTyping: false })
   const now = new Date(useNow())
   // Settings > Appearance > Full width (or this page's own button): the free grid.
   const fullWidth = useFullWidth('home')
@@ -103,8 +106,8 @@ export function HomePage() {
   const gridPlacesOf = (l: WidgetLayout[]) => placesOf(l, off, (w) => !showsNow(w))
 
   const actions: GridActions = {
-    move: (id, to) => update((l) => moveWidget(l, id, to)),
-    resize: (id, w, h) => update((l) => resizeWidget(l, id, w, h, plugins.widgets)),
+    move: (id, to, gesture) => update((l) => moveWidget(l, id, to), gesture),
+    resize: (id, w, h, gesture) => update((l) => resizeWidget(l, id, w, h, plugins.widgets), gesture),
     setHidden: (id, hidden) => update((l) => patchWidget(l, id, { hidden })),
   }
 
@@ -145,7 +148,7 @@ export function HomePage() {
       case 'ask': return <AskWidget />
       // Upcoming starts tomorrow while Today (which lists today) is shown; see upcoming.ts.
       case 'upcoming': return <UpcomingWidget item={item} afterToday={todayShown} />
-      case 'needs': return <NeedsYouWidget item={item} phone={phone} onPin={(pinned) => update((l) => patchWidget(l, 'needs', { pinned }))} />
+      case 'needs': return <NeedsYouWidget item={item} phone={phone} onPin={(pinned) => update((l) => patchWidget(l, 'needs', { pinned }), false)} />
       case 'board': return <TaskBoardWidget item={item} onOptions={(options) => update((l) => patchWidget(l, 'board', { options }))} />
       case 'briefing':
         return <BriefingWidget item={item} onChoose={(id) => update((l) => patchWidget(l, 'briefing', { options: { ...item.options, automation_id: id } }))} />
@@ -154,7 +157,8 @@ export function HomePage() {
 
   const tools = editing ? (
     <div className="flex items-center gap-1.5">
-      <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => update(() => resetLayout(plugins.widgets, phone))}>{t('Reset layout')}</Button>
+      <Button size="sm" variant="ghost" icon={<Undo2 className="size-4" />} onClick={undo}
+        disabled={!canUndo} title={t('Undo')} aria-label={t('Undo')}><span className="max-md:hidden">{t('Undo')}</span></Button>
       <Button size="sm" variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => setEditing(false)}>{t('Done')}</Button>
     </div>
   ) : phone ? (
@@ -183,36 +187,31 @@ export function HomePage() {
   return (
     <PageBody width="wide" full={fullWidth}>
       <PageHeader
-        title={phone ? `${greetingText} · ${date}` : <span className="text-2xl">{greetingText}<span className="text-accent">.</span></span>}
-        chips={phone ? undefined : calendar}
+        hideScope={editing}
+        title={editing ? t('Edit layout') : phone ? `${greetingText} · ${date}` : <span className="text-2xl">{greetingText}<span className="text-accent">.</span></span>}
+        chips={phone || editing ? undefined : calendar}
         chipsClassName="mb-2.5 flex flex-wrap items-center gap-2 md:mb-4">
         {tools}
       </PageHeader>
 
-      {editing && (
-        <p className="mb-3 text-sm text-muted">
-          {phone
-            ? t('Drag a widget by its grip to move it. This is the phone layout: wider screens keep their own.')
-            : fullWidth
-              ? t('Drag a widget anywhere on the grid and its corner to resize it; widgets in the way move down. With the keyboard, focus a widget and use the arrow keys to move it by a cell, Shift and the arrows to resize it. Phones keep their own layout.')
-              : t('Drag a widget to move it or its corner to resize it. Use arrow keys to move and Shift + arrows to resize. Empty shortcuts appear last. Phones have their own layout.')}
-        </p>
-      )}
-
-      {editing && ready && (
-        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('Home layout')}>
-          <span className="text-sm font-semibold">{t('Starter layouts')}</span>
-          {STARTERS.map(({ name, widgets }) => (
-            <Button size="sm" key={name} onClick={async () => {
-              const apply = await confirmDialog({
-                title: t('Use the {name} layout?', { name: t(name) }),
-                message: t('This replaces the widget order and visibility for this screen size.'),
-                confirmLabel: t('Apply'),
-              })
-              if (apply) update((current) => starterLayout(current, widgets))
-            }}>{t(name)}</Button>
-          ))}
-        </div>
+      {ready && (editing || layout.every(off)) && (
+        <>
+          <LayoutTools key={phone ? 'phone' : 'wide'} layout={layout} defaults={resetLayout(plugins.widgets, phone)}
+            available={available} nameOf={nameOf}
+            onApply={(next) => { setEditing(true); update(() => next) }}
+            onShow={(id) => {
+              setEditing(true)
+              const grid = fullWidth ? gridActions : actions
+              grid.setHidden(id, false)
+            }} />
+          {editing && !phone && (
+            <p className="mb-3 text-sm text-muted">
+              {fullWidth
+                ? t('Drag a widget anywhere on the grid and its corner to resize it; widgets in the way move down. With the keyboard, focus a widget and use the arrow keys to move it by a cell, Shift and the arrows to resize it. Phones keep their own layout.')
+                : t('Drag a widget to move it or its corner to resize it. Use arrow keys to move and Shift + arrows to resize. Empty shortcuts appear last. Phones have their own layout.')}
+            </p>
+          )}
+        </>
       )}
 
       {ready && fullWidth && (

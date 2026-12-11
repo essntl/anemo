@@ -89,6 +89,16 @@ describe('empty widgets in the standard grid', () => {
     expect(screen.getByTestId('widget-grid')).not.toHaveClass('xl:grid-cols-3')
   })
 
+  it('fills space before a full-width board even without empty shortcuts', () => {
+    const items = normalizeLayout([{ id: 'continue' }, { id: 'board', w: 3, h: 2 }]).slice(0, 2)
+    render(
+      <WidgetGrid layout={items} editing={false} actions={{ move: vi.fn(), resize: vi.fn(), setHidden: vi.fn() }}
+        shown={() => true} render={(w) => <span>{w.id}</span>} />,
+    )
+    expect(screen.getByTestId('widget-grid')).toHaveClass('home-adaptive')
+    expect(screen.getByTestId('widget-grid').children).toHaveLength(2)
+  })
+
   it('does nothing outside Home', () => {
     render(<Probe empty />)
     expect(screen.getByText('the empty card')).toBeVisible()

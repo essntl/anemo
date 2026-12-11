@@ -128,7 +128,7 @@ export const DEFAULT_LAYOUT: WidgetLayout[] = [
 export const STARTERS: { name: string; widgets: BuiltinWidgetId[] }[] = [
   { name: msg('Productivity'), widgets: ['needs', 'today', 'daily', 'focus', 'upcoming', 'tasks', 'continue'] },
   { name: msg('Writing'), widgets: ['needs', 'daily', 'documents', 'focus', 'continue', 'ask'] },
-  { name: msg('Development'), widgets: ['needs', 'running', 'tasks', 'continue', 'board', 'ask', 'daily'] },
+  { name: msg('Development'), widgets: ['needs', 'running', 'tasks', 'continue', 'ask', 'board', 'daily'] },
   { name: msg('AI assistance'), widgets: ['needs', 'ask', 'continue', 'daily_brief', 'running', 'documents'] },
 ]
 

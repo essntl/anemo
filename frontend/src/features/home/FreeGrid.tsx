@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { EyeOff, GripVertical } from 'lucide-react'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
+import { WidgetControls } from './LayoutTools'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { closeHoles, GRID_COLS, moveTo, type Place, type Places, reflow, rowsUsed } from './gridPlaces'
 import { type Span, type WidgetId, type WidgetLayout, widgetName } from './layout'
-import { AddWidgets } from './WidgetGrid'
 
 /** A row of the free grid at least; two rows and their gap are one slot of the usual grid
  *  (9.5rem). Like the slots, a row grows when a widget's content needs more. */
@@ -192,7 +191,6 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
 
   return (
     <>
-      {editing && <AddWidgets hidden={layout.filter((w) => w.hidden && available(w))} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
       <div ref={gridRef} data-testid="widget-grid" data-grid="free" data-cols={cols} className="relative grid" style={gridStyle}>
         {editing && gesture && preview && (
           <div aria-hidden className="rounded-card border-2 border-dashed border-accent bg-accent-soft"
@@ -231,19 +229,7 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
 
               {editing && (
                 <>
-                  <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-control border border-border bg-card p-0.5 shadow-soft">
-                    <span data-grip title={t('Drag to move')} aria-hidden
-                      className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
-                      <GripVertical className="h-4 w-4" />
-                    </span>
-                    <button type="button" data-no-drag aria-label={t('Hide {name}', { name })} title={t('Hide')} onClick={() => actions.setHidden(item.id, true)}
-                      className="press flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-text pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
-                      <EyeOff className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <span className="pointer-events-none absolute bottom-2 left-3 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-muted tabular-nums">
-                    {p.w} × {p.h}
-                  </span>
+                  <WidgetControls name={name} width={p.w} height={p.h} onHide={() => actions.setHidden(item.id, true)} />
                   <div data-no-drag data-resize role="presentation" title={t('Drag to resize')}
                     onPointerDown={(e) => e.button === 0 && start(e, item.id, 'resize')}
                     className="absolute bottom-0 right-0 z-10 flex h-7 w-7 cursor-nwse-resize touch-none items-center justify-center">

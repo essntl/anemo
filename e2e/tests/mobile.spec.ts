@@ -934,11 +934,19 @@ test('Home on a phone: one compact header, Needs you as chips, empty widgets fol
     await daily.getByRole('button', { name: 'Today' }).tap()
     await expect(daily.getByRole('button', { name: 'Previous day' })).toBeVisible()
 
-    // Editing the layout (in the avatar's menu) shows every widget whole again.
+    // The editor keeps even empty widgets in a list, with tap alternatives to dragging.
     await top.getByRole('button', { name: 'Account' }).tap()
     await page.getByRole('button', { name: 'Edit layout' }).tap()
-    await expect(upcoming.getByText('Nothing coming up after today.')).toBeVisible()
+    await expect(upcoming.getByRole('button', { name: 'Move up' })).toBeVisible()
     await expect(upcoming.getByTestId('folded-widget')).toHaveCount(0)
+    expect((await upcoming.boundingBox())!.height).toBeLessThan(80)
+    const initial = await page.locator('[data-widget]').first().getAttribute('data-widget')
+    const dailyBrief = page.locator('[data-widget="daily_brief"]')
+    await dailyBrief.getByRole('button', { name: 'Move up' }).tap()
+    await expect(page.locator('[data-widget]').first()).toHaveAttribute('data-widget', 'daily_brief')
+    await top.getByRole('button', { name: 'Undo' }).tap()
+    await expect(page.locator('[data-widget]').first()).toHaveAttribute('data-widget', initial!)
+    await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).home.mobile_layout).toEqual([])
     await page.getByRole('button', { name: 'Done' }).tap()
 
     // The tab bar: slim, with the new chat in the middle.
