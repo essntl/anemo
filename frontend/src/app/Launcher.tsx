@@ -19,7 +19,7 @@ import { CheckSquare, FileText, MessageSquare, MonitorSmartphone, Pin, Rows3, Se
 import { NamedIcon, PluginIcon } from '@/features/plugins/PluginIcon'
 import { pluginPageLink, usePluginUis } from '@/features/plugins/slotData'
 import { usePalette } from '@/features/search/paletteStore'
-import { pageAt, PAGE_IDS, type PageId, useNavigation } from '@/features/settings/navigation'
+import { isOffAddress, pageAt, PAGE_IDS, type PageId, useNavigation } from '@/features/settings/navigation'
 import { type KeyCombo, type ShortcutId, SHORTCUTS } from '@/features/shortcuts/registry'
 import { Kbd, ShortcutKeys } from '@/features/shortcuts/ShortcutKeys'
 import { useViews } from '@/features/views/api'
@@ -169,9 +169,9 @@ function Heading({ children, className }: { children: ReactNode; className?: str
  * item, or when the search takes over). `narrow`: a phone's sheet.
  */
 export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: () => void; narrow?: boolean }) {
-  const recent = useRecent((s) => s.items).slice(0, RECENT_SHOWN)
+  const { phone_tabs: tabs, off } = useNavigation()
+  const recent = useRecent((s) => s.items).filter((item) => !isOffAddress(item.to, off)).slice(0, RECENT_SHOWN)
   const groups = useTileGroups(narrow)
-  const tabs = useNavigation().phone_tabs
   const openSearch = usePalette((s) => s.openWith)
   // A phone: every page that is not one of its tabs, in its group (a group of tabs only goes).
   const phoneGroups = narrow

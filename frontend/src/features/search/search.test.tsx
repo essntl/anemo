@@ -5,6 +5,14 @@ import { Highlighted } from './Highlighted'
 import { matchingPages } from './pages'
 
 describe('search box pages', () => {
+  it('prioritizes exact names and finds the specific settings card by its controls', () => {
+    expect(matchingPages('activity')[0].to).toBe('/activity')
+    expect(matchingPages('settings dark mode')[0]).toMatchObject({ to: '/settings/appearance#theme', hint: 'Dark mode' })
+    expect(matchingPages('tabs phone')[0].to).toBe('/settings/pages#phone-tabs')
+    expect(matchingPages('fonts')[0].to).toBe('/settings/appearance#fonts')
+    expect(matchingPages('settings pomodoro', ['music', 'focus'])).toEqual([])
+  })
+
   it('finds pages by name or keyword, every word must match', () => {
     expect(matchingPages('cal').map((p) => p.to)).toEqual(['/calendar'])
     expect(matchingPages('todo').map((p) => p.to)).toEqual(['/tasks'])

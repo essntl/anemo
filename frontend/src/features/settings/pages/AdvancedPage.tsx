@@ -88,7 +88,7 @@ export function AdvancedPage() {
       <UpdatesCard />
       <SetupCard />
 
-      <Card>
+      <Card id="system-status">
         <CardHeader title={t('System status')}
           description={status.data ? (problems ? plural(problems, '{n} thing need attention.', '{n} things need attention.') : t('Everything that should run is running.')) : undefined}
           actions={
@@ -103,7 +103,7 @@ export function AdvancedPage() {
         </CardBody>
       </Card>
 
-      <Card>
+      <Card id="security-log">
         <CardHeader title={t('Security log')} description={t('The last 50 logins, settings changes, approvals and similar events.')} />
         <CardBody className="py-2">
           {audit.isError && <p className="py-2 text-sm text-error">{errorMessage(audit.error)}</p>}

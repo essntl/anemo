@@ -250,3 +250,34 @@ test('reference a chat, edit the last message, branch, and save as a document', 
     await deleteChats(page, mark)
   }
 })
+
+test('find projects by name, include archived matches and switch Home from search', async ({ page }) => {
+  await login(page)
+  const name = `Studio ${suffix()}`
+  const archived = `Archive ${suffix()}`
+  const other = `Review ${suffix()}`
+  const projects = [name, archived, other].map((title, i) => ({
+    name: title, id: `studio-${i}`, color: '#5274dd', archived: i === 1,
+    slug: `studio-${i}`, chats: 2, open_tasks: 3, documents: 5, events: 1,
+  }))
+  await page.route('**/api/projects', (route) => route.fulfill({ json: projects }))
+  await page.goto('/projects')
+  await expect(page.getByRole('heading', { name: archived })).toBeHidden()
+  const filter = page.getByRole('searchbox', { name: 'Find a project' })
+  await filter.fill(archived)
+  await expect(page.getByRole('heading', { name: archived })).toBeVisible()
+  await expect(page.getByRole('heading', { name })).toBeHidden()
+  await filter.press('Escape')
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await page.getByRole('button', { name: other, exact: true }).click()
+  await expect(page.getByRole('button', { name: `Showing ${other}` })).toBeVisible()
+  await page.goBack()
+  await expect(filter).toBeVisible()
+  await page.keyboard.press('Control+k')
+  const box = page.getByRole('combobox', { name: 'Search' })
+  await box.fill(name)
+  await expect(page.getByRole('option', { selected: true })).toContainText(name)
+  await box.press('Enter')
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page.getByRole('button', { name: `Showing ${name}` })).toBeVisible()
+})

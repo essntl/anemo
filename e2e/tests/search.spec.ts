@@ -67,3 +67,38 @@ test('usage page shows totals, a breakdown and periods', async ({ page }) => {
   await page.getByRole('option', { name: 'By kind of work' }).click()
   await expect(page.getByRole('combobox', { name: 'Group by' })).toHaveText(/By kind of work/)
 })
+
+test('exact page names precede actions and a setting opens directly at its card', async ({ page }) => {
+  await login(page)
+  await page.keyboard.press('Control+k')
+  const box = page.getByRole('combobox', { name: 'Search' })
+  await box.fill('focus')
+  await expect(page.getByRole('option', { selected: true })).toHaveText('Focus')
+  await box.fill('phone tabs')
+  await expect(page.getByRole('option', { selected: true })).toContainText('Phone tabs')
+  await box.press('Enter')
+  await expect(page).toHaveURL(/settings\/pages#phone-tabs$/)
+  await expect(page.locator('#phone-tabs')).toBeInViewport()
+  const filter = page.getByRole('searchbox', { name: 'Filter sections' })
+  await filter.fill('fonts')
+  await filter.press('Enter')
+  await expect(page.locator('#fonts')).toBeInViewport()
+  await filter.press('Escape')
+  await expect(filter).toHaveValue('')
+})
+
+test('search never opens a previous hit while the next query is loading', async ({ page }) => {
+  await login(page)
+  await page.route('**/api/search?*', async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q')
+    const hits = q === 'zeppx' ? [{ id: 'z', kind: 'task', title: 'Previous hit', url: '/tasks?task=z', snippet: '' }] : []
+    await route.fulfill({ json: { groups: [{ kind: 'task', hits }] } })
+  })
+  await page.keyboard.press('Control+k')
+  const box = page.getByRole('combobox', { name: 'Search' })
+  await box.fill('zeppx')
+  await expect(page.getByRole('option', { selected: true })).toContainText('Previous hit')
+  await box.fill('zeppy')
+  await box.press('Enter')
+  await expect(page).toHaveURL(/search\?q=zeppy$/)
+})

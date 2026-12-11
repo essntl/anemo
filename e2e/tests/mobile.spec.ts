@@ -1036,3 +1036,18 @@ test('a touch screen gets no keyboard shortcut sheet', async ({ page }) => {
   await page.keyboard.press('?')
   await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0)
 })
+
+test('Settings opens a section at the top and remembers the list position on return', async ({ page }) => {
+  await login(page)
+  await page.goto('/settings')
+  const main = page.locator('main.page')
+  const usage = page.getByRole('link', { name: 'Usage', exact: true })
+  await usage.scrollIntoViewIfNeeded()
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  const top = await main.evaluate((el) => el.scrollTop)
+  await usage.tap()
+  await expect(page).toHaveURL(/settings\/usage$/)
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0)
+  await page.getByRole('link', { name: 'Back to Settings' }).tap()
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(top)
+})

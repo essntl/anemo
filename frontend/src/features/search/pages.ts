@@ -22,13 +22,14 @@ import {
   Undo2,
 } from 'lucide-react'
 import { isOffAddress, type PageId } from '@/features/settings/navigation'
-import { visibleSections } from '@/features/settings/sections'
+import { sectionMatch, visibleSections } from '@/features/settings/sections'
 import { msg, t } from '@/lib/i18n'
 
 export interface PageLink {
   label: string
   /** A section of Settings: its name alone. Shown as "Settings: <name>" (see `pageLabel`). */
   section?: string
+  hint?: string
   to: string
   icon: LucideIcon
   /** Other words people might type to find it. */
@@ -75,11 +76,19 @@ export function pageLabel(page: PageLink): string {
  */
 export function matchingPages(query: string, off: readonly PageId[] = []): PageLink[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const sections = new Set(visibleSections(off).map((s) => `/settings/${s.to}`))
-  const on = PAGES.filter((page) => !isOffAddress(page.to, off) && (!page.section || sections.has(page.to)))
+  const sections = new Map(visibleSections(off).map((s) => [`/settings/${s.to}`, s]))
+  const on = PAGES.filter((page) => !isOffAddress(page.to, off))
   if (words.length === 0) return on.filter((page) => !page.onlyWhenSearching)
-  return on.filter((page) => {
+  const matches = on.flatMap((page) => {
     const haystack = `${page.label} ${page.keywords ?? ''} ${pageLabel(page)} ${page.keywords ? t(page.keywords) : ''}`.toLowerCase()
-    return words.every((w) => haystack.includes(w))
+    if (page.section) {
+      const section = sections.get(page.to)
+      const match = section && sectionMatch(section, query, haystack)
+      return match ? [{ ...page, to: `/settings/${match.to}`, hint: match.hint }] : []
+    }
+    return words.every((word) => haystack.includes(word)) ? [page] : []
   })
+  // Exact destinations win over earlier keyword matches, e.g. Activity vs Runs.
+  const exact = (page: PageLink) => [page.label, pageLabel(page)].some((name) => name.toLowerCase() === words.join(' '))
+  return matches.sort((a, b) => Number(exact(b)) - Number(exact(a)))
 }

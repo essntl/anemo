@@ -21,7 +21,7 @@ export function AppearancePage() {
     <div className="flex flex-col gap-(--card-gap)">
       <PreviewCard />
 
-      <Card>
+      <Card id="theme">
         <SettingRows>
           <SettingRow title={t('Theme')} description={t('Light, dark, or follow your system.')}
             control={

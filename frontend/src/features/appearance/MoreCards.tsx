@@ -70,7 +70,7 @@ export function GlassCard() {
   // The setting still follows you to other devices; this one just shows solid panels.
   const solidHere = useMediaQuery('(prefers-reduced-transparency: reduce)')
   return (
-    <Card>
+    <Card id="glass">
       <SettingRow heading title={t('Frosted glass')}
         description={t('The sidebar, cards, dialogs and the message box let the background show through, tinted.')}
         checked={glass} onCheckedChange={(v) => set({ glass: v })}>
@@ -119,7 +119,7 @@ export function PowerCard() {
     : charging === null ? t("This browser can't tell whether it runs on battery, so this device uses the usual choice for it.")
     : charging ? t('Plugged in.') : t('On battery.')
   return (
-    <Card>
+    <Card id="power">
       <CardHeader title={t('Power use')}
         description={t('Saver turns off blur, the moving background and endless animations, and checks for updates less often. Auto saves power on battery.')} />
       <CardBody className="flex flex-col gap-3">

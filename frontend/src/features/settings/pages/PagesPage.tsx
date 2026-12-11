@@ -3,8 +3,6 @@
  * in the launcher ("All", a phone's More), or off; and in what order. Below that, a phone's
  * four tabs (`phone_tabs`, spec 28 §3). Saved at once (settings section `navigation`).
  */
-import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router'
 import { ArrowDown, ArrowUp, Plus, RotateCcw } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/Button'
@@ -97,12 +95,6 @@ function PhoneTabs({ navigation, onChange }: { navigation: Navigation; onChange:
 
 export function PagesPage() {
   const navigation = useNavigation()
-  // "Edit tabs" in a phone's More leads here (#phone-tabs).
-  const { hash } = useLocation()
-  const phoneTabs = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (hash === '#phone-tabs') phoneTabs.current?.scrollIntoView?.({ block: 'start' })
-  }, [hash])
   const save = useSaveSection('navigation')
   const change = (next: Navigation) => {
     if (next !== navigation) save.mutate(next)
@@ -145,7 +137,7 @@ export function PagesPage() {
         </CardBody>
       </Card>
 
-      <div id="phone-tabs" ref={phoneTabs} className="scroll-mt-4">
+      <div id="phone-tabs" className="scroll-mt-4">
         <Card>
           <CardHeader title={t('Phone tabs')}
             description={t('The four tabs along the bottom of a phone, around the button for a new chat. More is always one of them: it opens every other page.')} />

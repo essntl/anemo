@@ -1,6 +1,9 @@
 import type { Messages } from '@/lib/i18n'
 
 const messages: Messages = {
+  "Open project on Home": "Відкрити проєкт на головній",
+  "Find a project": "Знайти проєкт",
+  "No matching projects": "Відповідних проєктів немає",
   "Edit project": "Редагувати проєкт",
   "New project": "Новий проєкт",
   "Files are in {files}/ and documents in {documents}/. Renaming keeps these folders.": "Файли зберігаються в {files}/, документи – в {documents}/. Після перейменування теки залишаться тими самими.",

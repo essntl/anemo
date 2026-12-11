@@ -64,7 +64,7 @@ export function FontCard() {
   // An uploaded font that is no longer in the list (deleted on another device) shows as the default.
   const known = (choice: string) => !customFontId(choice) || fonts.some((f) => f.id === customFontId(choice))
   return (
-    <Card>
+    <Card id="fonts">
       <CardHeader title={t('Fonts')} description={t('Fonts that come with Anemo are part of the app: nothing is loaded from Google Fonts or any other site.')} />
       <CardBody className="flex flex-col gap-4">
         <div className="grid gap-4 md:grid-cols-2">

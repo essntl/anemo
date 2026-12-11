@@ -38,6 +38,19 @@ it('filters translated section names and hides empty groups without changing the
   expect(screen.getByText('Personalization')).toBeVisible()
 })
 
+it('finds the setting inside a section and opens the only match with Enter', async () => {
+  windowWidth(820)
+  const { router } = show('/settings')
+  const filter = screen.getByRole('searchbox')
+  fireEvent.change(filter, { target: { value: 'long chats' } })
+  expect(screen.getByRole('link', { name: /General/ })).toHaveAttribute('href', '/settings/general#long-chats')
+  fireEvent.keyDown(filter, { key: 'Escape' })
+  expect(filter).toHaveValue('')
+  fireEvent.change(filter, { target: { value: 'long chats' } })
+  fireEvent.keyDown(filter, { key: 'Enter' })
+  await vi.waitFor(() => expect(router.state.location.hash).toBe('#long-chats'))
+})
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Settings below 1024px (a tablet upright): the list, then a section', () => {

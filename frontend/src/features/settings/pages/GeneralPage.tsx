@@ -103,7 +103,7 @@ function LongChatsForm({ initial }: { initial: ChatSettings }) {
   const next = { ...form, compact_at_tokens: valid ? value : form.compact_at_tokens }
   const dirty = valid && JSON.stringify(next) !== JSON.stringify(initial)
   return (
-    <Card>
+    <Card id="long-chats">
       <CardHeader title={t('Long chats')}
         description={t('A long chat is summarized, so every message no longer re-reads all of it. The chat itself stays as it is; /compact in the message box does it at once.')} />
       <CardBody className="flex flex-col gap-4">
@@ -137,7 +137,7 @@ function SessionsCard() {
   const revoke = useRevokeSession()
   const logout = useLogout()
   return (
-    <Card>
+    <Card id="sessions">
       <CardHeader title={t('Active sessions')} description={t('Browsers currently signed in to this workspace.')} />
       <CardBody className="flex flex-col divide-y divide-border py-2">
         {sessions.data?.map((s) => (
@@ -171,7 +171,7 @@ function ShortcutsCard() {
   const setOpen = useShortcutSheet((s) => s.setOpen)
   if (!keyboard) return null
   return (
-    <Card>
+    <Card id="keyboard-shortcuts">
       <CardHeader title={t('Keyboard shortcuts')} description={t('Press ? anywhere outside a text field to see them all.')} />
       <CardBody>
         <Button icon={<Keyboard className="h-3.5 w-3.5" />} onClick={() => setOpen(true)}>{t('Show keyboard shortcuts')}</Button>

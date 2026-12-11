@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Archive, ArchiveRestore, FolderKanban, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, FolderKanban, Link2, Pencil, Plus, SquarePen, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { PAGE_INFO, useOffPages } from '@/features/settings/navigation'
 import { useProjectStore, useScopeChoice } from '@/app/projectStore'
@@ -16,6 +16,7 @@ import { Card } from '@/components/ui/Card'
 import { Dialog } from '@/components/ui/Dialog'
 import { confirmDialog } from '@/components/ui/dialogs'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { FilterField } from '@/components/ui/FilterField'
 import { Field, Input, Textarea } from '@/components/ui/Input'
 import { Lingering } from '@/components/ui/Lingering'
 import { Select } from '@/components/ui/Select'
@@ -25,6 +26,7 @@ import { useShareDialog } from '@/features/shares/shareStore'
 import { type Project, useDeleteProject, useProjects, useSaveProject } from '@/features/tasks/api'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { cn } from '@/lib/cn'
 import { plural, t } from '@/lib/i18n'
 
 const COLORS = ['#6b7280', '#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899']
@@ -72,7 +74,7 @@ function ProjectDialog({ project, nextColor, onClose }: { project: Project | nul
           <Input value={name} maxLength={100} autoFocus={!project} placeholder={t('e.g. Thesis')} onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && name.trim() && submit()} />
         </Field>
-        <div className="flex items-center gap-1.5" role="radiogroup" aria-label={t('Colour')}>
+        <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t('Colour')}>
           {COLORS.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} onClick={() => setColor(c)}
               style={{ backgroundColor: c }}
@@ -99,9 +101,7 @@ function ProjectDialog({ project, nextColor, onClose }: { project: Project | nul
   )
 }
 
-function Count({ n, label }: { n: number; label: string }) {
-  return <span><span className="font-medium text-text">{n}</span> {label}</span>
-}
+const destinations = ['chats', 'tasks', 'calendar', 'documents', 'files'] as const
 
 function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void }) {
   const navigate = useNavigate()
@@ -129,26 +129,34 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
     void navigate(path)
   }
 
+  const links = destinations.filter((id) => !off.includes(id))
+  const counts = {
+    chats: [project.chats, plural(project.chats, 'chats', 'chats')],
+    tasks: [project.open_tasks, plural(project.open_tasks, 'open tasks', 'open tasks')],
+    calendar: [project.events, plural(project.events, 'events', 'events')],
+    documents: [project.documents, plural(project.documents, 'documents', 'documents')],
+    files: null,
+  } as const
   return (
-    <Card className={project.archived ? 'opacity-70' : undefined}>
-      <div className="flex items-start gap-3 px-4 py-3.5 md:px-5">
-        <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
+    <Card className={cn('flex min-w-0 flex-col', current && 'border-accent/60')}>
+      <div className="flex items-center gap-2 px-4 py-3">
+        <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-lg font-semibold">{project.name}</h3>
-            {current && <Badge tone="accent">{t('Working in this')}</Badge>}
-            {project.archived && <Badge>{t('Archived')}</Badge>}
-          </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
-            <Count n={project.chats} label={plural(project.chats, 'chats', 'chats')} />
-            <Count n={project.open_tasks} label={plural(project.open_tasks, 'open tasks', 'open tasks')} />
-            <Count n={project.events} label={plural(project.events, 'events', 'events')} />
-            <Count n={project.documents} label={plural(project.documents, 'documents', 'documents')} />
-          </div>
-          {project.instructions && <p className="mt-1.5 line-clamp-2 text-sm text-subtle">{project.instructions}</p>}
-          {(save.error ?? remove.error) && <p className="mt-1 text-xs text-error">{errorMessage(save.error ?? remove.error)}</p>}
+          <h3 className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
+            {project.archived ? project.name : (
+              <button type="button" onClick={() => open('/home')} title={t('Open project on Home')}
+                className="relative text-left hover:text-accent touch-target">
+                {project.name} <ArrowUpRight aria-hidden className="inline size-3.5 text-muted" />
+              </button>
+            )}
+          </h3>
+          {current && <Badge tone="accent">{t('Working in this')}</Badge>}
         </div>
-        {!project.archived && !current && <Button size="sm" variant="secondary" onClick={() => open('/')}>{t('Open')}</Button>}
+        {!project.archived && !off.includes('chats') && (
+          <Button size="sm" variant="ghost" icon={<SquarePen className="size-4" />} title={t('New chat')} onClick={() => open('/')}>
+            <span className="max-sm:sr-only">{t('New chat')}</span>
+          </Button>
+        )}
         <ActionMenu
           label={t('Actions for {name}', { name: project.name })}
           actions={[
@@ -161,14 +169,29 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
           ]}
         />
       </div>
-      {!project.archived && (
-        <div role="group" aria-label={project.name} className="flex flex-wrap gap-1 border-t border-border px-3 py-2 md:px-4">
-          {(['chats', 'tasks', 'calendar', 'documents', 'files'] as const).filter((id) => !off.includes(id)).map((id) => {
-            const { icon: Icon, label, to } = PAGE_INFO[id]
+      {project.instructions && <p className="mb-3 line-clamp-2 break-words px-4 text-sm text-muted">{project.instructions}</p>}
+      {(save.error ?? remove.error) && <p role="alert" className="px-4 pb-3 text-sm text-error">{errorMessage(save.error ?? remove.error)}</p>}
+      {project.archived && (
+        <div className="flex flex-wrap gap-x-3 px-4 pb-3 text-sm text-muted">
+          {links.map((id) => {
+            const count = counts[id]
+            return count && <span key={id}>{count[0]} {count[1]}</span>
+          })}
+        </div>
+      )}
+      {!project.archived && links.length > 0 && (
+        <div role="group" aria-label={project.name} className="mt-auto grid auto-cols-fr grid-flow-col border-t border-border p-1.5">
+          {links.map((id) => {
+            const { icon: Icon, label, short, to } = PAGE_INFO[id]
+            const count = counts[id]
+            const detail = count ? `${count[0]} ${count[1]}` : undefined
             return (
-              <button type="button" key={id} onClick={() => open(to)}
-                className="press-row flex min-h-9 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-text pointer-coarse:min-h-11">
-                <Icon aria-hidden className="h-4 w-4 text-accent" />{t(label)}
+              <button type="button" key={id} onClick={() => open(to)} aria-label={t(label)} aria-description={detail} title={detail}
+                className="press-row flex min-w-0 flex-col items-center gap-1 rounded-control py-2 text-xs font-medium text-muted hover:text-text">
+                <span className="flex items-center gap-1 text-sm font-semibold tabular-nums text-text">
+                  <Icon aria-hidden className="size-4 text-accent" />{count && count[0] > 0 && count[0]}
+                </span>
+                <span className="max-w-full [overflow-wrap:anywhere]">{t(short ?? label)}</span>
               </button>
             )
           })}
@@ -182,23 +205,46 @@ export function ProjectsPage() {
   const projects = useProjects()
   const [editing, setEditing] = useState<{ project: Project | null } | null>(null)
   const all = projects.data ?? []
+  const [filter, setFilter] = useState('')
+  const current = useScopeChoice().projectId
+  const query = filter.trim().toLocaleLowerCase()
+  const matches = all.filter((p) => p.name.toLocaleLowerCase().includes(query))
+  const active = matches.filter((p) => !p.archived).sort((a, b) => Number(b.id === current) - Number(a.id === current))
+  const archived = matches.filter((p) => p.archived)
+  const cards = (items: Project[]) => (
+    <div className={cn('grid gap-3 md:gap-4', items.length > 1 && 'lg:grid-cols-2')}>
+      {items.map((p) => <ProjectCard key={p.id} project={p} onEdit={() => setEditing({ project: p })} />)}
+    </div>
+  )
   return (
-    <PageBody>
+    <PageBody width="wide">
       <PageHeader title={t('Projects')}
         primary={
           <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing({ project: null })}>
             <span className="max-md:sr-only">{t('New project')}</span>
           </Button>
         } />
-      <p className="mb-4 max-w-2xl text-sm text-muted">{t('Each project has its own chats, tasks, calendar, documents and files.')}</p>
+      {(all.length > 1 || filter) && (
+        <FilterField className="mb-4 lg:max-w-sm" label={t('Find a project')} value={filter} onChange={setFilter} />
+      )}
       {projects.error && <p className="mb-2 text-sm text-error">{errorMessage(projects.error)}</p>}
       {projects.isSuccess && all.length === 0 ? (
         <EmptyState icon={<FolderKanban className="h-5 w-5" />} title={t('No projects yet')}
           description={t('Create one to keep the chats, tasks, events, documents and files of one piece of work together.')} />
       ) : (
-        <div className="flex flex-col gap-3">
-          {all.map((p) => <ProjectCard key={p.id} project={p} onEdit={() => setEditing({ project: p })} />)}
-        </div>
+        <>
+          {projects.isSuccess && !matches.length && <p role="status" className="py-6 text-center text-muted">{t('No matching projects')}</p>}
+          {active.length > 0 && cards(active)}
+          {archived.length > 0 && (
+            <details key={query ? 'filtered' : 'all'} open={!!query || !active.length} className="group mt-4">
+              <summary className="mb-2 flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-text">
+                <Archive className="size-4" aria-hidden />{t('Archived')} <span className="text-muted">{archived.length}</span>
+                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              {cards(archived)}
+            </details>
+          )}
+        </>
       )}
       <Lingering value={editing}>
         {(shown) => (

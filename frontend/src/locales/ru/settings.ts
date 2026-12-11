@@ -1,6 +1,12 @@
 import type { Messages } from '@/lib/i18n'
 
 const messages: Messages = {
+  "Dark mode": "Тёмный режим",
+  "Sidebar": "Боковая панель",
+  "Pomodoro": "Pomodoro",
+  "Anemo Desktop": "Anemo Desktop",
+  "Morning schedule": "Утреннее расписание",
+  "Text to speech": "Озвучивание текста",
   "Personalization": "Персонализация",
   "AI & agents": "ИИ и агенты",
   "Connections": "Подключения",

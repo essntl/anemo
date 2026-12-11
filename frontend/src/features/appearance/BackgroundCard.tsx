@@ -62,7 +62,7 @@ export function BackgroundCard() {
   const animated = background.kind === 'gradient' || (background.kind === 'upload' && chosen?.media !== 'image')
 
   return (
-    <Card>
+    <Card id="background">
       <CardHeader title={t('Background')} description={t('Behind the whole app, including your chats.')} />
       <CardBody className="flex flex-col gap-(--card-y)">
         <Segmented<Background['kind']> label={t('Background')} value={background.kind} onChange={(kind) => change({ kind })}

@@ -40,6 +40,7 @@ import { Rail } from './Rail'
 import { ScopeControl } from './ScopeControl'
 import { useSidebar, useZenMode } from './sidebarStore'
 import { useBackToClose } from './useBackToClose'
+import { usePageScroll } from './usePageScroll'
 import { useSheetSwipe } from './useSheetSwipe'
 
 /** The pages that show only what the switcher allows. */
@@ -47,6 +48,7 @@ import { useSheetSwipe } from './useSheetSwipe'
 const SCOPED = ['/', '/home', '/chats', '/tasks', '/calendar', '/documents', '/files', '/profile', '/code', '/notifications']
 
 export function AppLayout() {
+  const main = usePageScroll()
   useAppearanceSync()
   useLanguageSync()
   useAppEvents()
@@ -108,7 +110,7 @@ export function AppLayout() {
         {!zen && <Island />}
         {/* relative: anything absolutely placed inside a page is held (and clipped) here,
             so it can never make the whole window scroll. */}
-        <main className="page relative min-h-0 flex-1 overflow-y-auto">
+        <main className="page relative min-h-0 flex-1 overflow-y-auto" ref={main}>
           {/* The project chip (All projects, Uncategorized, a project) leads the page's row of
               chips (<PageChips>) on the pages that filter by project. */}
           <ScopeChipContext.Provider value={scopeChip}>
