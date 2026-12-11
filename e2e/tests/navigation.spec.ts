@@ -64,7 +64,7 @@ test('the launcher opens from All, its tiles lead to pages, and Recent holds a c
     await expect(launcher.getByRole('region', { name: 'Agents' }).getByRole('link', { name: 'Automations' })).toContainText('g a')
     await expect(launcher.getByRole('region', { name: 'Recent' }).getByRole('link', { name: new RegExp(title) })).toBeVisible()
 
-    await launcher.getByRole('link', { name: 'Files' }).click()
+    await launcher.getByRole('link', { name: 'Files', exact: true }).click()
     await expect(page).toHaveURL(/\/files$/)
     await expect(launcher).toHaveCount(0)
 

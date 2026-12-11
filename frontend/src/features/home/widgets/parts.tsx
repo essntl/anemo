@@ -15,7 +15,7 @@ import { useToggleDone } from '@/features/tasks/useToggleDone'
 export function WidgetHeader({ title, icon, to, children }: { title: string; icon: ReactNode; to?: string; children?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-4 pb-2 pt-3.5 max-md:min-h-10 max-md:px-3.5 max-md:pb-1 max-md:pt-2.5">
-      <span className="text-muted [&>svg]:h-4 [&>svg]:w-4 max-md:text-subtle max-md:[&>svg]:h-3.5 max-md:[&>svg]:w-3.5" aria-hidden>{icon}</span>
+      <span className="text-accent [&>svg]:h-4 [&>svg]:w-4 max-md:text-subtle max-md:[&>svg]:h-3.5 max-md:[&>svg]:w-3.5" aria-hidden>{icon}</span>
       <h2 className="min-w-0 flex-1 truncate text-base font-semibold max-md:text-xs max-md:font-semibold max-md:uppercase max-md:tracking-wider max-md:text-muted">
         {to ? (
           <>

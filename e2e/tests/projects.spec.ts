@@ -111,6 +111,24 @@ test('the rail holds the pinned places, the launcher the rest; only the chat lis
   await expect(more).toHaveCount(0)
 })
 
+test('project shortcuts open the selected workspace', async ({ page }) => {
+  await login(page)
+  const name = `Workspace ${suffix()}`
+  const response = await page.request.post('/api/projects', { data: { name, color: '#3170cc' } })
+  expect(response.ok()).toBeTruthy()
+  const project = await response.json()
+  try {
+    for (const destination of ['Tasks', 'Documents', 'Files', 'Calendar', 'Chats']) {
+      await page.goto('/projects')
+      await page.getByRole('group', { name, exact: true }).getByRole('button', { name: destination }).click()
+      await expect(page).toHaveURL(new RegExp('/' + destination.toLowerCase() + '(?:\\?|$)'))
+      await expect(page.getByRole('main').getByRole('button', { name: 'Showing ' + name })).toBeVisible()
+    }
+  } finally {
+    await page.request.delete(`/api/projects/${project.id}`)
+  }
+})
+
 test('a project narrows the chat list, and new chats start in it', async ({ page }) => {
   await login(page)
   const models = await fakeModels(page.request) // skips without the fake provider

@@ -24,6 +24,8 @@ import { type ModelDefaults, useModels, useProviders, useSaveModelDefaults } fro
 import { ProviderCard } from '@/features/providers/components/ProviderCard'
 import { ProviderDialog } from '@/features/providers/components/ProviderDialog'
 import { type AllSettings, useSaveGeneral, useSaveSection, useSettings } from '@/features/settings/api'
+import { normalizeLayout, STARTERS, starterLayout } from '@/features/home/layout'
+import { toSaved } from '@/features/home/useHomeLayout'
 import { CheckRow } from '@/features/settings/CheckRow'
 import { useSystemStatus } from '@/features/settings/systemStatus'
 import { cn } from '@/lib/cn'
@@ -174,7 +176,10 @@ function ModelsStep({ nav, defaults }: { nav: Nav; defaults: ModelDefaults }) {
 
 // -- 3. you --------------------------------------------------------------------------
 
-function YouStep({ nav, general }: { nav: Nav; general: AllSettings['general'] }) {
+function YouStep({ nav, general, home }: { nav: Nav; general: AllSettings['general']; home: AllSettings['home'] }) {
+  const saveHome = useSaveSection('home')
+  const [choice, setChoice] = useState('')
+  const fresh = !home.layout?.length && !home.mobile_layout?.length
   const save = useSaveGeneral()
   const [form, setForm] = useState(general)
   const device = deviceTimeZone()
@@ -197,7 +202,20 @@ function YouStep({ nav, general }: { nav: Nav; general: AllSettings['general'] }
           onValueChange={(v) => setForm({ ...form, start_page: v as typeof form.start_page })}
           options={[{ value: 'home', label: t('Home') }, { value: 'new_chat', label: t('New chat') }]} />
       </Field>
-      <StepFooter nav={nav} error={save.error} onNext={dirty ? () => save.mutateAsync(form) : undefined} />
+      {fresh && form.start_page === 'home' && (
+        <Field label={t('Home layout')}>
+          <Select aria-label={t('Home layout')} value={choice} onValueChange={setChoice}
+            options={[{ value: '', label: t('Default') }, ...STARTERS.map(({ name }) => ({ value: name, label: t(name) }))]} />
+        </Field>
+      )}
+      <StepFooter nav={nav} error={save.error ?? saveHome.error} onNext={async () => {
+        if (dirty) await save.mutateAsync(form)
+        const starter = STARTERS.find((item) => item.name === choice)
+        if (fresh && form.start_page === 'home' && starter) {
+          const layout = toSaved(starterLayout(normalizeLayout([]), starter.widgets))
+          await saveHome.mutateAsync({ layout, mobile_layout: layout })
+        }
+      }} />
     </>
   )
 }
@@ -332,7 +350,7 @@ function Setup({ settings }: { settings: AllSettings }) {
         </h2>
         {step === 'provider' && <ProviderStep key={step} nav={nav} defaults={settings.models} />}
         {step === 'models' && <ModelsStep key={step} nav={nav} defaults={settings.models} />}
-        {step === 'you' && <YouStep key={step} nav={nav} general={settings.general} />}
+        {step === 'you' && <YouStep key={step} nav={nav} general={settings.general} home={settings.home} />}
         {step === 'parts' && <PartsStep key={step} nav={nav} />}
         {step === 'notifications' && <NotificationsStep key={step} nav={nav} finishing={save.isPending} />}
       </section>

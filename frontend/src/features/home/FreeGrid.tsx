@@ -192,6 +192,7 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
 
   return (
     <>
+      {editing && <AddWidgets hidden={layout.filter((w) => w.hidden && available(w))} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
       <div ref={gridRef} data-testid="widget-grid" data-grid="free" data-cols={cols} className="relative grid" style={gridStyle}>
         {editing && gesture && preview && (
           <div aria-hidden className="rounded-card border-2 border-dashed border-accent bg-accent-soft"
@@ -219,7 +220,8 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
               }}
               onPointerMove={onMove} onPointerUp={end} onPointerCancel={end}
               className={cn(
-                'relative flex min-w-0 flex-col rounded-card border border-border bg-card shadow-soft transition-[box-shadow,opacity]',
+                'relative flex min-w-0 flex-col rounded-card border border-border bg-card transition-[box-shadow,opacity]',
+                item.id === 'ask' && 'border-accent/25 bg-gradient-to-br from-accent-soft to-card',
                 editing && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
                 editing && (active ? 'z-20 opacity-90 shadow-float outline-transparent' : 'outline-border-strong focus-visible:outline-accent'),
               )}>
@@ -255,8 +257,6 @@ export function FreeGrid({ layout, places, editing, shown, available = () => tru
           )
         })}
       </div>
-
-      {editing && <AddWidgets hidden={layout.filter((w) => w.hidden && available(w))} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
     </>
   )
 }

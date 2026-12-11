@@ -1,7 +1,6 @@
 /**
- * A widget with nothing to show says so, and a phone folds it to one line ("Upcoming ·
- * Nothing in the next 7 days.") instead of a card of empty space. Wider screens keep the
- * whole widget (WidgetGrid hides the line from `md` up), and so does editing the layout.
+ * The standard grid folds empty widgets into one-line links. Editing keeps the full
+ * frame so it can be moved or resized. The free grid preserves its saved positions.
  *
  * The widget calls `useEmptyNote(note)` with its empty-state text while it is empty (and
  * has loaded), null otherwise; its frame on Home listens (EmptyNoteContext). Anywhere
@@ -22,7 +21,7 @@ export function useEmptyNote(note: string | null): void {
   useEffect(() => () => report?.(null), [report])
 }
 
-/** The line a phone shows instead of the widget, if it shows one: only while not editing. */
+/** Editing exposes the entire widget. */
 export function foldedNote(note: string | null, editing: boolean): string | null {
   return editing ? null : note
 }

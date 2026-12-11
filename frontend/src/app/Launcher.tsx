@@ -2,9 +2,9 @@
  * The launcher (spec 28 §2): every place of the app one step away. The rail's "All"
  * opens it as a popover (Rail.tsx); a phone's More shows the same content in a sheet,
  * where it is narrow (`narrow`, spec 28 §3): Recent as two columns of cards, then every page
- * that is not one of the phone's tabs, four a row, under the same small group headings as
+ * that is not one of the phone's tabs, three or four a row, under the same small group headings as
  * the launcher ("All pages", with "Edit tabs" leading to Settings > Pages). Nothing in it
- * scrolls sideways, and a tile's name stays on one line.
+ * scrolls sideways, and long tile names can wrap.
  *
  * From the top: a search field (typing hands over to the Ctrl+K search with the text),
  * Recent (the last four things opened, recentStore), then the pages as tiles in groups:
@@ -13,12 +13,12 @@
  * desktop a page's tile can be dragged onto the rail to pin it.
  */
 import type { DragEvent, ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { CheckSquare, FileText, MessageSquare, MonitorSmartphone, Pin, Rows3, Search, Settings, SquareTerminal, UserRound } from 'lucide-react'
 import { NamedIcon, PluginIcon } from '@/features/plugins/PluginIcon'
 import { pluginPageLink, usePluginUis } from '@/features/plugins/slotData'
 import { usePalette } from '@/features/search/paletteStore'
-import { PAGE_IDS, type PageId, useNavigation } from '@/features/settings/navigation'
+import { pageAt, PAGE_IDS, type PageId, useNavigation } from '@/features/settings/navigation'
 import { type KeyCombo, type ShortcutId, SHORTCUTS } from '@/features/shortcuts/registry'
 import { Kbd, ShortcutKeys } from '@/features/shortcuts/ShortcutKeys'
 import { useViews } from '@/features/views/api'
@@ -111,6 +111,8 @@ function useTileGroups(narrow: boolean): { id: string; title: string; tiles: Til
 }
 
 function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; onNavigate?: () => void }) {
+  const { pathname } = useLocation()
+  const current = tile.page ? pageAt(pathname) === tile.page : pathname === tile.to
   const draggable = !narrow
   const letters: KeyCombo | undefined = tile.goto && SHORTCUTS[tile.goto].keys[0]
   const onDragStart = (e: DragEvent) => {
@@ -123,20 +125,22 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
   const to = usePlaceTarget(tile.to)
   return (
     <Link to={to} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
-      data-page={tile.page} data-pinned={tile.pinned || undefined}
-      className={cn('group relative flex min-w-0 flex-col items-center gap-1 rounded-card text-center press-row focus-visible:bg-surface-hover',
-        narrow ? 'px-0.5 py-1.5' : 'gap-1.5 px-1 pb-2 pt-3')}>
-      <span className={cn('relative flex items-center justify-center border text-text',
-        narrow ? 'h-10 w-10 rounded-xl border-border/50 bg-card [&>svg]:h-4.5 [&>svg]:w-4.5' : 'h-11 w-11 rounded-card border-border bg-surface-2 [&>svg]:h-5 [&>svg]:w-5')}>
+      aria-current={current ? 'page' : undefined} data-page={tile.page} data-pinned={tile.pinned || undefined}
+      className={cn('group relative flex min-w-0 items-center rounded-control press-row focus-visible:bg-surface-hover',
+        narrow ? 'flex-col gap-1 px-0.5 py-1.5 text-center' : 'min-h-11 gap-2 px-2 py-1.5',
+        current && 'bg-accent-soft text-accent')}>
+      <span className={cn('relative flex shrink-0 items-center justify-center',
+        narrow ? 'h-10 w-10 rounded-xl border border-border/50 bg-card [&>svg]:h-4.5 [&>svg]:w-4.5' : 'h-8 w-8 rounded-control bg-surface-2 text-accent [&>svg]:h-4.5 [&>svg]:w-4.5')}>
         {tile.icon}
         {tile.badge && <span className="absolute -right-2 -top-2 scale-90 empty:hidden">{tile.badge}</span>}
       </span>
-      {/* One line, never broken inside a word ("Automation / s"): too long, it ends in "…". */}
-      <span className={cn('w-full truncate font-medium leading-tight', narrow ? 'text-xs text-muted group-hover:text-text' : 'text-sm')}>{narrow ? (tile.short ?? tile.label) : tile.label}</span>
+      <span className={cn('min-w-0 font-medium leading-tight', narrow ? 'line-clamp-2 w-full break-words text-xs' : 'flex-1 break-words text-sm')}>
+        {narrow ? (tile.short ?? tile.label) : (tile.title ?? tile.label)}
+      </span>
       {/* The rail's pin means nothing on a phone, which has no rail. */}
-      {tile.pinned && !narrow && <Pin aria-label={t('On the rail')} className="absolute left-2 top-1.5 h-3 w-3 text-accent" />}
+      {tile.pinned && !narrow && <Pin aria-label={t('On the rail')} className="h-3 w-3 shrink-0 text-accent" />}
       {letters && letters.then && (
-        <span aria-hidden className="absolute right-2 top-1 text-xs uppercase tracking-widest text-subtle max-md:hidden pointer-coarse:hidden">
+        <span aria-hidden className="shrink-0 text-xs uppercase tracking-widest text-subtle max-md:hidden pointer-coarse:hidden">
           {`${letters.key} ${letters.then}`}
         </span>
       )}
@@ -212,7 +216,7 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
             {phoneGroups.map((group) => (
               <section key={group.id} aria-label={group.title} className="rounded-2xl border border-border/40 bg-surface-2/45 px-2 pb-2 pt-2">
                 <h4 className="px-1.5 pb-1.5 text-xs font-semibold uppercase tracking-wider text-subtle">{group.title}</h4>
-                <div className="grid grid-cols-4 gap-x-1 gap-y-1.5">
+                <div className="grid grid-cols-4 max-[400px]:grid-cols-3 gap-x-1 gap-y-1.5">
                   {group.tiles.map((tile) => <TileLink key={tile.key} tile={tile} narrow onNavigate={onNavigate} />)}
                 </div>
               </section>
@@ -222,14 +226,15 @@ export function LauncherContent({ onNavigate, narrow = false }: { onNavigate?: (
       ) : groups.map((group) => (
         <section key={group.id} aria-label={group.title}>
           <Heading>{group.title}</Heading>
-          <div className="grid grid-cols-6 gap-1">
+          <div className="grid grid-cols-3 gap-1">
             {group.tiles.map((tile) => <TileLink key={tile.key} tile={tile} narrow={false} onNavigate={onNavigate} />)}
           </div>
         </section>
       ))}
 
       {!narrow && (
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm text-muted">
+          <Link to="/settings/pages" onClick={onNavigate} className="font-medium text-accent hover:underline">{t('Customize pages')}</Link>
           <span>{t('Drag a tile onto the rail to pin it')}</span>
           <span className="flex items-center gap-1.5">{rich('<k>G</k> then a letter jumps anywhere', { k: (c) => <Kbd>{c}</Kbd> })}</span>
         </div>

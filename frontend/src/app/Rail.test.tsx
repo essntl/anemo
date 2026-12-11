@@ -34,20 +34,20 @@ beforeEach(() => {
   navigation = DEFAULT_NAVIGATION
   save.mockClear()
   usePalette.setState({ open: false, query: '' })
-  useSidebar.setState({ collapsed: false, drawer: false })
+  useSidebar.setState({ collapsed: false, drawer: false, compactRail: false })
   windowOf(1440)
 })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the rail', () => {
-  it('lists the pinned places in their order, with a label under each icon', () => {
+  it('lists pinned places in order, followed by the current page when unpinned', () => {
     show()
     expect(labels()).toEqual(['Home', '3Inbox', 'Chats', 'Tasks', 'Docs', 'Code'])
     // A short name where room is tight; the full one is its tooltip.
     expect(places().getByRole('link', { name: /Docs/ })).toHaveAttribute('title', 'Documents')
     navigation = { ...DEFAULT_NAVIGATION, pinned: ['tasks', 'chats', 'music'], more: [] }
     show()
-    expect(within(screen.getAllByRole('navigation', { name: 'Places' })[1]).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tasks', 'Chats', 'Music'])
+    expect(within(screen.getAllByRole('navigation', { name: 'Places' })[1]).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tasks', 'Chats', 'Music', 'Home'])
   })
 
   it('carries the Inbox count', () => {
@@ -66,6 +66,22 @@ describe('the rail', () => {
     show(at)
     const current = places().getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page')
     expect(current.map((a) => a.textContent)).toEqual([place])
+  })
+
+  it('remembers a compact rail across mounts on wide displays', async () => {
+    const view = show()
+    await userEvent.click(places().getByRole('button', { name: 'Collapse navigation' }))
+    view.unmount()
+    show()
+    await userEvent.click(places().getByRole('button', { name: 'Expand navigation' }))
+    expect(places().getByRole('button', { name: 'Collapse navigation' })).toBeVisible()
+  })
+
+  it('shows the current unpinned page without changing the pinned list', () => {
+    show('/calendar')
+    expect(places().getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+    expect(navigation.pinned).not.toContain('calendar')
+    expect(save).not.toHaveBeenCalled()
   })
 
   it('All opens the launcher', async () => {

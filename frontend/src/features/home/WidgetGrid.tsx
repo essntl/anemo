@@ -57,7 +57,10 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
   const [expanded, setExpanded] = useState(false)
   // What the widget says while it has nothing to show (emptyWidget.ts): a phone shows only that line.
   const [emptyNote, setEmptyNote] = useState<string | null>(null)
-  const folded = foldedNote(emptyNote, editing)
+  // Keep music controls accessible on desktop even when the queue is empty.
+  const folded = foldedNote(emptyNote, editing || (!phone && item.id === 'music'))
+  // Daily cards grow with their content. Reserve the exact slot height during editing.
+  const dailyCard = item.id === 'today' || item.id === 'daily' || item.id === 'daily_brief'
   const compactSecondary = phone && !editing && !folded && !expanded && !PHONE_PRIMARY.has(item.id)
 
   function startResize(e: PointerEvent<HTMLDivElement>) {
@@ -171,12 +174,15 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
       role={editing ? 'group' : undefined}
       aria-label={editing ? t('{name}, {w} by {h}. Arrow keys move it, Shift and arrows resize it.', { name, w: item.w, h: item.h }) : undefined}
       className={cn(
-        'relative flex min-h-[9.5rem] min-w-0 flex-col rounded-card border border-border bg-card shadow-soft',
+        'relative flex min-h-[9.5rem] min-w-0 flex-col rounded-card border border-border bg-card',
         // Phones: calm, lightly framed surfaces sized to their content.
+        item.id === 'ask' && 'md:border-accent/25 md:bg-gradient-to-br md:from-accent-soft md:to-card',
         'max-md:min-h-0 max-md:rounded-2xl max-md:border-border/50 max-md:bg-card/85 max-md:shadow-none',
         compactSecondary && 'max-md:bg-card/55',
         COL_SPAN[item.w],
-        ROW_SPAN[item.h],
+        folded ? 'min-h-0 self-start' : ROW_SPAN[item.h],
+        !folded && item.h === 2 && (dailyCard && !editing ? 'md:min-h-52' : 'md:min-h-[20rem]'),
+        !folded && item.h === 3 && 'md:min-h-[30.5rem]',
         editing && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
         editing && (lifted ? 'outline-transparent' : 'outline-border-strong focus-visible:outline-accent'),
         (lifted || resizing) && 'z-20',
@@ -184,7 +190,7 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
     >
       {folded && <FoldedLine id={item.id} name={name} note={folded} />}
       {compactSecondary && <CompactLine id={item.id} name={name} onExpand={() => setExpanded(true)} />}
-      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', (folded || compactSecondary) && 'max-md:hidden')}>
+      <div inert={editing} className={cn('flex min-h-0 flex-1 flex-col', folded && 'hidden', compactSecondary && 'max-md:hidden')}>
         <EmptyNoteContext.Provider value={setEmptyNote}>{children}</EmptyNoteContext.Provider>
       </div>
 
@@ -221,10 +227,10 @@ function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: stri
   const body = (
     <>
       <span className="shrink-0 text-sm font-medium text-text">{name}</span>
-      <span className="min-w-0 flex-1 truncate text-xs text-subtle">{note}</span>
+      <span className="min-w-0 flex-1 truncate text-xs text-muted">{note}</span>
     </>
   )
-  const line = 'flex min-h-11 items-center gap-2.5 px-3.5 md:hidden'
+  const line = 'flex min-h-12 items-center gap-2.5 px-3.5'
   if (isPluginWidget(id)) return <div className={line} data-testid="folded-widget">{body}</div>
   return (
     <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-2xl press-row')}>
@@ -281,7 +287,8 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
 
   return (
     <>
-      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-2.5 md:gap-4 md:auto-rows-[minmax(9.5rem,auto)] md:grid-cols-2 lg:grid-cols-3">
+      {editing && <AddWidgets hidden={hidden} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
+      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-2.5 md:gap-4 md:grid-cols-2 lg:grid-cols-3" style={{ gridAutoRows: editing && !phone ? 'minmax(9.5rem,auto)' : undefined }}>
         {visible.map((index, v) => {
           const item = layout[index]
           return (
@@ -292,8 +299,6 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
           )
         })}
       </div>
-
-      {editing && <AddWidgets hidden={hidden} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
     </>
   )
 }
@@ -301,7 +306,7 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
 /** While editing: the hidden widgets, to put back on the page. */
 export function AddWidgets({ hidden, onShow, nameOf = (id) => widgetName(id) }: { hidden: WidgetLayout[]; onShow: (id: WidgetId) => void; nameOf?: (id: WidgetId) => string }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border-strong px-4 py-3" aria-label={t('Add a widget')} role="group">
+    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border-strong px-4 py-3" aria-label={t('Add a widget')} role="group">
       <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">{t('Add a widget')}</span>
       {hidden.length === 0 ? (
         <span className="text-sm text-muted">{t('Every widget is on the page. Hide one with its eye button.')}</span>

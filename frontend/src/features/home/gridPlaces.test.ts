@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { autoPlace, closeHoles, firstFree, moveTo, type Place, placesOf, reflow, toFullGrid, withPlaces } from './gridPlaces'
 import { DEFAULT_LAYOUT, normalizeLayout, type WidgetId } from './layout'
 
+// Exercise both a single-slot player and a full-width board in a customized layout.
+const withExtras = DEFAULT_LAYOUT.map((widget) =>
+  widget.id === 'music' || widget.id === 'board' ? { ...widget, hidden: false } : widget,
+)
+
 const obj = (m: Map<WidgetId, Place>) => Object.fromEntries(m)
 
 describe('the free grid', () => {
@@ -18,7 +23,7 @@ describe('the free grid', () => {
   })
 
   it('gives a layout never arranged on the grid its slot places, scaled to 12 columns', () => {
-    const places = placesOf(normalizeLayout(DEFAULT_LAYOUT))
+    const places = placesOf(normalizeLayout(withExtras))
     // daily_brief, today, daily side by side (1x2 slots = 4 columns, 4 rows).
     expect(places.get('daily_brief')).toEqual({ x: 0, y: 0, w: 4, h: 4 })
     expect(places.get('today')).toEqual({ x: 4, y: 0, w: 4, h: 4 })
@@ -97,7 +102,7 @@ describe('the free grid', () => {
   })
 
   it('writes the places into the saved layout', () => {
-    const layout = normalizeLayout(DEFAULT_LAYOUT)
+    const layout = normalizeLayout(withExtras)
     const out = withPlaces(layout, new Map([['focus', { x: 1, y: 2, w: 3, h: 4 }]]))
     expect(out.find((w) => w.id === 'focus')?.grid).toEqual({ x: 1, y: 2, w: 3, h: 4 })
     expect(out.find((w) => w.id === 'music')?.grid).toBeNull()
@@ -106,7 +111,7 @@ describe('the free grid', () => {
 
 describe('the free grid, from the slots as shown', () => {
   it('leaves out a widget that hides itself, as the usual grid does, and gives it a free spot after', () => {
-    const layout = normalizeLayout(DEFAULT_LAYOUT)
+    const layout = normalizeLayout(withExtras)
     const places = placesOf(layout, (w) => !!w.hidden, (w) => w.id === 'needs')
     // With focus (x:0, y:4, h:4), music sits at (4, 4) and Ask Anemo (w:8) sits right under music at (4, 6).
     expect(places.get('music')).toEqual({ x: 4, y: 4, w: 4, h: 2 })

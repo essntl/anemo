@@ -36,6 +36,7 @@ test('create an agent profile and pick it in the chat', async ({ page }) => {
     // The chat offers it in Agent mode, and the permission chip reflects it.
     await page.goto('/')
     await page.getByRole('radio', { name: 'Agent' }).click()
+    await page.getByRole('button', { name: 'Chat options' }).click()
     await page.getByRole('combobox', { name: 'Agent profile' }).click()
     await page.getByRole('option', { name }).click()
     await page.getByRole('button', { name: 'Permissions' }).click()

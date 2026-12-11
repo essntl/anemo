@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Archive, ArchiveRestore, FolderKanban, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
+import { PAGE_INFO, useOffPages } from '@/features/settings/navigation'
 import { useProjectStore, useScopeChoice } from '@/app/projectStore'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { Badge } from '@/components/ui/Badge'
@@ -122,9 +123,10 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
     // mutateAsync: this card is gone before the answer arrives.
     if (ok) void remove.mutateAsync(project.id).then(() => current && setProjectId(null, 'chats'), () => undefined)
   }
-  const open = () => {
-    setProjectId(project.id, 'chats')
-    void navigate('/')
+  const off = useOffPages()
+  const open = (path: string) => {
+    setProjectId(project.id)
+    void navigate(path)
   }
 
   return (
@@ -146,7 +148,7 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
           {project.instructions && <p className="mt-1.5 line-clamp-2 text-sm text-subtle">{project.instructions}</p>}
           {(save.error ?? remove.error) && <p className="mt-1 text-xs text-error">{errorMessage(save.error ?? remove.error)}</p>}
         </div>
-        {!project.archived && !current && <Button size="sm" variant="secondary" onClick={open}>{t('Open')}</Button>}
+        {!project.archived && !current && <Button size="sm" variant="secondary" onClick={() => open('/')}>{t('Open')}</Button>}
         <ActionMenu
           label={t('Actions for {name}', { name: project.name })}
           actions={[
@@ -159,6 +161,19 @@ function ProjectCard({ project, onEdit }: { project: Project; onEdit: () => void
           ]}
         />
       </div>
+      {!project.archived && (
+        <div role="group" aria-label={project.name} className="flex flex-wrap gap-1 border-t border-border px-3 py-2 md:px-4">
+          {(['chats', 'tasks', 'calendar', 'documents', 'files'] as const).filter((id) => !off.includes(id)).map((id) => {
+            const { icon: Icon, label, to } = PAGE_INFO[id]
+            return (
+              <button type="button" key={id} onClick={() => open(to)}
+                className="press-row flex min-h-9 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-text pointer-coarse:min-h-11">
+                <Icon aria-hidden className="h-4 w-4 text-accent" />{t(label)}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </Card>
   )
 }

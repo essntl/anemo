@@ -56,6 +56,10 @@ export function Composer({
   useToastLift(rootRef)
   const narrow = width !== null && width < NARROW
   const options = controls?.options ?? []
+  const [advanced, setAdvanced] = useState(false)
+  const extra = options.filter((option) => option.key === 'reasoning' || option.key === 'profile')
+  const compact = !narrow && Boolean(controls?.sheet) && extra.length > 0
+  const inline = compact ? options.filter((option) => !extra.includes(option)) : options
   // A narrow box at rest is one line: "+", the text, the microphone and send. Being
   // used (the focus is in it, something is typed or attached, one of its menus is
   // open), it opens up: the text moves a line up and the controls appear under it.
@@ -492,6 +496,11 @@ export function Composer({
             resting && 'placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap')}
         />
       </div>
+      {compact && advanced && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 py-1">
+          {extra.map((option) => <Fragment key={option.key}>{option.node}</Fragment>)}
+        </div>
+      )}
       <div className={cn('flex items-center justify-between gap-1 pl-1 md:gap-2', narrow && 'h-10')}>
         <div className="flex min-w-0 items-center gap-1">
           {/* One "+" for what can be added to a message: files, another chat, a skill. */}
@@ -536,7 +545,14 @@ export function Composer({
             <>
               {controls?.mode}
               {/* The agent's own controls first, next to the mode switch they belong to. */}
-              {[...options.filter((o) => o.agent), ...options.filter((o) => !o.agent)].map((o) => <Fragment key={o.key}>{o.node}</Fragment>)}
+              {[...inline.filter((o) => o.agent), ...inline.filter((o) => !o.agent)].map((o) => <Fragment key={o.key}>{o.node}</Fragment>)}
+              {compact && (
+                <button type="button" aria-expanded={advanced} title={t('Chat options')} aria-label={t('Chat options')}
+                  onClick={() => setAdvanced((value) => !value)}
+                  className="press grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-hover aria-expanded:bg-accent-soft aria-expanded:text-accent">
+                  <SlidersHorizontal className="h-4 w-4" />
+                </button>
+              )}
             </>
           )}
         </div>

@@ -37,6 +37,9 @@ test('rearrange and resize widgets; the layout is saved', async ({ page }) => {
     await page.locator('h1').click()
     await page.keyboard.press('e')
     await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
+    await expect(page.locator('[data-widget="music"]')).toHaveCount(0)
+    await page.getByRole('group', { name: 'Add a widget' }).getByRole('button', { name: 'Music' }).click()
+    await expect(page.locator('[data-widget="music"]')).toBeVisible()
     const first = await order(page)
 
     // Keyboard: Today moves before Daily Brief, then grows a column wider.
@@ -60,6 +63,8 @@ test('rearrange and resize widgets; the layout is saved', async ({ page }) => {
         return still
       }, { intervals: [250] })
       .toBe(true)
+    // The starter layouts and widget tray above the grid can push this row below the fold.
+    await music.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const box = (await music.boundingBox())!
     const target = (await focus.boundingBox())!
     await page.mouse.move(box.x + 40, box.y + 60)
@@ -86,6 +91,30 @@ test('rearrange and resize widgets; the layout is saved', async ({ page }) => {
     // Each widget has a way to its full page.
     await page.locator('[data-widget="focus"]').getByRole('link', { name: 'Open Focus' }).click()
     await expect(page).toHaveURL(/\/focus$/)
+  } finally {
+    await page.request.put('/api/settings/home', { data: before })
+  }
+})
+
+test('a starter layout can be cancelled or applied and survives a reload', async ({ page }) => {
+  await login(page)
+  await useHomeLayout()
+  const before = (await (await page.request.get('/api/settings')).json()).home
+  try {
+    await page.request.put('/api/settings/home', { data: { layout: [], mobile_layout: [] } })
+    await page.goto('/home')
+    await page.getByRole('button', { name: 'Edit layout' }).click()
+    const starter = page.getByRole('button', { name: 'Writing', exact: true })
+    await starter.click()
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page.locator('[data-widget="today"]')).toBeVisible()
+    await starter.click()
+    await page.getByRole('button', { name: 'Apply', exact: true }).click()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect.poll(async () => (await savedLayout(page)).find((w) => w.id === 'today')?.hidden).toBe(true)
+    await page.reload()
+    await expect(page.locator('[data-widget="daily"]')).toBeVisible()
+    await expect(page.locator('[data-widget="today"]')).toHaveCount(0)
   } finally {
     await page.request.put('/api/settings/home', { data: before })
   }

@@ -44,6 +44,15 @@ describe('the launcher', () => {
     expect(tiles('You')[3]).toHaveAttribute('href', '/settings/devices')
   })
 
+  it('links directly to navigation preferences and closes the launcher', async () => {
+    const onNavigate = vi.fn()
+    show({ onNavigate })
+    const edit = screen.getByRole('link', { name: 'Customize pages' })
+    expect(edit).toHaveAttribute('href', '/settings/pages')
+    await userEvent.click(edit)
+    expect(onNavigate).toHaveBeenCalledOnce()
+  })
+
   it('marks the pages on the rail with a pin', () => {
     show()
     const pinned = screen.getAllByRole('link').filter((a) => a.dataset.pinned).map((a) => a.getAttribute('title'))
@@ -109,7 +118,7 @@ describe('the launcher', () => {
     expect(screen.getByText('Drag a tile onto the rail to pin it')).toBeInTheDocument()
   })
 
-  it('in a phone sheet: every page but the tabs, four a row under group headings, nothing to drag, no footer', () => {
+  it('in a phone sheet: every page but the tabs, under responsive group headings, nothing to drag, no footer', () => {
     show({ narrow: true })
     const all = tiles('All pages')
     // Home, Chats and Tasks are tabs (and More is the sheet itself); the Inbox, off the rail on a phone, gets a tile.
@@ -117,7 +126,7 @@ describe('the launcher', () => {
       'Inbox', 'Calendar', 'Documents', 'Files', 'Projects', 'Code', 'Automations', 'Runs', 'Profiles & Skills', 'Memory', 'Activity',
       'Focus', 'Music', 'Profile', 'Devices', 'Settings', 'Git graph', 'Reading list',
     ])
-    expect(all[0].parentElement).toHaveClass('grid-cols-4')
+    expect(all[0].parentElement).toHaveClass('grid-cols-4', 'max-[400px]:grid-cols-3')
     expect(all[0]).toHaveAttribute('draggable', 'false')
     // Short names where room is tight, and no rail pins on a phone.
     expect(all[2]).toHaveTextContent('Docs')

@@ -10,9 +10,9 @@ import { MusicWidget } from './MusicWidget'
 const track: Track = { id: 'a', source: 'youtube', ref: 'a', url: 'https://www.youtube.com/watch?v=a', title: 'Song a', artist: 'Someone', artwork: '' }
 const layout = normalizeLayout([{ id: 'music', w: 1, h: 1 }]).map((w) => (w.id === 'music' ? w : { ...w, hidden: true }))
 
-function renderHome() {
+function renderHome(phone = false) {
   return renderWithProviders(
-    <WidgetGrid layout={layout} editing={false} actions={{ move: vi.fn(), resize: vi.fn(), setHidden: vi.fn() }} shown={() => true}
+    <WidgetGrid phone={phone} layout={layout} editing={false} actions={{ move: vi.fn(), resize: vi.fn(), setHidden: vi.fn() }} shown={() => true}
       render={(w) => <MusicWidget item={w} />} />,
   )
 }
@@ -29,10 +29,16 @@ afterEach(() => {
 
 describe('Music on Home', () => {
   it('folds to one line on a phone while nothing is queued', () => {
-    renderHome()
+    renderHome(true)
     const line = screen.getByTestId('folded-widget')
     expect(line).toHaveTextContent('MusicNothing queued')
     expect(line).toHaveAttribute('href', '/music')
+  })
+
+  it('keeps the add control available on desktop with an empty queue', () => {
+    renderHome()
+    expect(screen.queryByTestId('folded-widget')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add' })).toBeVisible()
   })
 
   it('shows the player once something is queued', () => {

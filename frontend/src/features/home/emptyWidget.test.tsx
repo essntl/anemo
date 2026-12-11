@@ -26,16 +26,16 @@ function renderGrid({ empty, editing = false }: { empty: boolean; editing?: bool
 
 const upcoming = () => document.querySelector<HTMLElement>('[data-widget="upcoming"]')!
 
-describe('empty widgets on a phone', () => {
+describe('empty widgets in the standard grid', () => {
   it('folds an empty widget to one line that leads to its page', () => {
     renderGrid({ empty: true })
     const line = screen.getByTestId('folded-widget')
     expect(upcoming()).toContainElement(line)
     expect(line).toHaveTextContent('UpcomingNothing in the next 7 days.')
     expect(line).toHaveAttribute('href', '/calendar')
-    // From md up only the line is hidden; on a phone only the widget's own body is.
-    expect(line).toHaveClass('md:hidden')
-    expect(screen.getByText('the empty card').parentElement).toHaveClass('max-md:hidden')
+    // Both desktop and mobile expose the compact link while data is empty.
+    expect(line).not.toHaveClass('md:hidden')
+    expect(screen.getByText('the empty card').parentElement).toHaveClass('hidden')
     // The other widget has nothing to say and stays as it is.
     expect(screen.getAllByTestId('folded-widget')).toHaveLength(1)
   })
@@ -49,7 +49,7 @@ describe('empty widgets on a phone', () => {
       </MemoryRouter>,
     )
     expect(screen.queryByTestId('folded-widget')).toBeNull()
-    expect(screen.getByText('three events').parentElement).not.toHaveClass('max-md:hidden')
+    expect(screen.getByText('three events').parentElement).not.toHaveClass('hidden')
   })
 
   it('shows the whole widget while editing', () => {

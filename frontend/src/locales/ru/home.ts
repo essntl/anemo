@@ -1,6 +1,15 @@
 import type { Messages } from '@/lib/i18n'
 
 const messages: Messages = {
+  "Chat options": "Параметры чата",
+  "Productivity": "Продуктивность",
+  "Writing": "Письмо",
+  "Development": "Разработка",
+  "AI assistance": "ИИ-помощник",
+  "Home layout": "Макет главной страницы",
+  "Starter layouts": "Начальные макеты",
+  "Use the {name} layout?": "Применить макет «{name}»?",
+  "This replaces the widget order and visibility for this screen size.": "Порядок и видимость виджетов изменятся для этого размера экрана.",
   "Good morning": "Доброе утро",
   "Good afternoon": "Добрый день",
   "Good evening": "Добрый вечер",

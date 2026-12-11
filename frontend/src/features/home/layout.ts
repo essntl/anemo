@@ -112,18 +112,33 @@ export const DEFAULT_LAYOUT: WidgetLayout[] = [
   { id: 'today', w: 1, h: 2 },
   { id: 'daily', w: 1, h: 2 },
   { id: 'focus', w: 1, h: 2 },
-  { id: 'music', w: 1, h: 1 },
-  { id: 'needs', w: 1, h: 1 },
+  { id: 'music', w: 1, h: 1, hidden: true },
   { id: 'ask', w: 2, h: 1 },
-  { id: 'week', w: 1, h: 1 },
-  { id: 'tasks', w: 1, h: 1 },
+  { id: 'needs', w: 1, h: 1 },
+  { id: 'week', w: 1, h: 1, hidden: true },
+  { id: 'tasks', w: 1, h: 1, hidden: true },
   { id: 'upcoming', w: 1, h: 1 },
   { id: 'documents', w: 1, h: 1 },
-  { id: 'board', w: 3, h: 2 },
+  { id: 'board', w: 3, h: 2, hidden: true },
   { id: 'briefing', w: 1, h: 1, hidden: true },
   { id: 'running', w: 1, h: 1 },
   { id: 'continue', w: 1, h: 1 },
 ]
+
+export const STARTERS: { name: string; widgets: BuiltinWidgetId[] }[] = [
+  { name: msg('Productivity'), widgets: ['needs', 'today', 'daily', 'focus', 'upcoming', 'tasks', 'continue'] },
+  { name: msg('Writing'), widgets: ['needs', 'daily', 'documents', 'focus', 'continue', 'ask'] },
+  { name: msg('Development'), widgets: ['needs', 'running', 'tasks', 'continue', 'board', 'ask', 'daily'] },
+  { name: msg('AI assistance'), widgets: ['needs', 'ask', 'continue', 'daily_brief', 'running', 'documents'] },
+]
+
+/** Preserve widget options and plugin records while replacing the arrangement. */
+export function starterLayout(layout: WidgetLayout[], widgets: BuiltinWidgetId[]): WidgetLayout[] {
+  const priority = new Map<WidgetId, number>(widgets.map((id, index) => [id, index]))
+  const rank = (w: WidgetLayout) => priority.get(w.id) ?? widgets.length
+  return layout.map((w) => ({ ...w, hidden: !priority.has(w.id), grid: null }))
+    .sort((a, b) => rank(a) - rank(b))
+}
 
 /** Widgets added in a later version that an existing layout gets next to a related
  *  one rather than at the end (where a widget meant for every day would be missed). */

@@ -1,6 +1,12 @@
 import type { Messages } from '@/lib/i18n'
 
 const messages: Messages = {
+  "Personalization": "Персонализация",
+  "AI & agents": "ИИ и агенты",
+  "Connections": "Подключения",
+  "Workspace & access": "Пространство и доступ",
+  "Filter sections": "Фильтр разделов",
+  "No matching sections": "Разделы не найдены",
   "First-run setup": "Первоначальная настройка",
   "Finished. Go through it again to check the providers, models and optional parts.": "Завершено. Пройдите её ещё раз, чтобы проверить провайдеров, модели и дополнительные части.",
   "A few steps: a model provider, helper models, your time zone, optional parts and notifications.": "Несколько шагов: провайдер моделей, вспомогательные модели, ваш часовой пояс, дополнительные части и уведомления.",

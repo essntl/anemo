@@ -66,6 +66,7 @@ export async function newAgentChatWithLevels(page: Page, modelId: string, levels
   expect(r.ok(), await r.text()).toBe(true)
   const id = ((await r.json()) as { id: string }).id
   await newChat(page, 'Agent', modelId)
+  await page.getByRole('button', { name: 'Chat options' }).click()
   await page.getByRole('combobox', { name: 'Agent profile' }).click()
   await page.getByRole('option', { name }).click()
   // As in pickModel: wait for the list to close, or Enter would open it again instead of sending.

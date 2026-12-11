@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderRoutes } from '@/test/pluginFixtures'
 import { settingsKey } from '../api'
@@ -23,6 +23,20 @@ const routes = [{
 const show = (at: string) => renderRoutes(routes, at, (client) => client.setQueryData(settingsKey, {}))
 /** The list of sections; hidden (by class) where one section shows at a time. */
 const list = () => screen.getByRole('link', { name: 'General' }).closest('nav')!.parentElement!
+
+it('filters translated section names and hides empty groups without changing the open section', () => {
+  windowWidth(1280)
+  show('/settings/general')
+  const filter = screen.getByRole('searchbox', { name: 'Filter sections' })
+  fireEvent.change(filter, { target: { value: '  MODELS ' } })
+  expect(screen.getByRole('link', { name: /Providers/ })).toHaveAttribute('href', '/settings/providers')
+  expect(screen.queryByText('Personalization')).toBeNull()
+  expect(screen.getByText('General section')).toBeVisible()
+  fireEvent.change(filter, { target: { value: 'xyz' } })
+  expect(screen.getByRole('status')).toHaveTextContent('No matching sections')
+  fireEvent.change(filter, { target: { value: '' } })
+  expect(screen.getByText('Personalization')).toBeVisible()
+})
 
 afterEach(() => vi.unstubAllGlobals())
 

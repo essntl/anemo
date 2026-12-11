@@ -1,13 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
+import { STARTERS, starterLayout, DEFAULT_LAYOUT, layoutFor, moveWidget, normalizeLayout, patchWidget, PHONE_FIRST, phoneOrder, type PluginWidget, resetLayout, resizeWidget, WIDGET_IDS, type WidgetLayout, widgetAvailable, widgetName } from './layout'
 
 describe('home layout', () => {
+  it('applies each starter without losing hidden widgets or their configuration', () => {
+    const layout = normalizeLayout([{ id: 'board', w: 3, h: 2, options: { tag: 'weekly' } }])
+    for (const starter of STARTERS) {
+      const result = starterLayout(layout, starter.widgets)
+      expect(result.filter((w) => !w.hidden).map((w) => w.id)).toEqual(starter.widgets)
+      expect(result).toHaveLength(layout.length)
+      expect(result.find((w) => w.id === 'board')?.options).toEqual({ tag: 'weekly' })
+    }
+    expect(layout[0].id).toBe('board')
+  })
+
   it('fills an empty or broken layout with the defaults', () => {
     for (const saved of [[], null, 'nonsense', [{ nope: 1 }]]) {
       const out = normalizeLayout(saved)
       expect(out.map((w) => w.id)).toEqual(DEFAULT_LAYOUT.map((w) => w.id))
     }
     expect(normalizeLayout([]).find((w) => w.id === 'briefing')?.hidden).toBe(true)
+  })
+
+  it('keeps extra widgets in the tray by default and respects saved visibility', () => {
+    for (const id of ['music', 'board', 'tasks', 'week']) {
+      expect(normalizeLayout([]).find((w) => w.id === id)?.hidden).toBe(true)
+      const saved = [{ id, w: 1, h: 1, hidden: false }]
+      expect(normalizeLayout(saved)[0]).toMatchObject({ id, hidden: false })
+    }
   })
 
   it('keeps the saved order and sizes, drops unknown and repeated widgets, adds new ones at the end', () => {

@@ -17,6 +17,7 @@ test('the reasoning slider sets how hard a model thinks, and the answer gets it'
     await expect(chip).toHaveCount(0)
 
     await pickModel(page, models.reasoning)
+    await page.getByRole('button', { name: 'Chat options' }).click()
     await chip.click()
     const slider = page.getByRole('slider', { name: 'Reasoning effort' })
     await slider.focus()

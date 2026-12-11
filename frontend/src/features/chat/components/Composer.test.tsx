@@ -163,6 +163,29 @@ describe('pasting an image on a phone', () => {
     expect(names).toEqual(['Add to the message', 'Mode', 'Profile', 'Model', 'Dictate', 'Send'])
   })
 
+  it('keeps permissions visible while secondary agent controls are collapsed', async () => {
+    const controls = {
+      mode: <button>Mode</button>,
+      options: [
+        { key: 'model', node: <button>Model</button> },
+        { key: 'permissions', agent: true, node: <button>Permissions</button> },
+        { key: 'profile', agent: true, node: <button>Profile</button> },
+      ],
+      sheet: () => null,
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <Composer running={false} onSend={() => undefined} controls={controls} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Permissions' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Chat options' }))
+    expect(screen.getByRole('button', { name: 'Profile' })).toBeVisible()
+  })
+
   it('is one line at rest where it is narrow (a phone), and opens up in use with its options in a sheet', async () => {
     // jsdom lays nothing out: give the box a phone's width.
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} constructor(cb: (entries: unknown[]) => void) { queueMicrotask(() => cb([])) } })

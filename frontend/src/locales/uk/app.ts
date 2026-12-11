@@ -1,6 +1,9 @@
 import type { Messages } from '@/lib/i18n'
 
 const messages: Messages = {
+  "Collapse navigation": "Згорнути навігацію",
+  "Expand navigation": "Розгорнути навігацію",
+  "Customize pages": "Налаштувати сторінки",
   "Menu": "Меню",
   "More pages": "Інші сторінки",
   "Main": "Основне",

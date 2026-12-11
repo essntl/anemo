@@ -11,6 +11,7 @@
  * and your avatar (a menu: Edit layout, Profile, Settings), so the widgets start right
  * under the bar (spec 28 §3).
  */
+import { confirmDialog } from '@/components/ui/dialogs'
 import { PageBody } from '@/components/ui/PageBody'
 import { PageChips, PageHeader } from '@/components/ui/PageHeader'
 import { useNow } from '@/hooks/useNow'
@@ -29,7 +30,7 @@ import { useFullWidth, useFullWidthAction } from '@/features/appearance/useFullW
 import { useOffPages } from '@/features/settings/navigation'
 import { FreeGrid, type FreeGridActions } from './FreeGrid'
 import { firstFree, moveTo, placesOf, toFullGrid, withPlaces } from './gridPlaces'
-import { isPluginWidget, moveWidget, patchWidget, resetLayout, resizeWidget, spanLimits, widgetAvailable, type WidgetId, type WidgetLayout, widgetName } from './layout'
+import { isPluginWidget, moveWidget, patchWidget, resetLayout, resizeWidget, STARTERS, starterLayout, spanLimits, widgetAvailable, type WidgetId, type WidgetLayout, widgetName } from './layout'
 import { PluginHomeWidget } from '@/features/plugins/homeWidgets'
 import { usePluginHomeWidgets } from '@/features/plugins/slotData'
 import { useHomeLayout } from './useHomeLayout'
@@ -165,8 +166,8 @@ export function HomePage() {
     <PhoneHeaderButtons onEdit={() => setEditing(true)} />
   ) : (
     <div className="flex items-center gap-1">
-      <Button size="icon" variant="ghost" aria-label={t('Edit layout')} title={t('Edit layout (E)')} onClick={() => setEditing(true)}>
-        <LayoutGrid className="h-4 w-4" />
+      <Button size="sm" variant="secondary" icon={<LayoutGrid className="h-4 w-4" />} title={t('Edit layout (E)')} onClick={() => setEditing(true)}>
+        {t('Edit layout')}
       </Button>
       {fullWidthAction && <PageActions actions={[fullWidthAction]} />}
     </div>
@@ -184,11 +185,11 @@ export function HomePage() {
       ) : (
         // Without a title in the top bar, the greeting is the page's main heading.
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-2xl">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight">
               {greeting(now.getHours())}<span className="text-accent">.</span>
             </h1>
-            <span className="text-sm text-muted md:text-base">
+            <span className="text-sm text-muted">
               {now.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
             </span>
           </div>
@@ -206,6 +207,22 @@ export function HomePage() {
               ? t('Drag a widget anywhere on the grid and its corner to resize it; widgets in the way move down. With the keyboard, focus a widget and use the arrow keys to move it by a cell, Shift and the arrows to resize it. Phones keep their own layout.')
               : t('Drag a widget to move it and its corner to resize it. With the keyboard, focus a widget and use the arrow keys to move it, Shift and the arrows to resize it. This is the layout for wider screens: phones keep their own.')}
         </p>
+      )}
+
+      {editing && ready && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('Home layout')}>
+          <span className="text-sm font-semibold">{t('Starter layouts')}</span>
+          {STARTERS.map(({ name, widgets }) => (
+            <Button size="sm" key={name} onClick={async () => {
+              const apply = await confirmDialog({
+                title: t('Use the {name} layout?', { name: t(name) }),
+                message: t('This replaces the widget order and visibility for this screen size.'),
+                confirmLabel: t('Apply'),
+              })
+              if (apply) update((current) => starterLayout(current, widgets))
+            }}>{t(name)}</Button>
+          ))}
+        </div>
       )}
 
       {ready && fullWidth && (

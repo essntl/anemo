@@ -9,6 +9,8 @@ import { persist } from 'zustand/middleware'
  *    it as a drawer (tap the rail's place again, or Ctrl+\). Not remembered.
  */
 interface SidebarState {
+  compactRail: boolean
+  setCompactRail: (compactRail: boolean) => void
   collapsed: boolean
   setCollapsed: (collapsed: boolean) => void
   drawer: boolean
@@ -18,12 +20,14 @@ interface SidebarState {
 export const useSidebar = create<SidebarState>()(
   persist(
     (set) => ({
+      compactRail: false,
+      setCompactRail: (compactRail) => set({ compactRail }),
       collapsed: false,
       setCollapsed: (collapsed) => set({ collapsed }),
       drawer: false,
       setDrawer: (drawer) => set({ drawer }),
     }),
-    { name: 'anemo-sidebar', partialize: (s) => ({ collapsed: s.collapsed }) },
+    { name: 'anemo-sidebar', partialize: (s) => ({ collapsed: s.collapsed, compactRail: s.compactRail }) },
   ),
 )
 
