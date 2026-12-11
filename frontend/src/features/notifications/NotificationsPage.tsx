@@ -10,7 +10,7 @@ import { PageBody } from '@/components/ui/PageBody'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useNeedsYou } from '@/features/home/useNeedsYou'
 import { cn } from '@/lib/cn'
-import { plural, rich, t } from '@/lib/i18n'
+import { plural, t } from '@/lib/i18n'
 import { DailyBriefInboxCard } from '@/features/dailybrief/DailyBriefWidget'
 import { useNotificationSummary } from './api'
 import { InProgressSection } from './InProgressSection'
@@ -19,12 +19,27 @@ import { NotificationList } from './NotificationList'
 import { useInProgress } from './useInProgress'
 
 function Jump({ to, n, tone, children }: { to: string; n: number; tone: string; children: ReactNode }) {
-  return (
-    <a href={`#${to}`} onClick={(e) => { e.preventDefault(); document.getElementById(`${to}-title`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-      className={cn('press relative touch-target inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors hover:bg-surface-hover pointer-coarse:h-9',
-        n > 0 ? 'border-border-strong text-text' : 'border-border text-muted')}>
+  const className = cn('inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium pointer-coarse:h-9',
+    n > 0 ? 'border-border-strong text-text' : 'border-border text-muted')
+  const label = (
+    <>
       <span aria-hidden className={cn('h-2 w-2 rounded-full', n > 0 ? tone : 'bg-border-strong')} />
       {children}
+    </>
+  )
+  // No dead links when a queue is empty. The notification history is
+  // still useful even when every message has been read.
+  if (!n && to !== 'notifications') return <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted">{label}</span>
+  return (
+    <a href={`#${to}-title`} className={cn(className, 'press relative touch-target transition-colors hover:bg-surface-hover')}
+      onClick={(e) => {
+        const heading = document.getElementById(`${to}-title`)
+        if (!heading) return
+        e.preventDefault()
+        heading.focus({ preventScroll: true })
+        heading.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
+      }}>
+      {label}
     </a>
   )
 }
@@ -39,10 +54,11 @@ export function NotificationsPage() {
     // overflow-x-clip: whatever a section holds, the page itself never scrolls sideways.
     // (Rows that should scroll, like the kind chips, do so inside themselves.)
     <PageBody className="overflow-x-clip">
-      <PageHeader title={t('Inbox')} count={unread > 0 ? t('{n} unread', { n: unread }) : undefined} />
-      <p className="mb-3 max-w-2xl text-sm text-muted">
-        {rich('What waits for you, what is running, then reminders, automation results and messages from agents. <a>Settings</a>', { a: (c) => <Link to="/settings/notifications" className="text-accent underline">{c}</Link> })}
-      </p>
+      <PageHeader title={t('Inbox')} count={unread > 0 ? t('{n} unread', { n: unread }) : undefined}>
+        <Link to="/settings/notifications" className="relative touch-target rounded-control px-2 py-1 text-sm font-medium press-row">
+          {t('Settings')}
+        </Link>
+      </PageHeader>
       <nav aria-label={t('Inbox overview')} className="mb-4 flex flex-wrap gap-1.5">
         <Jump to="needs-you" n={needs.length} tone="bg-warning">{plural(needs.length, '{n} needs you', '{n} need you')}</Jump>
         <Jump to="in-progress" n={progress.items.length} tone="bg-accent">{t('{n} in progress', { n: progress.items.length })}</Jump>

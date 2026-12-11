@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Loader2, MessageSquare, Timer } from 'lucide-react'
 import { api, errorMessage, unwrap } from '@/api/client'
 import { inScope, useScope } from '@/app/projectStore'
+import { useSidebar } from '@/app/sidebarStore'
+import { useDeviceClass } from '@/hooks/useDeviceClass'
 import { usePageColumn } from '@/components/ui/topBarSlots'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { type Mode, ModeSwitch, PermissionChip } from '@/features/agents/components/ModeSwitch'
@@ -40,10 +42,16 @@ const ROW = 'flex min-h-10 items-center gap-2.5 rounded-control px-2 text-base p
  */
 function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkills>[number]) => void }) {
   const scope = useScope()
-  const chats = useConversations('', scope.kind === 'project' ? { projectId: scope.project.id, limit: 4 } : { noProject: scope.kind === 'uncategorized', limit: 4 })
+  // The open panel already lists these conversations. Keep the shortcuts
+  // when the panel is collapsed or is only available as a drawer.
+  const { wide } = useDeviceClass()
+  const collapsed = useSidebar((s) => s.collapsed)
+  const showRecent = !wide || collapsed
+  const filter = scope.kind === 'project' ? { projectId: scope.project.id } : { noProject: scope.kind === 'uncategorized' }
+  const chats = useConversations('', { ...filter, limit: 4 }, showRecent)
   const skills = useSlashSkills().slice(0, 6)
   const tasks = useTasks()
-  const recent = (chats.data ?? []).slice(0, 4)
+  const recent = showRecent ? (chats.data ?? []).slice(0, 4) : []
   const due = (tasks.data ?? [])
     .filter((t) => t.status !== 'done' && t.status !== 'cancelled' && inScope(scope, t.project_id))
     .filter((t) => ['overdue', 'today'].includes(bucketOf(t)))
@@ -53,7 +61,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
   const overdueLabel = t('Overdue')
   return (
     // grid-cols-1: the one column is as wide as the page, however long a chat's title is.
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-3">
+    <div className={cn('grid grid-cols-1 gap-4 md:gap-3', recent.length > 0 && (skills.length > 0 || due.length > 0) && 'md:grid-cols-2')}>
       {recent.length > 0 && (
         <section className={cn('order-2 min-w-0 md:order-1', 'md:rounded-card md:bg-card md:p-2 md:shadow-soft')} aria-label={t('Recent chats')}>
           <div className={cn(PANEL_TITLE, 'max-md:px-1 max-md:uppercase max-md:tracking-wider max-md:text-subtle')}>
@@ -73,7 +81,7 @@ function Starters({ onSkill }: { onSkill: (skill: ReturnType<typeof useSlashSkil
           </div>
         </section>
       )}
-      <div className="order-1 flex min-w-0 flex-col gap-3 md:order-2">
+      <div className={cn('order-1 grid min-w-0 grid-cols-1 content-start gap-3 md:order-2', !recent.length && skills.length > 0 && due.length > 0 && 'md:grid-cols-2')}>
         {skills.length > 0 && (
           <section className="md:rounded-card md:bg-card md:p-2 md:shadow-soft" aria-label={t('Skills')}>
             <div className={cn(PANEL_TITLE, 'max-md:px-1 max-md:uppercase max-md:tracking-wider max-md:text-subtle')}>

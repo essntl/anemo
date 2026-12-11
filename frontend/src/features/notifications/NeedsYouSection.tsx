@@ -123,46 +123,41 @@ function AnswerForm({ question }: { question: NonNullable<NeedsRow['question']> 
 /**
  * The top of the Inbox: what waits for the user, each with its main action in place:
  * allow or deny an approval, answer a question, open a review. Every row also links to
- * where it is handled in full. While nothing waits, a one-line "all clear".
+ * where it is handled in full.
  */
 export function NeedsYouSection({ rows }: { rows: NeedsRow[] }) {
+  if (!rows.length) return null
   return (
     <InboxSection id="needs-you" title={t('Needs you')} count={rows.length} tone="warning">
-      {rows.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 py-3 text-sm text-muted">
-          <Check aria-hidden className="h-4 w-4 text-success" />{t('Nothing needs you right now.')}
-        </p>
-      ) : (
-        <ul>
-          {rows.map((r) => {
-            const kind = r.kind as Kind
-            return (
-              <li key={r.key} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0">
-                <span aria-hidden className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4', r.signal ? levelBadge(r.signal) : TONE[kind])}>{r.signal ? signalIcon(r.signal) : ICON[kind]}</span>
-                <div className="min-w-0 flex-1 basis-48">
-                  <Link to={r.to} className="block hover:text-accent">
-                    <span className={cn('block text-base font-medium', r.question ? 'whitespace-pre-wrap break-words' : 'truncate')}>{r.title}</span>
-                  </Link>
-                  {(r.detail || r.since) && (
-                    <span className="mt-0.5 block truncate text-xs text-muted">
-                      {[r.detail, r.since && formatAge(r.since)].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                  {r.question && <AnswerForm question={r.question} />}
-                </div>
-                {/* On a phone the buttons wrap: in some languages they don't fit side by side. */}
-                <div className="ml-11 flex min-w-0 flex-wrap items-center gap-1.5 sm:ml-0 sm:shrink-0">
-                  {r.approval && <DecideButtons approval={r.approval} />}
-                  {r.signal && <SignalButtons signal={r.signal} />}
-                  <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium press-row pointer-coarse:h-10">
-                    {r.question ? t('Open chat') : t(OPEN_LABEL[kind] ?? 'Open')}
-                  </Link>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <ul>
+        {rows.map((r) => {
+          const kind = r.kind as Kind
+          return (
+            <li key={r.key} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0">
+              <span aria-hidden className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4', r.signal ? levelBadge(r.signal) : TONE[kind])}>{r.signal ? signalIcon(r.signal) : ICON[kind]}</span>
+              <div className="min-w-0 flex-1 basis-48">
+                <Link to={r.to} className="block hover:text-accent">
+                  <span className={cn('block text-base font-medium', r.question ? 'whitespace-pre-wrap break-words' : 'truncate')}>{r.title}</span>
+                </Link>
+                {(r.detail || r.since) && (
+                  <span className="mt-0.5 block truncate text-xs text-muted">
+                    {[r.detail, r.since && formatAge(r.since)].filter(Boolean).join(' · ')}
+                  </span>
+                )}
+                {r.question && <AnswerForm question={r.question} />}
+              </div>
+              {/* On a phone the buttons wrap: in some languages they don't fit side by side. */}
+              <div className="ml-11 flex min-w-0 flex-wrap items-center gap-1.5 sm:ml-0 sm:shrink-0">
+                {r.approval && <DecideButtons approval={r.approval} />}
+                {r.signal && <SignalButtons signal={r.signal} />}
+                <Link to={r.to} className="inline-flex h-(--btn-sm-h) shrink-0 items-center rounded-control bg-surface-2 px-3 text-sm font-medium press-row pointer-coarse:h-10">
+                  {r.question ? t('Open chat') : t(OPEN_LABEL[kind] ?? 'Open')}
+                </Link>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </InboxSection>
   )
 }

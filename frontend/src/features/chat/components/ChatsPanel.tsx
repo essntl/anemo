@@ -146,6 +146,9 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
   const shown = allChips || page ? projects : chosen && !first.some((p) => p.id === chosen) ? [...first, ...projects.filter((p) => p.id === chosen)] : first
   const hidden = projects.length - shown.length
   const projectOf = (c: Conversation) => (c.project_id ? allProjects.find((p) => p.id === c.project_id) : undefined)
+  const manageParams = new URLSearchParams({ all: '1' })
+  if (filter.trim()) manageParams.set('q', filter.trim())
+  const manageLink = `/chats?${manageParams}`
   const closeSearch = () => {
     setSearching(false)
     setFilter('')
@@ -167,17 +170,15 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
             </button>
           )}
           // All chats with its filters, the archive and actions on several chats at once.
-          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => {
-            const params = new URLSearchParams({ all: '1' })
-            if (filter.trim()) params.set('q', filter.trim())
-            void navigate(`/chats?${params}`)
-          } }]}
+          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate(manageLink) }]}
           // The panel has no padding of its own: the project chip starts where the title,
           // the search field and the list do (px-4), not at the screen's edge.
           chipsClassName="mb-2 flex flex-wrap items-center gap-2 px-4" />
       ) : (
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{t('Chats')}</h2>
+          <Link to={manageLink} className="relative touch-target rounded-control px-2 py-1 text-sm font-medium press-row"
+            title={t('Select and manage chats')}>{t('All chats')}</Link>
           <Button variant="primary" size="icon" aria-label={t('New chat')} title={t('New chat')} onClick={() => void navigate('/')}>
             <Plus className="h-4 w-4" />
           </Button>

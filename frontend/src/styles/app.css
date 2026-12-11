@@ -878,3 +878,16 @@ html[data-power='saver'] :is(.animate-spin, .progress-sweep) {
 /* Three days / one day: slim hour labels, compact entries. */
 .fc-phone .fc-timegrid-slot-label-cushion, .fc-phone .fc-timegrid-axis-cushion { padding: 0 4px; font-size: var(--t-xs); }
 .fc-phone .fc-timegrid-event .fc-event-main { font-size: var(--t-xs); line-height: 1.25; }
+
+/* When there's nothing to select, use the single-pane layout on desktop too.
+   Keep Git reachable and leave open jobs and plugin tabs alone. */
+@media (width >= 64rem) {
+  [data-jobs-overview]:has([data-empty-jobs]) > section { display: none; }
+  [data-jobs-overview]:has([data-empty-jobs]) > aside {
+    width: 100%;
+    max-width: var(--chat-max);
+    margin-inline: auto;
+    border-inline-end: 0;
+  }
+  [data-jobs-overview] [data-empty-jobs] [data-open-git] { display: inline-flex; }
+}

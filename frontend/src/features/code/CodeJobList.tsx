@@ -226,7 +226,7 @@ export function CodeJobList({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" data-empty-jobs={jobs.isSuccess && groups.length === 0 ? true : undefined}>
       {/* The filters are the page's chips, at the top of the list (the narrow column wraps them). */}
       <PageHeader title={t('Code')}
         count={running > 0 ? plural(running, '1 running', '{n} running') : undefined}
@@ -243,7 +243,7 @@ export function CodeJobList({
             <Select variant="pill" aria-label={t('State')} value={filters.state ?? ''} onValueChange={(v) => setFilter('state', v)}
               options={[{ value: '', label: t('All states') }, ...JOB_STATES.map((s) => ({ value: s, label: t(STATE_FILTER[s]) }))]} />
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}
-            <Link to={`/code/git${search}`} title={t('Git: the branches and commits of a repository')}
+            <Link data-open-git to={`/code/git${search}`} title={t('Git: the branches and commits of a repository')}
               className="press relative touch-target ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9 lg:hidden">
               <GitBranch aria-hidden="true" className="h-3.5 w-3.5 max-[360px]:hidden" />{t('Git')}
             </Link>

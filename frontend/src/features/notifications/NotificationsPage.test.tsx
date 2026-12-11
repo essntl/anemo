@@ -55,15 +55,18 @@ beforeEach(() => {
 })
 
 describe('the Inbox', () => {
-  it('counts each part at the top and says when nothing waits or runs', () => {
+  it('summarizes empty queues without pushing down the notification history', () => {
     mocks.notes = [note('1', 'Done'), note('2', 'Seen', { read_at: iso(1) })]
     show()
     const overview = screen.getByRole('navigation', { name: 'Inbox overview' })
     expect(overview).toHaveTextContent('0 need you')
     expect(overview).toHaveTextContent('0 in progress')
     expect(overview).toHaveTextContent('1 unread')
-    expect(section('Needs you')).toHaveTextContent('Nothing needs you right now.')
-    expect(section('In progress')).toHaveTextContent('Nothing is running.')
+    expect(within(overview).getAllByRole('link')).toHaveLength(1)
+    expect(within(overview).getByRole('link')).toHaveAttribute('href', '#notifications-title')
+    expect(screen.queryByRole('region', { name: /Needs you|In progress/ })).toBeNull()
+    expect(section('Notifications')).toHaveTextContent('Done')
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings/notifications')
   })
 
   it('allows or denies an approval in place', async () => {

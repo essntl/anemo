@@ -113,6 +113,50 @@ test('G then a letter jumps to a page, and Ctrl and a digit to a place on the ra
   await expect(sheet.getByRole('region', { name: 'Go to (G, then a letter)' })).toContainText('Tasks')
 })
 
+test('New chat shows recent chats only when the sidebar is out of view', async ({ page }) => {
+  await ignoreAppEvents(page)
+  await login(page)
+  const chat = await (await page.request.post('/api/conversations', { data: {} })).json() as { id: string }
+  try {
+    const title = `Layout ${Date.now()}`
+    await page.request.patch(`/api/conversations/${chat.id}`, { data: { title } })
+    await page.goto('/')
+    const panel = page.getByTestId('context-panel')
+    const recent = page.getByRole('region', { name: 'Recent chats' })
+    await expect(panel.getByText(title)).toBeVisible()
+    await expect(recent).toHaveCount(0)
+    await page.keyboard.press('Control+Backslash')
+    await expect(recent.getByText(title)).toBeVisible()
+    await page.keyboard.press('Control+Backslash')
+    await expect(recent).toHaveCount(0)
+    await panel.getByRole('textbox', { name: 'Filter chats' }).fill(title)
+    await panel.getByRole('link', { name: 'All chats' }).click()
+    await expect(page.getByRole('heading', { name: 'All chats', exact: true })).toBeVisible()
+    expect(new URL(page.url()).searchParams.get('q')).toBe(title)
+  } finally {
+    await page.request.delete(`/api/conversations/${chat.id}`)
+  }
+})
+
+test('Code only asks for a selection when there are jobs to pick from', async ({ page }) => {
+  await ignoreAppEvents(page)
+  await page.route('**/api/code/jobs?*', route => route.fulfill({ json: { jobs: [], projects: [], has_more: false } }))
+  await page.route('**/api/settings', async route => {
+    const response = await route.fetch()
+    const settings = await response.json()
+    await route.fulfill({ response, json: { ...settings, code: { ...settings.code, engine: 'claude' } } })
+  })
+  await login(page)
+  await page.goto('/code')
+  await expect(page.getByText('No coding jobs yet')).toBeVisible()
+  await expect(page.getByText('Pick a job')).toBeHidden()
+  await page.getByRole('link', { name: 'Git', exact: true }).click()
+  await expect(page.getByRole('tabpanel', { name: 'Git' })).toBeVisible()
+  await page.goto('/code?state=running')
+  await expect(page.getByRole('button', { name: 'Clear filters' })).toBeVisible()
+  await expect(page.getByText('Pick a job')).toBeHidden()
+})
+
 test('Ctrl+\\ hides and shows the Chats panel; tapping Chats again brings it back', async ({ page }) => {
   await login(page)
   await page.goto('/')
