@@ -29,7 +29,7 @@ function BriefBody({ brief, running, error, compact = false }: {
   if (!brief) {
     return (
       <p className="text-sm text-muted">
-        {t('No Daily Brief yet. Refresh now or configure a morning schedule in Settings.')}
+        {t('Refresh for today’s summary or set up a morning schedule.')}
       </p>
     )
   }
@@ -81,7 +81,7 @@ export function DailyBriefWidget({ item }: { item: WidgetLayout }) {
         </Button>
       </WidgetHeader>
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4', item.h === 1 && 'max-h-52')}>
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted empty:hidden">
           {updatedAt && (
             <time dateTime={updatedAt} title={formatDateTime(updatedAt)}>{formatAge(updatedAt)}</time>
           )}
@@ -89,13 +89,13 @@ export function DailyBriefWidget({ item }: { item: WidgetLayout }) {
           {data?.next_run_at && !busy && (
             <span className="truncate">{t('Next: {when}', { when: formatWhen(data.next_run_at) })}</span>
           )}
-          {!data?.enabled && !shown && (
-            <Link to="/settings/daily-brief" className="inline-flex items-center gap-1 text-accent hover:underline">
-              <Settings className="h-3 w-3" /> {t('Configure')}
-            </Link>
-          )}
         </div>
         <BriefBody brief={shown} running={busy} error={briefQuery.error ?? refresh.error} />
+        {data && !data.enabled && !shown && !busy && (
+          <Link to="/settings/daily-brief" className="press mt-3 inline-flex min-h-8 items-center gap-1.5 self-start rounded-control border border-border-strong bg-surface-2 px-3 text-sm font-medium text-text hover:bg-surface-hover pointer-coarse:min-h-10">
+            <Settings className="size-3.5" aria-hidden /> {t('Configure')}
+          </Link>
+        )}
       </div>
     </>
   )

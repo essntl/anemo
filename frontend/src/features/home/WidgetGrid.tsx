@@ -1,20 +1,20 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { m, useDragControls } from 'motion/react'
-import { ChevronDown, ChevronRight, EyeOff, GripVertical, Plus } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronRight, EyeOff, FileText, GripVertical, KanbanSquare, MessagesSquare, Music, Plus, SquareTerminal, Workflow } from 'lucide-react'
 import { Link } from 'react-router'
 import { matchesShortcut, SHORTCUTS } from '@/features/shortcuts/registry'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { EmptyNoteContext, foldedNote } from './emptyWidget'
-import { isPluginWidget, MAX_SPAN, type WidgetId, type WidgetLayout, WIDGETS, widgetName } from './layout'
+import { isPluginWidget, MAX_SPAN, type BuiltinWidgetId, type WidgetId, type WidgetLayout, WIDGETS, widgetName } from './layout'
 
 // Written out in full so Tailwind finds them. Phones are always one column.
 const COL_SPAN = ['', '', 'md:col-span-2', 'md:col-span-2 lg:col-span-3']
 const ROW_SPAN = ['', '', 'md:row-span-2', 'md:row-span-3']
 
 /** Daily focus widgets that stay expanded on a phone; secondary desktop widgets fold to calm 1-line links until tapped. */
-const PHONE_PRIMARY = new Set<string>(['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming'])
+const PHONE_PRIMARY = new Set<string>(['needs', 'daily_brief', 'today', 'running', 'continue', 'daily', 'upcoming', 'ask', 'tasks'])
 
 /** The grid's current number of columns and gap, read from its style (follows breakpoints). */
 function gridMetrics(grid: HTMLElement) {
@@ -34,7 +34,7 @@ export interface GridActions {
   setHidden: (id: WidgetId, hidden: boolean) => void
 }
 
-function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, gridRef, actions, children }: {
+function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, gridRef, actions, folded, report, adaptive, children }: {
   item: WidgetLayout
   name: string
   index: number
@@ -45,6 +45,9 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
   phone: boolean
   gridRef: RefObject<HTMLDivElement | null>
   actions: GridActions
+  adaptive: boolean
+  folded: string | null
+  report: (id: WidgetId, note: string | null) => void
   children: ReactNode
 }) {
   const controls = useDragControls()
@@ -55,12 +58,9 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
   const [lifted, setLifted] = useState(false)
   const [resizing, setResizing] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  // What the widget says while it has nothing to show (emptyWidget.ts): a phone shows only that line.
-  const [emptyNote, setEmptyNote] = useState<string | null>(null)
-  // Keep music controls accessible on desktop even when the queue is empty.
-  const folded = foldedNote(emptyNote, editing || (!phone && item.id === 'music'))
-  // Daily cards grow with their content. Reserve the exact slot height during editing.
-  const dailyCard = item.id === 'today' || item.id === 'daily' || item.id === 'daily_brief'
+  const setEmptyNote = useCallback((note: string | null) => report(item.id, note), [report, item.id])
+  // Content-driven cards reserve the full slot height only in the editor.
+  const fitContent = ['today', 'daily', 'daily_brief', 'board'].includes(item.id) || (adaptive && item.id === 'focus')
   const compactSecondary = phone && !editing && !folded && !expanded && !PHONE_PRIMARY.has(item.id)
 
   function startResize(e: PointerEvent<HTMLDivElement>) {
@@ -124,7 +124,9 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
       ref={frameRef}
       data-widget={item.id}
       data-index={index}
-      layout="position"
+      data-span={folded ? 1 : item.w}
+      data-shortcut={folded ? true : undefined}
+      layout={editing ? 'position' : false}
       transition={spring.smooth}
       drag={editing}
       dragControls={controls}
@@ -177,11 +179,10 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
         'relative flex min-h-[9.5rem] min-w-0 flex-col rounded-card border border-border bg-card',
         // Phones: calm, lightly framed surfaces sized to their content.
         item.id === 'ask' && 'md:border-accent/25 md:bg-gradient-to-br md:from-accent-soft md:to-card',
-        'max-md:min-h-0 max-md:rounded-2xl max-md:border-border/50 max-md:bg-card/85 max-md:shadow-none',
-        compactSecondary && 'max-md:bg-card/55',
+        'max-md:min-h-0 max-md:rounded-2xl max-md:bg-card/95 max-md:shadow-none',
         COL_SPAN[item.w],
-        folded ? 'min-h-0 self-start' : ROW_SPAN[item.h],
-        !folded && item.h === 2 && (dailyCard && !editing ? 'md:min-h-52' : 'md:min-h-[20rem]'),
+        folded ? 'min-h-0' : ROW_SPAN[item.h],
+        !folded && item.h === 2 && (fitContent && !editing ? 'md:min-h-40' : 'md:min-h-[20rem]'),
         !folded && item.h === 3 && 'md:min-h-[30.5rem]',
         editing && 'cursor-grab select-none outline-2 outline-offset-2 outline-dashed active:cursor-grabbing focus-visible:outline-solid',
         editing && (lifted ? 'outline-transparent' : 'outline-border-strong focus-visible:outline-accent'),
@@ -222,15 +223,20 @@ function WidgetFrame({ item, name, index, prevIndex, nextIndex, editing, phone, 
   )
 }
 
-/** A phone's one line for a widget with nothing to show; it leads to the widget's page. */
+const SHORTCUT_ICONS: Partial<Record<BuiltinWidgetId, typeof CalendarDays>> = { running: SquareTerminal, continue: MessagesSquare, documents: FileText, upcoming: CalendarDays, briefing: Workflow, music: Music, board: KanbanSquare }
+
 function FoldedLine({ id, name, note }: { id: WidgetId; name: string; note: string }) {
+  const Icon = isPluginWidget(id) ? undefined : SHORTCUT_ICONS[id]
   const body = (
     <>
-      <span className="shrink-0 text-sm font-medium text-text">{name}</span>
-      <span className="min-w-0 flex-1 truncate text-xs text-muted">{note}</span>
+      {Icon && <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent" aria-hidden><Icon className="size-4" /></span>}
+      <span className="flex min-w-0 flex-1 flex-col leading-tight md:gap-0.5">
+        <span className="text-base font-semibold text-text max-md:leading-tight">{name}</span>
+        <span className="text-sm text-muted max-md:leading-tight">{note}</span>
+      </span>
     </>
   )
-  const line = 'flex min-h-12 items-center gap-2.5 px-3.5'
+  const line = 'flex flex-1 items-center gap-2 px-3 py-2 lg:gap-3 md:py-4 lg:px-4'
   if (isPluginWidget(id)) return <div className={line} data-testid="folded-widget">{body}</div>
   return (
     <Link to={WIDGETS[id].path} data-testid="folded-widget" className={cn(line, 'rounded-2xl press-row')}>
@@ -246,11 +252,11 @@ function CompactLine({ id, name, onExpand }: { id: WidgetId; name: string; onExp
   return (
     <div data-testid="compact-widget" className="flex min-h-11 items-center gap-1 pl-3.5 pr-1.5 md:hidden">
       {to ? (
-        <Link to={to} className="flex min-w-0 flex-1 items-center py-2.5 text-sm font-medium text-muted hover:text-text">
+        <Link to={to} className="flex min-w-0 flex-1 items-center py-2.5 text-base font-medium text-text">
           <span className="min-w-0 flex-1 truncate">{name}</span>
         </Link>
       ) : (
-        <button type="button" onClick={onExpand} className="flex min-w-0 flex-1 items-center py-2.5 text-left text-sm font-medium text-muted hover:text-text">
+        <button type="button" onClick={onExpand} className="flex min-w-0 flex-1 items-center py-2.5 text-left text-base font-medium text-text">
           <span className="min-w-0 flex-1 truncate">{name}</span>
         </button>
       )}
@@ -279,22 +285,38 @@ export function WidgetGrid({ layout, editing, phone = false, shown, available = 
   /** Widgets of a page that is turned off are not offered at all, not even while editing. */
   available?: (item: WidgetLayout) => boolean
   actions: GridActions
-  render: (item: WidgetLayout) => ReactNode
+  render: (item: WidgetLayout, adaptive: boolean) => ReactNode
 }) {
   const gridRef = useRef<HTMLDivElement>(null)
   const hidden = layout.filter((w) => w.hidden && available(w))
   const visible = layout.flatMap((w, i) => (!w.hidden && available(w) && (editing || shown(w)) ? [i] : []))
 
+  // Keep the same keyed frames mounted as data arrives. Empty shortcuts follow the
+  // working cards in keyboard order, without changing the user's saved order.
+  const [notes, setNotes] = useState<Partial<Record<WidgetId, string | null>>>({})
+  const report = useCallback((id: WidgetId, note: string | null) => {
+    setNotes((old) => (old[id] ?? null) === note ? old : { ...old, [id]: note })
+  }, [])
+  const folded = (id: WidgetId) => foldedNote(notes[id] ?? null, editing || (!phone && id === 'music'))
+  const cards = visible.filter((i) => !folded(layout[i].id))
+  const shortcuts = visible.filter((i) => folded(layout[i].id))
+  const adaptive = shortcuts.length > 0 && !phone
+  const compactAsk = cards.length <= 3 && cards.every((i) => layout[i].id === 'ask' || layout[i].w === 1)
+  const order = adaptive ? [...cards, ...(cards.length ? [null] : []), ...shortcuts] : visible
   return (
     <>
       {editing && <AddWidgets hidden={hidden} nameOf={nameOf} onShow={(id) => actions.setHidden(id, false)} />}
-      <div ref={gridRef} data-testid="widget-grid" className="grid grid-cols-1 gap-2.5 md:gap-4 md:grid-cols-2 lg:grid-cols-3" style={{ gridAutoRows: editing && !phone ? 'minmax(9.5rem,auto)' : undefined }}>
-        {visible.map((index, v) => {
+      <div ref={gridRef} data-testid="widget-grid"
+        className={cn('grid grid-cols-1 gap-2.5 md:gap-4 md:grid-cols-2 lg:grid-cols-3', adaptive && 'home-adaptive',
+          adaptive && compactAsk && 'home-compact-ask', adaptive && shortcuts.length === 3 && 'home-three-shortcuts')}
+        style={{ gridAutoRows: editing && !phone ? 'minmax(9.5rem,auto)' : undefined }}>
+        {order.map((index, v) => {
+          if (index === null) return <div key="break" aria-hidden className="basis-full" />
           const item = layout[index]
           return (
-            <WidgetFrame key={item.id} item={item} name={nameOf(item.id)} index={index} editing={editing} phone={phone} gridRef={gridRef} actions={actions}
+            <WidgetFrame key={item.id} item={item} name={nameOf(item.id)} folded={folded(item.id)} report={report} adaptive={adaptive} index={index} editing={editing} phone={phone} gridRef={gridRef} actions={actions}
               prevIndex={visible[Math.max(0, v - 1)]} nextIndex={visible[Math.min(visible.length - 1, v + 1)]}>
-              {render(item)}
+              {render(item, adaptive)}
             </WidgetFrame>
           )
         })}

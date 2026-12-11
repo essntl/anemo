@@ -79,13 +79,16 @@ test('rearrange and resize widgets; the layout is saved', async ({ page }) => {
     await expect(page.locator('[data-widget="upcoming"]')).toHaveCount(0)
     await page.getByRole('group', { name: 'Add a widget' }).getByRole('button', { name: 'Upcoming' }).click()
     await expect(page.locator('[data-widget="upcoming"]')).toBeVisible()
+    const edited = await order(page)
     await page.getByRole('button', { name: 'Done' }).click()
 
-    // Saved on the server, in the order shown.
+    // Save exactly what the editor showed. Display groups empty shortcuts at
+    // the end without overwriting their positions or changing keyboard order.
+    await expect.poll(async () => (await savedLayout(page)).filter((w) => !w.hidden).map((w) => w.id)).toEqual(edited)
     const shown = await order(page)
-    await expect
-      .poll(async () => (await savedLayout(page)).filter((w) => !w.hidden).map((w) => w.id).filter((id) => shown.includes(id)))
-      .toEqual(shown)
+    const shortcuts = await page.locator('[data-widget][data-shortcut]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget))
+    const visible = edited.filter((id) => shown.includes(id))
+    expect(shown).toEqual([...visible.filter((id) => !shortcuts.includes(id)), ...visible.filter((id) => shortcuts.includes(id))])
     expect((await savedLayout(page)).find((w) => w.id === 'today')).toMatchObject({ w: 2, h: 2 })
 
     // Each widget has a way to its full page.
@@ -140,7 +143,11 @@ test('Today adds and completes a task for today; Ask Anemo starts a chat', async
 
   // Ask Anemo: Enter starts a new chat with the message.
   const ask = page.locator('[data-widget="ask"]')
-  await ask.getByRole('textbox', { name: 'Ask Anemo' }).fill('Hello from Home')
+  const prompt = ask.getByRole('textbox', { name: 'Ask Anemo' })
+  await prompt.fill('First line')
+  await prompt.press('Shift+Enter')
+  await expect(prompt).toHaveValue('First line\n')
+  await prompt.fill('Hello from Home')
   await ask.getByRole('textbox', { name: 'Ask Anemo' }).press('Enter')
   await page.waitForURL(/\/c\//)
   await expect(page.getByText('Hello from Home').first()).toBeVisible()

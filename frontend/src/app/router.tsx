@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, redirect, type RouteObject, type To } from 'react-router'
+import { createBrowserRouter, matchRoutes, redirect, type RouteObject, type To } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { ConversationPage } from '@/features/chat/pages/ConversationPage'
@@ -134,26 +134,16 @@ const routes: RouteObject[] = [
 
 export const router = createBrowserRouter(routes)
 
-/*
- * Warming a page's code before it is opened (warmPages.ts): the lazy loader of each address,
- * from the routes as written (before React Router turns them into its own).
- */
-const lazyByPath = new Map<string, () => Promise<unknown>>()
-;(function collect(list: RouteObject[], prefix: string) {
-  for (const route of list) {
-    const path = route.path === undefined ? prefix : route.path.startsWith('/') ? route.path : `${prefix.replace(/\/$/, '')}/${route.path}`
-    if (typeof route.lazy === 'function' && route.path !== undefined) lazyByPath.set(path, route.lazy as () => Promise<unknown>)
-    if (route.children) collect(route.children, path)
-  }
-})(routes, '/')
-const warmed = new Set<string>()
+// Match the actual destination, including saved document and job URLs. Cache by
+// route so opening ten documents still warms the editor just once.
+const warmed = new Set<RouteObject>()
 setPageWarmer((path) => {
-  const load = lazyByPath.get(path)
-  if (!load || warmed.has(path)) return
-  warmed.add(path)
-  void load().catch(() => warmed.delete(path))
+  const route = matchRoutes(routes, path)?.at(-1)?.route
+  if (!route || typeof route.lazy !== 'function' || warmed.has(route)) return
+  warmed.add(route)
+  const load = route.lazy as () => Promise<unknown>
+  void load().catch(() => warmed.delete(route))
 })
-
 
 /*
  * Every page change goes through one transition (spec 30 §3, styles/app.css `.page`): only
@@ -217,8 +207,18 @@ router.subscribe((state) => {
  */
 const startViewTransition = document.startViewTransition?.bind(document)
 if (startViewTransition) {
+  // A second tap can start a new transition before the skipped one settles.
+  let generation = 0
   document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
+    const current = ++generation
     const root = document.documentElement
+    const clear = () => {
+      if (current !== generation) return
+      delete root.dataset.vtNav
+      delete root.dataset.sliding
+      delete root.dataset.vtDock
+    }
+    clear()
     const nav = root.dataset.nav
     const navigation = (nav === 'fade' || nav === 'push' || nav === 'pop') && typeof update === 'function'
     const sliding = nav === 'push' || nav === 'pop'
@@ -230,8 +230,9 @@ if (startViewTransition) {
       navigation
         ? () => {
             // The old pictures are taken: the new page has the usual names.
-            root.dataset.vtNav = 'new'
+            if (current === generation) root.dataset.vtNav = 'new'
             return Promise.resolve(update()).then(() => {
+              if (current !== generation) return
               const dock = dockSides(dockBefore, hasDock())
               if (dock) root.dataset.vtDock = dock
             })
@@ -242,12 +243,11 @@ if (startViewTransition) {
     trackTransition(transition)
     // A push waits, one frame in, for the item's first draw, so it slides over all its frames
     // (slideClock.ts).
-    if (navigation && nav === 'push') void transition.ready.then(holdPushForFirstDraw, () => {})
-    void transition.finished.finally(() => {
-      if (navigation) delete root.dataset.vtNav
-      if (root.dataset.sliding === nav) delete root.dataset.sliding
-      if (navigation) delete root.dataset.vtDock
-    })
+    // ready rejects on every interrupted transition, including cross-fades.
+    void transition.ready.then(() => {
+      if (navigation && nav === 'push' && current === generation) holdPushForFirstDraw()
+    }, () => {})
+    void transition.finished.then(clear, clear)
     return transition
   }) as typeof document.startViewTransition
 }

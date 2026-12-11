@@ -33,7 +33,7 @@ const messages: Messages = {
   "Daily Brief failed.": "Не вдалося сформувати зведення.",
   "Preparing your Daily Brief…": "Готую щоденне зведення…",
   "No Daily Brief generated yet.": "Щоденного зведення ще немає.",
-  "No Daily Brief yet. Refresh now or configure a morning schedule in Settings.": "Щоденного зведення ще немає. Оновіть зараз або налаштуйте ранковий розклад у Налаштуваннях.",
+  "Refresh for today’s summary or set up a morning schedule.": "Оновіть, щоб отримати зведення за сьогодні, або налаштуйте ранковий розклад.",
   "Past Daily Briefs": "Попередні зведення",
   "Next: {when}": "Далі: {when}",
   "Configure": "Налаштувати",

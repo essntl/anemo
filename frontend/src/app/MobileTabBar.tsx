@@ -7,7 +7,9 @@
 import { useRef, useState, type ReactNode } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { Link, useLocation } from 'react-router'
-import { warmPage } from './warmPages'
+import { m } from 'motion/react'
+import { spring } from '@/lib/motion'
+import { warmOnIntent } from './warmPages'
 import { LayoutGrid, Plus } from 'lucide-react'
 import { useToastLift } from '@/components/ui/useToastLift'
 import { pageAt, type PhoneTab, useNavigation } from '@/features/settings/navigation'
@@ -31,7 +33,8 @@ export function activeTab(pathname: string, tabs: readonly PhoneTab[]): PhoneTab
 function TabLabel({ icon, label, badge, active }: { icon: ReactNode; label: string; badge?: ReactNode; active?: boolean }) {
   return (
     <>
-      <span className={cn(ICON, active && 'bg-accent-soft')}>
+      <span className={cn(ICON, 'isolate')}>
+        {active && <m.span aria-hidden layoutId="phone-active-tab" transition={spring.snappy} className="absolute inset-0 -z-10 rounded-full bg-accent-soft" />}
         {icon}
         {badge && <span className="absolute right-0 -top-1 scale-[0.8] empty:hidden">{badge}</span>}
       </span>
@@ -87,12 +90,13 @@ export function MobileTabBar() {
       )
     }
     const page = pageEntry(id)
+    const to = placeTarget(page.to, pathname, places)
     return (
-      <Link key={id} to={placeTarget(page.to, pathname, places)} aria-current={on ? 'page' : undefined} title={page.title ?? page.label}
+      <Link key={id} to={to} aria-current={on ? 'page' : undefined} title={page.title ?? page.label}
         // Its code is on its way as the finger lands, before the tap ends (warmPages.ts).
-        onPointerDown={() => warmPage(page.to)}
+        {...warmOnIntent(to)}
         className={cn(TAB, on ? 'text-text [&_svg]:text-accent' : 'text-subtle')}>
-        <TabLabel icon={page.icon} label={page.short ?? page.label} badge={page.badge} active={on} />
+        <TabLabel icon={page.icon} label={page.short ?? page.label} badge={page.badge} active={on && !more} />
       </Link>
     )
   }

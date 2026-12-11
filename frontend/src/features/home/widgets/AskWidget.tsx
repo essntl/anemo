@@ -10,7 +10,7 @@ import { useSettings } from '@/features/settings/api'
 import { t } from '@/lib/i18n'
 import { WidgetHeader } from './parts'
 
-/** Ask Anemo: one line; Enter starts a new chat (in the chosen project) with it. */
+/** Ask Anemo: Shift+Enter adds a line, Enter starts a new chat (in the chosen project) with it. */
 export function AskWidget() {
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -57,9 +57,14 @@ export function AskWidget() {
         </span>
       </WidgetHeader>
       <form className="flex flex-1 flex-col justify-center px-4 pb-4" onSubmit={(e) => { e.preventDefault(); void ask() }}>
-        <div className="flex items-center gap-2 rounded-card border border-border bg-surface px-3 py-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Ask anything…')} aria-label={t('Ask Anemo')}
-            enterKeyHint="send" className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none" />
+        <div className="flex items-center gap-2 rounded-card border border-border-strong bg-surface px-3 py-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
+          <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Ask anything…')} aria-label={t('Ask Anemo')}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }}
+            enterKeyHint="send" className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-5 placeholder:text-muted focus:outline-none [field-sizing:content]" />
           <button type="submit" aria-label={t('Ask')} disabled={!text.trim() || busy}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-10 relative touch-target">
             <ArrowUp className="h-4 w-4" />

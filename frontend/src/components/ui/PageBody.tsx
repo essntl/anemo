@@ -4,8 +4,8 @@ import { usePageColumn } from './topBarSlots'
 
 /**
  * A page's content column: centred, at most 960 px (`max-w-content`) or, for the chat
- * column, 760 px (`max-w-chat`), with the page's padding around it. `wide` is 960 px and,
- * in windows from 1536 px, 1320 px (`max-w-content-wide`): for a page laid out side by side
+ * column, 760 px (`max-w-chat`), with the page's padding around it. `wide` is fluid between
+ * 960 px and 1320 px (`max-w-content-wide`): for a page laid out side by side
  * (Profile), never stretched further on an ultrawide. `full` (the page's Full width,
  * Settings > Appearance) lets it use the whole window instead.
  *
@@ -23,7 +23,7 @@ export function PageBody({ width = 'content', full = false, className, children 
   usePageColumn(full ? null : width)
   return (
     <div data-page-body={full ? 'full' : width}
-      className={cn('mx-auto box-content px-4 pb-4 pt-1 md:px-8 md:pb-8 md:pt-2', full ? 'max-w-none' : width === 'chat' ? 'max-w-chat' : width === 'wide' ? 'max-w-content 2xl:max-w-content-wide' : 'max-w-content', className)}>
+      className={cn('mx-auto box-content px-4 pb-4 pt-1 md:px-5 lg:px-8 md:pb-8 md:pt-2', full ? 'max-w-none' : width === 'chat' ? 'max-w-chat' : width === 'wide' ? 'max-w-content-wide' : 'max-w-content', className)}>
       {children}
     </div>
   )

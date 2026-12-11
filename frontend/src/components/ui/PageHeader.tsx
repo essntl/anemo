@@ -104,7 +104,7 @@ export function PageHeader({ title, count, detail, chips, chipsClassName, hideSc
 /**
  * The row of filter chips at the top of a page: the project chip first (on the pages that
  * filter by project), then the page's own. Nothing when there are none. <PageHeader> draws
- * it; a page without one (Home on a wide screen) can use it directly.
+ * it; a page without one can use it directly.
  */
 export function PageChips({ children, className, hideScope = false }: { children?: ReactNode; className?: string; hideScope?: boolean }) {
   const scope = useContext(ScopeChipContext)

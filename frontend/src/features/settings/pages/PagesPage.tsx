@@ -37,9 +37,9 @@ function PageRow({ id, index, count, place, onMove, onShift }: {
   const name = t(title ?? label)
   const places = ALWAYS_ON.includes(id) ? PLACES.filter((p) => p !== 'off') : PLACES
   return (
-    <li className="flex items-center gap-2 py-1.5">
+    <li className="flex items-center gap-2 py-1.5 max-sm:flex-wrap max-sm:py-3">
       <Icon className={cn('h-[17px] w-[17px] shrink-0', place === 'off' ? 'text-subtle' : 'text-muted')} aria-hidden />
-      <span data-page-name className={cn('min-w-0 flex-1 truncate text-base font-medium', place === 'off' && 'text-muted')}>{name}</span>
+      <span data-page-name className={cn('min-w-0 flex-1 text-base font-medium break-words', place === 'off' && 'text-muted')}>{name}</span>
       {place !== 'off' && (
         <>
           <button type="button" className={ARROW} disabled={index === 0} onClick={() => onShift(-1)}
@@ -52,7 +52,7 @@ function PageRow({ id, index, count, place, onMove, onShift }: {
           </button>
         </>
       )}
-      <Select className="w-40 shrink-0" aria-label={t('Where {page} goes', { page: name })} value={place}
+      <Select className="w-full shrink-0 sm:w-40" aria-label={t('Where {page} goes', { page: name })} value={place}
         onValueChange={(v) => onMove(v as Place)}
         options={places.map((p) => ({ value: p, label: t(PLACE_LABEL[p]) }))} />
     </li>

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, Check, ChevronRight, Plus } from 'lucide-react'
+import { errorMessage } from '@/api/client'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import type { Task } from '@/features/tasks/api'
@@ -9,14 +10,14 @@ import { useToggleDone } from '@/features/tasks/useToggleDone'
 
 /**
  * A widget's title row: icon, name, extra bits, and ↗ to its full page. On a phone the
- * row is lighter: a smaller icon, and the name itself (with a ›) leads to the page
+ * the name itself (with a ›) leads to the page
  * instead of a button of its own.
  */
 export function WidgetHeader({ title, icon, to, children }: { title: string; icon: ReactNode; to?: string; children?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-4 pb-2 pt-3.5 max-md:min-h-10 max-md:px-3.5 max-md:pb-1 max-md:pt-2.5">
-      <span className="text-accent [&>svg]:h-4 [&>svg]:w-4 max-md:text-subtle max-md:[&>svg]:h-3.5 max-md:[&>svg]:w-3.5" aria-hidden>{icon}</span>
-      <h2 className="min-w-0 flex-1 truncate text-base font-semibold max-md:text-xs max-md:font-semibold max-md:uppercase max-md:tracking-wider max-md:text-muted">
+      <span className="text-accent [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{icon}</span>
+      <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-text">
         {to ? (
           <>
             <span className="max-md:hidden">{title}</span>
@@ -66,17 +67,32 @@ export function TaskLine({ task, showDue = true }: { task: Task; showDue?: boole
 /** A one-line "add …" field (Enter adds). */
 export function QuickAdd({ placeholder, onAdd, busy }: { placeholder: string; onAdd: (text: string) => Promise<unknown> | void; busy?: boolean }) {
   const [text, setText] = useState('')
+  const [error, setError] = useState<string | null>(null)
   return (
-    <form className="mb-1.5 flex items-center gap-2 rounded-control bg-surface-2 px-3 max-md:rounded-xl max-md:border max-md:border-border/40 max-md:bg-surface-2/45 max-md:px-2.5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const t = text.trim()
-        if (!t || busy) return
-        void Promise.resolve(onAdd(t)).then(() => setText(''))
-      }}>
-      <Plus className="h-4 w-4 shrink-0 text-subtle" />
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder}
-        className="h-9 min-w-0 flex-1 bg-transparent text-base placeholder:text-subtle focus:outline-none max-md:text-sm pointer-coarse:h-9" />
+    <form className="mb-1.5" onSubmit={async (e) => {
+      e.preventDefault()
+      const value = text.trim()
+      if (!value || busy) return
+      setError(null)
+      try {
+        await onAdd(value)
+        setText((draft) => draft === text ? '' : draft)
+      } catch (err) {
+        setError(errorMessage(err))
+      }
+    }}>
+      <div className="flex items-center gap-2 rounded-control border border-border-strong bg-surface pl-3 pr-1 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
+        <Plus className="size-4 shrink-0 text-muted" aria-hidden />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder}
+          className="h-10 min-w-0 flex-1 bg-transparent text-base placeholder:text-muted focus:outline-none pointer-coarse:h-11" />
+        {text.trim() && (
+          <button type="submit" aria-label={t('Add')} disabled={busy}
+            className="press relative flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast disabled:opacity-50 pointer-coarse:size-10 touch-target">
+            <Check className="size-4" />
+          </button>
+        )}
+      </div>
+      {error && <p role="alert" className="mt-1.5 text-sm text-error">{error}</p>}
     </form>
   )
 }

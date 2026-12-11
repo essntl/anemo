@@ -236,8 +236,8 @@ export function CodeJobList({
           </Button>
         }
         menu={menu}
-        // One row in the narrow column: the project chip and the state (the repository is in the ⋯).
-        chipsClassName="flex shrink-0 items-center gap-2 px-3 pt-2 [&>*]:shrink-0"
+        // Let longer project names and translated filters wrap within the list.
+        chipsClassName="flex shrink-0 flex-wrap items-center gap-1 px-3 pt-2 min-[360px]:gap-2 [&>*]:shrink-0"
         chips={
           <>
             <Select variant="pill" aria-label={t('State')} value={filters.state ?? ''} onValueChange={(v) => setFilter('state', v)}
@@ -245,7 +245,7 @@ export function CodeJobList({
             {/* Narrow screens show the list or the right side: the Git view has its own address. */}
             <Link to={`/code/git${search}`} title={t('Git: the branches and commits of a repository')}
               className="press relative touch-target ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm font-medium hover:bg-surface-hover pointer-coarse:h-9 lg:hidden">
-              <GitBranch aria-hidden="true" className="h-3.5 w-3.5" />{t('Git')}
+              <GitBranch aria-hidden="true" className="h-3.5 w-3.5 max-[360px]:hidden" />{t('Git')}
             </Link>
           </>
         } />

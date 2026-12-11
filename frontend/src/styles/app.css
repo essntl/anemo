@@ -290,17 +290,10 @@
   --motion-meter: 500ms; /* a meter or bar following a value */
   --motion-in: 180ms; /* something appearing: a menu, a dialog, a toast */
   --motion-out: 130ms; /* the same leaving: a little faster */
-  /* A page change is one cross-fade of 300 ms (Artem, 30 Nov: 90/180 ms read as a blink):
-     the page you leave fades out (shorter: an exit), the one you arrive at fades in over it,
-     starting while the old one is still going, so the two read as one motion. */
-  /* A page change that fades (not a phone's push): the two pages cross-fade over the same
-     300 ms (Artem, 30 Nov: a quick exit on a strong ease-out read as a snap, then a flash of
-     the background). Sine in-out: one view turning into the other in place is a morph, and
-     the change is spread over all of it, never more than 1.6x the even rate. It is slowest in
-     the first frames, where the new page's own work may drop one, so a dropped frame shows no
-     jump; the middle half of the change takes 100 ms. */
-  --motion-page: 300ms;
-  --ease-fade: cubic-bezier(0.37, 0, 0.63, 1); /* sine in-out */
+  /* Keep both pages in place. A gentle start covers the first paint, while
+     the slightly earlier midpoint makes the destination readable sooner. */
+  --motion-page: 240ms;
+  --ease-fade: cubic-bezier(0.32, 0, 0.52, 1);
   /* The bar area while a phone's page slides (below). */
   --motion-page-out: 160ms; /* the page you leave */
   --motion-page-in: 260ms; /* the page you arrive at */
@@ -611,6 +604,30 @@
 @keyframes eq-bar { 0%, 100% { transform: scaleY(0.3); } 25% { transform: scaleY(1); } 50% { transform: scaleY(0.55); } 75% { transform: scaleY(0.85); } }
 .eq-bar { transform-origin: bottom; }
 
+/* On a sparse Home, let incomplete rows fill the column and start shortcuts
+   on their own line. The editor always uses the exact saved grid. */
+@media (width >= 48rem) {
+  .home-adaptive {
+    --slot: calc((100% - 1rem) / 2);
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .home-adaptive > [data-widget] {
+    flex: 1 1 var(--slot);
+    margin-bottom: 1rem;
+  }
+  .home-adaptive > [data-span='2'] { flex-basis: calc(2 * var(--slot) + 1rem); }
+  .home-adaptive > [data-span='3'] { flex-basis: 100%; }
+}
+@media (48rem <= width < 64rem) {
+  .home-compact-ask > [data-widget='ask'] { flex-basis: var(--slot); }
+  .home-three-shortcuts > [data-shortcut] { flex-basis: calc((100% - 2rem) / 3); }
+}
+@media (width >= 64rem) {
+  .home-adaptive { --slot: calc((100% - 2rem) / 3); }
+}
+
 /* Something on its way out no longer takes clicks. */
 .fade[data-state='closed'], .pop[data-state='closed'],
 [data-radix-popper-content-wrapper]:has(> .pop[data-state='closed']),
@@ -649,6 +666,8 @@ html[data-vt-nav='new'][data-sliding] .chat-header { view-transition-name: topba
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 /* The cross-fade: the old window still, the new one fading in over it on one curve. No rise:
    the new page moving over the old one would show both texts a few pixels apart. */
+html[data-vt-nav]:not([data-sliding])::view-transition-group(root),
+html[data-vt-nav]:not([data-sliding])::view-transition-group(tabbar) { animation-duration: var(--motion-page); }
 html[data-vt-nav]:not([data-sliding])::view-transition-old(root) { display: block; animation: none; mix-blend-mode: normal; }
 html[data-vt-nav]:not([data-sliding])::view-transition-new(root) { animation: fade-in var(--motion-page) var(--ease-fade) both; mix-blend-mode: normal; }
 /* The top bar is part of the shell: it changes at once, like the rail (two pages often share

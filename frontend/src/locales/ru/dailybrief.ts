@@ -33,7 +33,7 @@ const messages: Messages = {
   "Daily Brief failed.": "Не удалось сформировать сводку.",
   "Preparing your Daily Brief…": "Готовлю ежедневную сводку…",
   "No Daily Brief generated yet.": "Ежедневной сводки ещё нет.",
-  "No Daily Brief yet. Refresh now or configure a morning schedule in Settings.": "Ежедневной сводки ещё нет. Обновите сейчас или настройте утреннее расписание в Настройках.",
+  "Refresh for today’s summary or set up a morning schedule.": "Обновите, чтобы получить сводку за сегодня, или настройте утреннее расписание.",
   "Past Daily Briefs": "Прошлые сводки",
   "Next: {when}": "Далее: {when}",
   "Configure": "Настроить",

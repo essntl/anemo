@@ -13,6 +13,7 @@
  * desktop a page's tile can be dragged onto the rail to pin it.
  */
 import type { DragEvent, ReactNode } from 'react'
+import { warmOnIntent } from './warmPages'
 import { Link, useLocation } from 'react-router'
 import { CheckSquare, FileText, MessageSquare, MonitorSmartphone, Pin, Rows3, Search, Settings, SquareTerminal, UserRound } from 'lucide-react'
 import { NamedIcon, PluginIcon } from '@/features/plugins/PluginIcon'
@@ -124,7 +125,7 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
   // A page's tile (and Settings') opens it where you were (lastPlaces.ts).
   const to = usePlaceTarget(tile.to)
   return (
-    <Link to={to} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
+    <Link to={to} {...warmOnIntent(to)} title={tile.title ?? tile.label} onClick={onNavigate} draggable={draggable && Boolean(tile.page)} onDragStart={onDragStart}
       aria-current={current ? 'page' : undefined} data-page={tile.page} data-pinned={tile.pinned || undefined}
       className={cn('group relative flex min-w-0 items-center rounded-control press-row focus-visible:bg-surface-hover',
         narrow ? 'flex-col gap-1 px-0.5 py-1.5 text-center' : 'min-h-11 gap-2 px-2 py-1.5',
@@ -151,7 +152,7 @@ function TileLink({ tile, narrow, onNavigate }: { tile: Tile; narrow: boolean; o
 function RecentCard({ item, onNavigate }: { item: RecentItem; onNavigate?: () => void }) {
   const kind = RECENT_KINDS[item.kind]
   return (
-    <Link to={item.to} onClick={onNavigate} title={item.title}
+    <Link to={item.to} {...warmOnIntent(item.to)} onClick={onNavigate} title={item.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-border/50 bg-surface-2/60 px-3 py-2 hover:border-border-strong press-row">
       <span className="flex items-center gap-1.5 text-xs text-subtle [&>svg]:h-3.5 [&>svg]:w-3.5">{kind.icon}{t(kind.label)}</span>
       <span className="truncate text-sm font-medium">{item.title}</span>

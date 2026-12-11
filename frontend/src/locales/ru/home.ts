@@ -17,7 +17,7 @@ const messages: Messages = {
   "Edit layout": "Изменить макет",
   "Edit layout (E)": "Изменить макет (E)",
   "Drag a widget by its grip to move it. This is the phone layout: wider screens keep their own.": "Перетаскивайте виджет за ручку, чтобы переместить его. Это макет для телефона: у широких экранов свой.",
-  "Drag a widget to move it and its corner to resize it. With the keyboard, focus a widget and use the arrow keys to move it, Shift and the arrows to resize it. This is the layout for wider screens: phones keep their own.": "Перетаскивайте виджет, чтобы переместить его, а его угол – чтобы изменить размер. С клавиатуры: перейдите на виджет и перемещайте его стрелками, а с Shift меняйте размер. Это макет для широких экранов: у телефонов свой.",
+  "Drag a widget to move it or its corner to resize it. Use arrow keys to move and Shift + arrows to resize. Empty shortcuts appear last. Phones have their own layout.": "Перетащите виджет, чтобы переместить его, или его угол, чтобы изменить размер. Стрелки перемещают виджет, а Shift со стрелками меняет размер. Пустые виджеты отображаются в конце. У телефонов свой макет.",
   "Add a widget": "Добавить виджет",
   "Drag to move": "Перетащите, чтобы переместить",
   "Drag to resize": "Перетащите, чтобы изменить размер",

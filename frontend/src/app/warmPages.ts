@@ -22,3 +22,9 @@ export function setPageWarmer(fn: (path: string) => void): void {
 export function warmPage(path: string): void {
   warmer(path.split(/[?#]/)[0])
 }
+
+/** Start on intent, including keyboard navigation. No speculative idle downloads. */
+export function warmOnIntent(to: string) {
+  const warm = () => warmPage(to)
+  return { onFocus: warm, onPointerEnter: warm, onPointerDown: warm }
+}

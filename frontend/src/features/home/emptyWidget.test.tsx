@@ -52,6 +52,29 @@ describe('empty widgets in the standard grid', () => {
     expect(screen.getByText('three events').parentElement).not.toHaveClass('hidden')
   })
 
+  it('groups desktop shortcuts after active cards, then restores the saved order in the editor', () => {
+    const grid = renderGrid({ empty: true })
+    const order = () => Array.from(document.querySelectorAll<HTMLElement>('[data-widget]'), (el) => el.dataset.widget)
+    expect(order()).toEqual(['music', 'upcoming'])
+    expect(screen.getByTestId('widget-grid')).toHaveClass('home-adaptive')
+    grid.unmount()
+    renderGrid({ empty: true, editing: true })
+    expect(order()).toEqual(['upcoming', 'music'])
+    expect(screen.getByTestId('widget-grid')).not.toHaveClass('home-adaptive')
+  })
+
+  it('keeps task and chat entry available on a phone without expanding a widget', () => {
+    const items = normalizeLayout([{ id: 'tasks' }, { id: 'ask' }]).filter((w) => w.id === 'ask' || w.id === 'tasks')
+    render(
+      <MemoryRouter>
+        <WidgetGrid layout={items} editing={false} phone actions={{ move: vi.fn(), resize: vi.fn(), setHidden: vi.fn() }} shown={() => true}
+          render={(w) => <input aria-label={w.id} />} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByTestId('compact-widget')).toBeNull()
+    expect(screen.getAllByRole('textbox')).toHaveLength(2)
+  })
+
   it('shows the whole widget while editing', () => {
     renderGrid({ empty: true, editing: true })
     expect(screen.queryByTestId('folded-widget')).toBeNull()

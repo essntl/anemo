@@ -4,21 +4,16 @@
  * (or E) lets you move, resize, hide and add widgets. Every widget follows the
  * project switcher.
  *
- * From `md` up the page has no title in the top bar (the greeting is its heading) and
- * the layout button sits on the greeting's line. A phone has one compact header: the
- * greeting and the date are the title in the top bar ("Good morning · Sun, Nov 29"), the
- * project switcher hangs under it, and at the right the bell (the Inbox, with its count)
- * and your avatar (a menu: Edit layout, Profile, Settings), so the widgets start right
- * under the bar (spec 28 §3).
+ * The top bar holds the greeting and layout tools. A phone keeps the date
+ * in the greeting and the layout editor under the avatar menu.
  */
 import { confirmDialog } from '@/components/ui/dialogs'
 import { PageBody } from '@/components/ui/PageBody'
-import { PageChips, PageHeader } from '@/components/ui/PageHeader'
+import { PageActions, PageHeader } from '@/components/ui/PageHeader'
 import { useNow } from '@/hooks/useNow'
-import { Bell, Check, LayoutGrid, RotateCcw, Settings, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, Check, LayoutGrid, RotateCcw, Settings, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { ActionMenu } from '@/components/ui/ActionMenu'
-import { PageActions } from '@/components/ui/PageHeader'
 import { InboxBadge } from '@/features/notifications/InboxBadge'
 import { Avatar } from '@/features/profile/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -62,7 +57,7 @@ function PhoneHeaderButtons({ onEdit }: { onEdit: () => void }) {
         <Bell className="h-5 w-5" />
         <span className="absolute right-0.5 top-0.5 scale-90 empty:hidden"><InboxBadge /></span>
       </Link>
-      <ActionMenu label={t('Account')} icon={<Avatar size={30} />} className="h-11 w-11 rounded-full"
+      <ActionMenu label={t('Account')} icon={<Avatar size={30} className="border border-border-strong bg-surface text-text" />} className="h-11 w-11 rounded-full"
         actions={[
           { label: t('Edit layout'), icon: <LayoutGrid />, onSelect: onEdit },
           { label: t('Profile'), icon: <UserRound />, onSelect: () => void navigate('/profile') },
@@ -131,14 +126,14 @@ export function HomePage() {
     }),
   }
 
-  function render(item: WidgetLayout) {
+  function render(item: WidgetLayout, adaptive = false) {
     if (isPluginWidget(item.id)) {
       const ui = plugins.uis.get(item.id)
       return ui ? <PluginHomeWidget ui={ui} item={item} /> : null
     }
     switch (item.id) {
       case 'daily_brief': return <DailyBriefWidget item={item} />
-      case 'focus': return <FocusWidget item={item} phone={phone} />
+      case 'focus': return <FocusWidget item={item} compact={phone || (adaptive && item.h === 2)} />
       case 'running': return <RunningWidget item={item} />
       case 'continue': return <ContinueWidget item={item} />
       case 'music': return <MusicWidget item={item} />
@@ -173,31 +168,26 @@ export function HomePage() {
     </div>
   )
 
+  const date = now.toLocaleDateString(dateLocale(), {
+    weekday: phone ? 'short' : 'long', month: phone ? 'short' : 'long', day: 'numeric',
+  })
+  const greetingText = greeting(now.getHours())
+  const calendar = offPages.includes('calendar') ? (
+    <span className="ml-auto text-sm text-muted">{date}</span>
+  ) : (
+    <Link to="/calendar" title={t('Calendar')} className="press-row ml-auto inline-flex min-h-8 items-center gap-2 rounded-control px-2 text-sm font-medium text-text pointer-coarse:min-h-10">
+      <CalendarDays className="size-4" aria-hidden /> {date}
+    </Link>
+  )
+
   return (
-    // The widgets are in the content column (two side by side from `md`, three from `lg`), or the free grid at full width.
-    <PageBody full={fullWidth}>
-      {phone ? (
-        <PageHeader
-          title={`${greeting(now.getHours())} · ${now.toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}`}
-          chipsClassName="mb-2.5 flex items-center gap-2">
-          {tools}
-        </PageHeader>
-      ) : (
-        // Without a title in the top bar, the greeting is the page's main heading.
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-2xl font-bold leading-tight tracking-tight">
-              {greeting(now.getHours())}<span className="text-accent">.</span>
-            </h1>
-            <span className="text-sm text-muted">
-              {now.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
-            </span>
-          </div>
-          <div className="shrink-0">{tools}</div>
-        </div>
-      )}
-      {/* The project chip (a phone's <PageHeader> has it already). */}
-      {!phone && <PageChips />}
+    <PageBody width="wide" full={fullWidth}>
+      <PageHeader
+        title={phone ? `${greetingText} · ${date}` : <span className="text-2xl">{greetingText}<span className="text-accent">.</span></span>}
+        chips={phone ? undefined : calendar}
+        chipsClassName="mb-2.5 flex flex-wrap items-center gap-2 md:mb-4">
+        {tools}
+      </PageHeader>
 
       {editing && (
         <p className="mb-3 text-sm text-muted">
@@ -205,7 +195,7 @@ export function HomePage() {
             ? t('Drag a widget by its grip to move it. This is the phone layout: wider screens keep their own.')
             : fullWidth
               ? t('Drag a widget anywhere on the grid and its corner to resize it; widgets in the way move down. With the keyboard, focus a widget and use the arrow keys to move it by a cell, Shift and the arrows to resize it. Phones keep their own layout.')
-              : t('Drag a widget to move it and its corner to resize it. With the keyboard, focus a widget and use the arrow keys to move it, Shift and the arrows to resize it. This is the layout for wider screens: phones keep their own.')}
+              : t('Drag a widget to move it or its corner to resize it. Use arrow keys to move and Shift + arrows to resize. Empty shortcuts appear last. Phones have their own layout.')}
         </p>
       )}
 

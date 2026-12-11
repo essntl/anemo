@@ -22,29 +22,29 @@ export function TasksWidget({ item }: { item: WidgetLayout }) {
   const [due, setDue] = useState<Due>('all')
   const today = todayKey()
 
-  const { open, doneToday } = useMemo(() => {
+  const { open, doneToday, hasTasks } = useMemo(() => {
     const mine = (tasks.data ?? []).filter((t) => (projectId ? t.project_id === projectId : !unfiled || inScope(scope, t.project_id)))
     const open = mine
       .filter((t) => t.status !== 'done' && t.status !== 'cancelled')
       .filter((t) => due === 'all' || (due === 'none' ? !t.due_date : !!t.due_date && t.due_date <= (due === 'today' ? today : addDays(today, 7))))
       .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || b.priority - a.priority)
     const doneToday = mine.filter((t) => t.status === 'done' && t.completed_at && localDay(t.completed_at) >= today).length
-    return { open, doneToday }
+    return { open, doneToday, hasTasks: mine.length > 0 }
   }, [tasks.data, projectId, unfiled, scope, due, today])
 
   const rows = ROWS[item.h]
   return (
     <>
       <WidgetHeader title={t('Tasks')} icon={<SquareCheckBig />} to="/tasks">
-        <span className="shrink-0 text-xs text-muted tabular-nums">
+        {hasTasks && <span className="shrink-0 text-xs text-muted tabular-nums">
           {rich('<b>{done}</b> done · <b>{open}</b> open', { b: (c) => <span className="font-semibold text-text">{c}</span> }, { done: doneToday, open: open.length })}
-        </span>
+        </span>}
       </WidgetHeader>
       <div className="flex-1 px-2 pb-3">
-        <div className="mb-1.5 flex flex-wrap gap-1.5 px-2">
+        {hasTasks && <div className="mb-1.5 flex flex-wrap gap-1.5 px-2">
           <Select variant="pill" aria-label={t('Due')} value={due} onValueChange={(v) => setDue(v as Due)}
             options={[{ value: 'all', label: t('Any time') }, { value: 'today', label: t('Due today') }, { value: 'week', label: t('Due this week') }, { value: 'none', label: t('No date') }]} />
-        </div>
+        </div>}
         <div className="px-2">
           <QuickAdd placeholder={t('Add a task')} busy={create.isPending} onAdd={(title) => create.mutateAsync({ title, project_id: projectId || null })} />
         </div>

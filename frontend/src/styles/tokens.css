@@ -145,9 +145,19 @@
   --t-display: 56px; /* the focus timer's numerals only */
   --t-display-sm: 38px; /* the smaller timer, and the Profile page's name on a wide screen */
   --content-max: 960px;
-  /* A page that lays out side by side (Profile) on a wide screen (from 1536 px). */
-  --content-wide-max: 1320px;
+  /* Multi-column pages grow gradually as the window widens. */
+  --content-wide-max: clamp(960px, 72vw, 1320px);
   --chat-max: 760px;
+}
+
+/* Slightly larger reading sizes on phones and large displays. Keep captions
+   and compact density stable so navigation and controls still fit. */
+@media (width < 48rem), (width >= 96rem) {
+  :root:not([data-density='compact']) {
+    --t-sm: 14px;
+    --t-base: 15px;
+    --t-lg: 16px;
+  }
 }
 
 /*

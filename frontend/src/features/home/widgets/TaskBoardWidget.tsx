@@ -17,6 +17,7 @@ import type { TaskInfo } from '@/features/tasks/components/TaskRow'
 import { today as todayKey } from '@/features/tasks/dates'
 import { byId, isOpen } from '@/features/tasks/relations'
 import { plural, t } from '@/lib/i18n'
+import { useEmptyNote } from '../emptyWidget'
 import type { WidgetLayout } from '../layout'
 import { type BoardDue, type BoardFilters, filterTasks, lanesOf, projectShown, readFilters, writeFilters } from '../taskBoard'
 import { WidgetHeader } from './parts'
@@ -43,6 +44,9 @@ export function TaskBoardWidget({ item, onOptions }: { item: WidgetLayout; onOpt
   const projectMap = useMemo(() => new Map<string, Project>((projects.data ?? []).map((p) => [p.id, p])), [projects.data])
   const tags = useMemo(() => [...new Set(all.flatMap((task) => task.tags))].sort(), [all])
   const shown = filterTasks(all, filters, scope, todayKey())
+  // An empty project needs no columns, but keep active filters and the editor accessible.
+  const empty = tasks.isSuccess && !shown.length && !filters.tag && filters.due === 'all' && !filters.lanes && !editing
+  useEmptyNote(empty ? t('No tasks yet') : null)
   const open = shown.filter((task) => isOpen(task)).length
 
   const board = (list: Task[], lane?: { label: string; projectId: string }) => (
