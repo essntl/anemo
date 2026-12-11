@@ -19,3 +19,7 @@ export function placeAt(pathname: string): PageId | undefined {
 
 /** Whether the place has a context panel. */
 export const hasPanel = (place: PageId | undefined): boolean => place !== undefined && place in PLACE_PANELS
+
+/** All chats already fills the main column with a list. Keep the panel
+ * available on demand, using the same drawer as a portrait tablet. */
+export const panelBesidePage = (wide: boolean, pathname: string) => wide && pathname !== '/chats'

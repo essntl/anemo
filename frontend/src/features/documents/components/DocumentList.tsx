@@ -2,9 +2,10 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { NavLink, useNavigate, useSearchParams } from 'react-router'
-import { Archive, ArchiveRestore, ArrowDownUp, Bot, ChevronRight, FileText, Folder, Layers, PenLine, Pin, PinOff, Plus, Search, ShieldCheck, ShieldOff, Sparkles, Table2 } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDownUp, ArrowUpRight, Bot, ChevronRight, FileText, Folder, Layers, PenLine, Pin, PinOff, Plus, ShieldCheck, ShieldOff, Sparkles, Table2 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
 import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
+import { FilterField } from '@/components/ui/FilterField'
 import { Button } from '@/components/ui/Button'
 import { promptDialog } from '@/components/ui/dialogs'
 import { Lingering } from '@/components/ui/Lingering'
@@ -17,6 +18,7 @@ import { formatAge, formatDateTime } from '@/lib/format'
 import { msg, plural, rich, t } from '@/lib/i18n'
 import { ARCHIVED, isFinished, type ListRow, listRows, PINNED, type Vocabulary } from '../listRows'
 import { type GroupBy, OUTSIDE, type SortBy, useDocListStore, useListView } from '../docListStore'
+import { type DocumentScope, useDocumentFilter } from '../useDocumentFilter'
 import { useDocumentPins } from '../usePins'
 import { TidyDialog } from './TidyDialog'
 import { type DocumentSummary, type SketchLayout, useArchiveDocument, useCreateDocument, useDocuments, usePrefetchDocument, useSetDocumentProperty } from '../api'
@@ -33,8 +35,8 @@ const GROUP_OPTIONS: Record<GroupBy, string> = {
 const GROUP_SHORT: Record<GroupBy, string> = { folder: msg('Folder'), type: msg('Type'), status: msg('Status'), changed: msg('Last change') }
 const SORT_OPTIONS: Record<SortBy, string> = { title: msg('Sort by title'), changed: msg('Sort by last change') }
 const SORT_SHORT: Record<SortBy, string> = { title: msg('Title'), changed: msg('Recent') }
-const TOOLBAR_MENU = 'h-7 gap-1 px-1.5 text-xs [&_svg]:h-3.5 [&_svg]:w-3.5 pointer-coarse:h-9'
-const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-subtle pointer-coarse:h-9 pointer-coarse:w-9 relative touch-target'
+const TOOLBAR_MENU = 'h-7 gap-1 px-1.5 text-xs @min-[38rem]/docs:text-sm [&_svg]:h-3.5 [&_svg]:w-3.5 pointer-coarse:h-9'
+const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-subtle pointer-coarse:h-9 pointer-coarse:w-11 relative touch-target'
 
 /**
  * The documents of the place being looked at, in groups (docs/specs/26-document-organisation.md):
@@ -43,8 +45,8 @@ const TOOLBAR_BUTTON = 'h-7 w-7 text-muted hover:text-text aria-pressed:text-sub
  *
  * `?new=document` or `?new=sketch` in the address (the command palette) asks for a new one.
  */
-export function DocumentList({ currentFolder, projectFolder, outside }: {
-  currentFolder: string; projectFolder?: string; outside?: string[]
+export function DocumentList({ currentFolder, projectFolder, outside, search, overview }: DocumentScope & {
+  currentFolder: string; overview?: boolean
 }) {
   const navigate = useNavigate()
   const documents = useDocuments()
@@ -58,38 +60,24 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
   const view = useListView(place)
   const changeView = useDocListStore((s) => s.change)
   const fold = useDocListStore((s) => s.fold)
-  const [query, setQuery] = useState('')
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [tidying, setTidying] = useState(false)
 
   const everything = documents.data?.documents
-  const q = query.trim().toLowerCase()
-  // A key for the folders (a new array each render). JSON keeps an empty list empty:
-  // joined with a separator, [] came back as [''], which hid every top-level document.
-  const outsideKey = outside && JSON.stringify(outside)
+  const { all, matches, archivedCount, folders, folderFilter, query, setQuery, q } =
+    useDocumentFilter(everything, view.folderFilter, { projectFolder, outside, search })
   const definitions = properties.data
   const byKey = useMemo(() => new Map((definitions ?? []).map((d) => [d.key, d])), [definitions])
-  const { groupBy, sortBy, folded, hideArchived, folderFilter } = view
-  // Worked out again only when the documents, the place, the view or the search change:
-  // the list below keeps its measured rows between renders.
-  const { all, folders, rows, archivedCount } = useMemo(() => {
-    const docs = everything ?? []
-    const within = (folder: string, parent: string) => folder === parent || folder.startsWith(`${parent}/`)
-    const away = outsideKey === undefined ? undefined : (JSON.parse(outsideKey) as string[])
-    const scoped = projectFolder
-      ? docs.filter((d) => within(d.folder, projectFolder))
-      : away
-        ? docs.filter((d) => !away.some((f) => within(d.folder, f)))
-        : docs
-    const folders = [...new Set(scoped.map((d) => d.folder).filter(Boolean))].sort()
-    const all = folderFilter && folders.includes(folderFilter) ? scoped.filter((d) => within(d.folder, folderFilter)) : scoped
-    const shown = q ? all.filter((d) => d.title.toLowerCase().includes(q) || d.path.toLowerCase().includes(q)) : all
-    const rows = listRows(shown, {
-      groupBy, sortBy, folded, hideArchived, pinned: pins.ids, openAll: Boolean(q),
-      types: vocabulary(byKey.get('type')), statuses: vocabulary(byKey.get('status')),
-    })
-    return { all, folders, rows, archivedCount: all.filter(isFinished).length }
-  }, [everything, projectFolder, outsideKey, folderFilter, q, groupBy, sortBy, folded, hideArchived, pins.ids, byKey])
+  const { groupBy, sortBy, folded, hideArchived } = view
+  const rows = useMemo(() => listRows(matches, {
+    groupBy, sortBy, folded, hideArchived, pinned: pins.ids, openAll: Boolean(q),
+    types: vocabulary(byKey.get('type')), statuses: vocabulary(byKey.get('status')),
+  }), [matches, q, groupBy, sortBy, folded, hideArchived, pins.ids, byKey])
+  const visible = useMemo(() => {
+    if (!hideArchived) return matches
+    const pinned = new Set(pins.ids)
+    return matches.filter((d) => !isFinished(d) || pinned.has(d.id))
+  }, [matches, hideArchived, pins.ids])
   const scroller = useRef<HTMLElement>(null)
   const estimateSize = useCallback((i: number) => (rows[i].kind === 'group' ? 30 : 56), [rows])
   const getItemKey = useCallback((i: number) => rows[i].key, [rows])
@@ -120,6 +108,10 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
     focus(3)
   }
 
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0
+  }, [q, place, folderFilter, groupBy, sortBy])
+
   const newDocument = async () => {
     const title = await promptDialog({ title: t('New document'), label: t('Title'), placeholder: t('e.g. Trip to Lisbon'), confirmLabel: t('Create') })
     if (!title) return
@@ -144,11 +136,13 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked])
 
-  // Tidy up looks at what is in view and not finished yet, the most recently changed first.
-  const tidyIds = useMemo(
-    () => all.filter((d) => !isFinished(d)).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((d) => d.id),
+  // Recent shortcuts and Tidy up share the active documents in this folder.
+  const recent = useMemo(
+    () => all.filter((d) => !isFinished(d)).sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
     [all],
   )
+
+  const tidyIds = useMemo(() => recent.map((d) => d.id), [recent])
 
   const actionsFor = (doc: DocumentSummary): MenuAction[] => {
     const finished = isFinished(doc)
@@ -178,10 +172,10 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="@container/docs flex min-h-0 flex-1 flex-col">
       {/* The project chip (and so the project being looked at) leads the list, over its search. */}
       <PageHeader title={t('Documents')}
-        count={documents.isSuccess ? plural(all.length, '1 document', '{n} documents') : undefined}
+        count={documents.isSuccess ? plural(visible.length, '1 document', '{n} documents') : undefined}
         primary={
           <div className="flex items-center gap-1">
             <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-muted hover:text-text"
@@ -196,65 +190,87 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
           </div>
         }
         menu={[{ label: t('New sketch'), icon: <PenLine />, onSelect: () => setNewSketch(true) }]}
-        chipsClassName="flex flex-wrap items-center gap-2 px-3 pt-3" />
+        chipsClassName="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-3"
+        chips={
+          <FilterField role="textbox" label={t('Find by title')} placeholder={t('Filter by title or property…')}
+            value={query} onChange={setQuery} className="w-full min-w-0 @min-[32rem]/docs:w-auto @min-[32rem]/docs:flex-1 @min-[32rem]/docs:max-w-md"
+            onSubmit={visible.length === 1 ? () => void navigate(`/documents/${visible[0].id}`) : undefined} />
+        } />
       <Lingering value={tidying}>{() => <TidyDialog ids={tidyIds} within={projectFolder ?? null} onClose={() => setTidying(false)} />}</Lingering>
       <Lingering value={newSketch}>
         {() => <NewSketchDialog busy={create.isPending} onCreate={createSketch} onClose={() => setNewSketch(false)} />}
       </Lingering>
-      <div className="relative px-3 pt-3">
-        <Search className="pointer-events-none absolute left-5.5 top-[calc(50%+0.375rem)] h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find by title')} aria-label={t('Find by title')}
-          className="h-9 w-full rounded-control bg-surface-2 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-soft pointer-coarse:h-10" />
-      </div>
-      {/* Toolbar: Group, Sort, List/Table switcher, Tidy up. */}
-      <div role="group" aria-label={t('List view')} className="@container px-2 pb-1 pt-1.5">
-        <div className="flex items-center gap-0.5">
-          <Select variant="ghost" aria-label={t('Group by')} value={groupBy} onValueChange={(v) => changeView(place, { groupBy: v as GroupBy })}
-            title={t(GROUP_OPTIONS[groupBy])} className={TOOLBAR_MENU}
-            icon={<Layers aria-hidden className="h-3.5 w-3.5 shrink-0" />}
-            display={<span className="@max-[15rem]:sr-only">{t(GROUP_SHORT[groupBy])}</span>}
-            options={(Object.keys(GROUP_OPTIONS) as GroupBy[]).map((value) => ({ value, label: t(GROUP_OPTIONS[value]) }))} />
-          <Select variant="ghost" aria-label={t('Sort')} value={sortBy} onValueChange={(v) => changeView(place, { sortBy: v as SortBy })}
-            title={t(SORT_OPTIONS[sortBy])} className={TOOLBAR_MENU}
-            icon={<ArrowDownUp aria-hidden className="h-3.5 w-3.5 shrink-0" />}
-            display={<span className="@max-[15rem]:sr-only">{t(SORT_SHORT[sortBy])}</span>}
-            options={(Object.keys(SORT_OPTIONS) as SortBy[]).map((value) => ({ value, label: t(SORT_OPTIONS[value]) }))} />
-          <div className="ml-auto flex items-center gap-0.5">
-            <Button size="icon" variant="ghost" className={TOOLBAR_BUTTON} aria-label={t('Tidy up')} title={t('Tidy up: suggestions to organise these documents')}
-              disabled={tidyIds.length === 0} onClick={() => setTidying(true)}>
-              <Sparkles className="h-4 w-4" />
-            </Button>
+      <div className="shrink-0 px-3 pb-2 pt-1">
+        {/* Toolbar: Group, Sort, List/Table switcher, Tidy up. */}
+        <div role="group" aria-label={t('List view')} className="flex flex-col gap-1 @min-[38rem]/docs:flex-row @min-[38rem]/docs:items-center @min-[38rem]/docs:justify-between @min-[38rem]/docs:gap-4">
+          <div className="flex items-center gap-0.5 @min-[38rem]/docs:gap-2">
+            <Select variant="ghost" aria-label={t('Group by')} value={groupBy} onValueChange={(v) => changeView(place, { groupBy: v as GroupBy })}
+              title={t(GROUP_OPTIONS[groupBy])} className={TOOLBAR_MENU}
+              icon={<Layers aria-hidden className="h-3.5 w-3.5 shrink-0" />}
+              display={<span className="@max-[15rem]/docs:sr-only">{t(GROUP_SHORT[groupBy])}</span>}
+              options={(Object.keys(GROUP_OPTIONS) as GroupBy[]).map((value) => ({ value, label: t(GROUP_OPTIONS[value]) }))} />
+            <Select variant="ghost" aria-label={t('Sort')} value={sortBy} onValueChange={(v) => changeView(place, { sortBy: v as SortBy })}
+              title={t(SORT_OPTIONS[sortBy])} className={TOOLBAR_MENU}
+              icon={<ArrowDownUp aria-hidden className="h-3.5 w-3.5 shrink-0" />}
+              display={<span className="@max-[15rem]/docs:sr-only">{t(SORT_SHORT[sortBy])}</span>}
+              options={(Object.keys(SORT_OPTIONS) as SortBy[]).map((value) => ({ value, label: t(SORT_OPTIONS[value]) }))} />
+            <div className="ml-auto flex items-center gap-0.5">
+              <Button size="icon" variant="ghost" className={TOOLBAR_BUTTON} aria-label={t('Tidy up')} title={t('Tidy up: suggestions to organise these documents')}
+                disabled={tidyIds.length === 0} onClick={() => setTidying(true)}>
+                <Sparkles className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
+          {(archivedCount > 0 || !hideArchived || folders.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {folders.length > 0 && (
+                <Select variant="ghost" aria-label={t('Folder')} value={folderFilter}
+                  onValueChange={(v) => changeView(place, { folderFilter: v })}
+                  className="h-8 max-w-36 gap-1 rounded-full border border-border bg-card px-2.5 text-sm [&_svg]:h-3 [&_svg]:w-3"
+                  icon={<Folder aria-hidden className="h-3 w-3 shrink-0" />}
+                  options={[{ value: '', label: t('All folders') }, ...folders.map((f) => ({ value: f, label: f }))]} />
+              )}
+              {(archivedCount > 0 || !hideArchived) && (
+                <button type="button" aria-pressed={!hideArchived}
+                  aria-label={hideArchived ? t('Show archived documents') : t('Hide archived documents')}
+                  onClick={() => changeView(place, { hideArchived: !hideArchived })}
+                  className={cn('press inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium transition-colors',
+                    !hideArchived ? 'border-accent bg-accent-soft text-text' : 'bg-card text-muted hover:text-text')}>
+                  <Archive className="h-3 w-3" />
+                  <span>{t('Done & archived')}</span>
+                  {archivedCount > 0 && <span className="tabular-nums">{archivedCount}</span>}
+                </button>
+              )}
+            </div>
+          )}
         </div>
-        {(archivedCount > 0 || !hideArchived || folders.length > 0) && (
-          <div className="mt-1 flex flex-wrap items-center gap-1 px-1">
-            {folders.length > 0 && (
-              <Select variant="ghost" aria-label={t('Folder')} value={folders.includes(folderFilter) ? folderFilter : ''}
-                onValueChange={(v) => changeView(place, { folderFilter: v })}
-                className="h-6 max-w-36 gap-1 rounded-full bg-surface-2 px-2 text-xs [&_svg]:h-3 [&_svg]:w-3"
-                icon={<Folder aria-hidden className="h-3 w-3 shrink-0" />}
-                options={[{ value: '', label: t('All folders') }, ...folders.map((f) => ({ value: f, label: f }))]} />
-            )}
-            {(archivedCount > 0 || !hideArchived) && (
-              <button type="button" aria-pressed={!hideArchived}
-                aria-label={hideArchived ? t('Show archived documents') : t('Hide archived documents')}
-                onClick={() => changeView(place, { hideArchived: !hideArchived })}
-                className={cn('press inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium transition-colors',
-                  !hideArchived ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted hover:text-text')}>
-                <Archive className="h-3 w-3" />
-                <span>{t('Done & archived')}</span>
-                {archivedCount > 0 && <span className="tabular-nums">{archivedCount}</span>}
-              </button>
-            )}
-          </div>
-        )}
       </div>
+      {overview && !q && recent.length > 3 && (
+        <section aria-label={t('Recent documents')} className="hidden shrink-0 px-3 pb-4 pt-2 lg:[@media(min-height:680px)]:block">
+          <h2 className="mb-2 text-base font-semibold">{t('Recent documents')}</h2>
+          <div className="grid grid-cols-3 gap-3">
+            {recent.slice(0, 3).map((doc) => (
+              <button key={doc.id} type="button" onClick={() => void navigate(`/documents/${doc.id}`)}
+                onPointerEnter={() => prefetch(doc.id)} onFocus={() => prefetch(doc.id)}
+                className="group flex min-w-0 flex-col items-start gap-2 rounded-card border border-border bg-card p-3.5 text-left shadow-soft transition-colors hover:border-accent">
+                <span className="flex w-full items-center gap-2 text-sm text-muted">
+                  {doc.kind === 'sketch' ? <PenLine className="size-4 shrink-0 text-accent" /> : <FileText className="size-4 shrink-0 text-accent" />}
+                  <span className="truncate">{doc.folder || t('Documents')}</span>
+                  <time className="ml-auto shrink-0" dateTime={doc.updated_at} title={formatDateTime(doc.updated_at)}>{formatAge(doc.updated_at)}</time>
+                  <ArrowUpRight className="size-4 shrink-0 group-hover:text-accent" />
+                </span>
+                <span className="line-clamp-2 wrap-anywhere text-base font-semibold leading-snug">{doc.title}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {(documents.error ?? create.error) && (
         <p className="px-3 text-sm text-error">{errorMessage(documents.error ?? create.error)}</p>
       )}
-      <nav ref={scroller} onKeyDown={moveFocus} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <nav ref={scroller} onKeyDown={moveFocus} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 @min-[38rem]/docs:border-t @min-[38rem]/docs:border-border @min-[38rem]/docs:pt-2">
         {documents.isSuccess && all.length === 0 && (
-          <p className="px-2 py-6 text-center text-sm text-muted">
+          <p className="mx-auto max-w-md wrap-anywhere px-2 py-6 text-center text-sm text-muted">
             {projectFolder
               ? rich('No documents in this project yet. They are Markdown files in <code>documents/{folder}</code>.', { code: (c) => <code className="font-mono">{c}</code> }, { folder: projectFolder })
               : outside && (everything?.length ?? 0) > 0
@@ -263,7 +279,23 @@ export function DocumentList({ currentFolder, projectFolder, outside }: {
           </p>
         )}
         {documents.isSuccess && all.length > 0 && rows.length === 0 && (
-          <p className="px-2 py-6 text-center text-sm text-muted">{t('No document matches.')}</p>
+          <div className="mx-auto max-w-md wrap-anywhere px-2 py-6 text-center text-sm text-muted">
+            <p>{t('No document matches.')}</p>
+            {archivedCount > 0 && hideArchived && (
+              <button type="button" onClick={() => changeView(place, { hideArchived: false })}
+                className="mt-2 rounded-control px-3 py-2 font-medium text-text press-row">
+                {t('Done & archived')} ({archivedCount})
+              </button>
+            )}
+            {(q || folderFilter) && (
+              <button type="button" onClick={() => {
+                setQuery('')
+                if (folderFilter) changeView(place, { folderFilter: '' })
+              }} className="mt-2 rounded-control px-3 py-2 font-medium text-text press-row">
+                {t('Clear filters')}
+              </button>
+            )}
+          </div>
         )}
         <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
           {virtual.getVirtualItems().map((item) => {
@@ -338,18 +370,18 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
         onPointerEnter={() => prefetch(doc.id)} onFocus={() => prefetch(doc.id)}
         className={({ isActive }) =>
           cn('group/row flex items-start gap-2 rounded-control py-(--list-row-y) pl-2 pr-8 text-base leading-snug transition-colors',
-            isActive ? 'bg-accent-soft text-accent' : 'press-row')}>
+            isActive ? 'bg-accent-soft text-text' : 'press-row')}>
         {/* As tall as one line of the title, so the icon sits in the middle of the first line. */}
         <span aria-hidden className="flex h-[1lh] shrink-0 items-center opacity-75">
           {doc.kind === 'sketch' ? <PenLine className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
         </span>
         {doc.kind === 'sketch' && <span className="sr-only">{t('Drawing sheet')}</span>}
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 break-words font-medium">
+        <span className="min-w-0 flex-1 @min-[38rem]/docs:flex @min-[38rem]/docs:items-center @min-[38rem]/docs:gap-4">
+          <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere font-medium">
             {prefix > 0 && <span className="font-normal opacity-60">{doc.title.slice(0, prefix)}</span>}
             {doc.title.slice(prefix)}
           </span>
-          <span className="mt-1 flex h-[18px] items-center gap-1.5 text-xs text-muted">
+          <span className="mt-1 flex h-[18px] items-center gap-1.5 text-xs text-muted @min-[38rem]/docs:mt-0 @min-[38rem]/docs:max-w-[45%] @min-[38rem]/docs:text-sm">
             {chips.length > 0 && (
               <span className="flex min-w-0 gap-1">{chips}</span>
             )}
@@ -358,7 +390,7 @@ function DocumentRow({ doc, prefix, prefetch, definitions, actions, menuOpen, on
                 <Bot className="h-3.5 w-3.5" />
               </span>
             )}
-            <time dateTime={doc.updated_at} title={formatDateTime(doc.updated_at)} className="shrink-0 tabular-nums">{formatAge(doc.updated_at)}</time>
+            <time dateTime={doc.updated_at} title={formatDateTime(doc.updated_at)} className="shrink-0 tabular-nums @min-[38rem]/docs:w-16 @min-[38rem]/docs:text-right">{formatAge(doc.updated_at)}</time>
           </span>
         </span>
       </NavLink>

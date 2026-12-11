@@ -160,3 +160,29 @@ test('from inside a chat, Chats on the rail (a tablet) shows the chat list', asy
     await removeChats(page, [chat, other])
   }
 })
+
+test('back to a filtered chat list restores the search without stealing focus', async ({ page }) => {
+  await login(page)
+  const title = `Research ${Math.random().toString(36).slice(2, 9)}`
+  const result = await page.request.post('/api/conversations', { data: { title } })
+  expect(result.ok()).toBe(true)
+  const chat = await result.json() as Chat
+  try {
+    await page.goto('/chats')
+    await page.getByRole('button', { name: 'Search chats' }).tap()
+    const filter = page.getByRole('textbox', { name: 'Filter chats' })
+    await filter.fill(title)
+    await page.getByRole('link', { name: new RegExp(title) }).tap()
+    await page.getByRole('link', { name: 'Back', exact: true }).tap()
+    await expect(filter).toHaveValue(title)
+    await expect(filter).not.toBeFocused()
+    await page.getByRole('button', { name: 'Select and manage chats' }).tap()
+    await expect(page.getByRole('textbox', { name: 'Search chats' })).toHaveValue(title)
+    await page.getByRole('link', { name: 'Back', exact: true }).tap()
+    await expect(filter).toHaveValue(title)
+    await page.getByRole('button', { name: 'Clear the search' }).tap()
+    await expect(filter).toHaveValue('')
+  } finally {
+    await removeChats(page, [chat])
+  }
+})

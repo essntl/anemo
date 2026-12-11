@@ -32,9 +32,10 @@ describe('ActionMenu', () => {
     desktop = true
     const onRename = menu()
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Notes' }))
-    expect(screen.queryByRole('dialog', { name: 'Actions for Notes' })).toBeNull()
+    const popover = screen.getByRole('dialog', { name: 'Actions for Notes' })
+    expect(popover).not.toHaveClass('sheet')
     const item = screen.getByRole('button', { name: 'Delete' })
-    const popover = item.parentElement!
+    expect(popover).toContainElement(item)
     expect(popover).toHaveClass('pop', 'overflow-y-auto')
 
     // Scrolling the popover itself (e.g. a tall menu in a short window) must keep it open.

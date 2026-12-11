@@ -83,6 +83,13 @@ export function ActionMenu({ actions, label = t('More actions'), className, icon
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content ref={contentRef} align="end" sideOffset={4} collisionPadding={12}
+          aria-label={label} inert={!open}
+          onCloseAutoFocus={(event) => {
+            // Radix restores focus after the exit animation. If the user already
+            // opened another row's menu, refocusing this trigger dismisses it.
+            const focused = document.activeElement
+            if (focused && focused !== document.body && !contentRef.current?.contains(focused)) event.preventDefault()
+          }}
           className="glass pop z-50 max-h-[var(--radix-popover-content-available-height)] min-w-48 overflow-y-auto rounded-card border border-border bg-card p-1.5 shadow-float">
           {list}
         </Popover.Content>

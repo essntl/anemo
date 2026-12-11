@@ -35,7 +35,7 @@ import { MobileTabBar } from './MobileTabBar'
 import { PersistentLayer } from './PersistentLayer'
 import type { RouteHandle } from './mobileNavStore'
 import { useNavigationKeys } from './navigationKeys'
-import { hasPanel, placeAt } from './placePanels'
+import { hasPanel, panelBesidePage, placeAt } from './placePanels'
 import { Rail } from './Rail'
 import { ScopeControl } from './ScopeControl'
 import { useSidebar, useZenMode } from './sidebarStore'
@@ -72,7 +72,7 @@ export function AppLayout() {
   // Ctrl+\ hides or shows the place's panel: beside the page from 1024px up, a drawer below.
   useShortcut('app.sidebar', () => {
     const { collapsed, setCollapsed, drawer, setDrawer } = useSidebar.getState()
-    if (wide) setCollapsed(!collapsed)
+    if (panelBesidePage(wide, location.pathname)) setCollapsed(!collapsed)
     else if (!phone && hasPanel(placeAt(window.location.pathname))) setDrawer(!drawer)
   })
   // G then a letter, Ctrl+1…9.

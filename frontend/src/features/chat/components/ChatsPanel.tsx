@@ -11,9 +11,10 @@
  * with the filter field always there and New chat as the page's button (it has no ＋ tab).
  */
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ListChecks, Loader2, Plus, Search, Star, Timer, X } from 'lucide-react'
 import { useProjectStore, useScope } from '@/app/projectStore'
+import { FilterField } from '@/components/ui/FilterField'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { type Project, useProjects } from '@/features/tasks/api'
@@ -68,7 +69,7 @@ function Chip({ on, label, color, large, onClick }: { on: boolean; label: string
       className={cn('flex min-w-0 shrink-0 items-center gap-1.5 rounded-full border font-medium transition-colors',
         // A phone's page: the area that takes a tap reaches into the gap around it (44px).
         large ? 'relative h-8 max-w-40 px-3 text-sm before:absolute before:inset-x-0 before:-inset-y-1.5' : 'relative h-7 max-w-36 px-2.5 text-sm touch-target pointer-coarse:h-9',
-        on ? 'border-transparent bg-accent-soft text-accent' : 'border-border/70 bg-surface-2/40 text-muted hover:border-border-strong hover:text-text')}>
+        on ? 'border-accent/50 bg-accent-soft text-text' : 'border-border/70 bg-surface-2/40 text-muted hover:border-border-strong hover:text-text')}>
       {color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
       <span className="truncate">{label}</span>
     </button>
@@ -98,8 +99,8 @@ function ListRow({ conv, project }: { conv: Conversation; project?: Project }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-base font-medium">{conv.title}</span>
-          <span className="shrink-0 text-xs tabular-nums text-subtle">{formatListTime(conv.last_message_at)}</span>
+          <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere text-base font-medium">{conv.title}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{formatListTime(conv.last_message_at)}</span>
         </span>
         {conv.snippet && <span className="mt-0.5 block truncate text-sm text-muted">{conv.snippet}</span>}
       </span>
@@ -117,12 +118,22 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
   const setView = useProjectStore((s) => s.setView)
   const allProjects = useProjects().data ?? []
   const projects = allProjects.filter((p) => !p.archived)
-  const [filter, setFilter] = useState('')
+  // Save only the list page's search in its history entry. Back brings the
+  // results back without reopening a phone keyboard or changing the URL.
+  const location = useLocation()
+  const saved = page ? (location.state?.chatFilter as string | undefined) ?? '' : ''
+  const [filter, setFilter] = useState(saved)
   // A phone's page: the filter field shows once the search button is pressed.
-  const [searching, setSearching] = useState(false)
+  const [searching, setSearching] = useState(Boolean(saved))
   const [allChips, setAllChips] = useState(false)
   const q = useSettled(filter.trim())
+  useEffect(() => {
+    if (page && q !== saved) {
+      void navigate('.', { replace: true, state: { ...location.state, chatFilter: q } })
+    }
+  }, [page, q, saved, location.state, navigate])
   const conversations = useConversations(q, scope.kind === 'project' ? { projectId: scope.project.id } : { noProject: scope.kind === 'uncategorized' })
+  const updating = conversations.isPlaceholderData || q !== filter.trim()
   const chats = conversations.data ?? []
   const groups = groupByAge(chats)
   // Holding Shift over the list puts a delete button on every chat (no confirmation).
@@ -156,7 +167,11 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
             </button>
           )}
           // All chats with its filters, the archive and actions on several chats at once.
-          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => void navigate('/chats?all=1') }]}
+          menu={[{ label: t('Select and manage chats'), icon: <ListChecks />, onSelect: () => {
+            const params = new URLSearchParams({ all: '1' })
+            if (filter.trim()) params.set('q', filter.trim())
+            void navigate(`/chats?${params}`)
+          } }]}
           // The panel has no padding of its own: the project chip starts where the title,
           // the search field and the list do (px-4), not at the screen's edge.
           chipsClassName="mb-2 flex flex-wrap items-center gap-2 px-4" />
@@ -170,13 +185,8 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
       )}
       <div className={cn('shrink-0', page ? 'px-4' : 'px-3')}>
         {(!page || searching || !phone) && (
-          <label className={cn('flex items-center gap-2 border border-border/70 bg-surface-2 px-3 focus-within:border-accent',
-            page ? 'mb-2 h-10 rounded-full' : 'h-9 rounded-control pointer-coarse:h-11')}>
-            <Search className="h-4 w-4 shrink-0 text-subtle" />
-            {/* On a phone the field opens from the search button: ready to type in. */}
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Filter chats')} aria-label={t('Filter chats')} autoFocus={page && phone}
-              className={cn('min-w-0 flex-1 bg-transparent placeholder:text-subtle focus:outline-none', page ? 'text-base' : 'text-sm')} />
-          </label>
+          <FilterField label={t('Filter chats')} role="textbox" className={page ? 'mb-2' : 'pointer-fine:[&_input]:h-9'}
+            value={filter} onChange={setFilter} autoFocus={page && phone && !saved} />
         )}
         {projects.length > 0 && (
           <div role="group" aria-label={t('Project')}
@@ -190,10 +200,10 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
           </div>
         )}
       </div>
-      <div className={cn('group/list mt-1.5 min-h-0 flex-1', page ? 'px-3 pb-4' : 'overflow-y-auto px-2 pb-3')}>
+      <div aria-busy={updating} inert={updating} className={cn('group/list mt-1.5 min-h-0 flex-1 transition-opacity', updating && 'opacity-60', page ? 'px-3 pb-4' : 'overflow-y-auto px-2 pb-3')}>
         {groups.map(({ group, chats: inGroup }) => (
           <section key={group} aria-label={t(GROUP_LABELS[group])} className={cn(page && 'mb-3')}>
-            <div className={cn('glass-sticky sticky top-0 z-10 flex h-8 items-center gap-1 px-2.5 text-xs font-semibold uppercase tracking-wider text-subtle', page ? 'bg-bg' : 'bg-surface')}>
+            <div className={cn('glass-sticky sticky top-0 z-10 flex h-8 items-center gap-1 px-2.5 text-xs font-semibold uppercase tracking-wider text-muted', page ? 'bg-bg' : 'bg-surface')}>
               {group === 'pinned' && <Star className="h-3 w-3" />}
               {group === 'temporary' && <Timer className="h-3 w-3 text-accent" />} {t(GROUP_LABELS[group])}
             </div>
@@ -203,7 +213,7 @@ export function ChatsPanel({ className, variant = 'panel' }: { className?: strin
           </section>
         ))}
         {conversations.data && chats.length === 0 && (
-          <p className="px-3 py-2 text-sm text-subtle">
+          <p className="px-3 py-2 text-sm text-muted">
             {q ? t('No chats match “{q}”.', { q }) : scope.kind === 'project' ? t('No chats in {name} yet.', { name: scope.project.name }) : scope.kind === 'uncategorized' ? t('No chats outside a project yet.') : t('No chats yet.')}
           </p>
         )}

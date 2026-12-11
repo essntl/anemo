@@ -31,7 +31,6 @@ test('the all-chats overview filters, sorts and changes several chats at once', 
   try {
     for (const name of ['Banana', 'apple', 'Cherry']) await createChat(page, { title: `${name} ${mark}` })
     await page.goto(`/chats?q=${mark}`)
-    // The same chats are also in the Chats panel: look at the page itself.
     const rows = page.getByRole('main').getByRole('link', { name: new RegExp(mark) })
     await expect(rows).toHaveCount(3)
 
@@ -64,7 +63,7 @@ test('the all-chats overview filters, sorts and changes several chats at once', 
     // "Clear selection" lets go of it.
     await page.getByRole('button', { name: 'Clear selection' }).click()
     await expect(apple).not.toBeChecked()
-    await expect(toolbar.getByRole('button', { name: 'Archive' })).toBeDisabled()
+    await expect(toolbar).toBeHidden()
 
     // Select two and archive them: they leave the list and show under "Archived".
     await page.getByRole('checkbox', { name: `Select apple ${mark}` }).check()
@@ -92,7 +91,7 @@ test('the all-chats overview filters, sorts and changes several chats at once', 
 
 test('the rail holds the pinned places, the launcher the rest; only the chat list scrolls', async ({ page }) => {
   await login(page)
-  await page.goto('/chats')
+  await page.goto('/')
   const rail = page.getByRole('navigation', { name: 'Places' })
   // Six places are on the rail; the rest open from All (the launcher).
   await expect(rail.getByRole('link')).toHaveCount(6)
@@ -104,8 +103,8 @@ test('the rail holds the pinned places, the launcher the rest; only the chat lis
   await rail.getByRole('button', { name: 'All pages' }).click()
   const more = page.getByTestId('launcher')
   await expect(more.getByRole('region', { name: 'Work' }).getByRole('link')).toHaveCount(5)
-  // Short names on the tiles; the full one is the tooltip.
-  await expect(more.getByRole('link', { name: 'Agents' })).toHaveAttribute('title', 'Profiles & Skills')
+  // The desktop launcher spells out the destination inside the Agents group.
+  await expect(more.getByRole('region', { name: 'Agents' }).getByRole('link', { name: 'Profiles & Skills' })).toHaveAttribute('href', '/agents')
   await more.getByRole('link', { name: 'Focus' }).click()
   await expect(page).toHaveURL(/\/focus$/)
   await expect(more).toHaveCount(0)

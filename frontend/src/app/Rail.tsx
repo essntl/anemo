@@ -28,7 +28,7 @@ import { placeTarget, useLastPlaces } from './lastPlaces'
 import { t } from '@/lib/i18n'
 import { LauncherContent, PAGE_DRAG_TYPE } from './Launcher'
 import { pageEntry } from './pageList'
-import { hasPanel, placeAt } from './placePanels'
+import { hasPanel, panelBesidePage, placeAt } from './placePanels'
 import { useSidebar } from './sidebarStore'
 
 const ITEM = 'group relative flex w-16 shrink-0 flex-col items-center gap-1 rounded-control py-1.5 text-xs font-medium leading-tight press'
@@ -59,7 +59,7 @@ function RailLink({ expanded, to, label, title, icon, badge, active, onActiveCli
       onClick={(e) => {
         if (active && onActiveClick?.()) e.preventDefault()
       }}
-      className={cn(expanded ? ROW : ITEM, active ? 'bg-accent-soft text-accent font-semibold' : 'text-muted hover:text-text')}>
+      className={cn(expanded ? ROW : ITEM, active ? 'bg-accent-soft font-semibold text-text [&_svg]:text-accent' : 'text-muted hover:text-text')}>
       <span className={iconClass(active, expanded)}>
         {icon}
         {!expanded && badge && <span className="absolute -right-1.5 -top-1.5 scale-90 empty:hidden">{badge}</span>}
@@ -143,7 +143,7 @@ export function Rail({ className }: { className?: string }) {
     // panel in sight lets the link lead to the section's list page (spec 30).
     if (!hasPanel(here)) return false
     const { collapsed, setCollapsed, setDrawer } = useSidebar.getState()
-    if (wide) {
+    if (panelBesidePage(wide, pathname)) {
       if (!collapsed) return false
       setCollapsed(false)
     } else {

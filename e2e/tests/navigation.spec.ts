@@ -215,7 +215,9 @@ test.describe('a tablet upright: list, then detail', () => {
       await expect(find).toBeHidden()
       await page.getByRole('link', { name: 'All documents' }).tap()
       await expect(page).toHaveURL(/\/documents$/)
-      await expect(find).toBeVisible()
+      await expect(find).toHaveValue(title)
+      await find.press('Enter')
+      await expect(page).toHaveURL(new RegExp(`/documents/${doc.id}`))
     } finally {
       await page.request.delete(`/api/documents/${doc.id}`).catch(() => undefined)
     }
@@ -276,19 +278,28 @@ test.describe('a tablet upright: list, then detail', () => {
 test.describe('a tablet on its side', () => {
   test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true })
 
-  test('the Chats panel and the documents list sit beside the page', async ({ page }) => {
+  test('the overview uses the full page and the Chats drawer is available on demand', async ({ page }) => {
     await ignoreAppEvents(page)
     await login(page)
     await page.goto('/chats')
     const panel = page.getByTestId('context-panel')
-    await expect(panel).toBeVisible()
-    const [p, m] = [(await panel.boundingBox())!, (await page.getByRole('main').boundingBox())!]
-    expect(p.x + p.width).toBeLessThanOrEqual(m.x + 1)
-    // Beside the panel, All chats.
     await expect(page.getByRole('heading', { level: 1, name: 'All chats' })).toBeVisible()
+    await expect(panel).toHaveCount(0)
+    await rail(page).getByRole('link', { name: 'Chats' }).tap()
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
 
     await page.goto('/documents')
-    await expect(page.getByRole('textbox', { name: 'Find by title' })).toBeVisible()
-    await expect(page.getByText('Choose a document')).toBeVisible()
+    const find = page.getByRole('textbox', { name: 'Find by title' })
+    await expect(find).toBeVisible()
+    await expect(page.getByText('Choose a document')).toHaveCount(0)
+    await find.fill('release notes')
+    await page.getByRole('button', { name: 'Table view' }).tap()
+    await expect(page.getByRole('textbox', { name: 'Filter by title or property' })).toHaveValue('release notes')
+    await page.getByRole('radio', { name: 'List' }).tap()
+    await expect(find).toHaveValue('release notes')
+    await find.press('Escape')
+    await expect(find).toHaveValue('')
   })
 })

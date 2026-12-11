@@ -98,6 +98,13 @@ describe('DocumentTableView', () => {
     expect(within(table).getByText('Old Archived Client')).toBeInTheDocument()
   })
 
+  it('ignores a stale folder filter after a folder has been moved', () => {
+    useDocListStore.getState().change('outside', { folderFilter: 'moved' })
+    render(<MemoryRouter><DocumentTableView /></MemoryRouter>)
+    expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveTextContent('All folders')
+    expect(within(screen.getByRole('table')).getByText('Client Alpha')).toBeInTheDocument()
+  })
+
   it('filters rows and edits checkbox properties inline', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><DocumentTableView /></MemoryRouter>)

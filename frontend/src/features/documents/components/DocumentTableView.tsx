@@ -10,9 +10,10 @@ import { useMemo, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Link, useNavigate } from 'react-router'
 import {
-  Archive, ArrowDown, ArrowUp, Check, Columns3, FileText, Folder, List, PenLine, Pin, Plus, Search, ShieldCheck, Table2, X,
+  Archive, ArrowDown, ArrowUp, Check, Columns3, FileText, Folder, List, PenLine, Pin, Plus, ShieldCheck, Table2, X,
 } from 'lucide-react'
 import { errorMessage } from '@/api/client'
+import { FilterField } from '@/components/ui/FilterField'
 import { Button } from '@/components/ui/Button'
 import { promptDialog } from '@/components/ui/dialogs'
 import { Input } from '@/components/ui/Input'
@@ -27,15 +28,7 @@ import { type DocumentSummary, useCreateDocument, useDocuments, useSetDocumentPr
 import { OUTSIDE, useDocListStore, useListView } from '../docListStore'
 import { isFinished } from '../listRows'
 import { useDocumentPins } from '../usePins'
-
-interface Props {
-  projectFolder?: string
-  outside?: string[]
-}
-
-function within(folder: string, parent: string) {
-  return folder === parent || folder.startsWith(`${parent}/`)
-}
+import { type DocumentScope, useDocumentFilter } from '../useDocumentFilter'
 
 function defaultColumns(docs: DocumentSummary[], definitions: PropertyDefinition[]): string[] {
   const present = new Set<string>()
@@ -209,7 +202,7 @@ function CellEditor({
   )
 }
 
-export function DocumentTableView({ projectFolder, outside }: Props) {
+export function DocumentTableView(scope: DocumentScope) {
   const navigate = useNavigate()
   const documents = useDocuments()
   const properties = useProperties()
@@ -220,35 +213,16 @@ export function DocumentTableView({ projectFolder, outside }: Props) {
   const view = useListView(place)
   const changeView = useDocListStore((s) => s.change)
 
-  const [query, setQuery] = useState('')
   const [sort, setSort] = useState<{ key: string; desc: boolean }>({ key: 'updated_at', desc: true })
 
   const definitions = useMemo(() => properties.data ?? [], [properties.data])
   const byKey = useMemo(() => new Map(definitions.map((d) => [d.key, d])), [definitions])
-  const outsideKey = outside && JSON.stringify(outside)
-
-  const { scoped, folders, rows, hiddenCount } = useMemo(() => {
-    const docs = documents.data?.documents ?? []
-    const away = outsideKey === undefined ? undefined : (JSON.parse(outsideKey) as string[])
-    const scoped = projectFolder
-      ? docs.filter((d) => within(d.folder, projectFolder))
-      : away
-        ? docs.filter((d) => !away.some((f) => within(d.folder, f)))
-        : docs
-    const folders = [...new Set(scoped.map((d) => d.folder).filter(Boolean))].sort()
-    const inFolder = view.folderFilter ? scoped.filter((d) => within(d.folder, view.folderFilter)) : scoped
-    const hiddenCount = inFolder.filter(isFinished).length
-    const visible = view.hideArchived ? inFolder.filter((d) => !isFinished(d)) : inFolder
-    const q = query.trim().toLowerCase()
-    const filtered = q
-      ? visible.filter((d) => {
-          if (d.title.toLowerCase().includes(q) || d.folder.toLowerCase().includes(q)) return true
-          return Object.values(d.properties ?? {}).some((v) => String(v ?? '').toLowerCase().includes(q))
-        })
-      : visible
-    const rows = [...filtered].sort((a, b) => compareDocs(a, b, sort.key, sort.desc))
-    return { scoped, folders, rows, hiddenCount }
-  }, [documents.data?.documents, projectFolder, outsideKey, view.folderFilter, view.hideArchived, query, sort])
+  const { scoped, folders, folderFilter, matches, query, setQuery, archivedCount: hiddenCount } =
+    useDocumentFilter(documents.data?.documents, view.folderFilter, scope)
+  const rows = useMemo(() => {
+    const visible = view.hideArchived ? matches.filter((d) => !isFinished(d)) : [...matches]
+    return visible.sort((a, b) => compareDocs(a, b, sort.key, sort.desc))
+  }, [matches, view.hideArchived, sort])
 
   const columns = useMemo(
     () => view.tableColumns ?? defaultColumns(scoped, definitions),
@@ -277,7 +251,7 @@ export function DocumentTableView({ projectFolder, outside }: Props) {
     const title = await promptDialog({ title: t('New document'), label: t('Title'), placeholder: t('e.g. Client tracker'), confirmLabel: t('Create') })
     if (!title) return
     create.mutate(
-      { title, folder: view.folderFilter || projectFolder || '' },
+      { title, folder: folderFilter || scope.projectFolder || '' },
       { onSuccess: (doc) => navigate(`/documents/${doc.id}`) },
     )
   }
@@ -316,17 +290,14 @@ export function DocumentTableView({ projectFolder, outside }: Props) {
               </Button>
             </div>
           }
-          chipsClassName="flex flex-wrap items-center gap-2 pt-2"
+          chipsClassName="no-scrollbar flex flex-wrap items-center gap-2 pt-2 [@media(max-height:460px)]:flex-nowrap [@media(max-height:460px)]:overflow-x-auto [@media(max-height:460px)]:[&>*]:shrink-0"
           chips={
             <>
-              <div className="relative min-w-44 flex-1 sm:max-w-64">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" />
-                <input value={query} onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('Filter by title or property…')} aria-label={t('Filter by title or property')}
-                  className="h-8 w-full rounded-full border border-border/70 bg-surface pl-8 pr-3 text-xs focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft" />
-              </div>
+              <FilterField role="textbox" label={t('Filter by title or property')} placeholder={t('Filter by title or property…')}
+                value={query} onChange={setQuery} className="min-w-44 flex-1 sm:max-w-xs"
+                onSubmit={rows.length === 1 ? () => void navigate(`/documents/${rows[0].id}`) : undefined} />
               {folders.length > 0 && (
-                <Select variant="pill" aria-label={t('Folder')} value={view.folderFilter}
+                <Select variant="pill" aria-label={t('Folder')} value={folderFilter}
                   onValueChange={(v) => changeView(place, { folderFilter: v })}
                   icon={<Folder className="h-3.5 w-3.5 shrink-0" />}
                   options={[{ value: '', label: t('All folders') }, ...folders.map((f) => ({ value: f, label: f }))]} />
@@ -335,7 +306,7 @@ export function DocumentTableView({ projectFolder, outside }: Props) {
                 <button type="button" aria-pressed={!view.hideArchived}
                   onClick={() => changeView(place, { hideArchived: !view.hideArchived })}
                   className={cn('press inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors',
-                    !view.hideArchived ? 'border-accent bg-accent-soft text-accent' : 'border-border bg-surface text-muted hover:text-text')}>
+                    !view.hideArchived ? 'border-accent bg-accent-soft text-text' : 'border-border bg-surface text-muted hover:text-text')}>
                   <Archive className="h-3.5 w-3.5" />
                   <span>{t('Done & archived')}</span>
                   {hiddenCount > 0 && <span className="tabular-nums">{hiddenCount}</span>}
@@ -345,7 +316,7 @@ export function DocumentTableView({ projectFolder, outside }: Props) {
                 <Popover.Trigger asChild>
                   <button type="button"
                     className="press inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-muted hover:text-text">
-                    <Columns3 className="h-3.5 w-3.5" /> {t('Columns')}
+                    <Columns3 className="h-3.5 w-3.5" /> <span className="[@media(max-height:460px)]:sr-only">{t('Columns')}</span>
                   </button>
                 </Popover.Trigger>
                 <Popover.Portal>

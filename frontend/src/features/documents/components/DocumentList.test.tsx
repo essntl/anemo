@@ -72,6 +72,42 @@ describe('the list of documents', () => {
     }
   })
 
+  it('offers the three latest active files, then gives search the space', async () => {
+    documents.push(doc('e', 'Design log', 'work', 'markdown', { tags: ['research'] }, '2026-11-12T10:00:00Z'),
+      doc('f', 'Filed away', 'work', 'markdown', { status: 'done' }, '2026-11-13T10:00:00Z'))
+    try {
+      show({ overview: true })
+      const recent = screen.getByRole('region', { name: 'Recent documents' })
+      const items = within(recent).getAllByRole('button')
+      expect(items).toHaveLength(3)
+      expect(items[0]).toHaveTextContent('Design log')
+      expect(recent).not.toHaveTextContent('Filed away')
+      const find = screen.getByRole('textbox', { name: 'Find by title' })
+      await userEvent.type(find, 'research')
+      expect(titles()).toEqual(['Design log'])
+      expect(screen.queryByRole('region', { name: 'Recent documents' })).toBeNull()
+      await userEvent.keyboard('{Escape}')
+      expect(find).toHaveValue('')
+      expect(screen.getByRole('region', { name: 'Recent documents' })).toBeVisible()
+    } finally {
+      documents.splice(4)
+    }
+  })
+
+  it('counts just the matching archived files and reveals them on request', async () => {
+    documents.push(doc('e', 'Old schedule', '', 'markdown', { status: 'archived' }),
+      doc('f', 'Discarded', '', 'markdown', { status: 'done' }))
+    try {
+      show({})
+      await userEvent.type(screen.getByRole('textbox', { name: 'Find by title' }), 'schedule')
+      expect(screen.getByText('No document matches.')).toBeVisible()
+      await userEvent.click(screen.getByRole('button', { name: 'Done & archived (1)' }))
+      expect(titles()).toEqual(['Old schedule'])
+    } finally {
+      documents.splice(4)
+    }
+  })
+
   it('All lists every document', () => {
     show({})
     expect(screen.getAllByRole('link')).toHaveLength(4)

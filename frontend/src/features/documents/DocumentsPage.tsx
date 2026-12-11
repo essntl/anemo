@@ -13,9 +13,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useScope } from '@/app/projectStore'
 import { useZenMode } from '@/app/sidebarStore'
 import { useProjects } from '@/features/tasks/api'
-import { FileText } from 'lucide-react'
 import { api, unwrap } from '@/api/client'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { usePageColumn } from '@/components/ui/topBarSlots'
 import { ResizeHandle } from '@/components/ui/ResizeHandle'
 import { useResizableWidth } from '@/hooks/useResizableWidth'
 import { cn } from '@/lib/cn'
@@ -86,8 +85,11 @@ export function DocumentsPage() {
     try { localStorage.setItem(LIST, listOpen ? '0' : '1') } catch { /* no storage: just not remembered */ }
     setListOpen(!listOpen)
   }
-  const width = useResizableWidth(WIDTH, { initial: 240, min: 200, max: 480 })
+  const width = useResizableWidth(WIDTH, { initial: 300, min: 200, max: 480 })
+  const search = useState('')
   const showTable = !address && view.displayMode === 'table'
+
+  usePageColumn(!address && !showTable ? 'wide' : null)
 
   if (zen && documentId) {
     return (
@@ -105,31 +107,30 @@ export function DocumentsPage() {
       {showTable ? (
         <section className="min-w-0 flex-1">
           <Suspense fallback={null}>
-            <DocumentTableView projectFolder={project?.slug} outside={outside} />
+            <DocumentTableView search={search} projectFolder={project?.slug} outside={outside} />
           </Suspense>
         </section>
       ) : (
         <>
           {/* Beside an open document the list can be put away (the button in the editor's header). */}
           <aside style={{ '--doc-list-w': `${width.width}px` } as CSSProperties}
-            className={cn('relative w-full shrink-0 lg:w-(--doc-list-w) lg:border-r lg:border-border', address && 'hidden', address && listOpen && 'lg:block')}>
-            <ResizeHandle size={width} label={t('Width of the document list')} className="hidden lg:block" />
+            className={cn('relative flex w-full min-w-0 shrink-0 flex-col',
+              address ? 'hidden lg:w-(--doc-list-w) lg:border-r lg:border-border' : 'mx-auto max-w-content-wide',
+              address && listOpen && 'lg:flex')}>
+            {address && <ResizeHandle size={width} label={t('Width of the document list')} className="hidden lg:block" />}
             <SuggestionsReview />
             <TagSuggestionsReview />
             <BrokenLinks />
-            <DocumentList currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} outside={outside} />
+            <DocumentList overview={!address} search={search} currentFolder={open?.folder ?? project?.slug ?? ''} projectFolder={project?.slug} outside={outside} />
           </aside>
-          <section className={cn('min-w-0 flex-1', !address && 'hidden lg:block')}>
+          {address && <section className="min-w-0 flex-1">
             {documentId ? (
               // The key gives every document its own fresh editor state.
               <DocumentEditor key={documentId} id={documentId} list={{ hidden: !listOpen, toggle: toggleList }} />
-            ) : address ? (
-              <DocumentByPath key={address} address={address} />
             ) : (
-              <EmptyState icon={<FileText className="h-5 w-5" />} title={t('Choose a document')}
-                description={t('Or create one. Documents are plain Markdown files in your workspace, so agents and other tools can work with them too.')} />
+              <DocumentByPath key={address} address={address} />
             )}
-          </section>
+          </section>}
         </>
       )}
     </div>

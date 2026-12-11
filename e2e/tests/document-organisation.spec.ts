@@ -32,7 +32,10 @@ test('documents list: pin, archive and group by type', async ({ page }) => {
 
     // Archived from the right-click menu: hidden by default until "Done & archived" is toggled on.
     await page.getByRole('link', { name: `${tag} alpha` }).click({ button: 'right' })
-    await page.getByRole('button', { name: 'Archive', exact: true }).click()
+    // The previous menu may be animating out. Only the new row should own focus.
+    const actions = page.getByRole('dialog', { name: `Actions for ${tag} alpha` })
+    await expect(actions.getByRole('button', { name: 'Pin to the top' })).toBeFocused()
+    await actions.getByRole('button', { name: 'Archive', exact: true }).click()
     await expect.poll(async () => ((await (await page.request.get(`/api/documents/${ids[0]}`)).json()) as { properties: { status?: string } }).properties.status).toBe('archived')
     await expect(list.getByRole('link', { name: `${tag} alpha` })).toHaveCount(0)
     await page.getByRole('button', { name: 'Show archived documents' }).click()
